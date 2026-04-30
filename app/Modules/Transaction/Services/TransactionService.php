@@ -1,0 +1,260 @@
+<?php
+
+namespace App\Modules\Transaction\Services;
+
+use App\Modules\Transaction\Models\Transaction;
+use App\Modules\Transaction\Models\Category;
+use App\Modules\Account\Models\Account;
+use App\Modules\Transaction\Events\TransactionCreated;
+use App\Modules\Transaction\Events\TransactionUpdated;
+use App\Modules\Transaction\Events\TransactionDeleted;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+class TransactionService
+{
+    /**
+     * Get paginated transactions with filters.
+     */
+    public function getPaginated(int $perPage = 20, array $filters = []): LengthAwarePaginator
+    {
+        $query = Transaction::with(['account', 'toAccount', 'category'])
+            ->orderBy('transaction_date', 'desc')
+            ->orderBy('created_at', 'desc');
+
+        if (isset($filters['type'])) {
+            $query->ofType($filters['type']);
+        }
+
+        if (isset($filters['account_id'])) {
+            $query->forAccount($filters['account_id']);
+        }
+
+        if (isset($filters['category_id'])) {
+            $query->forCategory($filters['category_id']);
+        }
+
+        if (isset($filters['date_from']) && isset($filters['date_to'])) {
+            $query->dateRange($filters['date_from'], $filters['date_to']);
+        }
+
+        if (isset($filters['search'])) {
+            $query->where(function ($q) use ($filters) {
+                $q->where('description', 'ilike', '%' . $filters['search'] . '%')
+                  ->orWhere('payee', 'ilike', '%' . $filters['search'] . '%');
+            });
+        }
+
+        if (isset($filters['min_amount'])) {
+            $query->where('amount', '>=', $filters['min_amount']);
+        }
+
+        if (isset($filters['max_amount'])) {
+            $query->where('amount', '<=', $filters['max_amount']);
+        }
+
+        return $query->paginate($perPage);
+    }
+
+    /**
+     * Create a new transaction and update account balance.
+     */
+    public function create(array $data): Transaction
+    {
+        return DB::transaction(function () use ($data) {
+            $transaction = Transaction::create($data);
+
+            // Update account balance
+            $this->updateAccountBalance($transaction);
+
+            // Fire event
+            event(new TransactionCreated($transaction));
+
+            return $transaction->load(['account', 'category']);
+        });
+    }
+
+    /**
+     * Update an existing transaction.
+     */
+    public function update(Transaction $transaction, array $data): Transaction
+    {
+        return DB::transaction(function () use ($transaction, $data) {
+            // Reverse the old transaction's effect on balance
+            $this->reverseAccountBalance($transaction);
+
+            // Update the transaction
+            $transaction->update($data);
+            $transaction->refresh();
+
+            // Apply the new transaction's effect on balance
+            $this->updateAccountBalance($transaction);
+
+            // Fire event
+            event(new TransactionUpdated($transaction));
+
+            return $transaction->load(['account', 'category']);
+        });
+    }
+
+    /**
+     * Delete a transaction and reverse its balance effect.
+     */
+    public function delete(Transaction $transaction): bool
+    {
+        return DB::transaction(function () use ($transaction) {
+            // Reverse the balance
+            $this->reverseAccountBalance($transaction);
+
+            // Fire event before deletion
+            event(new TransactionDeleted($transaction));
+
+            return $transaction->delete();
+        });
+    }
+
+    /**
+     * Get recent transactions.
+     */
+    public function getRecent(int $limit = 10): Collection
+    {
+        return Transaction::with(['account', 'category'])
+            ->orderBy('transaction_date', 'desc')
+            ->orderBy('created_at', 'desc')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * Get monthly income and expense totals.
+     */
+    public function getMonthlyTotals(int $year = null, int $month = null): array
+    {
+        $year = $year ?? now()->year;
+        $month = $month ?? now()->month;
+
+        $totals = Transaction::selectRaw("
+                type,
+                SUM(amount) as total
+            ")
+            ->whereYear('transaction_date', $year)
+            ->whereMonth('transaction_date', $month)
+            ->groupBy('type')
+            ->pluck('total', 'type')
+            ->toArray();
+
+        return [
+            'income' => (float) ($totals['credit'] ?? 0),
+            'expense' => (float) ($totals['debit'] ?? 0),
+            'net' => (float) (($totals['credit'] ?? 0) - ($totals['debit'] ?? 0)),
+        ];
+    }
+
+    /**
+     * Get spending by category for a given period.
+     */
+    public function getCategoryBreakdown(string $from = null, string $to = null): Collection
+    {
+        $from = $from ?? now()->startOfMonth()->toDateString();
+        $to = $to ?? now()->endOfMonth()->toDateString();
+
+        return Transaction::with('category')
+            ->select('category_id')
+            ->selectRaw('SUM(amount) as total')
+            ->where('type', 'debit')
+            ->whereBetween('transaction_date', [$from, $to])
+            ->groupBy('category_id')
+            ->orderByDesc('total')
+            ->get()
+            ->map(function ($item) {
+                return [
+                    'category_id' => $item->category_id,
+                    'category_name' => $item->category?->name ?? 'Uncategorized',
+                    'category_color' => $item->category?->color ?? '#6B7280',
+                    'category_icon' => $item->category?->icon,
+                    'total' => (float) $item->total,
+                ];
+            });
+    }
+
+    /**
+     * Get monthly trend data for charts.
+     */
+    public function getMonthlyTrend(int $months = 6): Collection
+    {
+        $startDate = now()->subMonths($months - 1)->startOfMonth();
+
+        return Transaction::selectRaw("
+                TO_CHAR(transaction_date, 'YYYY-MM') as month,
+                type,
+                SUM(amount) as total
+            ")
+            ->where('transaction_date', '>=', $startDate)
+            ->groupBy('month', 'type')
+            ->orderBy('month')
+            ->get()
+            ->groupBy('month')
+            ->map(function ($group, $month) {
+                $income = $group->where('type', 'credit')->sum('total');
+                $expense = $group->where('type', 'debit')->sum('total');
+                return [
+                    'month' => $month,
+                    'income' => (float) $income,
+                    'expense' => (float) $expense,
+                    'net' => (float) ($income - $expense),
+                ];
+            })
+            ->values();
+    }
+
+    /**
+     * Update account balance after a transaction.
+     */
+    private function updateAccountBalance(Transaction $transaction): void
+    {
+        $account = Account::withoutGlobalScopes()->find($transaction->account_id);
+
+        if ($account) {
+            if ($transaction->type === 'credit') {
+                $account->increment('balance', $transaction->amount);
+            } else {
+                // Both debit and transfer decrement the source account
+                $account->decrement('balance', $transaction->amount);
+            }
+        }
+
+        // If it's a transfer, increment the destination account
+        if ($transaction->type === 'transfer' && $transaction->to_account_id) {
+            $toAccount = Account::withoutGlobalScopes()->find($transaction->to_account_id);
+            if ($toAccount) {
+                $toAccount->increment('balance', $transaction->amount);
+            }
+        }
+    }
+
+    /**
+     * Reverse a transaction's effect on account balance.
+     */
+    private function reverseAccountBalance(Transaction $transaction): void
+    {
+        $account = Account::withoutGlobalScopes()->find($transaction->account_id);
+
+        if ($account) {
+            if ($transaction->type === 'credit') {
+                $account->decrement('balance', $transaction->amount);
+            } else {
+                // Both debit and transfer increment the source account back
+                $account->increment('balance', $transaction->amount);
+            }
+        }
+
+        // If it's a transfer, decrement the destination account back
+        if ($transaction->type === 'transfer' && $transaction->to_account_id) {
+            $toAccount = Account::withoutGlobalScopes()->find($transaction->to_account_id);
+            if ($toAccount) {
+                $toAccount->decrement('balance', $transaction->amount);
+            }
+        }
+    }
+}
