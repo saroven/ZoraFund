@@ -6,7 +6,7 @@ import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
-import { Mail, Lock, ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 export default function Login({
     status,
@@ -31,15 +31,18 @@ export default function Login({
 
     return (
         <GuestLayout>
-            <Head title="Log in" />
+            <Head title="Sign In" />
 
             <div className="space-y-2 mb-6">
-                <h2 className="text-2xl font-black text-slate-900 tracking-tight">Sign In to Account</h2>
-                <p className="text-xs text-slate-500">Access your personal wealth records, accounts, and insights</p>
+                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-400 block">
+                    AUTHENTICATION
+                </span>
+                <h2 className="font-serif text-3xl font-normal text-slate-900 tracking-tight">Sign In to Account</h2>
+                <p className="text-xs text-slate-600">Access your personal wealth records, accounts, and insights</p>
             </div>
 
             {status && (
-                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700 mb-4">
+                <div className="p-3 bg-emerald-50 border border-emerald-300 text-xs font-mono font-semibold text-emerald-800 mb-4">
                     {status}
                 </div>
             )}
@@ -47,21 +50,18 @@ export default function Login({
             <form onSubmit={submit} className="space-y-5">
                 <div>
                     <InputLabel htmlFor="email" value="Email Address" />
-                    <div className="relative mt-1">
-                        <TextInput
-                            id="email"
-                            type="email"
-                            name="email"
-                            value={data.email}
-                            className="w-full pl-9"
-                            autoComplete="username"
-                            isFocused={true}
-                            onChange={(e) => setData('email', e.target.value)}
-                            placeholder="name@example.com"
-                            required
-                        />
-                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-                    </div>
+                    <TextInput
+                        id="email"
+                        type="email"
+                        name="email"
+                        value={data.email}
+                        className="w-full mt-1"
+                        autoComplete="username"
+                        isFocused={true}
+                        onChange={(e) => setData('email', e.target.value)}
+                        placeholder="name@example.com"
+                        required
+                    />
                     <InputError message={errors.email} className="mt-1.5" />
                 </div>
 
@@ -71,26 +71,23 @@ export default function Login({
                         {canResetPassword && (
                             <Link
                                 href={route('password.request')}
-                                className="text-xs font-bold text-indigo-600 hover:text-indigo-700 hover:underline"
+                                className="text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline font-mono"
                             >
                                 Forgot password?
                             </Link>
                         )}
                     </div>
-                    <div className="relative mt-1">
-                        <TextInput
-                            id="password"
-                            type="password"
-                            name="password"
-                            value={data.password}
-                            className="w-full pl-9"
-                            autoComplete="current-password"
-                            onChange={(e) => setData('password', e.target.value)}
-                            placeholder="••••••••••••"
-                            required
-                        />
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-                    </div>
+                    <TextInput
+                        id="password"
+                        type="password"
+                        name="password"
+                        value={data.password}
+                        className="w-full mt-1"
+                        autoComplete="current-password"
+                        onChange={(e) => setData('password', e.target.value)}
+                        placeholder="••••••••••••"
+                        required
+                    />
                     <InputError message={errors.password} className="mt-1.5" />
                 </div>
 
@@ -106,21 +103,25 @@ export default function Login({
                                 )
                             }
                         />
-                        <span className="text-xs font-semibold text-slate-600">
+                        <span className="text-xs font-semibold text-slate-600 font-mono">
                             Remember this browser session
                         </span>
                     </label>
                 </div>
 
                 <div className="pt-2 space-y-4">
-                    <PrimaryButton className="w-full justify-center py-3 text-xs" disabled={processing}>
+                    <button
+                        type="submit"
+                        className="w-full py-3.5 px-6 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 cursor-pointer"
+                        disabled={processing}
+                    >
                         <span>Sign In to Dashboard</span>
-                        <ArrowRight className="h-4 w-4 ml-1.5" />
-                    </PrimaryButton>
+                        <ArrowRight className="h-4 w-4" />
+                    </button>
 
-                    <p className="text-xs text-center text-slate-500 font-medium">
+                    <p className="text-xs text-center text-slate-600 font-normal">
                         Don't have an account yet?{' '}
-                        <Link href={route('register')} className="font-bold text-indigo-600 hover:text-indigo-700 hover:underline">
+                        <Link href={route('register')} className="font-bold text-slate-900 hover:underline">
                             Register new account
                         </Link>
                     </p>
