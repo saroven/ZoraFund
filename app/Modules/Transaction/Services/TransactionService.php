@@ -39,10 +39,14 @@ class TransactionService
             $query->dateRange($filters['date_from'], $filters['date_to']);
         }
 
-        if (isset($filters['search'])) {
-            $query->where(function ($q) use ($filters) {
-                $q->where('description', 'ilike', '%' . $filters['search'] . '%')
-                  ->orWhere('payee', 'ilike', '%' . $filters['search'] . '%');
+        if (isset($filters['search']) && !empty($filters['search'])) {
+            $driver = DB::connection()->getDriverName();
+            $likeOp = $driver === 'pgsql' ? 'ilike' : 'like';
+
+            $query->where(function ($q) use ($filters, $likeOp) {
+                $q->where('description', $likeOp, '%' . $filters['search'] . '%')
+                  ->orWhere('payee', $likeOp, '%' . $filters['search'] . '%')
+                  ->orWhere('reference', $likeOp, '%' . $filters['search'] . '%');
             });
         }
 

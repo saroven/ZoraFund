@@ -37,8 +37,10 @@ class AccountService
             $query->ofType($filters['type']);
         }
 
-        if (isset($filters['search'])) {
-            $query->where('name', 'ilike', '%' . $filters['search'] . '%');
+        if (isset($filters['search']) && !empty($filters['search'])) {
+            $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+            $likeOp = $driver === 'pgsql' ? 'ilike' : 'like';
+            $query->where('name', $likeOp, '%' . $filters['search'] . '%');
         }
 
         return $query->paginate($perPage);

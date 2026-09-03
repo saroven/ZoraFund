@@ -193,7 +193,7 @@ export default function Index({ transactions, accounts, categories, filters }: P
                             <select
                                 className="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none cursor-pointer"
                                 value={filters.type || ''}
-                                onChange={(e) => router.get(route('transactions.index'), { ...filters, type: e.target.value })}
+                                onChange={(e) => router.get(route('transactions.index'), { ...filters, type: e.target.value }, { preserveState: true })}
                             >
                                 <option value="">All Types</option>
                                 <option value="credit">Income</option>
@@ -204,7 +204,7 @@ export default function Index({ transactions, accounts, categories, filters }: P
                             <select
                                 className="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none cursor-pointer"
                                 value={filters.account_id || ''}
-                                onChange={(e) => router.get(route('transactions.index'), { ...filters, account_id: e.target.value })}
+                                onChange={(e) => router.get(route('transactions.index'), { ...filters, account_id: e.target.value }, { preserveState: true })}
                             >
                                 <option value="">All Accounts</option>
                                 {accounts.map(acc => (
@@ -212,10 +212,39 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                 ))}
                             </select>
 
-                            <button className="h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer">
-                                <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                                <span>Filter Date</span>
-                            </button>
+                            {/* Interactive Date Range Pickers */}
+                            <div className="flex items-center gap-2">
+                                <div className="relative flex items-center">
+                                    <input
+                                        type="date"
+                                        value={filters.date_from || ''}
+                                        onChange={(e) => router.get(route('transactions.index'), { ...filters, date_from: e.target.value }, { preserveState: true })}
+                                        onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
+                                        className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none cursor-pointer"
+                                        title="From Date"
+                                    />
+                                </div>
+                                <span className="text-xs text-slate-400 font-bold">-</span>
+                                <div className="relative flex items-center">
+                                    <input
+                                        type="date"
+                                        value={filters.date_to || ''}
+                                        onChange={(e) => router.get(route('transactions.index'), { ...filters, date_to: e.target.value }, { preserveState: true })}
+                                        onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
+                                        className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none cursor-pointer"
+                                        title="To Date"
+                                    />
+                                </div>
+                                {(filters.date_from || filters.date_to) && (
+                                    <button
+                                        onClick={() => router.get(route('transactions.index'), { ...filters, date_from: '', date_to: '' }, { preserveState: true })}
+                                        className="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                                        title="Clear date filter"
+                                    >
+                                        <X className="h-4 w-4" />
+                                    </button>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -479,9 +508,10 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                 <TextInput
                                     id="transaction_date"
                                     type="date"
-                                    className="w-full"
+                                    className="w-full cursor-pointer"
                                     value={data.transaction_date}
                                     onChange={(e) => setData('transaction_date', e.target.value)}
+                                    onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
                                     required
                                 />
                                 <InputError message={errors.transaction_date} className="mt-1.5" />
