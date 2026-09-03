@@ -98,4 +98,39 @@ class TransactionController extends Controller
 
         return back()->with('success', 'Category created successfully.');
     }
+
+    public function export(Request $request)
+    {
+        $transactions = Transaction::with(['account', 'toAccount', 'category'])
+            ->orderBy('transaction_date', 'desc')
+            ->get();
+
+        $headers = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="pwms_transactions_' . date('Y-m-d') . '.csv"',
+        ];
+
+        $callback = function () use ($transactions) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ['ID', 'Date', 'Type', 'Account', 'Destination Account', 'Category', 'Payee', 'Description', 'Amount (BDT)', 'Reference']);
+
+            foreach ($transactions as $tx) {
+                fputcsv($file, [
+                    $tx->id,
+                    $tx->transaction_date,
+                    $tx->type,
+                    $tx->account->name ?? '',
+                    $tx->toAccount->name ?? '',
+                    $tx->category->name ?? 'Uncategorized',
+                    $tx->payee ?? '',
+                    $tx->description ?? '',
+                    $tx->amount,
+                    $tx->reference ?? '',
+                ]);
+            }
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
 }

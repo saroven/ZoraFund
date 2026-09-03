@@ -187,6 +187,13 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                             <span>+ Add Category</span>
                         </button>
                         <button
+                            onClick={() => window.location.href = route('transactions.export')}
+                            className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                        >
+                            <Download className="h-4 w-4 text-slate-500" />
+                            <span>Export Data</span>
+                        </button>
+                        <button
                             onClick={openCreateModal}
                             className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs"
                         >

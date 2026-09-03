@@ -106,7 +106,10 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                             </button>
                         </div>
 
-                        <button className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs">
+                        <button
+                            onClick={() => window.location.href = route('transactions.export')}
+                            className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                        >
                             <Download className="h-4 w-4" />
                             <span>Export Report</span>
                         </button>
