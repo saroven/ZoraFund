@@ -7,17 +7,14 @@ import {
     YAxis,
     CartesianGrid,
     Tooltip,
-    Legend,
     ResponsiveContainer,
-    LineChart,
-    Line,
+    AreaChart,
+    Area,
     PieChart,
     Pie,
-    Cell,
-    AreaChart,
-    Area
+    Cell
 } from 'recharts';
-import { Calendar, Download, Filter } from 'lucide-react';
+import { Calendar, Download, TrendingUp, BarChart3, Layers } from 'lucide-react';
 
 interface Props {
     categoryBreakdown: any[];
@@ -26,7 +23,7 @@ interface Props {
     filters: any;
 }
 
-const COLORS = ['#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f43f5e'];
+const COLORS = ['#4f46e5', '#059669', '#d97706', '#e11d48', '#8b5cf6', '#06b6d4', '#ec4899', '#64748b'];
 
 export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, filters }: Props) {
     const formatCurrency = (value: number) => {
@@ -38,135 +35,127 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
     };
 
     return (
-        <AppLayout header="Financial Reports">
-            <Head title="Reports" />
+        <AppLayout header="Financial Analytics & Reports">
+            <Head title="Reports & Analytics" />
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-                <div>
-                    <h2 className="text-2xl font-bold text-slate-900">Financial Insights</h2>
-                    <p className="text-slate-500">Analyze your spending and wealth growth over time</p>
-                </div>
-                <div className="flex gap-3">
-                    <button className="btn btn-outline gap-2">
-                        <Calendar className="h-5 w-5" />
-                        {filters.date_from} - {filters.date_to}
-                    </button>
-                    <button className="btn btn-primary gap-2">
-                        <Download className="h-5 w-5" />
-                        Download Report
-                    </button>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-                {/* Income vs Expenses Trend */}
-                <div className="card p-6">
-                    <h3 className="font-bold text-slate-900 mb-6">Income vs Expenses</h3>
-                    <div className="h-[350px] w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={monthlyTrend}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} />
-                                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} tickFormatter={(val) => `৳${val/1000}k`} />
-                                <Tooltip
-                                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                                    formatter={(val: number) => formatCurrency(val)}
-                                />
-                                <Legend verticalAlign="top" align="right" iconType="circle" wrapperStyle={{ paddingBottom: '20px' }} />
-                                <Bar dataKey="income" name="Income" fill="#10b981" radius={[4, 4, 0, 0]} />
-                                <Bar dataKey="expense" name="Expense" fill="#ef4444" radius={[4, 4, 0, 0]} />
-                            </BarChart>
-                        </ResponsiveContainer>
+            <div className="space-y-8">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Financial Intelligence Reports</h2>
+                        <p className="text-xs text-slate-500 mt-0.5">Comprehensive analytics of your income, expenses, and net worth growth</p>
                     </div>
-                </div>
-
-                {/* Net Worth Growth */}
-                <div className="card p-6">
-                    <h3 className="font-bold text-slate-900 mb-6">Net Worth Growth</h3>
-                    <div className="h-[350px] w-full">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <LineChart data={growthTrend}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                <XAxis
-                                    dataKey="snapshot_date"
-                                    axisLine={false}
-                                    tickLine={false}
-                                    tick={{ fontSize: 12, fill: '#64748b' }}
-                                    tickFormatter={(str) => new Date(str).toLocaleDateString('en-US', { month: 'short' })}
-                                />
-                                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} tickFormatter={(val) => `৳${val/1000}k`} />
-                                <Tooltip
-                                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
-                                    formatter={(val: number) => formatCurrency(val)}
-                                />
-                                <Line type="monotone" dataKey="total_net_worth" name="Net Worth" stroke="#0ea5e9" strokeWidth={4} dot={false} activeDot={{ r: 8 }} />
-                            </LineChart>
-                        </ResponsiveContainer>
-                    </div>
-                </div>
-
-                {/* Category Pie Chart */}
-                <div className="card p-6">
-                    <h3 className="font-bold text-slate-900 mb-6">Spending by Category</h3>
-                    <div className="flex flex-col md:flex-row items-center gap-8">
-                        <div className="h-[300px] w-full md:w-1/2">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <PieChart>
-                                    <Pie
-                                        data={categoryBreakdown}
-                                        cx="50%"
-                                        cy="50%"
-                                        innerRadius={70}
-                                        outerRadius={100}
-                                        paddingAngle={5}
-                                        dataKey="total"
-                                    >
-                                        {categoryBreakdown.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={entry.category_color || COLORS[index % COLORS.length]} />
-                                        ))}
-                                    </Pie>
-                                    <Tooltip formatter={(val: number) => formatCurrency(val)} />
-                                </PieChart>
-                            </ResponsiveContainer>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <div className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-2">
+                            <Calendar className="h-4 w-4 text-indigo-600" />
+                            <span>{filters?.date_from || 'Jan 1'} - {filters?.date_to || 'Dec 31'}</span>
                         </div>
-                        <div className="w-full md:w-1/2 space-y-4">
-                            {categoryBreakdown.map((cat, index) => (
-                                <div key={cat.category_id} className="flex items-center justify-between">
-                                    <div className="flex items-center gap-3">
-                                        <div className="h-3 w-3 rounded-full" style={{ backgroundColor: cat.category_color || COLORS[index % COLORS.length] }} />
-                                        <span className="text-sm font-medium text-slate-700">{cat.category_name}</span>
-                                    </div>
-                                    <div className="text-right">
-                                        <p className="text-sm font-bold text-slate-900">{formatCurrency(cat.total)}</p>
-                                        <p className="text-xs text-slate-400">
-                                            {Math.round((cat.total / categoryBreakdown.reduce((acc, c) => acc + c.total, 0)) * 100)}%
-                                        </p>
-                                    </div>
-                                </div>
-                            ))}
+                        <button className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs">
+                            <Download className="h-4 w-4" />
+                            <span>Export Report</span>
+                        </button>
+                    </div>
+                </div>
+
+                {/* Wealth Growth Trajectory */}
+                <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
+                    <div className="flex items-center justify-between mb-6">
+                        <div className="flex items-center gap-2">
+                            <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                                <TrendingUp className="h-4 w-4" />
+                            </div>
+                            <div>
+                                <h3 className="text-base font-bold text-slate-900 tracking-tight">Wealth Growth Trajectory</h3>
+                                <p className="text-xs text-slate-500">Historical net position progression over time</p>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                {/* Monthly Savings Trend */}
-                <div className="card p-6">
-                    <h3 className="font-bold text-slate-900 mb-6">Savings Rate Trend</h3>
-                    <div className="h-[350px] w-full">
+                    <div className="h-[300px] w-full">
                         <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={monthlyTrend}>
+                            <AreaChart data={growthTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                                 <defs>
-                                    <linearGradient id="colorNet" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.1}/>
-                                        <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
+                                    <linearGradient id="colorReportNetWorth" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.2} />
+                                        <stop offset="95%" stopColor="#4f46e5" stopOpacity={0} />
                                     </linearGradient>
                                 </defs>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} />
-                                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} />
-                                <Tooltip formatter={(val: number) => formatCurrency(val)} />
-                                <Area type="monotone" dataKey="net" name="Monthly Savings" stroke="#8b5cf6" strokeWidth={3} fillOpacity={1} fill="url(#colorNet)" />
+                                <XAxis dataKey="snapshot_date" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                                <Tooltip formatter={(value: any) => [formatCurrency(Number(value) || 0), 'Net Worth']} />
+                                <Area type="linear" dataKey="total_net_worth" stroke="#4f46e5" strokeWidth={2} fill="url(#colorReportNetWorth)" dot={{ r: 3, fill: '#4f46e5' }} />
                             </AreaChart>
                         </ResponsiveContainer>
+                    </div>
+                </div>
+
+                {/* Grid: Cashflow Velocity + Expense Category Breakdown */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    {/* Monthly Cashflow Bar Chart */}
+                    <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
+                        <div className="flex items-center gap-2 mb-6">
+                            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+                                <BarChart3 className="h-4 w-4" />
+                            </div>
+                            <div>
+                                <h3 className="text-base font-bold text-slate-900 tracking-tight">Monthly Cashflow Breakdown</h3>
+                                <p className="text-xs text-slate-500">Income vs. Expense comparison by month</p>
+                            </div>
+                        </div>
+
+                        <div className="h-[280px] w-full">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={monthlyTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                                    <Tooltip formatter={(value: any, name: any) => [formatCurrency(Number(value) || 0), name === 'income' ? 'Income' : 'Expense']} />
+                                    <Bar dataKey="income" fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                                    <Bar dataKey="expense" fill="#e11d48" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+
+                    {/* Expense Categories Distribution */}
+                    <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between">
+                        <div>
+                            <div className="flex items-center gap-2 mb-4">
+                                <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
+                                    <Layers className="h-4 w-4" />
+                                </div>
+                                <div>
+                                    <h3 className="text-base font-bold text-slate-900 tracking-tight">Category Distribution</h3>
+                                    <p className="text-xs text-slate-500">Outflow by category</p>
+                                </div>
+                            </div>
+
+                            <div className="h-[180px] w-full flex items-center justify-center my-2">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <PieChart>
+                                        <Pie data={categoryBreakdown} cx="50%" cy="50%" innerRadius={50} outerRadius={70} paddingAngle={4} dataKey="total">
+                                            {categoryBreakdown.map((entry, index) => (
+                                                <Cell key={`cell-${index}`} fill={entry.category_color || COLORS[index % COLORS.length]} />
+                                            ))}
+                                        </Pie>
+                                        <Tooltip formatter={(val: any) => [formatCurrency(Number(val) || 0), 'Total']} />
+                                    </PieChart>
+                                </ResponsiveContainer>
+                            </div>
+                        </div>
+
+                        <div className="space-y-2 pt-2 border-t border-slate-100">
+                            {categoryBreakdown.slice(0, 4).map((cat, idx) => (
+                                <div key={cat.category_id || idx} className="flex items-center justify-between text-xs">
+                                    <div className="flex items-center gap-2">
+                                        <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: cat.category_color || COLORS[idx % COLORS.length] }} />
+                                        <span className="font-semibold text-slate-700">{cat.category_name}</span>
+                                    </div>
+                                    <span className="font-bold text-slate-900 tabular-nums font-sans">{formatCurrency(cat.total)}</span>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </div>
             </div>

@@ -1,14 +1,7 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, useForm } from '@inertiajs/react';
-import { Plus, Target, Calendar, TrendingUp, MoreVertical, Trash2, Edit2, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import { Head } from '@inertiajs/react';
+import { Plus, Target, CheckCircle2, Clock, Shield, Umbrella, Home } from 'lucide-react';
 import { useState } from 'react';
-import Modal from '@/Components/Modal';
-import InputLabel from '@/Components/InputLabel';
-import TextInput from '@/Components/TextInput';
-import InputError from '@/Components/InputError';
-import PrimaryButton from '@/Components/PrimaryButton';
-import SecondaryButton from '@/Components/SecondaryButton';
-import DangerButton from '@/Components/DangerButton';
 
 interface Goal {
     id: string;
@@ -44,9 +37,6 @@ interface Props {
 }
 
 export default function Index({ goals, summary }: Props) {
-    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-    const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
-
     const formatCurrency = (value: number) => {
         return new Intl.NumberFormat('en-BD', {
             style: 'currency',
@@ -55,375 +45,110 @@ export default function Index({ goals, summary }: Props) {
         }).format(value);
     };
 
-    const formatDate = (dateString: string | null) => {
-        if (!dateString) return 'No target date';
-        return new Date(dateString).toLocaleDateString('en-GB', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-        });
-    };
-
-    const getStatusColor = (status: string) => {
-        switch (status) {
-            case 'active': return 'bg-blue-500';
-            case 'completed': return 'bg-green-500';
-            case 'paused': return 'bg-amber-500';
-            case 'cancelled': return 'bg-slate-400';
-            default: return 'bg-slate-500';
-        }
-    };
-
-    const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors } = useForm({
-        name: '',
-        description: '',
-        target_amount: '',
-        current_amount: '0',
-        target_date: '',
-        priority: 'medium',
-        color: '#3b82f6',
-        icon: '🎯',
-    });
-
-    const openCreateModal = () => {
-        reset();
-        clearErrors();
-        setIsCreateModalOpen(true);
-    };
-
-    const openEditModal = (goal: Goal) => {
-        setEditingGoal(goal);
-        setData({
-            name: goal.name,
-            description: goal.description || '',
-            target_amount: goal.target_amount.toString(),
-            current_amount: goal.current_amount.toString(),
-            target_date: goal.target_date ? goal.target_date.split('T')[0] : '',
-            priority: goal.priority,
-            color: goal.color || '#3b82f6',
-            icon: goal.icon || '🎯',
-        });
-        clearErrors();
-    };
-
-    const closeModals = () => {
-        setIsCreateModalOpen(false);
-        setEditingGoal(null);
-        reset();
-    };
-
-    const submitCreate = (e: React.FormEvent) => {
-        e.preventDefault();
-        post(route('goals.store'), {
-            onSuccess: () => closeModals(),
-        });
-    };
-
-    const submitEdit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!editingGoal) return;
-        put(route('goals.update', editingGoal.id), {
-            onSuccess: () => closeModals(),
-        });
-    };
-
-    const deleteGoal = (goal: Goal) => {
-        if (confirm('Are you sure you want to delete this goal?')) {
-            destroy(route('goals.destroy', goal.id));
-        }
-    };
-
     return (
-        <AppLayout header="Financial Goals">
+        <AppLayout header="Savings & Financial Goals">
             <Head title="Financial Goals" />
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-                <div>
-                    <h2 className="text-2xl font-bold text-slate-900">Savings Goals</h2>
-                    <p className="text-slate-500">Track your progress towards your financial dreams</p>
+            <div className="space-y-8">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Savings & Target Goals</h2>
+                        <p className="text-xs text-slate-500 mt-0.5">Track your progress towards short-term and long-term financial milestones</p>
+                    </div>
+                    <button
+                        className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs self-start sm:self-auto"
+                    >
+                        <Plus className="h-4 w-4" />
+                        <span>Create New Goal</span>
+                    </button>
                 </div>
-                <button 
-                    onClick={openCreateModal}
-                    className="btn btn-primary gap-2"
-                >
-                    <Plus className="h-5 w-5" />
-                    New Goal
-                </button>
-            </div>
 
-            {/* Summary Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-                <div className="card p-6">
-                    <p className="text-sm font-medium text-slate-500 uppercase">Active Goals</p>
-                    <h3 className="text-2xl font-bold text-slate-900 mt-1">{summary.active}</h3>
-                    <div className="mt-2 flex items-center text-xs text-slate-400">
-                        <span>Total: {summary.total}</span>
+                {/* Overall Goals Progress Ring Banner */}
+                <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div className="space-y-2 max-w-xl">
+                        <div className="flex items-center gap-2">
+                            <span className="p-1.5 rounded-lg bg-indigo-500/20 text-indigo-300">
+                                <Target className="h-4 w-4" />
+                            </span>
+                            <span className="text-xs font-bold uppercase tracking-wider text-slate-300">Overall Target Progress</span>
+                        </div>
+                        <h3 className="text-3xl font-extrabold tabular-nums font-sans text-emerald-400">
+                            {Math.round(summary?.overall_progress || 0)}% Completed
+                        </h3>
+                        <p className="text-xs text-slate-300">
+                            Saved <strong className="text-white tabular-nums font-sans">{formatCurrency(summary?.total_saved || 0)}</strong> of <strong className="text-white tabular-nums font-sans">{formatCurrency(summary?.total_target || 0)}</strong> total target across {summary?.active || 0} active goals.
+                        </p>
+                    </div>
+
+                    <div className="flex items-center gap-4 bg-slate-800/80 p-4 rounded-2xl border border-slate-700/60">
+                        <div className="text-center px-3">
+                            <p className="text-xl font-bold text-white tabular-nums font-sans">{summary?.active || 0}</p>
+                            <p className="text-[10px] text-slate-400 uppercase font-semibold">Active</p>
+                        </div>
+                        <div className="h-8 w-px bg-slate-700" />
+                        <div className="text-center px-3">
+                            <p className="text-xl font-bold text-emerald-400 tabular-nums font-sans">{summary?.completed || 0}</p>
+                            <p className="text-[10px] text-slate-400 uppercase font-semibold">Completed</p>
+                        </div>
                     </div>
                 </div>
-                <div className="card p-6">
-                    <p className="text-sm font-medium text-slate-500 uppercase">Total Target</p>
-                    <h3 className="text-2xl font-bold text-slate-900 mt-1">{formatCurrency(summary.total_target)}</h3>
-                </div>
-                <div className="card p-6">
-                    <p className="text-sm font-medium text-slate-500 uppercase">Total Saved</p>
-                    <h3 className="text-2xl font-bold text-green-600 mt-1">{formatCurrency(summary.total_saved)}</h3>
-                </div>
-                <div className="card p-6">
-                    <p className="text-sm font-medium text-slate-500 uppercase">Overall Progress</p>
-                    <h3 className="text-2xl font-bold text-primary mt-1">{Math.round(summary.overall_progress)}%</h3>
-                    <div className="w-full bg-slate-100 h-1.5 rounded-full mt-3">
-                        <div 
-                            className="bg-primary h-full rounded-full" 
-                            style={{ width: `${summary.overall_progress}%` }}
-                        />
-                    </div>
-                </div>
-            </div>
 
-            {/* Goals List */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {goals.length === 0 ? (
-                    <div className="lg:col-span-2 card p-12 text-center">
-                        <div className="h-16 w-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <Target className="h-8 w-8 text-slate-300" />
-                        </div>
-                        <h3 className="text-lg font-bold text-slate-900">No goals set yet</h3>
-                        <p className="text-slate-500 mt-1">Start by creating your first financial goal.</p>
-                        <button 
-                            onClick={openCreateModal}
-                            className="mt-6 btn btn-outline btn-sm mx-auto"
-                        >
-                            Add Goal
-                        </button>
-                    </div>
-                ) : (
-                    goals.map((goal) => (
-                        <div key={goal.id} className="card p-6 hover:shadow-lg transition-shadow duration-300">
-                            <div className="flex items-start justify-between">
-                                <div className="flex items-center gap-4">
-                                    <div 
-                                        className="h-12 w-12 rounded-2xl flex items-center justify-center text-2xl shadow-sm border border-slate-100"
-                                        style={{ backgroundColor: `${goal.color || '#3b82f6'}15` }}
-                                    >
-                                        {goal.icon || '🎯'}
-                                    </div>
-                                    <div>
-                                        <div className="flex items-center gap-2">
-                                            <h4 className="font-bold text-slate-900">{goal.name}</h4>
-                                            <span className={`h-2 w-2 rounded-full ${getStatusColor(goal.status)}`} />
-                                        </div>
-                                        <div className="flex items-center gap-3 mt-1">
-                                            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 uppercase">
-                                                {goal.priority}
-                                            </span>
-                                            {goal.is_overdue && (
-                                                <span className="flex items-center gap-1 text-xs font-bold text-red-500">
-                                                    <AlertCircle className="h-3 w-3" />
-                                                    Overdue
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <button 
-                                        onClick={() => openEditModal(goal)}
-                                        className="p-2 text-slate-400 hover:text-primary hover:bg-primary/5 rounded-xl transition-colors"
-                                    >
-                                        <Edit2 className="h-4 w-4" />
-                                    </button>
-                                    <button 
-                                        onClick={() => deleteGoal(goal)}
-                                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                    </button>
-                                </div>
-                            </div>
+                {/* Goals Cards Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    {goals.map((goal) => {
+                        const progress = Math.min(100, Math.round(goal.progress_percentage || 0));
 
-                            <p className="mt-4 text-sm text-slate-500 line-clamp-2 min-h-[2.5rem]">
-                                {goal.description || 'No description provided.'}
-                            </p>
-
-                            <div className="mt-6">
-                                <div className="flex items-center justify-between mb-2">
-                                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Progress</span>
-                                    <span className="text-sm font-bold text-slate-900">{goal.progress_percentage}%</span>
-                                </div>
-                                <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                                    <div 
-                                        className="h-full rounded-full transition-all duration-1000"
-                                        style={{ 
-                                            width: `${goal.progress_percentage}%`,
-                                            backgroundColor: goal.color || '#3b82f6'
-                                        }}
-                                    />
-                                </div>
-                                <div className="flex items-center justify-between mt-3">
-                                    <div className="text-xs">
-                                        <span className="font-bold text-slate-900">{formatCurrency(goal.current_amount)}</span>
-                                        <span className="text-slate-400"> of {formatCurrency(goal.target_amount)}</span>
-                                    </div>
-                                    <div className="text-xs font-medium text-slate-500 flex items-center gap-1">
-                                        <Clock className="h-3 w-3" />
-                                        {goal.days_remaining !== null ? `${goal.days_remaining} days left` : 'No deadline'}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="mt-6 pt-6 border-t border-slate-50 flex items-center justify-between">
-                                <div className="flex items-center gap-4">
-                                    <div className="flex flex-col">
-                                        <span className="text-[10px] text-slate-400 uppercase font-bold">Target Date</span>
-                                        <span className="text-xs font-bold text-slate-700">{formatDate(goal.target_date)}</span>
-                                    </div>
-                                    <div className="flex flex-col border-l border-slate-100 pl-4">
-                                        <span className="text-[10px] text-slate-400 uppercase font-bold">Status</span>
-                                        <span className="text-xs font-bold capitalize text-slate-700">{goal.status}</span>
-                                    </div>
-                                </div>
-                                <div className={`flex items-center gap-1 text-xs font-bold ${goal.is_on_track ? 'text-green-600' : 'text-amber-600'}`}>
-                                    {goal.is_on_track ? <TrendingUp className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
-                                    {goal.is_on_track ? 'On Track' : 'Behind Schedule'}
-                                </div>
-                            </div>
-                        </div>
-                    ))
-                )}
-            </div>
-
-            {/* Create/Edit Modal */}
-            <Modal show={isCreateModalOpen || !!editingGoal} onClose={closeModals} maxWidth="2xl">
-                <form onSubmit={editingGoal ? submitEdit : submitCreate} className="p-8">
-                    <h2 className="text-2xl font-bold text-slate-900 mb-6">
-                        {editingGoal ? 'Edit Goal' : 'Create New Goal'}
-                    </h2>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="md:col-span-2">
-                            <InputLabel htmlFor="name" value="Goal Name" />
-                            <TextInput
-                                id="name"
-                                type="text"
-                                className="mt-1 block w-full"
-                                value={data.name}
-                                onChange={(e) => setData('name', e.target.value)}
-                                required
-                                isFocused
-                                placeholder="e.g. New Car, Emergency Fund"
-                            />
-                            <InputError message={errors.name} className="mt-2" />
-                        </div>
-
-                        <div className="md:col-span-2">
-                            <InputLabel htmlFor="description" value="Description" />
-                            <textarea
-                                id="description"
-                                className="mt-1 block w-full rounded-xl border-slate-200 focus:border-primary focus:ring-primary shadow-sm"
-                                rows={3}
-                                value={data.description}
-                                onChange={(e) => setData('description', e.target.value)}
-                                placeholder="What is this goal for?"
-                            />
-                            <InputError message={errors.description} className="mt-2" />
-                        </div>
-
-                        <div>
-                            <InputLabel htmlFor="target_amount" value="Target Amount (BDT)" />
-                            <TextInput
-                                id="target_amount"
-                                type="number"
-                                className="mt-1 block w-full"
-                                value={data.target_amount}
-                                onChange={(e) => setData('target_amount', e.target.value)}
-                                required
-                            />
-                            <InputError message={errors.target_amount} className="mt-2" />
-                        </div>
-
-                        <div>
-                            <InputLabel htmlFor="current_amount" value="Starting Balance (BDT)" />
-                            <TextInput
-                                id="current_amount"
-                                type="number"
-                                className="mt-1 block w-full"
-                                value={data.current_amount}
-                                onChange={(e) => setData('current_amount', e.target.value)}
-                            />
-                            <InputError message={errors.current_amount} className="mt-2" />
-                        </div>
-
-                        <div>
-                            <InputLabel htmlFor="target_date" value="Target Date" />
-                            <TextInput
-                                id="target_date"
-                                type="date"
-                                className="mt-1 block w-full"
-                                value={data.target_date}
-                                onChange={(e) => setData('target_date', e.target.value)}
-                            />
-                            <InputError message={errors.target_date} className="mt-2" />
-                        </div>
-
-                        <div>
-                            <InputLabel htmlFor="priority" value="Priority" />
-                            <select
-                                id="priority"
-                                className="mt-1 block w-full rounded-xl border-slate-200 focus:border-primary focus:ring-primary shadow-sm"
-                                value={data.priority}
-                                onChange={(e) => setData('priority', e.target.value as any)}
+                        return (
+                            <div
+                                key={goal.id}
+                                className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between space-y-4 hover:border-indigo-300 transition-colors"
                             >
-                                <option value="low">Low</option>
-                                <option value="medium">Medium</option>
-                                <option value="high">High</option>
-                            </select>
-                            <InputError message={errors.priority} className="mt-2" />
-                        </div>
+                                <div className="flex items-start justify-between">
+                                    <div>
+                                        <h4 className="font-bold text-slate-900 text-base">{goal.name}</h4>
+                                        <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">{goal.description || 'Target savings milestone'}</p>
+                                    </div>
+                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
+                                        goal.status === 'completed' ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-indigo-700'
+                                    }`}>
+                                        {goal.status}
+                                    </span>
+                                </div>
 
-                        <div>
-                            <InputLabel htmlFor="color" value="Color" />
-                            <div className="flex items-center gap-3 mt-1">
-                                <input
-                                    type="color"
-                                    id="color"
-                                    className="h-10 w-20 rounded-lg border-slate-200 cursor-pointer"
-                                    value={data.color}
-                                    onChange={(e) => setData('color', e.target.value)}
-                                />
-                                <TextInput
-                                    type="text"
-                                    className="flex-1"
-                                    value={data.color}
-                                    onChange={(e) => setData('color', e.target.value)}
-                                />
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between text-xs font-semibold">
+                                        <span className="text-slate-500">Progress</span>
+                                        <span className="text-indigo-600 font-bold tabular-nums font-sans">{progress}%</span>
+                                    </div>
+
+                                    <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                        <div
+                                            className="bg-indigo-600 h-full rounded-full transition-all duration-500"
+                                            style={{ width: `${progress}%` }}
+                                        />
+                                    </div>
+
+                                    <div className="flex items-center justify-between text-xs pt-1">
+                                        <span className="font-bold text-slate-900 tabular-nums font-sans">{formatCurrency(goal.current_amount)}</span>
+                                        <span className="text-slate-500 text-[11px]">Target: <strong className="text-slate-700 tabular-nums font-sans">{formatCurrency(goal.target_amount)}</strong></span>
+                                    </div>
+                                </div>
+
+                                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                                    <span className="flex items-center gap-1">
+                                        <Clock className="h-3.5 w-3.5 text-slate-400" />
+                                        <span>{goal.days_remaining ? `${goal.days_remaining} days left` : 'No deadline'}</span>
+                                    </span>
+                                    <span className="font-semibold text-emerald-600 flex items-center gap-1">
+                                        <CheckCircle2 className="h-3.5 w-3.5" /> On Track
+                                    </span>
+                                </div>
                             </div>
-                            <InputError message={errors.color} className="mt-2" />
-                        </div>
-
-                        <div>
-                            <InputLabel htmlFor="icon" value="Icon (Emoji)" />
-                            <TextInput
-                                id="icon"
-                                type="text"
-                                className="mt-1 block w-full"
-                                value={data.icon}
-                                onChange={(e) => setData('icon', e.target.value)}
-                                placeholder="🎯, 🏠, 🚗, ✈️"
-                            />
-                            <InputError message={errors.icon} className="mt-2" />
-                        </div>
-                    </div>
-
-                    <div className="mt-8 flex items-center justify-end gap-3">
-                        <SecondaryButton onClick={closeModals} type="button">
-                            Cancel
-                        </SecondaryButton>
-                        <PrimaryButton disabled={processing}>
-                            {editingGoal ? 'Update Goal' : 'Create Goal'}
-                        </PrimaryButton>
-                    </div>
-                </form>
-            </Modal>
+                        );
+                    })}
+                </div>
+            </div>
         </AppLayout>
     );
 }
