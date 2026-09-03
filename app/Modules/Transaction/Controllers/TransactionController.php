@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Services\TransactionService;
+use App\Modules\Transaction\Services\CsvImportService;
+use App\Modules\Transaction\Services\RecurringRuleService;
 use App\Modules\Transaction\Requests\StoreTransactionRequest;
 use App\Modules\Transaction\Requests\UpdateTransactionRequest;
 use App\Modules\Account\Models\Account;
@@ -17,7 +19,9 @@ use Inertia\Response;
 class TransactionController extends Controller
 {
     public function __construct(
-        private TransactionService $transactionService
+        private TransactionService $transactionService,
+        private CsvImportService $csvImportService,
+        private RecurringRuleService $recurringRuleService
     ) {}
 
     public function index(Request $request): Response
@@ -32,6 +36,7 @@ class TransactionController extends Controller
             'transactions' => $this->transactionService->getPaginated(20, $filters),
             'accounts' => Account::active()->get(['id', 'name', 'type']),
             'categories' => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color', 'icon']),
+            'recurringRules' => $this->recurringRuleService->getAllForUser(auth()->id()),
             'filters' => $filters,
         ]);
     }
@@ -88,6 +93,40 @@ class TransactionController extends Controller
         Category::create($validated);
 
         return back()->with('success', 'Category created successfully.');
+    }
+
+    public function destroyCategory(Category $category): RedirectResponse
+    {
+        if ($category->user_id === auth()->id()) {
+            $category->delete();
+            return back()->with('success', 'Category deleted successfully.');
+        }
+
+        return back()->with('error', 'Unauthorized category deletion.');
+    }
+
+    public function import(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'csv_file' => ['required', 'file', 'max:5120'],
+            'account_id' => ['required', 'exists:accounts,id'],
+        ]);
+
+        $result = $this->csvImportService->validateAndImport(
+            $request->file('csv_file'),
+            $request->account_id
+        );
+
+        if (!$result['success']) {
+            return redirect()->back()->withErrors(['csv_file' => $result['message']]);
+        }
+
+        return redirect()->back()->with('success', $result['message']);
+    }
+
+    public function sampleCsv()
+    {
+        return $this->csvImportService->generateSampleCsv();
     }
 
     public function export(Request $request)

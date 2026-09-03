@@ -3,13 +3,19 @@ import { Head, router, useForm } from '@inertiajs/react';
 import {
     Plus,
     Download,
+    Upload,
     ArrowUpRight,
     ArrowDownLeft,
     Edit2,
     Trash2,
     X,
     RefreshCw,
-    Tag
+    Tag,
+    FileText,
+    Clock,
+    Play,
+    Pause,
+    Zap
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import Modal from '@/Components/Modal';
@@ -22,7 +28,7 @@ import DatePicker from '@/Components/DatePicker';
 interface Category {
     id: string;
     name: string;
-    type: 'credit' | 'debit';
+    type: 'credit' | 'debit' | 'income' | 'expense' | 'transfer';
     color: string | null;
     icon: string | null;
 }
@@ -52,6 +58,25 @@ interface Transaction {
     category: Category | null;
 }
 
+interface RecurringRule {
+    id: string;
+    account_id: string;
+    to_account_id: string | null;
+    category_id: string | null;
+    type: 'credit' | 'debit' | 'transfer';
+    amount: number;
+    title: string;
+    payee: string | null;
+    frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
+    status: 'active' | 'paused';
+    start_date: string;
+    next_due_date: string;
+    last_posted_at: string | null;
+    account: Account;
+    to_account: Account | null;
+    category: Category | null;
+}
+
 interface Props {
     transactions: {
         data: Transaction[];
@@ -61,13 +86,16 @@ interface Props {
     };
     accounts: Account[];
     categories: Category[];
+    recurringRules?: RecurringRule[];
     filters: any;
 }
 
-export default function Index({ transactions, accounts = [], categories = [], filters }: Props) {
+export default function Index({ transactions, accounts = [], categories = [], recurringRules = [], filters }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+    const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+    const [isRecurringModalOpen, setIsRecurringModalOpen] = useState(false);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
 
     useEffect(() => {
@@ -83,6 +111,16 @@ export default function Index({ transactions, accounts = [], categories = [], fi
             currency: 'BDT',
             maximumFractionDigits: 0,
         }).format(value);
+    };
+
+    const matchCategoryType = (categoryType: string, formType: string) => {
+        if (formType === 'credit' || formType === 'income') {
+            return categoryType === 'income' || categoryType === 'credit';
+        }
+        if (formType === 'debit' || formType === 'expense') {
+            return categoryType === 'expense' || categoryType === 'debit';
+        }
+        return true;
     };
 
     const handleSearch = (query: string) => {
@@ -101,6 +139,7 @@ export default function Index({ transactions, accounts = [], categories = [], fi
         transaction_date: new Date().toISOString().split('T')[0],
         reference: '',
         notes: '',
+        is_recurring: false as boolean,
     });
 
     const categoryForm = useForm({
@@ -108,6 +147,65 @@ export default function Index({ transactions, accounts = [], categories = [], fi
         type: 'debit',
         color: '#0f172a',
     });
+
+    const ruleForm = useForm({
+        account_id: accounts.length > 0 ? accounts[0].id : '',
+        to_account_id: '',
+        category_id: '',
+        type: 'debit',
+        amount: '',
+        title: '',
+        payee: '',
+        frequency: 'monthly',
+        status: 'active',
+        start_date: new Date().toISOString().split('T')[0],
+    });
+
+    const submitRule = (e: React.FormEvent) => {
+        e.preventDefault();
+        ruleForm.post(route('recurring-rules.store'), {
+            onSuccess: () => {
+                ruleForm.reset();
+            },
+        });
+    };
+
+    const toggleRule = (ruleId: string) => {
+        router.patch(route('recurring-rules.toggle', ruleId));
+    };
+
+    const postRuleNow = (ruleId: string) => {
+        if (confirm('Post a transaction entry from this recurring schedule now?')) {
+            router.post(route('recurring-rules.post-now', ruleId));
+        }
+    };
+
+    const deleteRule = (ruleId: string) => {
+        if (confirm('Delete this recurring schedule rule?')) {
+            router.delete(route('recurring-rules.destroy', ruleId));
+        }
+    };
+
+    const importForm = useForm({
+        account_id: accounts.length > 0 ? accounts[0].id : '',
+        csv_file: null as File | null,
+    });
+
+    const submitImport = (e: React.FormEvent) => {
+        e.preventDefault();
+        importForm.post(route('transactions.import'), {
+            onSuccess: () => {
+                importForm.reset();
+                setIsImportModalOpen(false);
+            },
+        });
+    };
+
+    const deleteCategory = (categoryId: string) => {
+        if (confirm('Are you sure you want to delete this custom category?')) {
+            router.delete(route('categories.destroy', categoryId));
+        }
+    };
 
     const openCreateModal = () => {
         reset();
@@ -130,6 +228,7 @@ export default function Index({ transactions, accounts = [], categories = [], fi
             transaction_date: tx.transaction_date.split('T')[0],
             reference: tx.reference || '',
             notes: tx.notes || '',
+            is_recurring: tx.is_recurring || false,
         });
         clearErrors();
         setIsModalOpen(true);
@@ -170,6 +269,13 @@ export default function Index({ transactions, accounts = [], categories = [], fi
         });
     };
 
+    const isImportedTx = (tx: Transaction) => {
+        return (
+            tx.reference?.toLowerCase().includes('csv') ||
+            (Array.isArray(tx.tags) && tx.tags.includes('csv-import'))
+        );
+    };
+
     // Columns Definition for DataView List Mode
     const columns: Column<Transaction>[] = [
         {
@@ -182,13 +288,25 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                          tx.type === 'transfer' ? <RefreshCw className="h-4 w-4 text-slate-900" /> : <ArrowUpRight className="h-4 w-4 text-slate-900" />}
                     </div>
                     <div>
-                        <p className="text-xs font-bold text-slate-900">
-                            {tx.type === 'transfer' ? (
-                                `Transfer to ${tx.to_account?.name || 'External Account'}`
-                            ) : (
-                                tx.description || tx.payee || 'Transaction Record'
+                        <div className="flex items-center gap-2">
+                            <p className="text-xs font-bold text-slate-900">
+                                {tx.type === 'transfer' ? (
+                                    `Transfer to ${tx.to_account?.name || 'External Account'}`
+                                ) : (
+                                    tx.description || tx.payee || 'Transaction Record'
+                                )}
+                            </p>
+                            {isImportedTx(tx) && (
+                                <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-indigo-300 text-indigo-800 bg-indigo-50 shrink-0">
+                                    IMPORTED
+                                </span>
                             )}
-                        </p>
+                            {tx.is_recurring && (
+                                <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-amber-300 text-amber-900 bg-amber-50 shrink-0">
+                                    RECURRING
+                                </span>
+                            )}
+                        </div>
                         {tx.reference && <p className="text-[10px] font-mono text-slate-500 mt-0.5">Ref: {tx.reference}</p>}
                     </div>
                 </div>
@@ -271,13 +389,25 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                              tx.type === 'transfer' ? <RefreshCw className="h-4 w-4 text-slate-900" /> : <ArrowUpRight className="h-4 w-4 text-slate-900" />}
                         </div>
                         <div>
-                            <p className="text-xs font-bold text-slate-900 line-clamp-1">
-                                {tx.type === 'transfer' ? (
-                                    `Transfer to ${tx.to_account?.name || 'External Account'}`
-                                ) : (
-                                    tx.description || tx.payee || 'Transaction Record'
+                            <div className="flex items-center gap-2">
+                                <p className="text-xs font-bold text-slate-900 line-clamp-1">
+                                    {tx.type === 'transfer' ? (
+                                        `Transfer to ${tx.to_account?.name || 'External Account'}`
+                                    ) : (
+                                        tx.description || tx.payee || 'Transaction Record'
+                                    )}
+                                </p>
+                                {isImportedTx(tx) && (
+                                    <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-indigo-300 text-indigo-800 bg-indigo-50 shrink-0">
+                                        IMPORTED
+                                    </span>
                                 )}
-                            </p>
+                                {tx.is_recurring && (
+                                    <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-amber-300 text-amber-900 bg-amber-50 shrink-0">
+                                        RECURRING
+                                    </span>
+                                )}
+                            </div>
                             <p className="text-[10px] font-mono text-slate-500 mt-0.5">{tx.account.name}</p>
                         </div>
                     </div>
@@ -335,12 +465,28 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                             <span>Record Txn</span>
                         </button>
                         <button
+                            onClick={() => setIsRecurringModalOpen(true)}
+                            className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
+                            title="Scheduled Bills & Recurring Rules"
+                        >
+                            <Clock className="h-4 w-4 text-amber-700" />
+                            <span className="hidden sm:inline ml-1.5">Recurring ({recurringRules.length})</span>
+                        </button>
+                        <button
                             onClick={() => setIsCategoryModalOpen(true)}
                             className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
-                            title="Add Custom Category"
+                            title="Manage Categories"
                         >
                             <Tag className="h-4 w-4 text-slate-700" />
                             <span className="hidden sm:inline ml-1.5">+ Category</span>
+                        </button>
+                        <button
+                            onClick={() => setIsImportModalOpen(true)}
+                            className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
+                            title="Import CSV Ledger"
+                        >
+                            <Upload className="h-4 w-4 text-slate-500" />
+                            <span className="hidden sm:inline ml-1.5">Import</span>
                         </button>
                         <button
                             onClick={() => window.location.href = route('transactions.export')}
@@ -535,7 +681,7 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                                         onChange={(e) => setData('category_id', e.target.value)}
                                     >
                                         <option value="">Select Category</option>
-                                        {categories.filter(c => c.type === (data.type === 'credit' ? 'credit' : 'debit')).map(cat => (
+                                        {categories.filter(c => matchCategoryType(c.type, data.type)).map(cat => (
                                             <option key={cat.id} value={cat.id}>{cat.name}</option>
                                         ))}
                                     </select>
@@ -582,6 +728,19 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                                 />
                                 <InputError message={errors.transaction_date} className="mt-1.5" />
                             </div>
+
+                            <div className="md:col-span-2 pt-2 border-t border-slate-100 flex items-center gap-2">
+                                <input
+                                    id="is_recurring"
+                                    type="checkbox"
+                                    checked={data.is_recurring}
+                                    onChange={(e) => setData('is_recurring', e.target.checked)}
+                                    className="h-4 w-4 text-slate-900 border-slate-300 rounded-none focus:ring-slate-900 cursor-pointer"
+                                />
+                                <label htmlFor="is_recurring" className="text-xs font-mono font-bold text-slate-700 cursor-pointer select-none">
+                                    Flag as Recurring Transaction Entry
+                                </label>
+                            </div>
                         </div>
 
                         <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
@@ -603,65 +762,431 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                     </form>
                 </Modal>
 
-                {/* Add Custom Category Modal */}
-                <Modal show={isCategoryModalOpen} onClose={() => setIsCategoryModalOpen(false)} maxWidth="md">
-                    <form onSubmit={submitCategory} className="p-8 space-y-6 bg-white">
+                {/* Manage & Add Custom Category Modal */}
+                <Modal show={isCategoryModalOpen} onClose={() => setIsCategoryModalOpen(false)} maxWidth="lg">
+                    <div className="p-8 space-y-6 bg-white font-sans">
                         <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                             <div>
-                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">TAXONOMY</span>
-                                <h3 className="font-serif text-2xl font-bold text-slate-900">Create Custom Category</h3>
+                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">TAXONOMY MANAGEMENT</span>
+                                <h3 className="font-serif text-2xl font-bold text-slate-900">Custom Categories</h3>
                             </div>
-                            <button type="button" onClick={() => setIsCategoryModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900">
+                            <button type="button" onClick={() => setIsCategoryModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        {/* Existing Categories Grid */}
+                        <div className="space-y-2 font-mono text-xs">
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Existing User Categories</span>
+                            <div className="max-h-48 overflow-y-auto space-y-2 border border-slate-200 p-3 bg-[#FBFBFA]">
+                                {categories.length === 0 ? (
+                                    <p className="text-slate-400 text-center py-3">No custom categories found.</p>
+                                ) : (
+                                    categories.map((cat) => (
+                                        <div key={cat.id} className="flex items-center justify-between p-2 bg-white border border-slate-200">
+                                            <div className="flex items-center gap-2">
+                                                <span className={`text-[10px] font-bold px-1.5 py-0.5 border ${
+                                                    cat.type === 'credit' ? 'border-emerald-300 text-emerald-800 bg-emerald-50' : 'border-slate-300 text-slate-700 bg-slate-50'
+                                                }`}>
+                                                    {cat.type === 'credit' ? 'Income' : 'Expense'}
+                                                </span>
+                                                <span className="font-bold text-slate-900">{cat.name}</span>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => deleteCategory(cat.id)}
+                                                className="p-1 text-slate-400 hover:text-rose-700 transition-colors cursor-pointer"
+                                                title="Delete Category"
+                                            >
+                                                <Trash2 className="h-3.5 w-3.5" />
+                                            </button>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Create New Category Form */}
+                        <form onSubmit={submitCategory} className="space-y-4 font-mono text-xs pt-4 border-t border-slate-200">
+                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Add New Category</span>
+                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                                <div className="sm:col-span-7">
+                                    <InputLabel htmlFor="cat_name" value="Category Name" />
+                                    <TextInput
+                                        id="cat_name"
+                                        type="text"
+                                        className="w-full mt-1"
+                                        value={categoryForm.data.name}
+                                        onChange={(e) => categoryForm.setData('name', e.target.value)}
+                                        placeholder="e.g. Freelance Income, Subscriptions"
+                                        required
+                                    />
+                                </div>
+                                <div className="sm:col-span-5">
+                                    <InputLabel htmlFor="cat_type" value="Type" />
+                                    <select
+                                        id="cat_type"
+                                        className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
+                                        value={categoryForm.data.type}
+                                        onChange={(e) => categoryForm.setData('type', e.target.value as any)}
+                                    >
+                                        <option value="debit">Expense</option>
+                                        <option value="credit">Income</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <InputError message={categoryForm.errors.name} className="mt-1" />
+
+                            <div className="pt-2 flex items-center justify-end gap-3">
+                                <button
+                                    type="submit"
+                                    disabled={categoryForm.processing}
+                                    className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer"
+                                >
+                                    Create Category
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </Modal>
+
+                {/* Import CSV Modal */}
+                <Modal show={isImportModalOpen} onClose={() => setIsImportModalOpen(false)} maxWidth="md">
+                    <form onSubmit={submitImport} className="p-8 space-y-6 bg-white font-sans">
+                        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+                            <div>
+                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">DATA INGESTION</span>
+                                <h3 className="font-serif text-2xl font-bold text-slate-900">Import CSV Ledger</h3>
+                            </div>
+                            <button type="button" onClick={() => setIsImportModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
 
                         <div className="space-y-4 font-mono text-xs">
+                            {/* Account Dropdown Select */}
                             <div>
-                                <InputLabel htmlFor="cat_name" value="Category Name" />
-                                <TextInput
-                                    id="cat_name"
-                                    type="text"
-                                    className="w-full mt-1"
-                                    value={categoryForm.data.name}
-                                    onChange={(e) => categoryForm.setData('name', e.target.value)}
-                                    placeholder="e.g. Freelance Income, Subscriptions"
+                                <InputLabel htmlFor="import_account" value="Target Account" />
+                                <select
+                                    id="import_account"
+                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    value={importForm.data.account_id}
+                                    onChange={(e) => importForm.setData('account_id', e.target.value)}
                                     required
-                                />
-                                <InputError message={categoryForm.errors.name} className="mt-1.5" />
+                                >
+                                    {accounts.map((acc) => (
+                                        <option key={acc.id} value={acc.id}>
+                                            {acc.name} ({acc.type.toUpperCase()})
+                                        </option>
+                                    ))}
+                                </select>
+                                <InputError message={importForm.errors.account_id} className="mt-1.5" />
                             </div>
 
+                            {/* CSV File Input */}
                             <div>
-                                <InputLabel htmlFor="cat_type" value="Category Type" />
-                                <select
-                                    id="cat_type"
-                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
-                                    value={categoryForm.data.type}
-                                    onChange={(e) => categoryForm.setData('type', e.target.value as any)}
-                                >
-                                    <option value="debit">Expense Category</option>
-                                    <option value="credit">Income Category</option>
-                                </select>
+                                <InputLabel htmlFor="csv_file" value="Upload CSV File" />
+                                <input
+                                    id="csv_file"
+                                    type="file"
+                                    accept=".csv,.txt"
+                                    onChange={(e) => importForm.setData('csv_file', e.target.files ? e.target.files[0] : null)}
+                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] p-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    required
+                                />
+                                <InputError message={importForm.errors.csv_file} className="mt-1.5" />
+                            </div>
+
+                            {/* Expected Format Helper Box */}
+                            <div className="p-3.5 border border-slate-200 bg-[#FBFBFA] space-y-2">
+                                <div className="flex items-center justify-between font-bold text-slate-700">
+                                    <div className="flex items-center gap-1.5">
+                                        <FileText className="h-3.5 w-3.5 text-slate-500" />
+                                        <span>Expected CSV Format:</span>
+                                    </div>
+                                    <a
+                                        href={route('transactions.sample-csv')}
+                                        className="text-[10px] text-slate-900 border border-slate-300 px-2 py-0.5 bg-white hover:border-slate-900 font-mono uppercase font-bold transition-colors inline-flex items-center gap-1 cursor-pointer"
+                                    >
+                                        <Download className="h-3 w-3" />
+                                        <span>Sample Template</span>
+                                    </a>
+                                </div>
+                                <p className="text-[11px] text-slate-500 leading-relaxed">
+                                    Column 1: <strong className="text-slate-900">Date</strong> (YYYY-MM-DD)<br />
+                                    Column 2: <strong className="text-slate-900">Description</strong><br />
+                                    Column 3: <strong className="text-slate-900">Amount</strong> (e.g. 5000)<br />
+                                    Column 4: <strong className="text-slate-900">Type</strong> (credit or debit)
+                                </p>
                             </div>
                         </div>
 
                         <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
                             <button
                                 type="button"
-                                onClick={() => setIsCategoryModalOpen(false)}
-                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors"
+                                onClick={() => setIsImportModalOpen(false)}
+                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors cursor-pointer"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
-                                disabled={categoryForm.processing}
-                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors"
+                                disabled={importForm.processing}
+                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center gap-1.5"
                             >
-                                Create Category
+                                <Upload className="h-3.5 w-3.5" />
+                                <span>Upload & Import</span>
                             </button>
                         </div>
                     </form>
+                </Modal>
+                {/* Recurring Rules Manager Modal */}
+                <Modal show={isRecurringModalOpen} onClose={() => setIsRecurringModalOpen(false)} maxWidth="2xl">
+                    <div className="p-8 space-y-6 bg-white font-sans">
+                        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+                            <div>
+                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">AUTOMATION SCHEDULES</span>
+                                <h3 className="font-serif text-2xl font-bold text-slate-900">Scheduled Bills & Recurring Rules</h3>
+                            </div>
+                            <button type="button" onClick={() => setIsRecurringModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        {/* Existing Recurring Rules List */}
+                        <div className="space-y-3 font-mono text-xs">
+                            <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Active & Paused Schedules ({recurringRules.length})</span>
+                            </div>
+
+                            <div className="max-h-64 overflow-y-auto space-y-2 border border-slate-200 p-3 bg-[#FBFBFA]">
+                                {recurringRules.length === 0 ? (
+                                    <div className="text-center py-6 text-slate-400 space-y-1">
+                                        <Clock className="h-6 w-6 mx-auto text-slate-300" />
+                                        <p>No recurring schedule rules created yet.</p>
+                                        <p className="text-[11px] text-slate-400 font-sans">Add recurring bills, subscriptions, or salaries below to automate postings.</p>
+                                    </div>
+                                ) : (
+                                    recurringRules.map((rule) => (
+                                        <div key={rule.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-white border border-slate-200 gap-3">
+                                            <div className="space-y-1">
+                                                <div className="flex items-center gap-2">
+                                                    <span className={`text-[9px] font-bold px-1.5 py-0.5 uppercase tracking-wider border ${
+                                                        rule.status === 'paused'
+                                                            ? 'border-slate-300 text-slate-500 bg-slate-100'
+                                                            : 'border-amber-300 text-amber-900 bg-amber-50'
+                                                    }`}>
+                                                        {rule.status === 'paused' ? 'PAUSED' : rule.frequency.toUpperCase()}
+                                                    </span>
+                                                    <span className="font-bold text-slate-900 text-sm font-sans">{rule.title}</span>
+                                                </div>
+                                                <div className="text-[11px] text-slate-500 flex items-center gap-3">
+                                                    <span>Account: <strong className="text-slate-700">{rule.account?.name}</strong></span>
+                                                    {rule.category && <span>Category: <strong className="text-slate-700">{rule.category.name}</strong></span>}
+                                                    <span>Next Due: <strong className="text-slate-900">{new Date(rule.next_due_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</strong></span>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-3 shrink-0 justify-between sm:justify-end">
+                                                <span className={`font-bold text-sm tabular-nums ${rule.type === 'credit' ? 'text-emerald-800' : 'text-slate-900'}`}>
+                                                    {rule.type === 'credit' ? '+' : '-'}{formatCurrency(rule.amount)}
+                                                </span>
+
+                                                <div className="flex items-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => toggleRule(rule.id)}
+                                                        className={`px-2 py-1 border text-[10px] uppercase font-bold transition-colors cursor-pointer inline-flex items-center gap-1 ${
+                                                            rule.status === 'paused'
+                                                                ? 'border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100'
+                                                                : 'border-amber-300 text-amber-900 bg-amber-50 hover:bg-amber-100'
+                                                        }`}
+                                                        title={rule.status === 'paused' ? 'Resume Auto-Posting' : 'Pause Auto-Posting'}
+                                                    >
+                                                        {rule.status === 'paused' ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+                                                        <span>{rule.status === 'paused' ? 'Resume' : 'Pause'}</span>
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => postRuleNow(rule.id)}
+                                                        className="px-2 py-1 border border-slate-900 bg-slate-900 text-white text-[10px] uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center gap-1"
+                                                        title="Post Entry Now"
+                                                    >
+                                                        <Zap className="h-3 w-3" />
+                                                        <span>Post Now</span>
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => deleteRule(rule.id)}
+                                                        className="p-1 text-slate-400 hover:text-rose-700 transition-colors cursor-pointer"
+                                                        title="Delete Schedule Rule"
+                                                    >
+                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Create New Recurring Rule Form */}
+                        <form onSubmit={submitRule} className="space-y-4 font-mono text-xs pt-4 border-t border-slate-200">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Add New Scheduled Rule</span>
+
+                                {/* Type Selector Tabs */}
+                                <div className="flex border border-slate-900 text-xs font-mono w-full sm:w-auto">
+                                    <button
+                                        type="button"
+                                        onClick={() => ruleForm.setData('type', 'debit')}
+                                        className={`px-3 py-1 font-bold uppercase transition-colors cursor-pointer ${
+                                            ruleForm.data.type === 'debit' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
+                                        }`}
+                                    >
+                                        Expense
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => ruleForm.setData('type', 'credit')}
+                                        className={`px-3 py-1 font-bold uppercase transition-colors cursor-pointer ${
+                                            ruleForm.data.type === 'credit' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
+                                        }`}
+                                    >
+                                        Income
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => ruleForm.setData('type', 'transfer')}
+                                        className={`px-3 py-1 font-bold uppercase transition-colors cursor-pointer ${
+                                            ruleForm.data.type === 'transfer' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
+                                        }`}
+                                    >
+                                        Transfer
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <InputLabel htmlFor="rule_title" value="Schedule Title" />
+                                    <TextInput
+                                        id="rule_title"
+                                        type="text"
+                                        className="w-full mt-1"
+                                        value={ruleForm.data.title}
+                                        onChange={(e) => ruleForm.setData('title', e.target.value)}
+                                        placeholder="e.g. Netflix Subscription, Office Rent"
+                                        required
+                                    />
+                                </div>
+
+                                <div>
+                                    <InputLabel htmlFor="rule_amount" value="Amount (BDT)" />
+                                    <TextInput
+                                        id="rule_amount"
+                                        type="number"
+                                        step="0.01"
+                                        className="w-full mt-1"
+                                        value={ruleForm.data.amount}
+                                        onChange={(e) => ruleForm.setData('amount', e.target.value)}
+                                        placeholder="0.00"
+                                        required
+                                    />
+                                </div>
+
+                                <div>
+                                    <InputLabel htmlFor="rule_account" value={ruleForm.data.type === 'transfer' ? 'From Account' : 'Account'} />
+                                    <select
+                                        id="rule_account"
+                                        className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                        value={ruleForm.data.account_id}
+                                        onChange={(e) => ruleForm.setData('account_id', e.target.value)}
+                                        required
+                                    >
+                                        {accounts.map((acc) => (
+                                            <option key={acc.id} value={acc.id}>{acc.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                {ruleForm.data.type === 'transfer' ? (
+                                    <div>
+                                        <InputLabel htmlFor="rule_to_account" value="To Account" />
+                                        <select
+                                            id="rule_to_account"
+                                            className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                            value={ruleForm.data.to_account_id}
+                                            onChange={(e) => ruleForm.setData('to_account_id', e.target.value)}
+                                            required
+                                        >
+                                            <option value="">Select Destination</option>
+                                            {accounts.filter(acc => acc.id !== ruleForm.data.account_id).map((acc) => (
+                                                <option key={acc.id} value={acc.id}>{acc.name}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                ) : (
+                                    <div>
+                                        <InputLabel htmlFor="rule_category" value="Category" />
+                                        <select
+                                            id="rule_category"
+                                            className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                            value={ruleForm.data.category_id}
+                                            onChange={(e) => ruleForm.setData('category_id', e.target.value)}
+                                        >
+                                            <option value="">Select Category</option>
+                                            {categories.filter(c => matchCategoryType(c.type, ruleForm.data.type)).map((cat) => (
+                                                <option key={cat.id} value={cat.id}>{cat.name}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                )}
+
+                                <div>
+                                    <InputLabel htmlFor="rule_frequency" value="Recurrence Frequency" />
+                                    <select
+                                        id="rule_frequency"
+                                        className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                        value={ruleForm.data.frequency}
+                                        onChange={(e) => ruleForm.setData('frequency', e.target.value as any)}
+                                    >
+                                        <option value="daily">Daily Interval</option>
+                                        <option value="weekly">Weekly Interval</option>
+                                        <option value="monthly">Monthly Interval</option>
+                                        <option value="yearly">Yearly Interval</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <InputLabel htmlFor="rule_start_date" value="First Payment Date" />
+                                    <TextInput
+                                        id="rule_start_date"
+                                        type="date"
+                                        className="w-full mt-1 cursor-pointer"
+                                        value={ruleForm.data.start_date}
+                                        onChange={(e) => ruleForm.setData('start_date', e.target.value)}
+                                        onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
+                                        required
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="pt-2 flex items-center justify-end gap-3">
+                                <button
+                                    type="submit"
+                                    disabled={ruleForm.processing}
+                                    className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                                >
+                                    <Plus className="h-3.5 w-3.5" />
+                                    <span>Create Schedule Rule</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </Modal>
             </div>
         </AppLayout>

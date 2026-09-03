@@ -28,7 +28,7 @@ export default function ToastContainer() {
     if (!toast) return null;
 
     return (
-        <div className="fixed bottom-6 right-6 z-50 max-w-sm w-full transition-all duration-300 ease-out">
+        <div className="fixed bottom-6 right-6 z-[9999] max-w-sm w-full transition-all duration-300 ease-out">
             <div className={`p-4 border-2 shadow-xl flex items-start gap-3 bg-white ${
                 toast.type === 'success' ? 'border-slate-900 text-slate-900' :
                 toast.type === 'error' ? 'border-red-600 text-red-900 bg-red-50' :
