@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from '@inertiajs/react';
-import { Search, ArrowLeftRight, Plus, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
+import { Search, Plus, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 
 interface TransactionItem {
     id: number | string;
@@ -52,7 +52,7 @@ export default function TransactionLedgerWidget({ recentTransactions }: Props) {
             <div className="p-6 pb-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h3 className="text-base font-bold text-slate-900 tracking-tight">Recent Activity Ledger</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">Real-time transaction stream across all linked accounts</p>
+                    <p className="text-xs text-slate-500 mt-0.5">Transaction stream across all linked accounts</p>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -123,7 +123,7 @@ export default function TransactionLedgerWidget({ recentTransactions }: Props) {
                 </div>
             </div>
 
-            {/* Transactions List */}
+            {/* Transactions List - Clean typography without pill overload */}
             <div className="divide-y divide-slate-100 max-h-[380px] overflow-y-auto">
                 {filteredTransactions.length === 0 ? (
                     <div className="p-8 text-center text-slate-500 text-xs">
@@ -140,7 +140,7 @@ export default function TransactionLedgerWidget({ recentTransactions }: Props) {
                                 className="px-6 py-3.5 flex items-center justify-between hover:bg-slate-50/80 transition-colors"
                             >
                                 <div className="flex items-center gap-3 min-w-0">
-                                    <div className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
+                                    <div className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${
                                         isIncome ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-600'
                                     }`}>
                                         {isIncome ? (
@@ -153,18 +153,11 @@ export default function TransactionLedgerWidget({ recentTransactions }: Props) {
                                         <p className="text-xs font-bold text-slate-900 truncate">
                                             {tx.description || tx.payee || 'Transaction'}
                                         </p>
-                                        <div className="flex items-center gap-2 mt-0.5">
-                                            <span className="text-[11px] text-slate-500 font-medium truncate">
-                                                {tx.account?.name}
-                                            </span>
-                                            <span className="text-slate-300">•</span>
-                                            <span
-                                                className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                                                style={{
-                                                    backgroundColor: `${catColor}15`,
-                                                    color: catColor,
-                                                }}
-                                            >
+                                        <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+                                            <span>{tx.account?.name}</span>
+                                            <span>•</span>
+                                            <span className="flex items-center gap-1 font-medium" style={{ color: catColor }}>
+                                                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }} />
                                                 {tx.category?.name || 'General'}
                                             </span>
                                         </div>
@@ -172,7 +165,7 @@ export default function TransactionLedgerWidget({ recentTransactions }: Props) {
                                 </div>
 
                                 <div className="text-right shrink-0 ml-4">
-                                    <p className={`text-xs font-bold font-mono tabular-nums ${
+                                    <p className={`text-xs font-bold tabular-nums font-sans ${
                                         isIncome ? 'text-emerald-600' : 'text-slate-900'
                                     }`}>
                                         {isIncome ? '+' : '-'}{formatCurrency(tx.amount)}

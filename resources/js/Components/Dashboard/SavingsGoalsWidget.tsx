@@ -38,7 +38,7 @@ export default function SavingsGoalsWidget({ goalsSummary }: Props) {
             <div className="space-y-3 p-4 rounded-2xl bg-gradient-to-br from-indigo-900 to-slate-900 text-white">
                 <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-indigo-200">Target Progress</span>
-                    <span className="font-bold font-mono text-emerald-400">{progress}%</span>
+                    <span className="font-bold tabular-nums font-sans text-emerald-400">{progress}%</span>
                 </div>
 
                 <div className="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">

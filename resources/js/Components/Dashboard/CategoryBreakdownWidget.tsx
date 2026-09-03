@@ -54,7 +54,7 @@ export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
                                     />
                                     <span className="font-semibold text-slate-700">{item.category_name}</span>
                                 </div>
-                                <div className="flex items-center gap-2 font-mono tabular-nums">
+                                <div className="flex items-center gap-2 font-sans tabular-nums">
                                     <span className="text-slate-500 text-[11px]">{percent}%</span>
                                     <span className="font-bold text-slate-900">{formatCurrency(amount)}</span>
                                 </div>

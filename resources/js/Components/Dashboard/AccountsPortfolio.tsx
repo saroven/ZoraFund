@@ -61,7 +61,7 @@ export default function AccountsPortfolio({ accountsSummary }: Props) {
                             </div>
                         </div>
                         <div className="text-right">
-                            <p className="text-xs font-bold font-mono text-slate-900 tabular-nums">
+                            <p className="text-xs font-bold text-slate-900 tabular-nums font-sans">
                                 {formatCurrency(acc.total_balance)}
                             </p>
                         </div>

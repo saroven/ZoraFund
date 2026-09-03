@@ -42,8 +42,8 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
             {/* Header controls & tabs */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-6 border-b border-slate-100">
                 <div>
-                    <h3 className="text-base font-bold text-slate-900 tracking-tight">Financial Performance & Analytics</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">Track your net worth trajectory and monthly cashflow velocity</p>
+                    <h3 className="text-base font-bold text-slate-900 tracking-tight">Financial Performance & Trends</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">Historical wealth trajectory and monthly cashflow activity</p>
                 </div>
 
                 {/* View Switcher Tabs */}
@@ -74,14 +74,14 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                 </div>
             </div>
 
-            {/* Chart Container */}
+            {/* Chart Container - linear interpolation for accurate data points */}
             <div className="h-[280px] sm:h-[320px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                     {activeTab === 'wealth' ? (
                         <AreaChart data={growthTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                             <defs>
                                 <linearGradient id="colorNetWorth" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.25} />
+                                    <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.18} />
                                     <stop offset="95%" stopColor="#4f46e5" stopOpacity={0} />
                                 </linearGradient>
                             </defs>
@@ -116,13 +116,16 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                                 formatter={(value: any) => [formatFullCurrency(Number(value) || 0), 'Net Worth']}
                                 labelFormatter={(label) => label ? new Date(label).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''}
                             />
+                            {/* Linear type to accurately reflect snapshot dates */}
                             <Area
-                                type="monotone"
+                                type="linear"
                                 dataKey="total_net_worth"
                                 stroke="#4f46e5"
-                                strokeWidth={2.5}
+                                strokeWidth={2}
                                 fillOpacity={1}
                                 fill="url(#colorNetWorth)"
+                                dot={{ r: 3, fill: '#4f46e5' }}
+                                activeDot={{ r: 5, fill: '#4f46e5' }}
                             />
                         </AreaChart>
                     ) : (
@@ -154,8 +157,8 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                                     name === 'income' ? 'Income' : 'Expense'
                                 ]}
                             />
-                            <Bar dataKey="income" fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={32} />
-                            <Bar dataKey="expense" fill="#e11d48" radius={[4, 4, 0, 0]} maxBarSize={32} />
+                            <Bar dataKey="income" fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                            <Bar dataKey="expense" fill="#e11d48" radius={[4, 4, 0, 0]} maxBarSize={28} />
                         </BarChart>
                     )}
                 </ResponsiveContainer>
@@ -167,7 +170,7 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                     {activeTab === 'wealth' ? (
                         <div className="flex items-center gap-2">
                             <span className="h-2.5 w-2.5 rounded-full bg-indigo-600 inline-block" />
-                            <span className="font-medium text-slate-700">Net Worth Trajectory</span>
+                            <span className="font-medium text-slate-700">Snapshot Net Worth</span>
                         </div>
                     ) : (
                         <>
@@ -182,9 +185,9 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                         </>
                     )}
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-400">
+                <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400">
                     <Calendar className="h-3.5 w-3.5" />
-                    <span>6 Month Trajectory</span>
+                    <span>6 Month History</span>
                 </div>
             </div>
         </section>
