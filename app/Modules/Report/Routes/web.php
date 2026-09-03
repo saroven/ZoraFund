@@ -14,4 +14,5 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/reports/export/debts', [ReportExportController::class, 'exportDebts'])->name('reports.export.debts');
     Route::get('/reports/print/statement', [ReportExportController::class, 'printStatement'])->name('reports.print.statement');
     Route::get('/reports/print/tax-certificate', [ReportExportController::class, 'printTaxCertificate'])->name('reports.print.tax-certificate');
+    Route::get('/reports/export/budget-performance', [ReportExportController::class, 'exportBudgetPerformance'])->name('reports.export.budget-performance');
 });

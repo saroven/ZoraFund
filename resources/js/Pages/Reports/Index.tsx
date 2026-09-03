@@ -101,7 +101,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                         <span className="text-[10px] font-mono text-slate-900 font-bold uppercase border border-slate-900 bg-white px-2 py-0.5">Browser Print / Save PDF / CSV</span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 font-mono text-xs">
                         <div className="border border-slate-900 bg-white p-3.5 space-y-2 flex flex-col justify-between">
                             <div className="flex items-center justify-between">
                                 <Printer className="h-4 w-4 text-slate-900" />
@@ -152,6 +152,35 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                 </a>
                                 <a
                                     href={`${route('reports.print.tax-certificate')}?export=csv`}
+                                    className="px-2 py-1 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-300 font-bold transition-colors inline-flex items-center gap-1"
+                                >
+                                    <Download className="h-3 w-3" />
+                                    <span>CSV</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div className="border border-slate-900 bg-white p-3.5 space-y-2 flex flex-col justify-between">
+                            <div className="flex items-center justify-between">
+                                <BarChart3 className="h-4 w-4 text-slate-900" />
+                                <span className="text-[9px] uppercase font-bold text-slate-500">BUDGET VARIANCE</span>
+                            </div>
+                            <div>
+                                <strong className="block font-serif text-sm font-bold">Budget Performance</strong>
+                                <span className="text-[11px] text-slate-500 block">Target vs Actual Spending</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 pt-1 text-[10px]">
+                                <a
+                                    href={`${route('reports.export.budget-performance')}?export=print`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2 py-1 bg-slate-900 text-white hover:bg-slate-700 font-bold transition-colors inline-flex items-center gap-1"
+                                >
+                                    <Printer className="h-3 w-3" />
+                                    <span>Print</span>
+                                </a>
+                                <a
+                                    href={route('reports.export.budget-performance')}
                                     className="px-2 py-1 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-300 font-bold transition-colors inline-flex items-center gap-1"
                                 >
                                     <Download className="h-3 w-3" />

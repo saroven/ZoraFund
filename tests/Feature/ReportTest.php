@@ -63,6 +63,14 @@ class ReportTest extends TestCase
         $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
     }
 
+    public function test_user_can_export_budget_performance_csv(): void
+    {
+        $response = $this->actingAs($this->user)->get(route('reports.export.budget-performance'));
+
+        $response->assertStatus(200);
+        $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    }
+
     public function test_user_can_view_printable_financial_statement(): void
     {
         $response = $this->actingAs($this->user)->get(route('reports.print.statement'));
@@ -110,6 +118,18 @@ class ReportTest extends TestCase
         $response->assertInertia(fn ($page) => $page
             ->component('Reports/PrintDebts')
             ->has('debts')
+            ->has('exportDate')
+        );
+    }
+
+    public function test_user_can_view_printable_budget_performance(): void
+    {
+        $response = $this->actingAs($this->user)->get(route('reports.export.budget-performance', ['export' => 'print']));
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->component('Reports/PrintBudgetPerformance')
+            ->has('budgetOverview')
             ->has('exportDate')
         );
     }

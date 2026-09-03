@@ -4,6 +4,7 @@ namespace App\Modules\Report\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Account\Services\AccountService;
+use App\Modules\Budget\Services\BudgetService;
 use App\Modules\Debt\Services\DebtService;
 use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Services\TransactionService;
@@ -18,7 +19,8 @@ class ReportExportController extends Controller
     public function __construct(
         private AccountService $accountService,
         private DebtService $debtService,
-        private TransactionService $transactionService
+        private TransactionService $transactionService,
+        private BudgetService $budgetService
     ) {}
 
     public function exportTransactions(Request $request): SymfonyResponse|Response
@@ -217,5 +219,55 @@ class ReportExportController extends Controller
             'totalIncome' => (float) $totalIncome,
             'totalExpense' => (float) $totalExpense,
         ]);
+    }
+
+    public function exportBudgetPerformance(Request $request): SymfonyResponse|Response
+    {
+        $user = auth()->user();
+        $month = $request->get('month');
+        $budgetOverview = $this->budgetService->getMonthlyBudgetOverview(auth()->id(), $month);
+
+        if ($request->get('export') === 'print') {
+            return Inertia::render('Reports/PrintBudgetPerformance', [
+                'budgetOverview' => $budgetOverview,
+                'user' => ['name' => $user?->name ?? 'Account Holder', 'email' => $user?->email ?? ''],
+                'exportDate' => now()->format('F d, Y'),
+            ]);
+        }
+
+        $fileName = 'budget_performance_' . str_replace('-', '_', $budgetOverview['month']) . '.csv';
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+        ];
+
+        $callback = function () use ($budgetOverview, $user) {
+            $file = fopen('php://output', 'w');
+            
+            fputcsv($file, ['BUDGET PERFORMANCE & VARIANCE ANALYSIS']);
+            fputcsv($file, ['Account Holder', $user?->name ?? 'User']);
+            fputcsv($file, ['Target Period', $budgetOverview['month_label']]);
+            fputcsv($file, ['Total Budgeted (BDT)', $budgetOverview['total_budgeted']]);
+            fputcsv($file, ['Total Actual Spent (BDT)', $budgetOverview['total_spent']]);
+            fputcsv($file, ['Available Balance (BDT)', $budgetOverview['remaining_budget']]);
+            fputcsv($file, ['Overall Utilization %', $budgetOverview['overall_percentage'] . '%']);
+            fputcsv($file, []);
+
+            fputcsv($file, ['Category Name', 'Allocated Budget (BDT)', 'Actual Spent (BDT)', 'Variance / Remaining (BDT)', '% Used', 'Status']);
+            foreach ($budgetOverview['categories'] as $cat) {
+                fputcsv($file, [
+                    $cat['category_name'],
+                    $cat['budget_amount'],
+                    $cat['spent_amount'],
+                    $cat['status'] === 'exceeded' ? '-' . ($cat['spent_amount'] - $cat['budget_amount']) : $cat['remaining'],
+                    $cat['budget_amount'] > 0 ? $cat['percentage'] . '%' : 'N/A',
+                    strtoupper($cat['status']),
+                ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 }
