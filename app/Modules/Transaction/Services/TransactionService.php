@@ -129,7 +129,7 @@ class TransactionService
     /**
      * Get monthly income and expense totals.
      */
-    public function getMonthlyTotals(int $year = null, int $month = null): array
+    public function getMonthlyTotals(?int $year = null, ?int $month = null): array
     {
         $year = $year ?? now()->year;
         $month = $month ?? now()->month;
@@ -154,7 +154,7 @@ class TransactionService
     /**
      * Get spending by category for a given period.
      */
-    public function getCategoryBreakdown(string $from = null, string $to = null): Collection
+    public function getCategoryBreakdown(?string $from = null, ?string $to = null): Collection
     {
         $from = $from ?? now()->startOfMonth()->toDateString();
         $to = $to ?? now()->endOfMonth()->toDateString();
@@ -185,8 +185,15 @@ class TransactionService
     {
         $startDate = now()->subMonths($months - 1)->startOfMonth();
 
+        $driver = DB::connection()->getDriverName();
+        $monthExpr = match ($driver) {
+            'pgsql' => "TO_CHAR(transaction_date, 'YYYY-MM')",
+            'sqlite' => "strftime('%Y-%m', transaction_date)",
+            default => "DATE_FORMAT(transaction_date, '%Y-%m')",
+        };
+
         return Transaction::selectRaw("
-                TO_CHAR(transaction_date, 'YYYY-MM') as month,
+                {$monthExpr} as month,
                 type,
                 SUM(amount) as total
             ")
