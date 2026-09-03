@@ -87,11 +87,28 @@ class SnapshotService
     /**
      * Get growth trend data for charts.
      */
-    public function getGrowthTrend(int $months = 6): Collection
+    public function getGrowthTrend(int $months = 6, ?string $userId = null): Collection
     {
-        return Snapshot::daily()
-            ->where('snapshot_date', '>=', now()->subMonths($months))
+        $targetUserId = $userId ?? auth()->id();
+
+        $query = Snapshot::daily();
+
+        if ($targetUserId) {
+            $query->where('user_id', $targetUserId);
+        }
+
+        return $query->where('snapshot_date', '>=', now()->subMonths($months))
             ->orderBy('snapshot_date')
-            ->get(['snapshot_date', 'total_net_worth', 'total_income', 'total_expense']);
+            ->get(['snapshot_date', 'total_net_worth', 'total_income', 'total_expense'])
+            ->unique('snapshot_date')
+            ->map(function ($s) {
+                return [
+                    'snapshot_date' => $s->snapshot_date,
+                    'total_net_worth' => (float) $s->total_net_worth,
+                    'total_income' => (float) $s->total_income,
+                    'total_expense' => (float) $s->total_expense,
+                ];
+            })
+            ->values();
     }
 }

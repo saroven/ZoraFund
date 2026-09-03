@@ -21,11 +21,13 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
     const [activeTab, setActiveTab] = useState<'cashflow' | 'wealth'>('cashflow');
     const [timeframe, setTimeframe] = useState('This Year');
 
-    const formatCurrency = (val: number) => {
+    const formatAxisCurrency = (val: number) => {
         if (val === 0) return '0';
         if (Math.abs(val) >= 100000) {
-            return `৳${(val / 100000).toFixed(0)}L`;
-        } else if (Math.abs(val) >= 1000) {
+            const lakhs = val / 100000;
+            return `৳${lakhs % 1 === 0 ? lakhs.toFixed(0) : lakhs.toFixed(1)}L`;
+        }
+        if (Math.abs(val) >= 1000) {
             return `৳${(val / 1000).toFixed(0)}k`;
         }
         return `৳${val}`;
@@ -51,7 +53,7 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
     };
 
     return (
-        <section className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
+        <section className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs overflow-hidden">
             {/* Header controls & timeframe dropdown */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
                 <div className="flex items-center gap-3">
@@ -108,10 +110,10 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
             </div>
 
             {/* Chart Container */}
-            <div className="h-[280px] sm:h-[320px] w-full">
+            <div className="h-[320px] sm:h-[350px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                     {activeTab === 'cashflow' ? (
-                        <BarChart data={monthlyTrend} margin={{ top: 15, right: 20, left: 15, bottom: 20 }}>
+                        <BarChart data={monthlyTrend} margin={{ top: 25, right: 25, left: 20, bottom: 25 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                             <XAxis
                                 dataKey="month"
@@ -124,7 +126,8 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                                 axisLine={false}
                                 tickLine={false}
                                 tick={{ fontSize: 11, fill: '#64748b' }}
-                                tickFormatter={formatCurrency}
+                                tickFormatter={formatAxisCurrency}
+                                domain={[0, (dataMax: number) => Math.ceil((Number(dataMax) || 50000) * 1.15)]}
                                 dx={-5}
                             />
                             <Tooltip
@@ -145,7 +148,7 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                             <Bar dataKey="expense" fill="#bef264" radius={[4, 4, 0, 0]} maxBarSize={28} name="Expense" />
                         </BarChart>
                     ) : (
-                        <AreaChart data={growthTrend} margin={{ top: 15, right: 30, left: 15, bottom: 20 }}>
+                        <AreaChart data={growthTrend} margin={{ top: 35, right: 35, left: 20, bottom: 25 }}>
                             <defs>
                                 <linearGradient id="colorNetWorth" x1="0" y1="0" x2="0" y2="1">
                                     <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.25} />
@@ -159,14 +162,15 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                                 tickLine={false}
                                 tick={{ fontSize: 11, fill: '#64748b' }}
                                 tickFormatter={formatDateLabel}
-                                minTickGap={30}
+                                minTickGap={45}
                                 dy={10}
                             />
                             <YAxis
                                 axisLine={false}
                                 tickLine={false}
                                 tick={{ fontSize: 11, fill: '#64748b' }}
-                                tickFormatter={formatCurrency}
+                                tickFormatter={formatAxisCurrency}
+                                domain={['dataMin - 10000', (dataMax: number) => Math.ceil((Number(dataMax) || 100000) * 1.15)]}
                                 dx={-5}
                             />
                             <Tooltip
@@ -189,7 +193,7 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                                 strokeWidth={2.5}
                                 fillOpacity={1}
                                 fill="url(#colorNetWorth)"
-                                dot={{ r: 4, fill: '#4f46e5' }}
+                                dot={false}
                                 activeDot={{ r: 6, fill: '#4f46e5' }}
                             />
                         </AreaChart>

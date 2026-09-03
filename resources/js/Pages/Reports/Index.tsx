@@ -37,7 +37,8 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
     const formatAxisCurrency = (val: number) => {
         if (val === 0) return '0';
         if (Math.abs(val) >= 100000) {
-            return `৳${(val / 100000).toFixed(0)}L`;
+            const lakhs = val / 100000;
+            return `৳${lakhs % 1 === 0 ? lakhs.toFixed(0) : lakhs.toFixed(1)}L`;
         }
         if (Math.abs(val) >= 1000) {
             return `৳${(val / 1000).toFixed(0)}k`;
@@ -80,7 +81,7 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
                 </div>
 
                 {/* Wealth Growth Trajectory */}
-                <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
+                <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs overflow-hidden">
                     <div className="flex items-center justify-between mb-6">
                         <div className="flex items-center gap-2">
                             <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
@@ -93,9 +94,10 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
                         </div>
                     </div>
 
-                    <div className="h-[320px] w-full">
+                    {/* Chart Container */}
+                    <div className="h-[360px] w-full">
                         <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={growthTrend} margin={{ top: 15, right: 30, left: 15, bottom: 20 }}>
+                            <AreaChart data={growthTrend} margin={{ top: 35, right: 35, left: 20, bottom: 25 }}>
                                 <defs>
                                     <linearGradient id="colorReportNetWorth" x1="0" y1="0" x2="0" y2="1">
                                         <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.25} />
@@ -109,7 +111,7 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
                                     tickLine={false}
                                     tick={{ fontSize: 11, fill: '#64748b' }}
                                     tickFormatter={formatDateLabel}
-                                    minTickGap={30}
+                                    minTickGap={45}
                                     dy={10}
                                 />
                                 <YAxis
@@ -117,6 +119,7 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
                                     tickLine={false}
                                     tick={{ fontSize: 11, fill: '#64748b' }}
                                     tickFormatter={formatAxisCurrency}
+                                    domain={['dataMin - 10000', (dataMax: number) => Math.ceil((Number(dataMax) || 100000) * 1.15)]}
                                     dx={-5}
                                 />
                                 <Tooltip
@@ -138,7 +141,7 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
                                     stroke="#4f46e5"
                                     strokeWidth={2.5}
                                     fill="url(#colorReportNetWorth)"
-                                    dot={{ r: 4, fill: '#4f46e5' }}
+                                    dot={false}
                                     activeDot={{ r: 6, fill: '#4f46e5' }}
                                 />
                             </AreaChart>
@@ -149,7 +152,7 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
                 {/* Grid: Cashflow Velocity + Expense Category Breakdown */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                     {/* Monthly Cashflow Bar Chart */}
-                    <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
+                    <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs overflow-hidden">
                         <div className="flex items-center gap-2 mb-6">
                             <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
                                 <BarChart3 className="h-4 w-4" />
@@ -160,9 +163,9 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
                             </div>
                         </div>
 
-                        <div className="h-[300px] w-full">
+                        <div className="h-[320px] w-full">
                             <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={monthlyTrend} margin={{ top: 15, right: 20, left: 15, bottom: 20 }}>
+                                <BarChart data={monthlyTrend} margin={{ top: 25, right: 25, left: 20, bottom: 25 }}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                                     <XAxis
                                         dataKey="month"
@@ -176,6 +179,7 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
                                         tickLine={false}
                                         tick={{ fontSize: 11, fill: '#64748b' }}
                                         tickFormatter={formatAxisCurrency}
+                                        domain={[0, (dataMax: number) => Math.ceil((Number(dataMax) || 50000) * 1.15)]}
                                         dx={-5}
                                     />
                                     <Tooltip
