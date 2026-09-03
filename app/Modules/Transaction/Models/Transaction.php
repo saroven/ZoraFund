@@ -17,6 +17,7 @@ class Transaction extends Model
         'account_id',
         'to_account_id',
         'category_id',
+        'debt_id',
         'type',
         'amount',
         'description',
@@ -55,6 +56,11 @@ class Transaction extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function debt(): BelongsTo
+    {
+        return $this->belongsTo(\App\Modules\Debt\Models\Debt::class);
     }
 
     // ─── Scopes ────────────────────────────────────────────

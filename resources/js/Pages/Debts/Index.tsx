@@ -1,6 +1,6 @@
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { Plus, CreditCard, Edit2, Trash2, X, DollarSign, AlertCircle, Percent } from 'lucide-react';
+import { Plus, CreditCard, Edit2, Trash2, X, DollarSign, AlertCircle, Percent, Clock, Calendar, Landmark } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
@@ -26,6 +26,7 @@ interface Debt {
     payoff_percentage: number;
     is_paid_off: boolean;
     estimated_monthly_interest: number;
+    payments?: any[];
 }
 
 interface Summary {
@@ -59,6 +60,15 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
         amount: '',
         account_id: '',
     });
+
+    // History Modal State
+    const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+    const [historyDebt, setHistoryDebt] = useState<Debt | null>(null);
+
+    const openHistoryModal = (debt: Debt) => {
+        setHistoryDebt(debt);
+        setIsHistoryModalOpen(true);
+    };
 
     const formatCurrency = (value: number) => {
         return new Intl.NumberFormat('en-BD', {
@@ -293,6 +303,13 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         </button>
                     )}
                     <button
+                        onClick={() => openHistoryModal(debt)}
+                        className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                        title="Payment History Audit"
+                    >
+                        <Clock className="h-3.5 w-3.5" />
+                    </button>
+                    <button
                         onClick={() => openEditModal(debt)}
                         className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                         title="Edit Liability"
@@ -328,6 +345,13 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             <p className="text-xs text-slate-500 mt-0.5">{debt.lender_name || 'Individual / Institution'}</p>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
+                            <button
+                                onClick={() => openHistoryModal(debt)}
+                                className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                                title="Payment History Audit"
+                            >
+                                <Clock className="h-3.5 w-3.5" />
+                            </button>
                             <button
                                 onClick={() => openEditModal(debt)}
                                 className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
@@ -753,6 +777,78 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             </button>
                         </div>
                     </form>
+                </Modal>
+
+                {/* Payment History Modal */}
+                <Modal show={isHistoryModalOpen} onClose={() => setIsHistoryModalOpen(false)} maxWidth="2xl">
+                    <div className="p-6 font-sans space-y-5">
+                        <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+                            <div>
+                                <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider block">PAYMENT AUDIT TRAIL</span>
+                                <h3 className="font-serif text-2xl font-bold text-slate-900">{historyDebt?.name} — Payment History</h3>
+                                <p className="text-xs text-slate-500 font-mono mt-0.5">
+                                    Lender: {historyDebt?.lender_name || 'Individual / Institution'} • Original Principal: {formatCurrency(historyDebt?.total_amount || 0)}
+                                </p>
+                            </div>
+                            <button onClick={() => setIsHistoryModalOpen(false)} className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        {historyDebt && historyDebt.payments && historyDebt.payments.length > 0 ? (
+                            <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
+                                {historyDebt.payments.map((pmt: any) => {
+                                    const isIncome = pmt.type === 'income';
+                                    return (
+                                        <div key={pmt.id} className="border border-slate-200 bg-[#FBFBFA] p-3.5 flex items-center justify-between font-mono text-xs">
+                                            <div className="space-y-1">
+                                                <span className="font-bold text-slate-900 block font-sans text-sm">{pmt.description}</span>
+                                                <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+                                                    <span className="flex items-center gap-1">
+                                                        <Calendar className="h-3 w-3 text-slate-400 shrink-0" />
+                                                        {new Date(pmt.transaction_date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                                                    </span>
+                                                    {pmt.account && (
+                                                        <span className="flex items-center gap-1">
+                                                            <span className="text-slate-300">•</span>
+                                                            <Landmark className="h-3 w-3 text-slate-400 shrink-0" />
+                                                            {pmt.account.name}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <div className="text-right space-y-0.5">
+                                                <span className={`font-bold tabular-nums text-sm block ${isIncome ? 'text-emerald-800' : 'text-rose-800'}`}>
+                                                    {isIncome ? '+' : '-'}{formatCurrency(pmt.amount)}
+                                                </span>
+                                                <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 border inline-block ${
+                                                    isIncome
+                                                        ? 'border-emerald-800 bg-emerald-50 text-emerald-900'
+                                                        : 'border-slate-300 bg-slate-100 text-slate-700'
+                                                }`}>
+                                                    {isIncome ? 'LOAN RECEIVED' : 'PAYMENT'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <div className="py-8 text-center text-xs font-mono text-slate-500 border border-dashed border-slate-300 bg-[#FBFBFA]">
+                                No payment activity logged for this liability yet.
+                            </div>
+                        )}
+
+                        <div className="pt-3 border-t border-slate-200 flex justify-end">
+                            <button
+                                type="button"
+                                onClick={() => setIsHistoryModalOpen(false)}
+                                className="px-5 py-2 bg-slate-900 text-white font-mono text-xs font-bold uppercase hover:bg-slate-800 transition-colors cursor-pointer"
+                            >
+                                Close Audit Trail
+                            </button>
+                        </div>
+                    </div>
                 </Modal>
             </div>
         </AppLayout>

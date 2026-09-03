@@ -45,6 +45,16 @@ class Debt extends Model
         ];
     }
 
+    // ─── Relationships ─────────────────────────────────────
+
+    public function payments()
+    {
+        return $this->hasMany(\App\Modules\Transaction\Models\Transaction::class, 'debt_id')
+            ->with('account')
+            ->orderBy('transaction_date', 'desc')
+            ->orderBy('created_at', 'desc');
+    }
+
     // ─── Scopes ────────────────────────────────────────────
 
     public function scopeActive($query)

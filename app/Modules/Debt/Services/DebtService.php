@@ -13,6 +13,7 @@ class DebtService
     public function getAll(): Collection
     {
         return Debt::where('user_id', auth()->id())
+            ->with(['payments.account'])
             ->orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 WHEN 'paid_off' THEN 2 END")
             ->orderBy('created_at', 'desc')
             ->get();
@@ -47,6 +48,7 @@ class DebtService
                     Transaction::create([
                         'user_id' => auth()->id(),
                         'account_id' => $account->id,
+                        'debt_id' => $debt->id,
                         'type' => 'income',
                         'amount' => (float) $data['total_amount'],
                         'description' => "Loan Received: {$debt->name}",
@@ -84,6 +86,7 @@ class DebtService
                     Transaction::create([
                         'user_id' => auth()->id(),
                         'account_id' => $account->id,
+                        'debt_id' => $debt->id,
                         'type' => 'expense',
                         'amount' => $reversalAmount,
                         'description' => "Liability Deleted / Reversal: {$debt->name}",
@@ -115,6 +118,7 @@ class DebtService
                     Transaction::create([
                         'user_id' => auth()->id(),
                         'account_id' => $account->id,
+                        'debt_id' => $debt->id,
                         'type' => 'expense',
                         'amount' => $paymentAmount,
                         'description' => "Debt Pay-Down: {$debt->name}",
@@ -123,7 +127,7 @@ class DebtService
                 }
             }
 
-            return $debt->fresh();
+            return $debt->fresh(['payments']);
         });
     }
 
