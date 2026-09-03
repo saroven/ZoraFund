@@ -2,12 +2,9 @@ import AppLayout from '@/Layouts/AppLayout';
 import { Head, router, useForm } from '@inertiajs/react';
 import {
     Plus,
-    Search,
     Download,
     ArrowUpRight,
     ArrowDownLeft,
-    ChevronLeft,
-    ChevronRight,
     Edit2,
     Trash2,
     X,
@@ -19,6 +16,7 @@ import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
+import DataView, { Column } from '@/Components/DataView';
 
 interface Category {
     id: string;
@@ -79,9 +77,9 @@ export default function Index({ transactions, accounts = [], categories = [], fi
         }).format(value);
     };
 
-    const handleSearch = (e: React.FormEvent) => {
-        e.preventDefault();
-        router.get(route('transactions.index'), { ...filters, search }, { preserveState: true });
+    const handleSearch = (query: string) => {
+        setSearch(query);
+        router.get(route('transactions.index'), { ...filters, search: query }, { preserveState: true });
     };
 
     const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors } = useForm({
@@ -164,12 +162,157 @@ export default function Index({ transactions, accounts = [], categories = [], fi
         });
     };
 
+    // Columns Definition for DataView List Mode
+    const columns: Column<Transaction>[] = [
+        {
+            key: 'transaction',
+            header: 'Transaction',
+            render: (tx) => (
+                <div className="flex items-center gap-3">
+                    <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
+                        {tx.type === 'credit' ? <ArrowDownLeft className="h-4 w-4 text-emerald-800" /> :
+                         tx.type === 'transfer' ? <RefreshCw className="h-4 w-4 text-slate-900" /> : <ArrowUpRight className="h-4 w-4 text-slate-900" />}
+                    </div>
+                    <div>
+                        <p className="text-xs font-bold text-slate-900">
+                            {tx.type === 'transfer' ? (
+                                `Transfer to ${tx.to_account?.name || 'External Account'}`
+                            ) : (
+                                tx.description || tx.payee || 'Transaction Record'
+                            )}
+                        </p>
+                        {tx.reference && <p className="text-[10px] font-mono text-slate-500 mt-0.5">Ref: {tx.reference}</p>}
+                    </div>
+                </div>
+            )
+        },
+        {
+            key: 'category',
+            header: 'Category',
+            render: (tx) => (
+                <span className="text-[11px] font-mono font-bold border border-slate-300 px-2 py-0.5 bg-[#FBFBFA]">
+                    {tx.category?.name || 'General'}
+                </span>
+            )
+        },
+        {
+            key: 'account',
+            header: 'Account',
+            render: (tx) => (
+                <span className="text-xs font-mono font-semibold text-slate-900">{tx.account.name}</span>
+            )
+        },
+        {
+            key: 'date',
+            header: 'Date',
+            render: (tx) => (
+                <span className="text-xs font-mono text-slate-500">
+                    {new Date(tx.transaction_date).toLocaleDateString('en-GB', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric'
+                    })}
+                </span>
+            )
+        },
+        {
+            key: 'amount',
+            header: 'Amount',
+            align: 'right',
+            render: (tx) => (
+                <span className={`text-xs font-mono font-bold tabular-nums ${
+                    tx.type === 'credit' ? 'text-emerald-800' : 'text-slate-900'
+                }`}>
+                    {tx.type === 'credit' ? '+' : '-'}{formatCurrency(tx.amount)}
+                </span>
+            )
+        },
+        {
+            key: 'actions',
+            header: 'Actions',
+            align: 'right',
+            render: (tx) => (
+                <div className="flex items-center justify-end gap-1">
+                    <button
+                        onClick={() => openEditModal(tx)}
+                        className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                        title="Edit Transaction"
+                    >
+                        <Edit2 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                        onClick={() => deleteTransaction(tx.id)}
+                        className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
+                        title="Delete Transaction"
+                    >
+                        <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                </div>
+            )
+        }
+    ];
+
+    // Card Renderer for DataView Grid Mode
+    const renderTransactionCard = (tx: Transaction) => (
+        <div className="border-2 border-slate-900 bg-white p-6 space-y-4 flex flex-col justify-between h-full">
+            <div className="space-y-3">
+                <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+                    <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 border border-slate-300 bg-[#FBFBFA] flex items-center justify-center shrink-0">
+                            {tx.type === 'credit' ? <ArrowDownLeft className="h-4 w-4 text-emerald-800" /> :
+                             tx.type === 'transfer' ? <RefreshCw className="h-4 w-4 text-slate-900" /> : <ArrowUpRight className="h-4 w-4 text-slate-900" />}
+                        </div>
+                        <div>
+                            <p className="text-xs font-bold text-slate-900 line-clamp-1">
+                                {tx.type === 'transfer' ? (
+                                    `Transfer to ${tx.to_account?.name || 'External Account'}`
+                                ) : (
+                                    tx.description || tx.payee || 'Transaction Record'
+                                )}
+                            </p>
+                            <p className="text-[10px] font-mono text-slate-500 mt-0.5">{tx.account.name}</p>
+                        </div>
+                    </div>
+                    <span className="text-[10px] font-mono font-bold border border-slate-300 px-2 py-0.5 bg-[#FBFBFA]">
+                        {tx.category?.name || 'General'}
+                    </span>
+                </div>
+
+                <div className="flex items-center justify-between font-mono text-xs pt-1">
+                    <span className="text-slate-500">
+                        {new Date(tx.transaction_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    </span>
+                    <span className={`text-sm font-bold tabular-nums ${tx.type === 'credit' ? 'text-emerald-800' : 'text-slate-900'}`}>
+                        {tx.type === 'credit' ? '+' : '-'}{formatCurrency(tx.amount)}
+                    </span>
+                </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2 font-mono text-xs">
+                <button
+                    onClick={() => openEditModal(tx)}
+                    className="px-3 py-1 text-slate-700 hover:text-slate-900 border border-slate-300 hover:border-slate-900 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                >
+                    <Edit2 className="h-3 w-3" />
+                    <span>Edit</span>
+                </button>
+                <button
+                    onClick={() => deleteTransaction(tx.id)}
+                    className="px-3 py-1 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-700 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                >
+                    <Trash2 className="h-3 w-3" />
+                    <span>Delete</span>
+                </button>
+            </div>
+        </div>
+    );
+
     return (
         <AppLayout header="Transaction Ledger">
             <Head title="Transactions" />
 
             <div className="space-y-6">
-                {/* Header */}
+                {/* Page Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>
                         <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">AUDITED LEDGER</span>
@@ -200,23 +343,29 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                     </div>
                 </div>
 
-                {/* Toolbar Filters */}
-                <div className="border-2 border-slate-900 bg-white p-4 space-y-4">
-                    <div className="flex flex-col lg:flex-row lg:items-center gap-4">
-                        <form onSubmit={handleSearch} className="relative flex-1">
-                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                            <input
-                                type="text"
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                placeholder="Search by description, payee, or reference..."
-                                className="h-10 w-full border border-slate-300 bg-[#FBFBFA] pl-10 pr-4 text-xs font-mono text-slate-900 focus:border-slate-900 focus:outline-none"
-                            />
-                        </form>
-
-                        <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
+                {/* DataView Table & Grid Component */}
+                <DataView<Transaction>
+                    data={transactions.data}
+                    columns={columns}
+                    cardRenderer={renderTransactionCard}
+                    keyExtractor={(tx) => tx.id}
+                    subtitle="AUDITED ENTRIES"
+                    title="Transaction Records"
+                    searchable={true}
+                    searchValue={search}
+                    onSearchChange={handleSearch}
+                    searchPlaceholder="Search description, payee, ref..."
+                    emptyMessage="No transaction records match your criteria."
+                    pagination={{
+                        current_page: transactions.current_page,
+                        last_page: transactions.last_page,
+                        links: transactions.links
+                    }}
+                    defaultView="list"
+                    headerActions={
+                        <div className="flex items-center gap-2 font-mono text-xs">
                             <select
-                                className="h-10 border border-slate-300 bg-white px-3.5 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                className="h-10 border border-slate-300 bg-white px-3 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                 value={filters.type || ''}
                                 onChange={(e) => router.get(route('transactions.index'), { ...filters, type: e.target.value }, { preserveState: true })}
                             >
@@ -227,7 +376,7 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                             </select>
 
                             <select
-                                className="h-10 border border-slate-300 bg-white px-3.5 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                className="h-10 border border-slate-300 bg-white px-3 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                 value={filters.account_id || ''}
                                 onChange={(e) => router.get(route('transactions.index'), { ...filters, account_id: e.target.value }, { preserveState: true })}
                             >
@@ -236,144 +385,9 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                                     <option key={acc.id} value={acc.id}>{acc.name}</option>
                                 ))}
                             </select>
-
-                            {/* Interactive Date Range Pickers */}
-                            <div className="flex items-center gap-2">
-                                <input
-                                    type="date"
-                                    value={filters.date_from || ''}
-                                    onChange={(e) => router.get(route('transactions.index'), { ...filters, date_from: e.target.value }, { preserveState: true })}
-                                    onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
-                                    className="h-10 border border-slate-300 bg-white px-3 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
-                                    title="From Date"
-                                />
-                                <span className="text-slate-400 font-bold">-</span>
-                                <input
-                                    type="date"
-                                    value={filters.date_to || ''}
-                                    onChange={(e) => router.get(route('transactions.index'), { ...filters, date_to: e.target.value }, { preserveState: true })}
-                                    onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
-                                    className="h-10 border border-slate-300 bg-white px-3 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
-                                    title="To Date"
-                                />
-                                {(filters.date_from || filters.date_to) && (
-                                    <button
-                                        onClick={() => router.get(route('transactions.index'), { ...filters, date_from: '', date_to: '' }, { preserveState: true })}
-                                        className="p-2 text-slate-500 hover:text-slate-900 border border-slate-300 cursor-pointer"
-                                        title="Clear date filter"
-                                    >
-                                        <X className="h-4 w-4" />
-                                    </button>
-                                )}
-                            </div>
                         </div>
-                    </div>
-                </div>
-
-                {/* Transactions Table Card */}
-                <div className="border-2 border-slate-900 bg-white overflow-hidden">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
-                            <thead className="bg-[#FBFBFA] border-b border-slate-200">
-                                <tr>
-                                    <th className="px-6 py-4 text-[11px] font-mono font-bold text-slate-500 uppercase tracking-widest">Transaction</th>
-                                    <th className="px-6 py-4 text-[11px] font-mono font-bold text-slate-500 uppercase tracking-widest">Category</th>
-                                    <th className="px-6 py-4 text-[11px] font-mono font-bold text-slate-500 uppercase tracking-widest">Account</th>
-                                    <th className="px-6 py-4 text-[11px] font-mono font-bold text-slate-500 uppercase tracking-widest">Date</th>
-                                    <th className="px-6 py-4 text-[11px] font-mono font-bold text-slate-500 uppercase tracking-widest text-right">Amount</th>
-                                    <th className="px-6 py-4 text-[11px] font-mono font-bold text-slate-500 uppercase tracking-widest text-right">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-200 font-sans">
-                                {transactions.data.map((tx) => (
-                                    <tr key={tx.id} className="hover:bg-[#FBFBFA] transition-colors">
-                                        <td className="px-6 py-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
-                                                    {tx.type === 'credit' ? <ArrowDownLeft className="h-4 w-4 text-emerald-800" /> :
-                                                     tx.type === 'transfer' ? <RefreshCw className="h-4 w-4 text-slate-900" /> : <ArrowUpRight className="h-4 w-4 text-slate-900" />}
-                                                </div>
-                                                <div>
-                                                    <p className="text-xs font-bold text-slate-900">
-                                                        {tx.type === 'transfer' ? (
-                                                            `Transfer to ${tx.to_account?.name || 'External Account'}`
-                                                        ) : (
-                                                            tx.description || tx.payee || 'Transaction Record'
-                                                        )}
-                                                    </p>
-                                                    {tx.reference && <p className="text-[10px] font-mono text-slate-500 mt-0.5">Ref: {tx.reference}</p>}
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <span className="text-[11px] font-mono font-bold border border-slate-300 px-2 py-0.5 bg-[#FBFBFA]">
-                                                {tx.category?.name || 'General'}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <span className="text-xs font-mono font-semibold text-slate-900">{tx.account.name}</span>
-                                        </td>
-                                        <td className="px-6 py-4 text-xs font-mono text-slate-500">
-                                            {new Date(tx.transaction_date).toLocaleDateString('en-GB', {
-                                                day: 'numeric',
-                                                month: 'short',
-                                                year: 'numeric'
-                                            })}
-                                        </td>
-                                        <td className={`px-6 py-4 text-xs font-mono font-bold text-right tabular-nums ${
-                                            tx.type === 'credit' ? 'text-emerald-800' : 'text-slate-900'
-                                        }`}>
-                                            {tx.type === 'credit' ? '+' : '-'}{formatCurrency(tx.amount)}
-                                        </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <div className="flex items-center justify-end gap-1">
-                                                <button
-                                                    onClick={() => openEditModal(tx)}
-                                                    className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
-                                                    title="Edit Transaction"
-                                                >
-                                                    <Edit2 className="h-3.5 w-3.5" />
-                                                </button>
-                                                <button
-                                                    onClick={() => deleteTransaction(tx.id)}
-                                                    className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
-                                                    title="Delete Transaction"
-                                                >
-                                                    <Trash2 className="h-3.5 w-3.5" />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-
-                    {/* Pagination */}
-                    {transactions.last_page > 1 && (
-                        <div className="px-6 py-4 bg-[#FBFBFA] border-t border-slate-200 flex items-center justify-between font-mono text-xs">
-                            <p className="text-slate-500">
-                                PAGE <strong className="text-slate-900">{transactions.current_page}</strong> OF <strong className="text-slate-900">{transactions.last_page}</strong>
-                            </p>
-                            <div className="flex gap-2">
-                                <button
-                                    disabled={transactions.current_page === 1}
-                                    onClick={() => router.get(transactions.links[0].url)}
-                                    className="p-2 border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 cursor-pointer"
-                                >
-                                    <ChevronLeft className="h-4 w-4" />
-                                </button>
-                                <button
-                                    disabled={transactions.current_page === transactions.last_page}
-                                    onClick={() => router.get(transactions.links[transactions.links.length - 1].url)}
-                                    className="p-2 border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 cursor-pointer"
-                                >
-                                    <ChevronRight className="h-4 w-4" />
-                                </button>
-                            </div>
-                        </div>
-                    )}
-                </div>
+                    }
+                />
 
                 {/* Create/Edit Modal */}
                 <Modal show={isModalOpen} onClose={closeModal} maxWidth="2xl">
