@@ -88,7 +88,7 @@ export default function Index({ accounts, summary, netWorth }: Props) {
                                         className="h-12 w-12 rounded-2xl flex items-center justify-center text-2xl shadow-2xs border border-slate-100"
                                         style={{ backgroundColor: `${account.color || '#f1f5f9'}15` }}
                                     >
-                                        {account.icon || (account.type === 'bank' ? '🏦' : '📱')}
+                                        {getAccountIcon(account.type)}
                                     </div>
                                     <div>
                                         <h4 className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors text-sm">

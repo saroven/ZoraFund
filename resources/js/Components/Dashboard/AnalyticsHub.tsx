@@ -18,12 +18,13 @@ interface Props {
 }
 
 export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
-    const [activeTab, setActiveTab] = useState<'wealth' | 'cashflow'>('cashflow');
+    const [activeTab, setActiveTab] = useState<'cashflow' | 'wealth'>('cashflow');
     const [timeframe, setTimeframe] = useState('This Year');
 
     const formatCurrency = (val: number) => {
+        if (val === 0) return '0';
         if (Math.abs(val) >= 100000) {
-            return `৳${(val / 100000).toFixed(1)}L`;
+            return `৳${(val / 100000).toFixed(0)}L`;
         } else if (Math.abs(val) >= 1000) {
             return `৳${(val / 1000).toFixed(0)}k`;
         }
@@ -36,6 +37,17 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
             currency: 'BDT',
             maximumFractionDigits: 0,
         }).format(val);
+    };
+
+    const formatDateLabel = (str: string) => {
+        if (!str) return '';
+        try {
+            const d = new Date(str);
+            if (isNaN(d.getTime())) return str;
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        } catch (e) {
+            return str;
+        }
     };
 
     return (
@@ -99,19 +111,21 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
             <div className="h-[280px] sm:h-[320px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                     {activeTab === 'cashflow' ? (
-                        <BarChart data={monthlyTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                        <BarChart data={monthlyTrend} margin={{ top: 15, right: 20, left: 15, bottom: 20 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                             <XAxis
                                 dataKey="month"
                                 axisLine={false}
                                 tickLine={false}
                                 tick={{ fontSize: 11, fill: '#64748b' }}
+                                dy={10}
                             />
                             <YAxis
                                 axisLine={false}
                                 tickLine={false}
                                 tick={{ fontSize: 11, fill: '#64748b' }}
                                 tickFormatter={formatCurrency}
+                                dx={-5}
                             />
                             <Tooltip
                                 contentStyle={{
@@ -131,10 +145,10 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                             <Bar dataKey="expense" fill="#bef264" radius={[4, 4, 0, 0]} maxBarSize={28} name="Expense" />
                         </BarChart>
                     ) : (
-                        <AreaChart data={growthTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                        <AreaChart data={growthTrend} margin={{ top: 15, right: 30, left: 15, bottom: 20 }}>
                             <defs>
                                 <linearGradient id="colorNetWorth" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.2} />
+                                    <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.25} />
                                     <stop offset="95%" stopColor="#4f46e5" stopOpacity={0} />
                                 </linearGradient>
                             </defs>
@@ -144,17 +158,16 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                                 axisLine={false}
                                 tickLine={false}
                                 tick={{ fontSize: 11, fill: '#64748b' }}
-                                tickFormatter={(str) => {
-                                    if (!str) return '';
-                                    const date = new Date(str);
-                                    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                                }}
+                                tickFormatter={formatDateLabel}
+                                minTickGap={30}
+                                dy={10}
                             />
                             <YAxis
                                 axisLine={false}
                                 tickLine={false}
                                 tick={{ fontSize: 11, fill: '#64748b' }}
                                 tickFormatter={formatCurrency}
+                                dx={-5}
                             />
                             <Tooltip
                                 contentStyle={{
@@ -162,19 +175,22 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                                     borderRadius: '12px',
                                     border: 'none',
                                     color: '#ffffff',
+                                    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)',
                                 }}
                                 itemStyle={{ color: '#ffffff', fontSize: '12px', fontWeight: 'bold' }}
                                 labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px' }}
                                 formatter={(value: any) => [formatFullCurrency(Number(value) || 0), 'Net Worth']}
+                                labelFormatter={(label) => label ? new Date(label).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''}
                             />
                             <Area
                                 type="linear"
                                 dataKey="total_net_worth"
                                 stroke="#4f46e5"
-                                strokeWidth={2}
+                                strokeWidth={2.5}
                                 fillOpacity={1}
                                 fill="url(#colorNetWorth)"
-                                dot={{ r: 3, fill: '#4f46e5' }}
+                                dot={{ r: 4, fill: '#4f46e5' }}
+                                activeDot={{ r: 6, fill: '#4f46e5' }}
                             />
                         </AreaChart>
                     )}

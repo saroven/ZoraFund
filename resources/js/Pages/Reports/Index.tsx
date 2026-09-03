@@ -26,12 +26,34 @@ interface Props {
 const COLORS = ['#4f46e5', '#059669', '#d97706', '#e11d48', '#8b5cf6', '#06b6d4', '#ec4899', '#64748b'];
 
 export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, filters }: Props) {
-    const formatCurrency = (value: number) => {
+    const formatFullCurrency = (value: number) => {
         return new Intl.NumberFormat('en-BD', {
             style: 'currency',
             currency: 'BDT',
             maximumFractionDigits: 0,
         }).format(value);
+    };
+
+    const formatAxisCurrency = (val: number) => {
+        if (val === 0) return '0';
+        if (Math.abs(val) >= 100000) {
+            return `৳${(val / 100000).toFixed(0)}L`;
+        }
+        if (Math.abs(val) >= 1000) {
+            return `৳${(val / 1000).toFixed(0)}k`;
+        }
+        return `৳${val}`;
+    };
+
+    const formatDateLabel = (dateStr: string) => {
+        if (!dateStr) return '';
+        try {
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        } catch (e) {
+            return dateStr;
+        }
     };
 
     return (
@@ -71,20 +93,54 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
                         </div>
                     </div>
 
-                    <div className="h-[300px] w-full">
+                    <div className="h-[320px] w-full">
                         <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={growthTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                            <AreaChart data={growthTrend} margin={{ top: 15, right: 30, left: 15, bottom: 20 }}>
                                 <defs>
                                     <linearGradient id="colorReportNetWorth" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.2} />
+                                        <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.25} />
                                         <stop offset="95%" stopColor="#4f46e5" stopOpacity={0} />
                                     </linearGradient>
                                 </defs>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                <XAxis dataKey="snapshot_date" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-                                <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-                                <Tooltip formatter={(value: any) => [formatCurrency(Number(value) || 0), 'Net Worth']} />
-                                <Area type="linear" dataKey="total_net_worth" stroke="#4f46e5" strokeWidth={2} fill="url(#colorReportNetWorth)" dot={{ r: 3, fill: '#4f46e5' }} />
+                                <XAxis
+                                    dataKey="snapshot_date"
+                                    axisLine={false}
+                                    tickLine={false}
+                                    tick={{ fontSize: 11, fill: '#64748b' }}
+                                    tickFormatter={formatDateLabel}
+                                    minTickGap={30}
+                                    dy={10}
+                                />
+                                <YAxis
+                                    axisLine={false}
+                                    tickLine={false}
+                                    tick={{ fontSize: 11, fill: '#64748b' }}
+                                    tickFormatter={formatAxisCurrency}
+                                    dx={-5}
+                                />
+                                <Tooltip
+                                    contentStyle={{
+                                        backgroundColor: '#0f172a',
+                                        borderRadius: '12px',
+                                        border: 'none',
+                                        color: '#ffffff',
+                                        boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)'
+                                    }}
+                                    itemStyle={{ color: '#ffffff', fontSize: '12px', fontWeight: 'bold' }}
+                                    labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px' }}
+                                    formatter={(value: any) => [formatFullCurrency(Number(value) || 0), 'Net Worth']}
+                                    labelFormatter={(label) => label ? new Date(label).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''}
+                                />
+                                <Area
+                                    type="linear"
+                                    dataKey="total_net_worth"
+                                    stroke="#4f46e5"
+                                    strokeWidth={2.5}
+                                    fill="url(#colorReportNetWorth)"
+                                    dot={{ r: 4, fill: '#4f46e5' }}
+                                    activeDot={{ r: 6, fill: '#4f46e5' }}
+                                />
                             </AreaChart>
                         </ResponsiveContainer>
                     </div>
@@ -104,15 +160,40 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
                             </div>
                         </div>
 
-                        <div className="h-[280px] w-full">
+                        <div className="h-[300px] w-full">
                             <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={monthlyTrend} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                <BarChart data={monthlyTrend} margin={{ top: 15, right: 20, left: 15, bottom: 20 }}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                                    <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-                                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-                                    <Tooltip formatter={(value: any, name: any) => [formatCurrency(Number(value) || 0), name === 'income' ? 'Income' : 'Expense']} />
-                                    <Bar dataKey="income" fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                                    <Bar dataKey="expense" fill="#e11d48" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                                    <XAxis
+                                        dataKey="month"
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fontSize: 11, fill: '#64748b' }}
+                                        dy={10}
+                                    />
+                                    <YAxis
+                                        axisLine={false}
+                                        tickLine={false}
+                                        tick={{ fontSize: 11, fill: '#64748b' }}
+                                        tickFormatter={formatAxisCurrency}
+                                        dx={-5}
+                                    />
+                                    <Tooltip
+                                        contentStyle={{
+                                            backgroundColor: '#0f172a',
+                                            borderRadius: '12px',
+                                            border: 'none',
+                                            color: '#ffffff',
+                                        }}
+                                        itemStyle={{ fontSize: '12px', fontWeight: 'bold' }}
+                                        labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px' }}
+                                        formatter={(value: any, name: any) => [
+                                            formatFullCurrency(Number(value) || 0),
+                                            name === 'income' ? 'Income' : 'Expense'
+                                        ]}
+                                    />
+                                    <Bar dataKey="income" fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={28} name="Income" />
+                                    <Bar dataKey="expense" fill="#e11d48" radius={[4, 4, 0, 0]} maxBarSize={28} name="Expense" />
                                 </BarChart>
                             </ResponsiveContainer>
                         </div>
@@ -131,7 +212,7 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
                                 </div>
                             </div>
 
-                            <div className="h-[180px] w-full flex items-center justify-center my-2">
+                            <div className="h-[200px] w-full flex items-center justify-center my-2">
                                 <ResponsiveContainer width="100%" height="100%">
                                     <PieChart>
                                         <Pie data={categoryBreakdown} cx="50%" cy="50%" innerRadius={50} outerRadius={70} paddingAngle={4} dataKey="total">
@@ -139,20 +220,20 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
                                                 <Cell key={`cell-${index}`} fill={entry.category_color || COLORS[index % COLORS.length]} />
                                             ))}
                                         </Pie>
-                                        <Tooltip formatter={(val: any) => [formatCurrency(Number(val) || 0), 'Total']} />
+                                        <Tooltip formatter={(val: any) => [formatFullCurrency(Number(val) || 0), 'Total']} />
                                     </PieChart>
                                 </ResponsiveContainer>
                             </div>
                         </div>
 
-                        <div className="space-y-2 pt-2 border-t border-slate-100">
+                        <div className="space-y-2.5 pt-4 border-t border-slate-100">
                             {categoryBreakdown.slice(0, 4).map((cat, idx) => (
                                 <div key={cat.category_id || idx} className="flex items-center justify-between text-xs">
                                     <div className="flex items-center gap-2">
-                                        <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: cat.category_color || COLORS[idx % COLORS.length] }} />
+                                        <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.category_color || COLORS[idx % COLORS.length] }} />
                                         <span className="font-semibold text-slate-700">{cat.category_name}</span>
                                     </div>
-                                    <span className="font-bold text-slate-900 tabular-nums font-sans">{formatCurrency(cat.total)}</span>
+                                    <span className="font-bold text-slate-900 tabular-nums font-sans">{formatFullCurrency(cat.total)}</span>
                                 </div>
                             ))}
                         </div>
