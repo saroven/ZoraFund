@@ -50,7 +50,7 @@ export default function SavingsGoalsWidget({ goalsSummary }: Props) {
     ];
 
     return (
-        <div className="border-2 border-slate-900 bg-white p-6 space-y-4">
+        <div className="border-2 border-slate-900 bg-white p-6 space-y-4 h-full flex flex-col justify-between">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                 <div>
                     <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">TARGET ACCUMULATION</span>

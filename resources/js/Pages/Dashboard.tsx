@@ -68,23 +68,24 @@ export default function Dashboard({
                     monthlyTrend={monthlyTrend}
                 />
 
-                {/* LEVEL 3: Asymmetrical Financial Management Hub */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                    {/* Primary Activity Column */}
-                    <div className="lg:col-span-7 space-y-8">
-                        {/* Transaction Ledger */}
-                        <TransactionLedgerWidget recentTransactions={recentTransactions} />
-
-                        {/* Expense Category Analytics */}
-                        <CategoryBreakdownWidget categoryBreakdown={categoryBreakdown} />
+                {/* LEVEL 3: 2D Grid Layout for Pixel-Perfect Height Alignment */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    {/* Top Row: Activity Ledger & Portfolio */}
+                    <div className="lg:col-span-7 flex flex-col">
+                        <TransactionLedgerWidget
+                            recentTransactions={recentTransactions}
+                            onQuickAction={handleOpenQuickAction}
+                        />
+                    </div>
+                    <div className="lg:col-span-5 flex flex-col">
+                        <AccountsPortfolio accountsSummary={accountsSummary} />
                     </div>
 
-                    {/* Supporting Intelligence Column */}
-                    <div className="lg:col-span-5 space-y-8">
-                        {/* Accounts Portfolio */}
-                        <AccountsPortfolio accountsSummary={accountsSummary} />
-
-                        {/* Savings Goals Tracker */}
+                    {/* Bottom Row: Category Breakdown & Wealth Plans */}
+                    <div className="lg:col-span-7 flex flex-col">
+                        <CategoryBreakdownWidget categoryBreakdown={categoryBreakdown} />
+                    </div>
+                    <div className="lg:col-span-5 flex flex-col">
                         <SavingsGoalsWidget goalsSummary={goalsSummary} />
                     </div>
                 </div>

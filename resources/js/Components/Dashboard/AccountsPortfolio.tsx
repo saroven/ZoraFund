@@ -30,7 +30,7 @@ export default function AccountsPortfolio({ accountsSummary }: Props) {
     const totalPortfolio = accountsSummary.reduce((acc, curr) => acc + (Number(curr.total_balance) || 0), 0);
 
     return (
-        <div className="border-2 border-slate-900 bg-white p-6">
+        <div className="border-2 border-slate-900 bg-white p-6 h-full flex flex-col justify-between">
             <div className="flex items-center justify-between mb-5 pb-3 border-b border-slate-200">
                 <div>
                     <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">ASSET BREAKDOWN</span>

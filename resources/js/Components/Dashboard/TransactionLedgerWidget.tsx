@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { Search, Plus, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
+import { QuickActionType } from '@/Components/QuickActionModal';
 
 interface TransactionItem {
     id: number | string;
@@ -20,9 +21,10 @@ interface TransactionItem {
 
 interface Props {
     recentTransactions: TransactionItem[];
+    onQuickAction?: (type: QuickActionType) => void;
 }
 
-export default function TransactionLedgerWidget({ recentTransactions }: Props) {
+export default function TransactionLedgerWidget({ recentTransactions, onQuickAction }: Props) {
     const [search, setSearch] = useState('');
     const [filterType, setFilterType] = useState<'all' | 'credit' | 'debit'>('all');
 
@@ -47,7 +49,7 @@ export default function TransactionLedgerWidget({ recentTransactions }: Props) {
     });
 
     return (
-        <div className="border-2 border-slate-900 bg-white p-6 space-y-4">
+        <div className="border-2 border-slate-900 bg-white p-6 space-y-4 h-full flex flex-col justify-between">
             {/* Header controls */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                 <div>
@@ -56,13 +58,23 @@ export default function TransactionLedgerWidget({ recentTransactions }: Props) {
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <Link
-                        href={route('transactions.create')}
-                        className="px-3 py-1.5 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer"
-                    >
-                        <Plus className="h-3.5 w-3.5" />
-                        <span>Add Txn</span>
-                    </Link>
+                    {onQuickAction ? (
+                        <button
+                            onClick={() => onQuickAction('expense')}
+                            className="px-3 py-1.5 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer"
+                        >
+                            <Plus className="h-3.5 w-3.5" />
+                            <span>Add Txn</span>
+                        </button>
+                    ) : (
+                        <Link
+                            href={route('transactions.index')}
+                            className="px-3 py-1.5 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer"
+                        >
+                            <Plus className="h-3.5 w-3.5" />
+                            <span>Add Txn</span>
+                        </Link>
+                    )}
                     <Link
                         href={route('transactions.index')}
                         className="px-3 py-1.5 border border-slate-300 text-slate-900 text-xs font-mono font-bold uppercase hover:border-slate-900 transition-colors"
@@ -124,7 +136,7 @@ export default function TransactionLedgerWidget({ recentTransactions }: Props) {
             </div>
 
             {/* Transactions Table */}
-            <div className="border border-slate-200 divide-y divide-slate-100 max-h-[380px] overflow-y-auto">
+            <div className="border border-slate-200 divide-y divide-slate-100 flex-1 min-h-[220px] max-h-[280px] overflow-y-auto">
                 {filteredTransactions.length === 0 ? (
                     <div className="p-8 text-center font-mono text-slate-500 text-xs">
                         No transactions found matching your criteria.
