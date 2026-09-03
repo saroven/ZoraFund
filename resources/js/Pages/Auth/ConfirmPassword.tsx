@@ -5,7 +5,6 @@ import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
-import { Lock, ShieldAlert } from 'lucide-react';
 
 export default function ConfirmPassword() {
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -24,36 +23,33 @@ export default function ConfirmPassword() {
             <Head title="Confirm Password" />
 
             <div className="space-y-2 mb-6">
-                <div className="flex items-center gap-2 text-amber-600 mb-1">
-                    <ShieldAlert className="h-5 w-5" />
-                    <h2 className="text-xl font-bold text-slate-900 tracking-tight">Security Check</h2>
-                </div>
-                <p className="text-xs text-slate-500 leading-relaxed">
+                <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-400 block mb-1">
+                    SECURITY CHECK
+                </span>
+                <h2 className="font-serif text-3xl font-normal text-slate-900 tracking-tight">Confirm Password</h2>
+                <p className="text-xs text-slate-600 font-sans mt-1.5">
                     This is a protected area of your wealth portal. Please confirm your password to proceed.
                 </p>
             </div>
 
-            <form onSubmit={submit} className="space-y-5">
+            <form onSubmit={submit} className="space-y-5 font-mono text-xs">
                 <div>
                     <InputLabel htmlFor="password" value="Password" />
-                    <div className="relative mt-1">
-                        <TextInput
-                            id="password"
-                            type="password"
-                            name="password"
-                            value={data.password}
-                            className="w-full pl-9"
-                            isFocused={true}
-                            onChange={(e) => setData('password', e.target.value)}
-                            required
-                        />
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-                    </div>
+                    <TextInput
+                        id="password"
+                        type="password"
+                        name="password"
+                        value={data.password}
+                        className="w-full mt-1"
+                        isFocused={true}
+                        onChange={(e) => setData('password', e.target.value)}
+                        required
+                    />
                     <InputError message={errors.password} className="mt-1.5" />
                 </div>
 
                 <div className="pt-2">
-                    <PrimaryButton className="w-full justify-center py-3 text-xs" disabled={processing}>
+                    <PrimaryButton className="w-full justify-center py-3.5 text-xs font-mono font-bold uppercase tracking-wider" disabled={processing}>
                         Confirm Access
                     </PrimaryButton>
                 </div>
