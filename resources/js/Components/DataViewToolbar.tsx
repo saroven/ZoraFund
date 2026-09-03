@@ -77,7 +77,7 @@ export default function DataViewToolbar({
             {/* Search Input & Actions (Clean Wrapping Layout) */}
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 w-full">
                 {searchable && (
-                    <div className="relative flex-1 min-w-[200px] max-w-xs font-mono text-xs">
+                    <div className="relative w-full md:w-64 md:max-w-xs font-mono text-xs">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                         <input
                             type="text"
