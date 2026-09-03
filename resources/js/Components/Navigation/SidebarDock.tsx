@@ -6,6 +6,7 @@ import {
     ArrowLeftRight,
     Target,
     BarChart3,
+    PieChart,
     User,
     LogOut,
     Plus,
@@ -53,6 +54,12 @@ export default function SidebarDock({ onOpenQuickAction, isMobileOpen = false, o
             href: route('transactions.index'),
             icon: ArrowLeftRight,
             active: isRouteActive('transactions.*', '/transactions')
+        },
+        {
+            name: 'Budgets',
+            href: route('budgets.index'),
+            icon: PieChart,
+            active: isRouteActive('budgets.*', '/budgets')
         },
         {
             name: 'Goals',

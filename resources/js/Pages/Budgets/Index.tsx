@@ -1,0 +1,555 @@
+import AppLayout from '@/Layouts/AppLayout';
+import { Head, router, useForm } from '@inertiajs/react';
+import {
+    PieChart,
+    Plus,
+    Calendar,
+    AlertTriangle,
+    CheckCircle2,
+    Edit2,
+    Trash2,
+    X,
+    ChevronLeft,
+    ChevronRight,
+    TrendingUp,
+    ShieldAlert,
+    Wallet
+} from 'lucide-react';
+import { useState, useMemo } from 'react';
+import Modal from '@/Components/Modal';
+import InputLabel from '@/Components/InputLabel';
+import TextInput from '@/Components/TextInput';
+import InputError from '@/Components/InputError';
+import PrimaryButton from '@/Components/PrimaryButton';
+import DataView, { Column } from '@/Components/DataView';
+
+interface Category {
+    id: string;
+    name: string;
+    color: string | null;
+    icon: string | null;
+}
+
+interface CategoryBudget {
+    id: string | null;
+    category_id: string;
+    category_name: string;
+    category_color: string | null;
+    category_icon: string | null;
+    budget_amount: number;
+    spent_amount: number;
+    remaining: number;
+    percentage: number;
+    status: 'good' | 'warning' | 'exceeded' | 'unbudgeted';
+    notes: string | null;
+}
+
+interface Overview {
+    month: string;
+    month_label: string;
+    total_budgeted: number;
+    total_spent: number;
+    remaining_budget: number;
+    overall_percentage: number;
+    categories: CategoryBudget[];
+}
+
+interface Props {
+    overview: Overview;
+    categories: Category[];
+}
+
+export default function Index({ overview, categories = [] }: Props) {
+    const [searchQuery, setSearchQuery] = useState('');
+    const [selectedStatus, setSelectedStatus] = useState<string>('all');
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [selectedCategory, setSelectedCategory] = useState<CategoryBudget | null>(null);
+
+    const form = useForm({
+        category_id: '',
+        amount: '',
+        month: overview.month,
+        notes: '',
+    });
+
+    const formatCurrency = (value: number) => {
+        return new Intl.NumberFormat('en-BD', {
+            style: 'currency',
+            currency: 'BDT',
+            maximumFractionDigits: 0,
+        }).format(value);
+    };
+
+    const openSetBudgetModal = (item?: CategoryBudget) => {
+        if (item) {
+            setSelectedCategory(item);
+            form.setData({
+                category_id: item.category_id,
+                amount: item.budget_amount > 0 ? item.budget_amount.toString() : '',
+                month: overview.month,
+                notes: item.notes || '',
+            });
+        } else {
+            setSelectedCategory(null);
+            form.setData({
+                category_id: categories.length > 0 ? categories[0].id : '',
+                amount: '',
+                month: overview.month,
+                notes: '',
+            });
+        }
+        form.clearErrors();
+        setIsModalOpen(true);
+    };
+
+    const closeModal = () => {
+        setIsModalOpen(false);
+        setSelectedCategory(null);
+        form.reset();
+    };
+
+    const submit = (e: React.FormEvent) => {
+        e.preventDefault();
+        form.post(route('budgets.store'), {
+            onSuccess: () => closeModal(),
+        });
+    };
+
+    const deleteBudget = (id: string) => {
+        if (confirm('Are you sure you want to remove this category budget target?')) {
+            router.delete(route('budgets.destroy', id));
+        }
+    };
+
+    const changeMonth = (offset: number) => {
+        const [yearStr, monthStr] = overview.month.split('-');
+        let year = parseInt(yearStr);
+        let month = parseInt(monthStr) + offset;
+
+        if (month > 12) {
+            month = 1;
+            year++;
+        } else if (month < 1) {
+            month = 12;
+            year--;
+        }
+
+        const formattedMonth = `${year}-${String(month).padStart(2, '0')}`;
+        router.get(route('budgets.index'), { month: formattedMonth }, { preserveState: true });
+    };
+
+    // Filter categories by search query and status tab
+    const filteredCategories = useMemo(() => {
+        return overview.categories.filter((cat) => {
+            const matchesSearch = cat.category_name.toLowerCase().includes(searchQuery.toLowerCase());
+            const matchesStatus = selectedStatus === 'all' || cat.status === selectedStatus;
+            return matchesSearch && matchesStatus;
+        });
+    }, [overview.categories, searchQuery, selectedStatus]);
+
+    // DataView Columns
+    const columns: Column<CategoryBudget>[] = [
+        {
+            key: 'category_name',
+            header: 'Expense Category',
+            render: (cat) => (
+                <div className="flex items-center gap-3">
+                    <div className="h-4 w-4 shrink-0 border border-slate-300" style={{ backgroundColor: cat.category_color || '#0f172a' }} />
+                    <div>
+                        <h4 className="font-serif font-bold text-slate-900 text-sm">{cat.category_name}</h4>
+                        {cat.notes && <p className="text-xs font-sans text-slate-500">{cat.notes}</p>}
+                    </div>
+                </div>
+            )
+        },
+        {
+            key: 'budget_amount',
+            header: 'Target Limit',
+            align: 'right',
+            render: (cat) => (
+                <span className="font-mono text-xs font-bold text-slate-900 tabular-nums">
+                    {cat.budget_amount > 0 ? formatCurrency(cat.budget_amount) : 'Unbudgeted'}
+                </span>
+            )
+        },
+        {
+            key: 'spent_amount',
+            header: 'Actual Spent',
+            align: 'right',
+            render: (cat) => (
+                <span className={`font-mono text-xs font-bold tabular-nums ${cat.status === 'exceeded' ? 'text-rose-700' : 'text-slate-900'}`}>
+                    {formatCurrency(cat.spent_amount)}
+                </span>
+            )
+        },
+        {
+            key: 'remaining',
+            header: 'Remaining',
+            align: 'right',
+            render: (cat) => (
+                <span className={`font-mono text-xs font-bold tabular-nums ${cat.status === 'exceeded' ? 'text-rose-700' : 'text-emerald-800'}`}>
+                    {cat.budget_amount > 0 ? (
+                        cat.status === 'exceeded' ? `-${formatCurrency(cat.spent_amount - cat.budget_amount)}` : formatCurrency(cat.remaining)
+                    ) : '—'}
+                </span>
+            )
+        },
+        {
+            key: 'usage',
+            header: 'Usage Progress',
+            render: (cat) => (
+                <div className="w-36 space-y-1 font-mono text-xs">
+                    <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-bold text-slate-900">{cat.percentage}%</span>
+                    </div>
+                    <div className="w-full bg-slate-100 h-2 border border-slate-300 p-0.5">
+                        <div
+                            className={`h-full transition-all duration-300 ${
+                                cat.status === 'exceeded' ? 'bg-rose-600' :
+                                cat.status === 'warning' ? 'bg-amber-500' : 'bg-slate-900'
+                            }`}
+                            style={{ width: `${Math.min(100, cat.percentage)}%` }}
+                        />
+                    </div>
+                </div>
+            )
+        },
+        {
+            key: 'status',
+            header: 'Status',
+            render: (cat) => (
+                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 border uppercase ${
+                    cat.status === 'exceeded' ? 'border-rose-300 text-rose-900 bg-rose-50' :
+                    cat.status === 'warning' ? 'border-amber-300 text-amber-900 bg-amber-50' :
+                    cat.status === 'good' ? 'border-emerald-300 text-emerald-900 bg-emerald-50' :
+                    'border-slate-300 text-slate-600 bg-slate-100'
+                }`}>
+                    {cat.status === 'exceeded' ? 'EXCEEDED' :
+                     cat.status === 'warning' ? 'HIGH USAGE' :
+                     cat.status === 'good' ? 'ON TRACK' : 'UNBUDGETED'}
+                </span>
+            )
+        },
+        {
+            key: 'actions',
+            header: 'Actions',
+            align: 'right',
+            render: (cat) => (
+                <div className="flex items-center justify-end gap-1.5">
+                    <button
+                        onClick={() => openSetBudgetModal(cat)}
+                        className="p-1 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+                        title="Set Budget Target"
+                    >
+                        <Edit2 className="h-4 w-4" />
+                    </button>
+                    {cat.id && (
+                        <button
+                            onClick={() => deleteBudget(cat.id!)}
+                            className="p-1 text-slate-500 hover:text-rose-700 transition-colors cursor-pointer"
+                            title="Remove Target"
+                        >
+                            <Trash2 className="h-4 w-4" />
+                        </button>
+                    )}
+                </div>
+            )
+        }
+    ];
+
+    // DataView Card View Renderer
+    const cardRenderer = (cat: CategoryBudget) => (
+        <div key={cat.category_id} className="border-2 border-slate-900 bg-white p-6 space-y-4 flex flex-col justify-between h-full">
+            <div className="space-y-3">
+                <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+                    <div className="flex items-center gap-2.5">
+                        <div className="h-4 w-4 shrink-0 border border-slate-300" style={{ backgroundColor: cat.category_color || '#0f172a' }} />
+                        <h3 className="font-serif font-bold text-base text-slate-900">{cat.category_name}</h3>
+                    </div>
+
+                    <span className={`text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 border ${
+                        cat.status === 'exceeded' ? 'border-rose-300 text-rose-900 bg-rose-50' :
+                        cat.status === 'warning' ? 'border-amber-300 text-amber-900 bg-amber-50' :
+                        cat.status === 'good' ? 'border-emerald-300 text-emerald-900 bg-emerald-50' :
+                        'border-slate-300 text-slate-600 bg-slate-100'
+                    }`}>
+                        {cat.status === 'exceeded' ? 'EXCEEDED' :
+                         cat.status === 'warning' ? 'HIGH USAGE' :
+                         cat.status === 'good' ? 'ON TRACK' : 'UNBUDGETED'}
+                    </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 font-mono text-xs pt-1">
+                    <div>
+                        <span className="text-[10px] text-slate-500 uppercase block">Budget Limit</span>
+                        <span className="font-bold text-slate-900 tabular-nums">
+                            {cat.budget_amount > 0 ? formatCurrency(cat.budget_amount) : 'Not Set'}
+                        </span>
+                    </div>
+
+                    <div>
+                        <span className="text-[10px] text-slate-500 uppercase block">Spent</span>
+                        <span className={`font-bold tabular-nums ${cat.status === 'exceeded' ? 'text-rose-700' : 'text-slate-900'}`}>
+                            {formatCurrency(cat.spent_amount)}
+                        </span>
+                    </div>
+                </div>
+
+                <div className="space-y-1 pt-1">
+                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
+                        <span>Usage</span>
+                        <span className="font-bold text-slate-900">{cat.percentage}%</span>
+                    </div>
+                    <div className="h-2 w-full border border-slate-200 bg-[#FBFBFA] p-0.5">
+                        <div
+                            className={`h-full transition-all duration-300 ${
+                                cat.status === 'exceeded' ? 'bg-rose-600' :
+                                cat.status === 'warning' ? 'bg-amber-500' : 'bg-slate-900'
+                            }`}
+                            style={{ width: `${Math.min(100, cat.percentage)}%` }}
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-200 flex items-center justify-between font-mono text-xs">
+                <span className="text-[11px] text-slate-500">
+                    {cat.budget_amount > 0 ? (
+                        cat.status === 'exceeded' ? (
+                            <span className="text-rose-700 font-bold flex items-center gap-1">
+                                <ShieldAlert className="h-3.5 w-3.5" />
+                                Over by {formatCurrency(cat.spent_amount - cat.budget_amount)}
+                            </span>
+                        ) : (
+                            <span>{formatCurrency(cat.remaining)} left</span>
+                        )
+                    ) : (
+                        <span>No limit set</span>
+                    )}
+                </span>
+
+                <div className="flex items-center gap-1">
+                    <button
+                        onClick={() => openSetBudgetModal(cat)}
+                        className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                        title="Set Budget Target"
+                    >
+                        <Edit2 className="h-3.5 w-3.5" />
+                    </button>
+
+                    {cat.id && (
+                        <button
+                            onClick={() => deleteBudget(cat.id!)}
+                            className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
+                            title="Remove Target"
+                        >
+                            <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+
+    return (
+        <AppLayout header="Category Spending Allocation">
+            <Head title="Budget Allocation" />
+
+            <div className="space-y-6">
+                {/* Header Title Bar */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                    <div>
+                        <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">SPENDING ALLOCATION</span>
+                        <h2 className="font-serif text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">Monthly Category Budgets</h2>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                        {/* Month Selector */}
+                        <div className="flex items-center border border-slate-300 bg-white font-mono text-xs">
+                            <button
+                                onClick={() => changeMonth(-1)}
+                                className="p-2 hover:bg-slate-100 border-r border-slate-300 text-slate-700 transition-colors cursor-pointer"
+                                title="Previous Month"
+                            >
+                                <ChevronLeft className="h-4 w-4" />
+                            </button>
+                            <span className="px-3 py-1.5 font-bold text-slate-900 min-w-[110px] text-center">
+                                {overview.month_label}
+                            </span>
+                            <button
+                                onClick={() => changeMonth(1)}
+                                className="p-2 hover:bg-slate-100 border-l border-slate-300 text-slate-700 transition-colors cursor-pointer"
+                                title="Next Month"
+                            >
+                                <ChevronRight className="h-4 w-4" />
+                            </button>
+                        </div>
+
+                        <PrimaryButton onClick={() => openSetBudgetModal()}>
+                            <Plus className="h-4 w-4 mr-2" />
+                            Set Budget Target
+                        </PrimaryButton>
+                    </div>
+                </div>
+
+                {/* Top Summary KPI Cards (4 Cards Grid Pattern) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="border-2 border-slate-900 bg-white p-5 space-y-1">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">TOTAL BUDGETED</span>
+                        <p className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
+                            {formatCurrency(overview.total_budgeted)}
+                        </p>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-5 space-y-1">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">TOTAL SPENT</span>
+                        <p className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
+                            {formatCurrency(overview.total_spent)}
+                        </p>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-5 space-y-1">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">REMAINING BALANCE</span>
+                        <p className={`font-serif text-2xl sm:text-3xl font-bold tabular-nums ${overview.remaining_budget > 0 ? 'text-emerald-800' : 'text-slate-900'}`}>
+                            {formatCurrency(overview.remaining_budget)}
+                        </p>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-5 space-y-1">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">OVERALL CAP USAGE</span>
+                        <p className={`font-serif text-2xl sm:text-3xl font-bold tabular-nums ${
+                            overview.overall_percentage > 90 ? 'text-rose-700' :
+                            overview.overall_percentage > 70 ? 'text-amber-800' : 'text-slate-900'
+                        }`}>
+                            {overview.overall_percentage}%
+                        </p>
+                    </div>
+                </div>
+
+                {/* Status Tab Filters */}
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs border-b border-slate-200">
+                    {[
+                        { key: 'all', label: `All Categories (${overview.categories.length})` },
+                        { key: 'good', label: 'On Track' },
+                        { key: 'warning', label: 'High Usage' },
+                        { key: 'exceeded', label: 'Exceeded' },
+                        { key: 'unbudgeted', label: 'Unbudgeted' },
+                    ].map((tab) => (
+                        <button
+                            key={tab.key}
+                            onClick={() => setSelectedStatus(tab.key)}
+                            className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap ${
+                                selectedStatus === tab.key
+                                    ? 'border-slate-900 bg-slate-900 text-white'
+                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                            }`}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+
+                {/* DataView Main Table / Cards View */}
+                <DataView
+                    data={filteredCategories}
+                    columns={columns}
+                    cardRenderer={cardRenderer}
+                    keyExtractor={(item) => item.category_id}
+                    title="Category Allocation"
+                    subtitle={`Manage monthly expense limits for ${overview.month_label}`}
+                    searchable={true}
+                    searchValue={searchQuery}
+                    onSearchChange={setSearchQuery}
+                    searchPlaceholder="Search categories..."
+                    emptyMessage="No category budgets found matching criteria."
+                    defaultView="list"
+                />
+
+                {/* Set / Edit Budget Target Modal */}
+                <Modal show={isModalOpen} onClose={closeModal} maxWidth="md">
+                    <form onSubmit={submit} className="p-8 space-y-6 bg-white font-sans">
+                        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+                            <div>
+                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">SPENDING TARGET</span>
+                                <h3 className="font-serif text-2xl font-bold text-slate-900">
+                                    {selectedCategory ? `Budget: ${selectedCategory.category_name}` : 'Set Category Budget'}
+                                </h3>
+                            </div>
+                            <button type="button" onClick={closeModal} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        <div className="space-y-4 font-mono text-xs">
+                            <div>
+                                <InputLabel htmlFor="budget_category" value="Category" />
+                                <select
+                                    id="budget_category"
+                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    value={form.data.category_id}
+                                    onChange={(e) => form.setData('category_id', e.target.value)}
+                                    required
+                                    disabled={!!selectedCategory}
+                                >
+                                    <option value="">Select Expense Category</option>
+                                    {categories.map((cat) => (
+                                        <option key={cat.id} value={cat.id}>{cat.name}</option>
+                                    ))}
+                                </select>
+                                <InputError message={form.errors.category_id} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="budget_amount" value={`Monthly Target Limit (${overview.month_label})`} />
+                                <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-4 py-2 mt-1">
+                                    <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
+                                    <input
+                                        id="budget_amount"
+                                        type="number"
+                                        step="0.01"
+                                        className="w-full bg-transparent text-xl font-mono font-bold tabular-nums text-slate-900 border-none outline-none focus:ring-0 p-0"
+                                        value={form.data.amount}
+                                        onChange={(e) => form.setData('amount', e.target.value)}
+                                        required
+                                        placeholder="0.00"
+                                    />
+                                </div>
+                                <InputError message={form.errors.amount} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="budget_notes" value="Notes (Optional)" />
+                                <TextInput
+                                    id="budget_notes"
+                                    type="text"
+                                    className="w-full mt-1"
+                                    value={form.data.notes}
+                                    onChange={(e) => form.setData('notes', e.target.value)}
+                                    placeholder="e.g. strict limit for groceries"
+                                />
+                                <InputError message={form.errors.notes} className="mt-1.5" />
+                            </div>
+                        </div>
+
+                        <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
+                            <button
+                                type="button"
+                                onClick={closeModal}
+                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors cursor-pointer"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={form.processing}
+                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer"
+                            >
+                                Save Budget Target
+                            </button>
+                        </div>
+                    </form>
+                </Modal>
+            </div>
+        </AppLayout>
+    );
+}

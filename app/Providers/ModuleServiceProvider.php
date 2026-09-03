@@ -18,6 +18,7 @@ class ModuleServiceProvider extends ServiceProvider
         'Insight',
         'Report',
         'Snapshot',
+        'Budget',
     ];
 
     /**
