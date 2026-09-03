@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use App\Modules\Account\Models\Account;
+use App\Modules\Insight\Models\Insight;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -37,6 +38,12 @@ class HandleInertiaRequests extends Middleware
             ],
             'accounts' => fn () => $request->user()
                 ? Account::active()->select('id', 'name', 'type', 'balance')->get()
+                : [],
+            'unreadInsightsCount' => fn () => $request->user()
+                ? Insight::active()->unread()->count()
+                : 0,
+            'globalInsights' => fn () => $request->user()
+                ? Insight::active()->orderBy('is_read')->orderBy('created_at', 'desc')->limit(15)->get()
                 : [],
         ];
     }

@@ -4,6 +4,7 @@ import { Bell, Search, Plus } from 'lucide-react';
 import SidebarDock from '@/Components/Navigation/SidebarDock';
 import MobileBottomNav from '@/Components/Navigation/MobileBottomNav';
 import QuickActionModal, { QuickActionType } from '@/Components/QuickActionModal';
+import NotificationDrawer from '@/Components/Navigation/NotificationDrawer';
 
 interface AppLayoutProps {
     header?: ReactNode;
@@ -11,9 +12,12 @@ interface AppLayoutProps {
 }
 
 export default function AppLayout({ children, header }: PropsWithChildren<AppLayoutProps>) {
-    const user = usePage().props.auth.user;
+    const { auth, unreadInsightsCount = 0 } = usePage().props as any;
+    const user = auth?.user;
+
     const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
     const [quickActionTab, setQuickActionTab] = useState<QuickActionType>('transfer');
+    const [isNotificationDrawerOpen, setIsNotificationDrawerOpen] = useState(false);
 
     const handleOpenQuickAction = (type: QuickActionType = 'transfer') => {
         setQuickActionTab(type);
@@ -62,31 +66,35 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                             <span>Action</span>
                         </button>
 
-                        <Link
-                            href={route('insights.index')}
-                            className="relative p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors"
-                            aria-label="Insights & Notifications"
+                        <button
+                            onClick={() => setIsNotificationDrawerOpen(true)}
+                            className="relative p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+                            aria-label="Insights & Notifications Drawer"
                         >
                             <Bell className="h-4 w-4" />
-                            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
-                        </Link>
+                            {unreadInsightsCount > 0 && (
+                                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
+                            )}
+                        </button>
 
                         <div className="h-5 w-px bg-slate-200 hidden sm:block" />
 
-                        <Link href={route('profile.edit')} className="flex items-center gap-2.5 group">
-                            <div className="h-8 w-8 rounded-full bg-indigo-50 text-indigo-600 font-bold flex items-center justify-center text-xs border border-indigo-100 group-hover:bg-indigo-600 group-hover:text-white transition-all">
-                                {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
-                            </div>
-                            <div className="hidden md:block text-left">
-                                <p className="text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1">{user.name}</p>
-                                <p className="text-[10px] font-medium text-slate-400 line-clamp-1">{user.email}</p>
-                            </div>
-                        </Link>
+                        {user && (
+                            <Link href={route('profile.edit')} className="flex items-center gap-2.5 group">
+                                <div className="h-8 w-8 rounded-full bg-indigo-50 text-indigo-600 font-bold flex items-center justify-center text-xs border border-indigo-100 group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                                    {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                                </div>
+                                <div className="hidden md:block text-left">
+                                    <p className="text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1">{user.name}</p>
+                                    <p className="text-[10px] font-medium text-slate-400 line-clamp-1">{user.email}</p>
+                                </div>
+                            </Link>
+                        )}
                     </div>
                 </header>
 
                 {/* Main Page Body */}
-                <main className="flex-1 py-6 px-4 sm:px-6 lg:px-10 w-full">
+                <main className="flex-1 py-5 px-4 sm:px-6 lg:px-8 w-full">
                     {children}
                 </main>
             </div>
@@ -99,6 +107,12 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                 isOpen={isQuickActionOpen}
                 onClose={() => setIsQuickActionOpen(false)}
                 initialTab={quickActionTab}
+            />
+
+            {/* Notification Drawer Panel */}
+            <NotificationDrawer
+                isOpen={isNotificationDrawerOpen}
+                onClose={() => setIsNotificationDrawerOpen(false)}
             />
         </div>
     );

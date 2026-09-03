@@ -18,7 +18,7 @@ export default function Edit({
         <AppLayout header="Profile & Security">
             <Head title="Profile & Security" />
 
-            <div className="space-y-8 max-w-5xl mx-auto">
+            <div className="space-y-6">
                 {/* Profile Overview Banner */}
                 <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
                     <div className="flex items-center gap-5">
