@@ -53,20 +53,20 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
     };
 
     return (
-        <section className="border-2 border-slate-900 bg-white p-8 space-y-6">
+        <section className="border-2 border-slate-900 bg-white p-5 sm:p-8 space-y-4 sm:space-y-6 min-w-0">
             {/* Header controls & timeframe dropdown */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                 <div>
                     <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">ANALYTICAL METRICS</span>
-                    <h3 className="font-serif text-2xl font-bold text-slate-900">Cashflow & Wealth Trajectory</h3>
+                    <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-900">Cashflow & Wealth Trajectory</h3>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
                     {/* View Switcher Tabs */}
-                    <div className="flex items-center border border-slate-900">
+                    <div className="grid grid-cols-2 sm:flex sm:items-center border border-slate-900 w-full sm:w-auto text-center">
                         <button
                             onClick={() => setActiveTab('cashflow')}
-                            className={`px-4 py-2 text-xs font-mono font-bold uppercase transition-colors cursor-pointer flex items-center gap-2 ${
+                            className={`px-3 sm:px-4 py-2 text-[10px] sm:text-xs font-mono font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                                 activeTab === 'cashflow'
                                     ? 'bg-slate-900 text-white'
                                     : 'bg-white text-slate-900 hover:bg-slate-50'
@@ -78,23 +78,23 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
 
                         <button
                             onClick={() => setActiveTab('wealth')}
-                            className={`px-4 py-2 text-xs font-mono font-bold uppercase transition-colors cursor-pointer flex items-center gap-2 ${
+                            className={`px-3 sm:px-4 py-2 text-[10px] sm:text-xs font-mono font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                                 activeTab === 'wealth'
                                     ? 'bg-slate-900 text-white'
                                     : 'bg-white text-slate-900 hover:bg-slate-50'
                             }`}
                         >
                             <TrendingUp className="h-3.5 w-3.5" />
-                            <span>Wealth Trajectory</span>
+                            <span>Trajectory</span>
                         </button>
                     </div>
 
                     {/* Timeframe Select */}
-                    <div className="relative">
+                    <div className="relative w-full sm:w-auto">
                         <select
                             value={timeframe}
                             onChange={(e) => setTimeframe(e.target.value)}
-                            className="appearance-none bg-[#FBFBFA] border border-slate-300 px-3 py-2 pr-8 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
+                            className="w-full sm:w-auto appearance-none bg-[#FBFBFA] border border-slate-300 px-3 py-2 pr-8 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
                         >
                             <option value="This Year">This Year</option>
                             <option value="Last 6 Months">Last 6 Months</option>
@@ -106,25 +106,24 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
             </div>
 
             {/* Chart Container */}
-            <div className="h-[320px] sm:h-[350px] w-full pt-4">
+            <div className="h-[260px] sm:h-[350px] w-full min-w-0 pt-2 sm:pt-4">
                 <ResponsiveContainer width="100%" height="100%">
                     {activeTab === 'cashflow' ? (
-                        <BarChart data={monthlyTrend} margin={{ top: 25, right: 25, left: 20, bottom: 25 }}>
+                        <BarChart data={monthlyTrend} margin={{ top: 15, right: 15, left: 10, bottom: 10 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                             <XAxis
                                 dataKey="month"
                                 axisLine={false}
                                 tickLine={false}
-                                tick={{ fontSize: 11, fill: '#475569', fontFamily: 'monospace' }}
-                                dy={10}
+                                tick={{ fontSize: 10, fill: '#475569', fontFamily: 'monospace' }}
+                                dy={8}
                             />
                             <YAxis
                                 axisLine={false}
                                 tickLine={false}
-                                tick={{ fontSize: 11, fill: '#475569', fontFamily: 'monospace' }}
+                                tick={{ fontSize: 10, fill: '#475569', fontFamily: 'monospace' }}
                                 tickFormatter={formatAxisCurrency}
                                 domain={[0, (dataMax: number) => Math.ceil((Number(dataMax) || 50000) * 1.15)]}
-                                dx={-5}
                             />
                             <Tooltip
                                 contentStyle={{
@@ -145,24 +144,23 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                             <Bar dataKey="expense" fill="#94a3b8" maxBarSize={28} name="Expense" />
                         </BarChart>
                     ) : (
-                        <AreaChart data={growthTrend} margin={{ top: 35, right: 35, left: 20, bottom: 25 }}>
+                        <AreaChart data={growthTrend} margin={{ top: 20, right: 20, left: 10, bottom: 10 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                             <XAxis
                                 dataKey="snapshot_date"
                                 axisLine={false}
                                 tickLine={false}
-                                tick={{ fontSize: 11, fill: '#475569', fontFamily: 'monospace' }}
+                                tick={{ fontSize: 10, fill: '#475569', fontFamily: 'monospace' }}
                                 tickFormatter={formatDateLabel}
-                                minTickGap={45}
-                                dy={10}
+                                minTickGap={35}
+                                dy={8}
                             />
                             <YAxis
                                 axisLine={false}
                                 tickLine={false}
-                                tick={{ fontSize: 11, fill: '#475569', fontFamily: 'monospace' }}
+                                tick={{ fontSize: 10, fill: '#475569', fontFamily: 'monospace' }}
                                 tickFormatter={formatAxisCurrency}
                                 domain={['dataMin - 10000', (dataMax: number) => Math.ceil((Number(dataMax) || 100000) * 1.15)]}
-                                dx={-5}
                             />
                             <Tooltip
                                 contentStyle={{

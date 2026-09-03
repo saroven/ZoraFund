@@ -309,13 +309,13 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                 </div>
 
                 {/* Consolidated Balance Sheet Hero Banner */}
-                <div className="border-2 border-slate-900 bg-white p-8 space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-                        <div className="md:col-span-6 space-y-2">
+                <div className="border-2 border-slate-900 bg-white p-4 sm:p-8 space-y-4 sm:space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-8 items-center">
+                        <div className="md:col-span-6 space-y-1.5 sm:space-y-2">
                             <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">
                                 CONSOLIDATED LIQUID POSITION
                             </span>
-                            <div className="text-4xl sm:text-5xl font-mono font-bold text-slate-900 tabular-nums">
+                            <div className="text-2xl sm:text-4xl font-mono font-bold text-slate-900 tabular-nums">
                                 {formatCurrency(netWorth || totalLiquidAssets)}
                             </div>
                             <p className="text-xs font-sans text-slate-600">
@@ -323,12 +323,12 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                             </p>
                         </div>
 
-                        <div className="md:col-span-6 grid grid-cols-2 gap-4 border-t md:border-t-0 md:border-l-2 border-slate-200 pt-6 md:pt-0 md:pl-8 text-xs font-mono">
+                        <div className="md:col-span-6 grid grid-cols-2 gap-2 sm:gap-3 border-t md:border-t-0 md:border-l-2 border-slate-200 pt-3 md:pt-0 md:pl-8 text-xs font-mono">
                             {summary.map((item) => (
-                                <div key={item.type} className="p-3 border border-slate-200 bg-[#FBFBFA]">
-                                    <span className="text-slate-500 uppercase block">{item.type}s</span>
-                                    <span className="text-base font-bold text-slate-900 tabular-nums block mt-1">{formatCurrency(item.total_balance)}</span>
-                                    <span className="text-slate-500">{item.count} Active</span>
+                                <div key={item.type} className="p-2 sm:p-3 border border-slate-200 bg-[#FBFBFA]">
+                                    <span className="text-[10px] sm:text-xs text-slate-500 uppercase block">{item.type}s</span>
+                                    <span className="text-xs sm:text-sm font-bold text-slate-900 tabular-nums block mt-0.5">{formatCurrency(item.total_balance)}</span>
+                                    <span className="text-[10px] sm:text-xs text-slate-500">{item.count} Active</span>
                                 </div>
                             ))}
                         </div>
