@@ -44,6 +44,9 @@ class HandleInertiaRequests extends Middleware
             'accounts' => fn () => $request->user()
                 ? Account::active()->select('id', 'name', 'type', 'balance')->get()
                 : [],
+            'categories' => fn () => $request->user()
+                ? \App\Modules\Transaction\Models\Category::userCategories($request->user()->id)->get(['id', 'name', 'type', 'color', 'icon'])
+                : [],
             'unreadInsightsCount' => fn () => $request->user()
                 ? Insight::active()->unread()->count()
                 : 0,

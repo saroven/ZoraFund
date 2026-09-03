@@ -138,14 +138,40 @@ export default function Index({ overview, categories = [] }: Props) {
         router.get(route('budgets.index'), { month: formattedMonth }, { preserveState: true });
     };
 
-    // Filter categories by search query and status tab
+    const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all');
+
+    // Counts for status tabs
+    const statusCounts = useMemo(() => {
+        const counts = { all: overview.categories.length, good: 0, warning: 0, exceeded: 0, unbudgeted: 0 };
+        overview.categories.forEach(c => {
+            if (counts[c.status] !== undefined) {
+                counts[c.status]++;
+            }
+        });
+        return counts;
+    }, [overview.categories]);
+
+    // Available categories for Set Target Modal (unbudgeted listed first)
+    const availableCategories = useMemo(() => {
+        if (selectedCategory) {
+            return categories;
+        }
+        const unbudgeted = categories.filter(c => {
+            const item = overview.categories.find(b => b.category_id === c.id);
+            return !item || item.budget_amount === 0;
+        });
+        return unbudgeted.length > 0 ? unbudgeted : categories;
+    }, [categories, overview.categories, selectedCategory]);
+
+    // Filter categories by search query, category dropdown, and status tab
     const filteredCategories = useMemo(() => {
         return overview.categories.filter((cat) => {
             const matchesSearch = cat.category_name.toLowerCase().includes(searchQuery.toLowerCase());
             const matchesStatus = selectedStatus === 'all' || cat.status === selectedStatus;
-            return matchesSearch && matchesStatus;
+            const matchesCategory = selectedCategoryFilter === 'all' || cat.category_id === selectedCategoryFilter;
+            return matchesSearch && matchesStatus && matchesCategory;
         });
-    }, [overview.categories, searchQuery, selectedStatus]);
+    }, [overview.categories, searchQuery, selectedStatus, selectedCategoryFilter]);
 
     // DataView Columns
     const columns: Column<CategoryBudget>[] = [
@@ -355,7 +381,7 @@ export default function Index({ overview, categories = [] }: Props) {
         <AppLayout header="Category Spending Allocation">
             <Head title="Budget Allocation" />
 
-            <div className="space-y-6">
+            <div className="space-y-6 pb-20">
                 {/* Header Title Bar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
                     <div>
@@ -363,9 +389,9 @@ export default function Index({ overview, categories = [] }: Props) {
                         <h2 className="font-serif text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">Monthly Category Budgets</h2>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5 w-full sm:w-auto">
                         {/* Month Selector */}
-                        <div className="flex items-center border border-slate-300 bg-white font-mono text-xs">
+                        <div className="flex items-center border border-slate-300 bg-white font-mono text-xs w-full justify-between">
                             <button
                                 onClick={() => changeMonth(-1)}
                                 className="p-2 hover:bg-slate-100 border-r border-slate-300 text-slate-700 transition-colors cursor-pointer"
@@ -373,7 +399,7 @@ export default function Index({ overview, categories = [] }: Props) {
                             >
                                 <ChevronLeft className="h-4 w-4" />
                             </button>
-                            <span className="px-3 py-1.5 font-bold text-slate-900 min-w-[110px] text-center">
+                            <span className="px-2 py-1.5 font-bold text-slate-900 text-center text-xs truncate flex-1">
                                 {overview.month_label}
                             </span>
                             <button
@@ -385,39 +411,39 @@ export default function Index({ overview, categories = [] }: Props) {
                             </button>
                         </div>
 
-                        <PrimaryButton onClick={() => openSetBudgetModal()}>
-                            <Plus className="h-4 w-4 mr-2" />
-                            Set Budget Target
+                        <PrimaryButton onClick={() => openSetBudgetModal()} className="w-full justify-center">
+                            <Plus className="h-4 w-4 mr-1" />
+                            <span>Set Target</span>
                         </PrimaryButton>
                     </div>
                 </div>
 
-                {/* Top Summary KPI Cards (4 Cards Grid Pattern) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="border-2 border-slate-900 bg-white p-5 space-y-1">
-                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">TOTAL BUDGETED</span>
-                        <p className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
+                {/* Top Summary KPI Cards (2x2 Grid on Mobile, 4-Cols on Desktop) */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL BUDGETED</span>
+                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {formatCurrency(overview.total_budgeted)}
                         </p>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-5 space-y-1">
-                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">TOTAL SPENT</span>
-                        <p className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL SPENT</span>
+                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {formatCurrency(overview.total_spent)}
                         </p>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-5 space-y-1">
-                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">REMAINING BALANCE</span>
-                        <p className={`font-serif text-2xl sm:text-3xl font-bold tabular-nums ${overview.remaining_budget > 0 ? 'text-emerald-800' : 'text-slate-900'}`}>
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">REMAINING BALANCE</span>
+                        <p className={`font-serif text-xl sm:text-3xl font-bold tabular-nums truncate ${overview.remaining_budget > 0 ? 'text-emerald-800' : 'text-slate-900'}`}>
                             {formatCurrency(overview.remaining_budget)}
                         </p>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-5 space-y-1">
-                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">OVERALL CAP USAGE</span>
-                        <p className={`font-serif text-2xl sm:text-3xl font-bold tabular-nums ${
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">OVERALL USAGE</span>
+                        <p className={`font-serif text-xl sm:text-3xl font-bold tabular-nums truncate ${
                             overview.overall_percentage > 90 ? 'text-rose-700' :
                             overview.overall_percentage > 70 ? 'text-amber-800' : 'text-slate-900'
                         }`}>
@@ -427,26 +453,28 @@ export default function Index({ overview, categories = [] }: Props) {
                 </div>
 
                 {/* Status Tab Filters */}
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs border-b border-slate-200">
-                    {[
-                        { key: 'all', label: `All Categories (${overview.categories.length})` },
-                        { key: 'good', label: 'On Track' },
-                        { key: 'warning', label: 'High Usage' },
-                        { key: 'exceeded', label: 'Exceeded' },
-                        { key: 'unbudgeted', label: 'Unbudgeted' },
-                    ].map((tab) => (
-                        <button
-                            key={tab.key}
-                            onClick={() => setSelectedStatus(tab.key)}
-                            className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap ${
-                                selectedStatus === tab.key
-                                    ? 'border-slate-900 bg-slate-900 text-white'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
-                            }`}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
+                <div className="border-b border-slate-200 pb-3">
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
+                        {[
+                            { key: 'all', label: `All (${statusCounts.all})` },
+                            { key: 'good', label: `On Track (${statusCounts.good})` },
+                            { key: 'warning', label: `High Usage (${statusCounts.warning})` },
+                            { key: 'exceeded', label: `Exceeded (${statusCounts.exceeded})` },
+                            { key: 'unbudgeted', label: `Unbudgeted (${statusCounts.unbudgeted})` },
+                        ].map((tab) => (
+                            <button
+                                key={tab.key}
+                                onClick={() => setSelectedStatus(tab.key)}
+                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                    selectedStatus === tab.key
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
                 {/* DataView Main Table / Cards View */}
@@ -455,8 +483,6 @@ export default function Index({ overview, categories = [] }: Props) {
                     columns={columns}
                     cardRenderer={cardRenderer}
                     keyExtractor={(item) => item.category_id}
-                    title="Category Allocation"
-                    subtitle={`Manage monthly expense limits for ${overview.month_label}`}
                     searchable={true}
                     searchValue={searchQuery}
                     onSearchChange={setSearchQuery}
@@ -492,7 +518,7 @@ export default function Index({ overview, categories = [] }: Props) {
                                     disabled={!!selectedCategory}
                                 >
                                     <option value="">Select Expense Category</option>
-                                    {categories.map((cat) => (
+                                    {availableCategories.map((cat) => (
                                         <option key={cat.id} value={cat.id}>{cat.name}</option>
                                     ))}
                                 </select>

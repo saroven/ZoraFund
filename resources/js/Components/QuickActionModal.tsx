@@ -20,7 +20,7 @@ interface Props {
 }
 
 export default function QuickActionModal({ isOpen, onClose, initialTab = 'expense' }: Props) {
-    const { accounts = [] } = usePage().props as any;
+    const { accounts = [], categories = [] } = usePage().props as any;
 
     const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
         account_id: '',
@@ -36,6 +36,18 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
     });
 
     const [activeTab, setActiveTab] = useState<QuickActionType>(initialTab);
+
+    const categoryOptions = (Array.isArray(categories) ? categories : []).filter((cat: any) => {
+        if (activeTab === 'income' || activeTab === 'topup') {
+            return cat.type === 'income' || cat.type === 'credit';
+        }
+        if (activeTab === 'expense' || activeTab === 'transaction') {
+            return cat.type === 'expense' || cat.type === 'debit';
+        }
+        return true;
+    });
+
+    const finalCategoryList = categoryOptions.length > 0 ? categoryOptions : (Array.isArray(categories) ? categories : []);
 
     useEffect(() => {
         if (isOpen) {
@@ -74,7 +86,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                 <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                     <div>
                         <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">EXPRESS LEDGER ENTRY</span>
-                        <h3 className="font-serif text-2xl font-bold text-slate-900">Quick Action</h3>
+                        <h3 className="font-serif text-2xl font-bold text-slate-900">Quick Entry</h3>
                     </div>
                     <button
                         type="button"
@@ -164,7 +176,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                     </div>
 
                     {/* Destination Account for Transfer */}
-                    {activeTab === 'transfer' && (
+                    {activeTab === 'transfer' ? (
                         <div>
                             <InputLabel htmlFor="quick_to_account" value="To Destination Account" />
                             <select
@@ -180,6 +192,22 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                                 ))}
                             </select>
                             <InputError message={errors.to_account_id} className="mt-1.5" />
+                        </div>
+                    ) : (
+                        <div>
+                            <InputLabel htmlFor="quick_category" value="Category" />
+                            <select
+                                id="quick_category"
+                                className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                value={data.category_id}
+                                onChange={(e) => setData('category_id', e.target.value)}
+                            >
+                                <option value="">Select Category</option>
+                                {finalCategoryList.map((cat: any) => (
+                                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                                ))}
+                            </select>
+                            <InputError message={errors.category_id} className="mt-1.5" />
                         </div>
                     )}
 
@@ -211,7 +239,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                         disabled={processing}
                         className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors"
                     >
-                        Execute Quick Action
+                        Execute Quick Entry
                     </button>
                 </div>
             </form>

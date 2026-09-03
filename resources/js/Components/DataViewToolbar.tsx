@@ -74,10 +74,10 @@ export default function DataViewToolbar({
                 </div>
             )}
 
-            {/* Search Input & Actions (Clean Wrapping Layout) */}
-            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 w-full">
+            {/* Search Input, View Switcher & Actions */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 w-full">
                 {searchable && (
-                    <div className="relative w-full md:w-64 md:max-w-xs font-mono text-xs">
+                    <div className="relative w-full sm:w-64 md:max-w-xs font-mono text-xs">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                         <input
                             type="text"
@@ -97,11 +97,45 @@ export default function DataViewToolbar({
                     </div>
                 )}
 
-                {actions && (
-                    <div className="flex flex-wrap items-center gap-2">
-                        {actions}
-                    </div>
-                )}
+                <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+                    {actions && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            {actions}
+                        </div>
+                    )}
+
+                    {/* View Switcher Toggle (Always visible) */}
+                    {!title && !subtitle && (
+                        <div className="flex items-center border border-slate-900 font-mono text-xs shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => onViewModeChange('list')}
+                                className={`px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1 font-bold uppercase transition-colors cursor-pointer ${
+                                    viewMode === 'list'
+                                        ? 'bg-slate-900 text-white'
+                                        : 'bg-white text-slate-900 hover:bg-slate-50'
+                                }`}
+                                title="Switch to List View"
+                            >
+                                <List className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                                <span className="hidden sm:inline">List</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onViewModeChange('card')}
+                                className={`px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1 font-bold uppercase transition-colors cursor-pointer ${
+                                    viewMode === 'card'
+                                        ? 'bg-slate-900 text-white'
+                                        : 'bg-white text-slate-900 hover:bg-slate-50'
+                                }`}
+                                title="Switch to Card View"
+                            >
+                                <LayoutGrid className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                                <span className="hidden sm:inline">Grid</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
             </div>
         </div>
     );

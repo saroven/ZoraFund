@@ -17,11 +17,11 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
     const user = auth?.user;
 
     const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
-    const [quickActionTab, setQuickActionTab] = useState<QuickActionType>('transfer');
+    const [quickActionTab, setQuickActionTab] = useState<QuickActionType>('expense');
     const [isNotificationDrawerOpen, setIsNotificationDrawerOpen] = useState(false);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-    const handleOpenQuickAction = (type: QuickActionType = 'transfer') => {
+    const handleOpenQuickAction = (type: QuickActionType = 'expense') => {
         setQuickActionTab(type);
         setIsQuickActionOpen(true);
     };
@@ -30,7 +30,7 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
         <div className="min-h-screen bg-[#FBFBFA] text-slate-900 flex flex-col lg:flex-row font-sans antialiased selection:bg-slate-200 selection:text-slate-900">
             {/* Navigation Dock (Desktop + Mobile Slide-over Drawer) */}
             <SidebarDock
-                onOpenQuickAction={() => handleOpenQuickAction('transfer')}
+                onOpenQuickAction={() => handleOpenQuickAction('expense')}
                 isMobileOpen={isMobileSidebarOpen}
                 onMobileClose={() => setIsMobileSidebarOpen(false)}
             />
@@ -72,11 +72,11 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                         </div>
 
                         <button
-                            onClick={() => handleOpenQuickAction('transfer')}
+                            onClick={() => handleOpenQuickAction('expense')}
                             className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold uppercase tracking-wider transition-colors shadow-xs cursor-pointer"
                         >
                             <Plus className="h-3.5 w-3.5" />
-                            <span>Quick Action</span>
+                            <span>Quick Entry</span>
                         </button>
 
                         <button
@@ -115,7 +115,7 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
             </div>
 
             {/* Native Mobile Bottom Navigation */}
-            <MobileBottomNav onOpenQuickAction={() => handleOpenQuickAction('transfer')} />
+            <MobileBottomNav onOpenQuickAction={() => handleOpenQuickAction('expense')} />
 
             {/* Universal Quick Action Modal */}
             <QuickActionModal

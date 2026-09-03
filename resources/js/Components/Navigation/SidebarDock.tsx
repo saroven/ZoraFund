@@ -14,12 +14,12 @@ import {
 } from 'lucide-react';
 
 interface Props {
-    onOpenQuickAction: () => void;
+    onOpenQuickAction?: () => void;
     isMobileOpen?: boolean;
     onMobileClose?: () => void;
 }
 
-export default function SidebarDock({ onOpenQuickAction, isMobileOpen = false, onMobileClose = () => {} }: Props) {
+export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen = false, onMobileClose = () => {} }: Props) {
     const { url } = usePage();
 
     const isRouteActive = (routePattern: string, pathPrefix: string) => {
@@ -102,17 +102,6 @@ export default function SidebarDock({ onOpenQuickAction, isMobileOpen = false, o
 
             {/* Main Navigation */}
             <div className="flex-1 px-4 py-6 space-y-6 overflow-y-auto no-scrollbar font-mono">
-                {/* Primary Action Button */}
-                <div>
-                    <button
-                        onClick={() => { onMobileClose(); onOpenQuickAction(); }}
-                        className="w-full py-2.5 px-4 bg-white hover:bg-slate-100 text-slate-900 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                    >
-                        <Plus className="h-4 w-4" />
-                        <span>Quick Record</span>
-                    </button>
-                </div>
-
                 <div className="space-y-1">
                     <p className="px-2 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest mb-3">Navigation</p>
                     {navigation.map((item) => (
