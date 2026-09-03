@@ -35,8 +35,12 @@ class TransactionService
             $query->forCategory($filters['category_id']);
         }
 
-        if (isset($filters['date_from']) && isset($filters['date_to'])) {
-            $query->dateRange($filters['date_from'], $filters['date_to']);
+        if (!empty($filters['date_from'])) {
+            $query->where('transaction_date', '>=', $filters['date_from']);
+        }
+
+        if (!empty($filters['date_to'])) {
+            $query->where('transaction_date', '<=', $filters['date_to']);
         }
 
         if (isset($filters['search']) && !empty($filters['search'])) {

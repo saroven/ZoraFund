@@ -17,6 +17,7 @@ import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 import DataView, { Column } from '@/Components/DataView';
+import DatePicker from '@/Components/DatePicker';
 
 interface Category {
     id: string;
@@ -313,32 +314,34 @@ export default function Index({ transactions, accounts = [], categories = [], fi
 
             <div className="space-y-6">
                 {/* Page Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
                     <div>
-                        <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">AUDITED LEDGER</span>
-                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Transaction Stream</h2>
+                        <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">AUDITED LEDGER</span>
+                        <h2 className="font-serif text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">Transaction Stream</h2>
                     </div>
-                    <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
-                        <button
-                            onClick={() => setIsCategoryModalOpen(true)}
-                            className="px-3.5 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                            <Tag className="h-4 w-4" />
-                            <span>+ Add Category</span>
-                        </button>
-                        <button
-                            onClick={() => window.location.href = route('transactions.export')}
-                            className="px-4 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center gap-2 cursor-pointer"
-                        >
-                            <Download className="h-4 w-4 text-slate-500" />
-                            <span>Export Data</span>
-                        </button>
+                    <div className="flex items-center gap-2 font-mono text-xs w-full sm:w-auto">
                         <button
                             onClick={openCreateModal}
-                            className="px-5 py-2.5 bg-slate-900 text-white font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors inline-flex items-center gap-2 cursor-pointer"
+                            className="flex-1 sm:flex-none justify-center px-4 py-2.5 bg-slate-900 text-white font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                         >
                             <Plus className="h-4 w-4" />
                             <span>Record Txn</span>
+                        </button>
+                        <button
+                            onClick={() => setIsCategoryModalOpen(true)}
+                            className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
+                            title="Add Custom Category"
+                        >
+                            <Tag className="h-4 w-4 text-slate-700" />
+                            <span className="hidden sm:inline ml-1.5">+ Category</span>
+                        </button>
+                        <button
+                            onClick={() => window.location.href = route('transactions.export')}
+                            className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
+                            title="Export CSV Ledger"
+                        >
+                            <Download className="h-4 w-4 text-slate-500" />
+                            <span className="hidden sm:inline ml-1.5">Export</span>
                         </button>
                     </div>
                 </div>
@@ -363,9 +366,9 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                     }}
                     defaultView="list"
                     headerActions={
-                        <div className="flex items-center gap-2 font-mono text-xs">
+                        <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
                             <select
-                                className="h-10 border border-slate-300 bg-white px-3 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                className="h-9 border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                 value={filters.type || ''}
                                 onChange={(e) => router.get(route('transactions.index'), { ...filters, type: e.target.value }, { preserveState: true })}
                             >
@@ -376,7 +379,7 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                             </select>
 
                             <select
-                                className="h-10 border border-slate-300 bg-white px-3 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                className="h-9 border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                 value={filters.account_id || ''}
                                 onChange={(e) => router.get(route('transactions.index'), { ...filters, account_id: e.target.value }, { preserveState: true })}
                             >
@@ -385,6 +388,33 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                                     <option key={acc.id} value={acc.id}>{acc.name}</option>
                                 ))}
                             </select>
+
+                            <div className="flex items-center gap-1.5">
+                                <DatePicker
+                                    value={filters.date_from || ''}
+                                    onChange={(val) => router.get(route('transactions.index'), { ...filters, date_from: val }, { preserveState: true })}
+                                    placeholder="From Date"
+                                    align="left"
+                                    className="w-[155px] sm:w-[170px] shrink-0"
+                                />
+                                <span className="text-slate-400 font-mono text-xs px-0.5">–</span>
+                                <DatePicker
+                                    value={filters.date_to || ''}
+                                    onChange={(val) => router.get(route('transactions.index'), { ...filters, date_to: val }, { preserveState: true })}
+                                    placeholder="To Date"
+                                    align="right"
+                                    className="w-[155px] sm:w-[170px] shrink-0"
+                                />
+                                {(filters.date_from || filters.date_to || filters.type || filters.account_id) && (
+                                    <button
+                                        onClick={() => router.get(route('transactions.index'), {}, { preserveState: true })}
+                                        className="h-9 px-2 border border-slate-300 bg-white hover:border-slate-900 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
+                                        title="Clear All Filters"
+                                    >
+                                        <X className="h-3.5 w-3.5" />
+                                    </button>
+                                )}
+                            </div>
                         </div>
                     }
                 />

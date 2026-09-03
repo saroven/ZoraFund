@@ -1,0 +1,108 @@
+import { ReactNode } from 'react';
+import { LayoutGrid, List, Search, X } from 'lucide-react';
+
+interface DataViewToolbarProps {
+    title?: string;
+    subtitle?: string;
+    searchable?: boolean;
+    searchValue?: string;
+    onSearchChange?: (val: string) => void;
+    searchPlaceholder?: string;
+    viewMode: 'list' | 'card';
+    onViewModeChange: (mode: 'list' | 'card') => void;
+    actions?: ReactNode;
+}
+
+export default function DataViewToolbar({
+    title,
+    subtitle,
+    searchable = false,
+    searchValue = '',
+    onSearchChange,
+    searchPlaceholder = 'Search records...',
+    viewMode,
+    onViewModeChange,
+    actions,
+}: DataViewToolbarProps) {
+    return (
+        <div className="border-2 border-slate-900 bg-white p-3 sm:p-4 space-y-3 font-sans">
+            {/* Title & View Switcher Row */}
+            {(title || subtitle) && (
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                    <div>
+                        {subtitle && (
+                            <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">
+                                {subtitle}
+                            </span>
+                        )}
+                        {title && (
+                            <h3 className="font-serif text-lg sm:text-2xl font-bold text-slate-900 tracking-tight">
+                                {title}
+                            </h3>
+                        )}
+                    </div>
+
+                    {/* View Switcher Toggle */}
+                    <div className="flex items-center border border-slate-900 font-mono text-xs shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => onViewModeChange('list')}
+                            className={`px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1 font-bold uppercase transition-colors cursor-pointer ${
+                                viewMode === 'list'
+                                    ? 'bg-slate-900 text-white'
+                                    : 'bg-white text-slate-900 hover:bg-slate-50'
+                            }`}
+                            title="Switch to List View"
+                        >
+                            <List className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                            <span className="hidden sm:inline">List</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => onViewModeChange('card')}
+                            className={`px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1 font-bold uppercase transition-colors cursor-pointer ${
+                                viewMode === 'card'
+                                    ? 'bg-slate-900 text-white'
+                                    : 'bg-white text-slate-900 hover:bg-slate-50'
+                            }`}
+                            title="Switch to Card View"
+                        >
+                            <LayoutGrid className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                            <span className="hidden sm:inline">Grid</span>
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {/* Search Input & Actions (Clean Wrapping Layout) */}
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 w-full">
+                {searchable && (
+                    <div className="relative flex-1 min-w-[200px] max-w-xs font-mono text-xs">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                        <input
+                            type="text"
+                            value={searchValue}
+                            onChange={(e) => onSearchChange?.(e.target.value)}
+                            placeholder={searchPlaceholder}
+                            className="h-9 w-full border border-slate-300 bg-[#FBFBFA] pl-9 pr-8 text-xs font-mono text-slate-900 focus:border-slate-900 focus:outline-none transition-colors"
+                        />
+                        {searchValue && (
+                            <button
+                                onClick={() => onSearchChange?.('')}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-900"
+                            >
+                                <X className="h-3.5 w-3.5" />
+                            </button>
+                        )}
+                    </div>
+                )}
+
+                {actions && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        {actions}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}

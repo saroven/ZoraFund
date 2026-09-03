@@ -1,0 +1,289 @@
+import { useState, useRef, useEffect } from 'react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
+
+interface DatePickerProps {
+    value?: string; // Format: YYYY-MM-DD
+    onChange: (date: string) => void;
+    placeholder?: string;
+    className?: string;
+    align?: 'left' | 'right' | 'auto';
+}
+
+const MONTH_NAMES = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+const DAY_NAMES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+
+export default function DatePicker({
+    value = '',
+    onChange,
+    placeholder = 'Select Date',
+    className = '',
+    align = 'left',
+}: DatePickerProps) {
+    const [isOpen, setIsOpen] = useState(false);
+    const containerRef = useRef<HTMLDivElement>(null);
+
+    // Initial calendar view date (defaults to value date or current date)
+    const initialDate = value ? new Date(value) : new Date();
+    const [viewYear, setViewYear] = useState(initialDate.getFullYear());
+    const [viewMonth, setViewMonth] = useState(initialDate.getMonth());
+
+    useEffect(() => {
+        if (value) {
+            const d = new Date(value);
+            if (!isNaN(d.getTime())) {
+                setViewYear(d.getFullYear());
+                setViewMonth(d.getMonth());
+            }
+        }
+    }, [value]);
+
+    useEffect(() => {
+        const handleClickOutside = (e: MouseEvent) => {
+            if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+                setIsOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    // Format display string e.g. "03 Sep 2026"
+    const formatDisplayDate = (val: string) => {
+        if (!val) return '';
+        try {
+            const d = new Date(val + 'T00:00:00');
+            if (isNaN(d.getTime())) return val;
+            return d.toLocaleDateString('en-GB', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+            });
+        } catch {
+            return val;
+        }
+    };
+
+    // Calendar math
+    const firstDayIndex = new Date(viewYear, viewMonth, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const prevMonthLastDate = new Date(viewYear, viewMonth, 0).getDate();
+
+    const handlePrevMonth = () => {
+        if (viewMonth === 0) {
+            setViewMonth(11);
+            setViewYear(viewYear - 1);
+        } else {
+            setViewMonth(viewMonth - 1);
+        }
+    };
+
+    const handleNextMonth = () => {
+        if (viewMonth === 11) {
+            setViewMonth(0);
+            setViewYear(viewYear + 1);
+        } else {
+            setViewMonth(viewMonth + 1);
+        }
+    };
+
+    const handleSelectDay = (day: number) => {
+        const m = String(viewMonth + 1).padStart(2, '0');
+        const d = String(day).padStart(2, '0');
+        const formatted = `${viewYear}-${m}-${d}`;
+        onChange(formatted);
+        setIsOpen(false);
+    };
+
+    const handleSelectToday = () => {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        onChange(`${y}-${m}-${d}`);
+        setViewYear(y);
+        setViewMonth(now.getMonth());
+        setIsOpen(false);
+    };
+
+    const handleClear = () => {
+        onChange('');
+        setIsOpen(false);
+    };
+
+    // Construct grid cells
+    const calendarDays = [];
+
+    // Previous month padding days
+    for (let i = firstDayIndex - 1; i >= 0; i--) {
+        calendarDays.push({
+            day: prevMonthLastDate - i,
+            isCurrentMonth: false,
+            key: `prev-${i}`
+        });
+    }
+
+    // Current month days
+    for (let i = 1; i <= daysInMonth; i++) {
+        calendarDays.push({
+            day: i,
+            isCurrentMonth: true,
+            key: `curr-${i}`
+        });
+    }
+
+    // Next month padding days to fill 35 or 42 grid cells
+    const totalCells = calendarDays.length > 35 ? 42 : 35;
+    const nextDaysNeeded = totalCells - calendarDays.length;
+    for (let i = 1; i <= nextDaysNeeded; i++) {
+        calendarDays.push({
+            day: i,
+            isCurrentMonth: false,
+            key: `next-${i}`
+        });
+    }
+
+    // Check if a day is currently selected
+    const isDaySelected = (day: number) => {
+        if (!value) return false;
+        const [y, m, d] = value.split('-').map(Number);
+        return y === viewYear && m === viewMonth + 1 && d === day;
+    };
+
+    // Check if day is today
+    const isToday = (day: number) => {
+        const now = new Date();
+        return (
+            now.getFullYear() === viewYear &&
+            now.getMonth() === viewMonth &&
+            now.getDate() === day
+        );
+    };
+
+    const popoverAlignClass = align === 'right' ? 'right-0' : 'left-0';
+
+    return (
+        <div ref={containerRef} className={`relative inline-block ${className}`}>
+            {/* Input Trigger Button */}
+            <div
+                onClick={() => setIsOpen(!isOpen)}
+                className="h-9 border border-slate-300 bg-white px-3 flex items-center gap-2 cursor-pointer hover:border-slate-900 transition-colors font-mono text-xs select-none"
+            >
+                <CalendarIcon className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                <span className={`flex-1 truncate ${value ? 'text-slate-900 font-bold' : 'text-slate-400'}`}>
+                    {value ? formatDisplayDate(value) : placeholder}
+                </span>
+
+                {value ? (
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            handleClear();
+                        }}
+                        className="p-0.5 text-slate-400 hover:text-slate-900 transition-colors cursor-pointer"
+                        title="Clear Date"
+                    >
+                        <X className="h-3.5 w-3.5" />
+                    </button>
+                ) : null}
+            </div>
+
+            {/* Flatpickr-Style Editorial Calendar Popover */}
+            {isOpen && (
+                <div className={`absolute ${popoverAlignClass} top-full mt-1 z-50 w-72 sm:w-80 max-w-[calc(100vw-2rem)] border-2 border-slate-900 bg-white p-4 sm:p-5 shadow-2xl font-mono text-xs text-slate-900 space-y-3`}>
+                    {/* Month & Year Navigation Bar */}
+                    <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                        <button
+                            type="button"
+                            onClick={handlePrevMonth}
+                            className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                            title="Previous Month"
+                        >
+                            <ChevronLeft className="h-4 w-4" />
+                        </button>
+
+                        <div className="font-bold text-slate-900 text-xs">
+                            {MONTH_NAMES[viewMonth]} {viewYear}
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleNextMonth}
+                            className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                            title="Next Month"
+                        >
+                            <ChevronRight className="h-4 w-4" />
+                        </button>
+                    </div>
+
+                    {/* Day Names Header */}
+                    <div className="grid grid-cols-7 text-center font-bold text-[10px] text-slate-400">
+                        {DAY_NAMES.map((name) => (
+                            <div key={name} className="py-1">
+                                {name}
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Calendar Days Grid */}
+                    <div className="grid grid-cols-7 gap-1 text-center">
+                        {calendarDays.map((cell) => {
+                            if (!cell.isCurrentMonth) {
+                                return (
+                                    <div
+                                        key={cell.key}
+                                        className="py-1 text-slate-300 select-none text-[11px]"
+                                    >
+                                        {cell.day}
+                                    </div>
+                                );
+                            }
+
+                            const selected = isDaySelected(cell.day);
+                            const today = isToday(cell.day);
+
+                            return (
+                                <button
+                                    key={cell.key}
+                                    type="button"
+                                    onClick={() => handleSelectDay(cell.day)}
+                                    className={`py-1 text-xs font-mono font-semibold transition-colors cursor-pointer ${
+                                        selected
+                                            ? 'bg-slate-900 text-white font-bold'
+                                            : today
+                                            ? 'border border-slate-900 text-slate-900 font-bold hover:bg-slate-900 hover:text-white'
+                                            : 'hover:bg-slate-100 text-slate-900'
+                                    }`}
+                                >
+                                    {cell.day}
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {/* Footer Actions */}
+                    <div className="flex items-center justify-between border-t border-slate-200 pt-2.5 text-[11px] font-bold">
+                        <button
+                            type="button"
+                            onClick={handleClear}
+                            className="text-slate-500 hover:text-slate-900 hover:underline uppercase cursor-pointer"
+                        >
+                            Clear
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleSelectToday}
+                            className="text-slate-900 hover:underline uppercase cursor-pointer"
+                        >
+                            Today
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

@@ -66,7 +66,7 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                             <input
                                 type="text"
                                 placeholder="Search transactions, accounts..."
-                                className="h-9 w-64 border border-slate-200 bg-[#FBFBFA] pl-9 pr-3 text-xs focus:bg-white focus:border-slate-900 transition-colors placeholder:text-slate-400 outline-none font-sans"
+                                className="h-9 w-56 lg:w-64 border border-slate-200 bg-[#FBFBFA] pl-9 pr-3 text-xs focus:bg-white focus:border-slate-900 transition-colors placeholder:text-slate-400 outline-none font-sans"
                             />
                         </div>
 
