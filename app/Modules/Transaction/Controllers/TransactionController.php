@@ -83,4 +83,19 @@ class TransactionController extends Controller
         return redirect()->route('transactions.index')
             ->with('success', 'Transaction deleted successfully.');
     }
+
+    public function storeCategory(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'type' => ['required', 'in:credit,debit'],
+            'color' => ['nullable', 'string', 'max:50'],
+            'icon' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $validated['user_id'] = auth()->id();
+        Category::create($validated);
+
+        return back()->with('success', 'Category created successfully.');
+    }
 }

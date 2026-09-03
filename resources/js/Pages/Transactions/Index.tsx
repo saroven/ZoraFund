@@ -12,7 +12,8 @@ import {
     Edit2,
     Trash2,
     X,
-    RefreshCw
+    RefreshCw,
+    Tag
 } from 'lucide-react';
 import { useState } from 'react';
 import Modal from '@/Components/Modal';
@@ -67,9 +68,10 @@ interface Props {
     filters: any;
 }
 
-export default function Index({ transactions, accounts, categories, filters }: Props) {
+export default function Index({ transactions, accounts = [], categories = [], filters }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
 
     const formatCurrency = (value: number) => {
@@ -96,6 +98,12 @@ export default function Index({ transactions, accounts, categories, filters }: P
         transaction_date: new Date().toISOString().split('T')[0],
         reference: '',
         notes: '',
+    });
+
+    const categoryForm = useForm({
+        name: '',
+        type: 'debit',
+        color: '#4f46e5',
     });
 
     const openCreateModal = () => {
@@ -149,11 +157,21 @@ export default function Index({ transactions, accounts, categories, filters }: P
         }
     };
 
+    const submitCategory = (e: React.FormEvent) => {
+        e.preventDefault();
+        categoryForm.post(route('categories.store'), {
+            onSuccess: () => {
+                categoryForm.reset();
+                setIsCategoryModalOpen(false);
+            },
+        });
+    };
+
     return (
         <AppLayout header="Transaction Ledger">
             <Head title="Transactions" />
 
-            <div className="space-y-8">
+            <div className="space-y-6">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
@@ -161,9 +179,12 @@ export default function Index({ transactions, accounts, categories, filters }: P
                         <p className="text-xs text-slate-500 mt-0.5">Comprehensive audit trail of income, expenses, and account transfers</p>
                     </div>
                     <div className="flex items-center gap-3">
-                        <button className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs">
-                            <Download className="h-4 w-4 text-slate-500" />
-                            <span>Export Data</span>
+                        <button
+                            onClick={() => setIsCategoryModalOpen(true)}
+                            className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        >
+                            <Tag className="h-4 w-4 text-indigo-600" />
+                            <span>+ Add Category</span>
                         </button>
                         <button
                             onClick={openCreateModal}
@@ -461,7 +482,16 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                 </div>
                             ) : (
                                 <div>
-                                    <InputLabel htmlFor="category_id" value="Category" />
+                                    <div className="flex items-center justify-between">
+                                        <InputLabel htmlFor="category_id" value="Category" />
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsCategoryModalOpen(true)}
+                                            className="text-[10px] font-bold text-indigo-600 hover:underline mb-1"
+                                        >
+                                            + New Category
+                                        </button>
+                                    </div>
                                     <select
                                         id="category_id"
                                         className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none shadow-2xs cursor-pointer"
@@ -550,6 +580,74 @@ export default function Index({ transactions, accounts, categories, filters }: P
                             </SecondaryButton>
                             <PrimaryButton disabled={processing}>
                                 {editingTransaction ? 'Save Changes' : 'Record Transaction'}
+                            </PrimaryButton>
+                        </div>
+                    </form>
+                </Modal>
+
+                {/* Add Custom Category Modal */}
+                <Modal show={isCategoryModalOpen} onClose={() => setIsCategoryModalOpen(false)} maxWidth="md">
+                    <form onSubmit={submitCategory} className="p-6 sm:p-8 space-y-6">
+                        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                            <div>
+                                <h3 className="text-lg font-bold text-slate-900 tracking-tight">Create Custom Category</h3>
+                                <p className="text-xs text-slate-500 mt-0.5">Organize transactions into custom expense or income categories</p>
+                            </div>
+                            <button type="button" onClick={() => setIsCategoryModalOpen(false)} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors">
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+
+                        <div className="space-y-4">
+                            <div>
+                                <InputLabel htmlFor="cat_name" value="Category Name" />
+                                <TextInput
+                                    id="cat_name"
+                                    type="text"
+                                    className="w-full"
+                                    value={categoryForm.data.name}
+                                    onChange={(e) => categoryForm.setData('name', e.target.value)}
+                                    placeholder="e.g. Freelance Income, Software Subscriptions"
+                                    required
+                                    autoFocus
+                                />
+                                <InputError message={categoryForm.errors.name} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="cat_type" value="Category Type" />
+                                <select
+                                    id="cat_type"
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none cursor-pointer"
+                                    value={categoryForm.data.type}
+                                    onChange={(e) => categoryForm.setData('type', e.target.value as any)}
+                                >
+                                    <option value="debit">Expense Category</option>
+                                    <option value="credit">Income Category</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="cat_color" value="Accent Color" />
+                                <div className="flex items-center gap-3">
+                                    <input
+                                        id="cat_color"
+                                        type="color"
+                                        value={categoryForm.data.color}
+                                        onChange={(e) => categoryForm.setData('color', e.target.value)}
+                                        className="h-10 w-16 p-1 rounded-xl border border-slate-200 cursor-pointer"
+                                    />
+                                    <span className="text-xs font-mono text-slate-600 font-bold">{categoryForm.data.color}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                            <SecondaryButton onClick={() => setIsCategoryModalOpen(false)} type="button">
+                                Cancel
+                            </SecondaryButton>
+                            <PrimaryButton disabled={categoryForm.processing}>
+                                Create Category
                             </PrimaryButton>
                         </div>
                     </form>

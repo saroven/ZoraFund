@@ -1,5 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     BarChart,
     Bar,
@@ -14,7 +14,8 @@ import {
     Pie,
     Cell
 } from 'recharts';
-import { Calendar, Download, TrendingUp, BarChart3, Layers } from 'lucide-react';
+import { Calendar, Download, TrendingUp, BarChart3, Layers, Filter } from 'lucide-react';
+import { useState } from 'react';
 
 interface Props {
     categoryBreakdown: any[];
@@ -25,7 +26,9 @@ interface Props {
 
 const COLORS = ['#4f46e5', '#059669', '#d97706', '#e11d48', '#8b5cf6', '#06b6d4', '#ec4899', '#64748b'];
 
-export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, filters }: Props) {
+export default function Index({ categoryBreakdown = [], monthlyTrend = [], growthTrend = [], filters = {} }: Props) {
+    const [timeframe, setTimeframe] = useState<string>(filters?.timeframe || '6m');
+
     const formatFullCurrency = (value: number) => {
         return new Intl.NumberFormat('en-BD', {
             style: 'currency',
@@ -57,22 +60,52 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
         }
     };
 
+    const handleTimeframeChange = (tf: string) => {
+        setTimeframe(tf);
+        router.get(route('reports.index'), { ...filters, timeframe: tf }, { preserveState: true });
+    };
+
     return (
         <AppLayout header="Financial Analytics & Reports">
             <Head title="Reports & Analytics" />
 
-            <div className="space-y-8">
+            <div className="space-y-6">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h2 className="text-2xl font-black text-slate-900 tracking-tight">Financial Intelligence Reports</h2>
                         <p className="text-xs text-slate-500 mt-0.5">Comprehensive analytics of your income, expenses, and net worth growth</p>
                     </div>
+
                     <div className="flex flex-wrap items-center gap-3">
-                        <div className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-2">
-                            <Calendar className="h-4 w-4 text-indigo-600" />
-                            <span>{filters?.date_from || 'Jan 1'} - {filters?.date_to || 'Dec 31'}</span>
+                        {/* Timeframe Filter Buttons */}
+                        <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl text-xs font-semibold shadow-xs">
+                            <button
+                                onClick={() => handleTimeframeChange('3m')}
+                                className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+                                    timeframe === '3m' ? 'bg-slate-900 text-white font-bold' : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                            >
+                                3 Months
+                            </button>
+                            <button
+                                onClick={() => handleTimeframeChange('6m')}
+                                className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+                                    timeframe === '6m' ? 'bg-slate-900 text-white font-bold' : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                            >
+                                6 Months
+                            </button>
+                            <button
+                                onClick={() => handleTimeframeChange('1y')}
+                                className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
+                                    timeframe === '1y' ? 'bg-slate-900 text-white font-bold' : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                            >
+                                1 Year
+                            </button>
                         </div>
+
                         <button className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs">
                             <Download className="h-4 w-4" />
                             <span>Export Report</span>
@@ -231,7 +264,7 @@ export default function Index({ categoryBreakdown, monthlyTrend, growthTrend, fi
                         </div>
 
                         <div className="space-y-2.5 pt-4 border-t border-slate-100">
-                            {categoryBreakdown.slice(0, 4).map((cat, idx) => (
+                            {categoryBreakdown.slice(0, 5).map((cat, idx) => (
                                 <div key={cat.category_id || idx} className="flex items-center justify-between text-xs">
                                     <div className="flex items-center gap-2">
                                         <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.category_color || COLORS[idx % COLORS.length] }} />
