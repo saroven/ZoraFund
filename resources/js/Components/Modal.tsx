@@ -62,7 +62,7 @@ export default function Modal({
                         leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                     >
                         <DialogPanel
-                            className={`w-full transform overflow-hidden rounded-3xl bg-white shadow-2xl transition-all sm:mx-auto ${maxWidthClass}`}
+                            className={`w-full transform bg-white border-2 border-slate-900 shadow-2xl transition-all sm:mx-auto ${maxWidthClass}`}
                         >
                             {children}
                         </DialogPanel>

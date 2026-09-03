@@ -346,7 +346,7 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
 
                 {/* Create / Edit Account Modal */}
                 <Modal show={isModalOpen} onClose={closeModal} maxWidth="2xl">
-                    <form onSubmit={handleSubmitAccount} className="p-8 space-y-6 bg-white border-2 border-slate-900">
+                    <form onSubmit={handleSubmitAccount} className="p-8 space-y-6 bg-white">
                         <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                             <div>
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">CONFIGURATION</span>
