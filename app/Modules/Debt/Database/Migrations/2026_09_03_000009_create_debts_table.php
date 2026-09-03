@@ -1,0 +1,41 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('debts', function (Blueprint $table) {
+            $table->uuid('id')->primary();
+            $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
+            $table->string('name');
+            $table->enum('type', ['credit_card', 'personal_loan', 'mortgage', 'car_loan', 'student_loan', 'other'])->default('credit_card');
+            $table->string('lender_name')->nullable();
+            $table->decimal('total_amount', 12, 2);
+            $table->decimal('current_balance', 12, 2);
+            $table->decimal('interest_rate', 5, 2)->nullable()->comment('Annual Percentage Rate (APR)');
+            $table->decimal('minimum_payment', 12, 2)->nullable();
+            $table->unsignedTinyInteger('due_day')->nullable()->comment('Day of the month payment is due (1-31)');
+            $table->enum('status', ['active', 'paid_off', 'paused'])->default('active');
+            $table->string('color', 7)->nullable();
+            $table->text('notes')->nullable();
+            $table->uuid('linked_account_id')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+
+            // Indexes
+            $table->index('user_id');
+            $table->index('status');
+            $table->index('type');
+            $table->index('created_at');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('debts');
+    }
+};

@@ -4,7 +4,7 @@ import { Head } from '@inertiajs/react';
 import FinancialHero from '@/Components/Dashboard/FinancialHero';
 import AnalyticsHub from '@/Components/Dashboard/AnalyticsHub';
 import AccountsPortfolio from '@/Components/Dashboard/AccountsPortfolio';
-import SavingsGoalsWidget from '@/Components/Dashboard/SavingsGoalsWidget';
+import WealthTargetsWidget from '@/Components/Dashboard/WealthTargetsWidget';
 import CategoryBreakdownWidget from '@/Components/Dashboard/CategoryBreakdownWidget';
 import PriorityInsightsWidget from '@/Components/Dashboard/PriorityInsightsWidget';
 import TransactionLedgerWidget from '@/Components/Dashboard/TransactionLedgerWidget';
@@ -23,6 +23,9 @@ interface Props {
     monthlyTrend: any[];
     growthTrend: any[];
     goalsSummary: any;
+    debtSummary: any;
+    recentDebts?: any[];
+    recentGoals?: any[];
     unreadInsights: any[];
 }
 
@@ -35,6 +38,9 @@ export default function Dashboard({
     monthlyTrend,
     growthTrend,
     goalsSummary,
+    debtSummary,
+    recentDebts = [],
+    recentGoals = [],
     unreadInsights,
 }: Props) {
     const [quickActionModalOpen, setQuickActionModalOpen] = useState(false);
@@ -81,12 +87,17 @@ export default function Dashboard({
                         <AccountsPortfolio accountsSummary={accountsSummary} />
                     </div>
 
-                    {/* Bottom Row: Category Breakdown & Wealth Plans */}
+                    {/* Bottom Row: Category Breakdown & Wealth Targets (Goals / Liabilities) */}
                     <div className="lg:col-span-7 flex flex-col">
                         <CategoryBreakdownWidget categoryBreakdown={categoryBreakdown} />
                     </div>
                     <div className="lg:col-span-5 flex flex-col">
-                        <SavingsGoalsWidget goalsSummary={goalsSummary} />
+                        <WealthTargetsWidget
+                            goalsSummary={goalsSummary}
+                            debtSummary={debtSummary}
+                            recentDebts={recentDebts}
+                            recentGoals={recentGoals}
+                        />
                     </div>
                 </div>
             </div>

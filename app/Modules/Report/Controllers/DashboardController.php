@@ -7,6 +7,7 @@ use App\Modules\Account\Services\AccountService;
 use App\Modules\Transaction\Services\TransactionService;
 use App\Modules\Snapshot\Services\SnapshotService;
 use App\Modules\Goal\Services\GoalService;
+use App\Modules\Debt\Services\DebtService;
 use App\Modules\Insight\Models\Insight;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,6 +19,7 @@ class DashboardController extends Controller
         private TransactionService $transactionService,
         private SnapshotService $snapshotService,
         private GoalService $goalService,
+        private DebtService $debtService,
     ) {}
 
     public function __invoke(): Response
@@ -31,6 +33,9 @@ class DashboardController extends Controller
             'monthlyTrend' => $this->transactionService->getMonthlyTrend(6),
             'growthTrend' => $this->snapshotService->getGrowthTrend(6),
             'goalsSummary' => $this->goalService->getSummary(),
+            'debtSummary' => $this->debtService->getSummary(),
+            'recentDebts' => \App\Modules\Debt\Models\Debt::where('user_id', auth()->id())->active()->latest()->limit(3)->get(),
+            'recentGoals' => \App\Modules\Goal\Models\Goal::where('user_id', auth()->id())->active()->latest()->limit(3)->get(),
             'unreadInsights' => Insight::unread()->active()->latest()->limit(5)->get(),
         ]);
     }

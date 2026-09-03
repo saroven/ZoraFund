@@ -73,13 +73,17 @@ class AccountService
     }
 
     /**
-     * Get total net worth (sum of all active account balances included in net worth).
+     * Get total net worth (sum of all active account balances minus active liabilities).
      */
     public function getNetWorth(): float
     {
-        return Account::active()
+        $assets = (float) Account::active()
             ->includedInNetWorth()
             ->sum('balance');
+
+        $liabilities = (float) \App\Modules\Debt\Models\Debt::active()->sum('current_balance');
+
+        return max(0, $assets - $liabilities);
     }
 
     /**

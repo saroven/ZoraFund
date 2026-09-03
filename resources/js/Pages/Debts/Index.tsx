@@ -1,0 +1,760 @@
+import AppLayout from '@/Layouts/AppLayout';
+import { Head, useForm, usePage } from '@inertiajs/react';
+import { Plus, CreditCard, Edit2, Trash2, X, DollarSign, AlertCircle, Percent } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import Modal from '@/Components/Modal';
+import InputLabel from '@/Components/InputLabel';
+import TextInput from '@/Components/TextInput';
+import InputError from '@/Components/InputError';
+import DataView, { Column } from '@/Components/DataView';
+import PrimaryButton from '@/Components/PrimaryButton';
+
+interface Debt {
+    id: string;
+    name: string;
+    type: 'credit_card' | 'personal_loan' | 'mortgage' | 'car_loan' | 'student_loan' | 'other';
+    lender_name: string | null;
+    total_amount: number;
+    current_balance: number;
+    interest_rate: number | null;
+    minimum_payment: number | null;
+    due_day: number | null;
+    status: 'active' | 'paid_off' | 'paused';
+    color: string | null;
+    notes: string | null;
+    paid_amount: number;
+    payoff_percentage: number;
+    is_paid_off: boolean;
+    estimated_monthly_interest: number;
+}
+
+interface Summary {
+    total_debts: number;
+    active_debts: number;
+    paid_off_debts: number;
+    total_liabilities: number;
+    total_paid_principal: number;
+    monthly_minimums: number;
+    weighted_apr: number;
+}
+
+interface Props {
+    debts: Debt[];
+    summary: Summary;
+    accounts?: any[];
+}
+
+export default function Index({ debts = [], summary, accounts: propAccounts }: Props) {
+    const pageProps = usePage().props as any;
+    const accounts = propAccounts || pageProps.accounts || [];
+    const [searchQuery, setSearchQuery] = useState('');
+    const [selectedTab, setSelectedTab] = useState<string>('all');
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingDebt, setEditingDebt] = useState<Debt | null>(null);
+
+    // Payment Modal State
+    const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+    const [paymentDebt, setPaymentDebt] = useState<Debt | null>(null);
+    const paymentForm = useForm({
+        amount: '',
+        account_id: '',
+    });
+
+    const formatCurrency = (value: number) => {
+        return new Intl.NumberFormat('en-BD', {
+            style: 'currency',
+            currency: 'BDT',
+            maximumFractionDigits: 0,
+        }).format(value);
+    };
+
+    const typeLabels: Record<string, string> = {
+        credit_card: 'Credit Card',
+        personal_loan: 'Personal Loan',
+        mortgage: 'Mortgage',
+        car_loan: 'Car Loan',
+        student_loan: 'Student Loan',
+        other: 'Other Liability',
+    };
+
+    const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors } = useForm({
+        name: '',
+        type: 'credit_card',
+        lender_name: '',
+        total_amount: '',
+        current_balance: '',
+        interest_rate: '',
+        minimum_payment: '',
+        due_day: '',
+        status: 'active',
+        notes: '',
+        account_id: '',
+    });
+
+    const openCreateModal = () => {
+        reset();
+        clearErrors();
+        setEditingDebt(null);
+        setIsModalOpen(true);
+    };
+
+    const openEditModal = (debt: Debt) => {
+        setEditingDebt(debt);
+        setData({
+            name: debt.name,
+            type: debt.type || 'credit_card',
+            lender_name: debt.lender_name || '',
+            total_amount: debt.total_amount.toString(),
+            current_balance: debt.current_balance ? debt.current_balance.toString() : debt.total_amount.toString(),
+            interest_rate: debt.interest_rate !== null ? debt.interest_rate.toString() : '',
+            minimum_payment: debt.minimum_payment !== null ? debt.minimum_payment.toString() : '',
+            due_day: debt.due_day !== null ? debt.due_day.toString() : '',
+            status: debt.status || 'active',
+            notes: debt.notes || '',
+        });
+        clearErrors();
+        setIsModalOpen(true);
+    };
+
+    const closeModal = () => {
+        setIsModalOpen(false);
+        setEditingDebt(null);
+        reset();
+    };
+
+    const openPaymentModal = (debt: Debt) => {
+        setPaymentDebt(debt);
+        paymentForm.setData('amount', debt.minimum_payment ? debt.minimum_payment.toString() : '');
+        paymentForm.clearErrors();
+        setIsPaymentModalOpen(true);
+    };
+
+    const closePaymentModal = () => {
+        setIsPaymentModalOpen(false);
+        setPaymentDebt(null);
+        paymentForm.reset();
+    };
+
+    const handlePaymentSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!paymentDebt) return;
+
+        const enteredAmount = parseFloat(paymentForm.data.amount) || 0;
+        const currentBal = parseFloat(paymentDebt.current_balance as any) || 0;
+
+        if (enteredAmount > currentBal && currentBal > 0) {
+            const confirmProceed = confirm(
+                `Payment Alert: Your payment of ${formatCurrency(enteredAmount)} exceeds the current balance of ${formatCurrency(currentBal)}.\n\nThis liability will be marked as fully PAID OFF. Do you want to proceed?`
+            );
+            if (!confirmProceed) return;
+        }
+
+        paymentForm.post(route('debts.payment', paymentDebt.id), {
+            onSuccess: () => closePaymentModal(),
+        });
+    };
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (editingDebt) {
+            put(route('debts.update', editingDebt.id), {
+                onSuccess: () => closeModal(),
+            });
+        } else {
+            post(route('debts.store'), {
+                onSuccess: () => closeModal(),
+            });
+        }
+    };
+
+    const handleDeleteDebt = (debt: Debt) => {
+        if (confirm(`Are you sure you want to delete "${debt.name}"?`)) {
+            destroy(route('debts.destroy', debt.id));
+        }
+    };
+
+    const tabCounts = useMemo(() => {
+        const counts = { all: debts.length, active: 0, paid_off: 0, credit_card: 0, loan: 0 };
+        debts.forEach(d => {
+            if (d.status === 'active') counts.active++;
+            if (d.status === 'paid_off') counts.paid_off++;
+            if (d.type === 'credit_card') counts.credit_card++;
+            if (d.type.includes('loan') || d.type === 'mortgage') counts.loan++;
+        });
+        return counts;
+    }, [debts]);
+
+    const filteredDebts = useMemo(() => {
+        return debts.filter((d) => {
+            const matchesSearch =
+                d.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                (d.lender_name && d.lender_name.toLowerCase().includes(searchQuery.toLowerCase()));
+            
+            let matchesTab = true;
+            if (selectedTab === 'active') matchesTab = d.status === 'active';
+            else if (selectedTab === 'paid_off') matchesTab = d.status === 'paid_off';
+            else if (selectedTab === 'credit_card') matchesTab = d.type === 'credit_card';
+            else if (selectedTab === 'loan') matchesTab = d.type.includes('loan') || d.type === 'mortgage';
+
+            return matchesSearch && matchesTab;
+        });
+    }, [debts, searchQuery, selectedTab]);
+
+    // DataView Table Columns
+    const columns: Column<Debt>[] = [
+        {
+            key: 'name',
+            header: 'Liability Name & Lender',
+            render: (debt) => (
+                <div>
+                    <div className="flex items-center gap-2">
+                        <h4 className="font-serif font-bold text-slate-900 text-sm">{debt.name}</h4>
+                        <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 border border-slate-300 bg-[#FBFBFA] text-slate-700 uppercase">
+                            {typeLabels[debt.type] || debt.type}
+                        </span>
+                    </div>
+                    <p className="text-xs font-sans text-slate-500">{debt.lender_name || 'Individual / Institution'}</p>
+                </div>
+            )
+        },
+        {
+            key: 'balance',
+            header: 'Current Balance',
+            render: (debt) => (
+                <div className="space-y-1 font-mono text-xs">
+                    <span className="font-bold text-slate-900 tabular-nums block">
+                        {formatCurrency(debt.current_balance)}
+                    </span>
+                    <span className="text-[11px] text-slate-500 block">
+                        OF {formatCurrency(debt.total_amount)}
+                    </span>
+                </div>
+            )
+        },
+        {
+            key: 'payoff_progress',
+            header: 'Payoff Progress',
+            render: (debt) => {
+                const progress = Math.min(100, Math.round(debt.payoff_percentage || 0));
+                return (
+                    <div className="w-32 space-y-1 font-mono text-xs">
+                        <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-bold text-slate-900">{progress}%</span>
+                            <span className="text-slate-500">PAID</span>
+                        </div>
+                        <div className="w-full bg-slate-200 h-1.5 border border-slate-300">
+                            <div className="bg-slate-900 h-full transition-all duration-300" style={{ width: `${progress}%` }} />
+                        </div>
+                    </div>
+                );
+            }
+        },
+        {
+            key: 'apr',
+            header: 'APR % & Min Payment',
+            render: (debt) => (
+                <div className="space-y-0.5 font-mono text-xs">
+                    <span className="font-bold text-rose-800 block">
+                        {debt.interest_rate ? `${debt.interest_rate}% APR` : '0% Interest'}
+                    </span>
+                    <span className="text-[11px] text-slate-500 block">
+                        MIN: {debt.minimum_payment ? formatCurrency(debt.minimum_payment) : 'N/A'}
+                    </span>
+                </div>
+            )
+        },
+        {
+            key: 'status',
+            header: 'Status',
+            render: (debt) => (
+                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 border uppercase ${
+                    debt.status === 'paid_off'
+                        ? 'border-emerald-800 bg-emerald-50 text-emerald-900'
+                        : debt.status === 'paused'
+                        ? 'border-amber-600 bg-amber-50 text-amber-900'
+                        : 'border-slate-300 bg-[#FBFBFA] text-slate-900'
+                }`}>
+                    {debt.status === 'paid_off' ? 'PAID OFF' : debt.status}
+                </span>
+            )
+        },
+        {
+            key: 'actions',
+            header: 'Actions',
+            align: 'right',
+            render: (debt) => (
+                <div className="flex items-center justify-end gap-1.5">
+                    {debt.status === 'active' && debt.current_balance > 0 && (
+                        <button
+                            onClick={() => openPaymentModal(debt)}
+                            className="px-2 py-1 bg-slate-900 text-white font-mono text-[10px] font-bold uppercase hover:bg-slate-800 transition-colors cursor-pointer"
+                        >
+                            + Pay Down
+                        </button>
+                    )}
+                    <button
+                        onClick={() => openEditModal(debt)}
+                        className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                        title="Edit Liability"
+                    >
+                        <Edit2 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                        onClick={() => handleDeleteDebt(debt)}
+                        className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
+                        title="Delete Liability"
+                    >
+                        <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                </div>
+            )
+        }
+    ];
+
+    // DataView Card View Renderer
+    const renderDebtCard = (debt: Debt) => {
+        const progress = Math.min(100, Math.round(debt.payoff_percentage || 0));
+        return (
+            <div className="border-2 border-slate-900 bg-white p-5 space-y-4 flex flex-col justify-between h-full font-sans">
+                <div>
+                    <div className="flex items-start justify-between border-b border-slate-200 pb-3 gap-2">
+                        <div>
+                            <div className="flex items-center gap-2">
+                                <h4 className="font-serif font-bold text-slate-900 text-lg">{debt.name}</h4>
+                                <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 border border-slate-300 bg-[#FBFBFA] text-slate-700 uppercase">
+                                    {typeLabels[debt.type] || debt.type}
+                                </span>
+                            </div>
+                            <p className="text-xs text-slate-500 mt-0.5">{debt.lender_name || 'Individual / Institution'}</p>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                            <button
+                                onClick={() => openEditModal(debt)}
+                                className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                                title="Edit Liability"
+                            >
+                                <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                                onClick={() => handleDeleteDebt(debt)}
+                                className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
+                                title="Delete Liability"
+                            >
+                                <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="space-y-3 my-4">
+                        <div className="flex items-center justify-between text-xs font-mono">
+                            <span className="text-slate-500 uppercase">Balance Owed</span>
+                            <span className="font-bold text-slate-900 tabular-nums">{formatCurrency(debt.current_balance)}</span>
+                        </div>
+
+                        <div className="w-full bg-slate-200 h-2 border border-slate-300">
+                            <div
+                                className="bg-slate-900 h-full transition-all duration-500"
+                                style={{ width: `${progress}%` }}
+                            />
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between text-xs font-mono pt-1 gap-1">
+                            <span className="text-rose-800 font-bold">{debt.interest_rate ? `${debt.interest_rate}% APR` : '0% Interest'}</span>
+                            <span className="text-slate-500">ORIGINAL: <strong className="text-slate-900 tabular-nums">{formatCurrency(debt.total_amount)}</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500">
+                    <span>MIN PAYMENT: <strong className="text-slate-900">{debt.minimum_payment ? formatCurrency(debt.minimum_payment) : 'N/A'}</strong></span>
+
+                    {debt.status === 'active' && debt.current_balance > 0 ? (
+                        <button
+                            onClick={() => openPaymentModal(debt)}
+                            className="px-3 py-1 bg-slate-900 text-white font-mono text-xs font-bold uppercase hover:bg-slate-800 transition-colors cursor-pointer"
+                        >
+                            + Pay Down
+                        </button>
+                    ) : (
+                        <span className="font-bold uppercase text-[10px] px-2 py-0.5 border border-emerald-800 bg-emerald-50 text-emerald-900">
+                            PAID OFF
+                        </span>
+                    )}
+                </div>
+            </div>
+        );
+    };
+
+    return (
+        <AppLayout header="Liabilities & Debt Management">
+            <Head title="Liabilities & Debts" />
+
+            <div className="space-y-6 pb-24 sm:pb-8 font-sans">
+                {/* Header Title Bar */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+                    <div>
+                        <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">LIABILITY PORTFOLIO</span>
+                        <h2 className="font-serif text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">Liabilities & Debts</h2>
+                    </div>
+                    <PrimaryButton onClick={openCreateModal} className="w-full sm:w-auto justify-center">
+                        <Plus className="h-4 w-4 mr-1" />
+                        <span>Add Liability</span>
+                    </PrimaryButton>
+                </div>
+
+                {/* Top Summary 4-KPI Grid */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL LIABILITIES</span>
+                        <p className="font-serif text-xl sm:text-3xl font-bold text-rose-800 tabular-nums truncate">
+                            {formatCurrency(summary?.total_liabilities || 0)}
+                        </p>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL PRINCIPAL PAID</span>
+                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            {formatCurrency(summary?.total_paid_principal || 0)}
+                        </p>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">MONTHLY MINIMUMS</span>
+                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            {formatCurrency(summary?.monthly_minimums || 0)}
+                        </p>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">WEIGHTED APR %</span>
+                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            {summary?.weighted_apr || 0}%
+                        </p>
+                    </div>
+                </div>
+
+                {/* Status & Type Filter Tabs Bar */}
+                <div className="border-b border-slate-200 pb-3">
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
+                        {[
+                            { key: 'all', label: `All (${tabCounts.all})` },
+                            { key: 'active', label: `Active (${tabCounts.active})` },
+                            { key: 'paid_off', label: `Paid Off (${tabCounts.paid_off})` },
+                            { key: 'credit_card', label: `Credit Cards (${tabCounts.credit_card})` },
+                            { key: 'loan', label: `Loans (${tabCounts.loan})` },
+                        ].map((tab) => (
+                            <button
+                                key={tab.key}
+                                onClick={() => setSelectedTab(tab.key)}
+                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                    selectedTab === tab.key
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* DataView Reusable Table Component (defaultView="list") */}
+                <DataView<Debt>
+                    data={filteredDebts}
+                    columns={columns}
+                    cardRenderer={renderDebtCard}
+                    keyExtractor={(debt) => debt.id}
+                    searchable={true}
+                    searchValue={searchQuery}
+                    onSearchChange={setSearchQuery}
+                    searchPlaceholder="Search liability or lender name..."
+                    emptyMessage="No liabilities match your criteria."
+                    defaultView="list"
+                />
+
+                {/* Quick Payment Modal */}
+                <Modal show={isPaymentModalOpen} onClose={closePaymentModal} maxWidth="md">
+                    <form onSubmit={handlePaymentSubmit} className="p-6 space-y-5 bg-white font-sans">
+                        <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                            <div>
+                                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-500 block">DEBT REDUCTION</span>
+                                <h3 className="font-serif text-xl font-bold text-slate-900">Record Payment</h3>
+                            </div>
+                            <button type="button" onClick={closePaymentModal} className="p-1 text-slate-500 hover:text-slate-900">
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        {paymentDebt && (
+                            <div className="border border-slate-200 bg-[#FBFBFA] p-3 space-y-1 font-mono text-xs">
+                                <p className="font-bold text-slate-900">{paymentDebt.name}</p>
+                                <div className="flex items-center justify-between text-slate-500 text-[11px]">
+                                    <span>Balance: {formatCurrency(paymentDebt.current_balance)}</span>
+                                    <span>Min Payment: {paymentDebt.minimum_payment ? formatCurrency(paymentDebt.minimum_payment) : 'N/A'}</span>
+                                </div>
+                            </div>
+                        )}
+
+                        <div>
+                            <InputLabel htmlFor="payment_amount" value="Payment Amount (BDT)" />
+                            <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 mt-1">
+                                <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
+                                <input
+                                    id="payment_amount"
+                                    type="number"
+                                    step="0.01"
+                                    min="0.01"
+                                    className="w-full bg-transparent text-xs font-mono font-semibold tabular-nums text-slate-900 placeholder:text-slate-400 placeholder:font-normal border-none outline-none focus:ring-0 p-0"
+                                    value={paymentForm.data.amount}
+                                    onChange={(e) => paymentForm.setData('amount', e.target.value)}
+                                    placeholder="0.00"
+                                    required
+                                    autoFocus
+                                />
+                            </div>
+                            <InputError message={paymentForm.errors.amount} className="mt-1.5" />
+                        </div>
+
+                        <div>
+                            <InputLabel htmlFor="payment_account_id" value="Deduct Payment From Account (Optional)" />
+                            <select
+                                id="payment_account_id"
+                                className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                value={paymentForm.data.account_id}
+                                onChange={(e) => paymentForm.setData('account_id', e.target.value)}
+                            >
+                                <option value="">Do Not Deduct From Account (Adjust Debt Only)</option>
+                                {accounts.map((acc: any) => (
+                                    <option key={acc.id} value={acc.id}>
+                                        {acc.name} ({formatCurrency(acc.balance)})
+                                    </option>
+                                ))}
+                            </select>
+                            <InputError message={paymentForm.errors.account_id} className="mt-1.5" />
+                        </div>
+
+                        {paymentDebt && parseFloat(paymentForm.data.amount || '0') > paymentDebt.current_balance && paymentDebt.current_balance > 0 && (
+                            <div className="border border-amber-600 bg-amber-50 p-3 text-xs font-mono text-amber-900 flex items-start gap-2">
+                                <AlertCircle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                                <div>
+                                    <strong className="block uppercase font-bold text-[11px]">Overpayment Alert</strong>
+                                    <span>Payment of {formatCurrency(parseFloat(paymentForm.data.amount || '0'))} exceeds remaining balance ({formatCurrency(paymentDebt.current_balance)}). Liability will be marked as fully PAID OFF.</span>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2 font-mono text-xs">
+                            <button
+                                type="button"
+                                onClick={closePaymentModal}
+                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={paymentForm.processing}
+                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer"
+                            >
+                                Submit Payment
+                            </button>
+                        </div>
+                    </form>
+                </Modal>
+
+                {/* Create / Edit Liability Modal */}
+                <Modal show={isModalOpen} onClose={closeModal} maxWidth="3xl">
+                    <form onSubmit={handleSubmit} className="p-8 space-y-6 bg-white font-sans">
+                        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+                            <div>
+                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">LIABILITY SPECIFICATION</span>
+                                <h2 className="font-serif text-2xl font-bold text-slate-900">
+                                    {editingDebt ? 'Edit Liability Record' : 'Add New Liability'}
+                                </h2>
+                            </div>
+                            <button type="button" onClick={closeModal} className="p-1 text-slate-500 hover:text-slate-900">
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div>
+                                <InputLabel htmlFor="name" value="Liability / Card Name" />
+                                <TextInput
+                                    id="name"
+                                    type="text"
+                                    className="w-full mt-1"
+                                    value={data.name}
+                                    onChange={(e) => setData('name', e.target.value)}
+                                    placeholder="e.g. Visa Platinum Card, Home Mortgage"
+                                    required
+                                />
+                                <InputError message={errors.name} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="type" value="Liability Type" />
+                                <select
+                                    id="type"
+                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    value={data.type}
+                                    onChange={(e) => setData('type', e.target.value as any)}
+                                >
+                                    <option value="credit_card">Credit Card</option>
+                                    <option value="personal_loan">Personal Loan</option>
+                                    <option value="mortgage">Mortgage</option>
+                                    <option value="car_loan">Car Loan</option>
+                                    <option value="student_loan">Student Loan</option>
+                                    <option value="other">Other Liability</option>
+                                </select>
+                                <InputError message={errors.type} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="lender_name" value="Lender / Institution Name" />
+                                <TextInput
+                                    id="lender_name"
+                                    type="text"
+                                    className="w-full mt-1"
+                                    value={data.lender_name}
+                                    onChange={(e) => setData('lender_name', e.target.value)}
+                                    placeholder="e.g. City Bank"
+                                />
+                                <InputError message={errors.lender_name} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="total_amount" value="Original Principal / Credit Limit (BDT)" />
+                                <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 mt-1">
+                                    <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
+                                    <input
+                                        id="total_amount"
+                                        type="number"
+                                        step="0.01"
+                                        className="w-full bg-transparent text-xs font-mono font-semibold tabular-nums text-slate-900 placeholder:text-slate-400 placeholder:font-normal border-none outline-none focus:ring-0 p-0"
+                                        value={data.total_amount}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            setData((prev) => ({
+                                                ...prev,
+                                                total_amount: val,
+                                                current_balance: (!editingDebt || prev.current_balance === prev.total_amount || !prev.current_balance) ? val : prev.current_balance,
+                                            }));
+                                        }}
+                                        placeholder="0.00"
+                                        required
+                                    />
+                                </div>
+                                <InputError message={errors.total_amount} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="current_balance" value="Current Balance Owed (BDT)" />
+                                <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 mt-1">
+                                    <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
+                                    <input
+                                        id="current_balance"
+                                        type="number"
+                                        step="0.01"
+                                        className="w-full bg-transparent text-xs font-mono font-semibold tabular-nums text-slate-900 placeholder:text-slate-400 placeholder:font-normal border-none outline-none focus:ring-0 p-0"
+                                        value={data.current_balance}
+                                        onChange={(e) => setData('current_balance', e.target.value)}
+                                        placeholder="0.00"
+                                    />
+                                </div>
+                                <InputError message={errors.current_balance} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="interest_rate" value="Annual Interest Rate (APR %)" />
+                                <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 mt-1">
+                                    <input
+                                        id="interest_rate"
+                                        type="number"
+                                        step="0.01"
+                                        className="w-full bg-transparent text-xs font-mono font-semibold tabular-nums text-slate-900 placeholder:text-slate-400 placeholder:font-normal border-none outline-none focus:ring-0 p-0"
+                                        value={data.interest_rate}
+                                        onChange={(e) => setData('interest_rate', e.target.value)}
+                                        placeholder="0.00"
+                                    />
+                                    <span className="text-xs font-mono font-bold text-slate-500 ml-2">%</span>
+                                </div>
+                                <InputError message={errors.interest_rate} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="minimum_payment" value="Minimum Monthly Payment (BDT)" />
+                                <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 mt-1">
+                                    <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
+                                    <input
+                                        id="minimum_payment"
+                                        type="number"
+                                        step="0.01"
+                                        className="w-full bg-transparent text-xs font-mono font-semibold tabular-nums text-slate-900 placeholder:text-slate-400 placeholder:font-normal border-none outline-none focus:ring-0 p-0"
+                                        value={data.minimum_payment}
+                                        onChange={(e) => setData('minimum_payment', e.target.value)}
+                                        placeholder="0.00"
+                                    />
+                                </div>
+                                <InputError message={errors.minimum_payment} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="status" value="Status" />
+                                <select
+                                    id="status"
+                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    value={data.status}
+                                    onChange={(e) => setData('status', e.target.value as any)}
+                                >
+                                    <option value="active">Active Liability</option>
+                                    <option value="paid_off">Paid Off</option>
+                                    <option value="paused">Paused</option>
+                                </select>
+                                <InputError message={errors.status} className="mt-1.5" />
+                            </div>
+
+                            {/* Credit Loan To Account — only when creating */}
+                            {!editingDebt && (
+                            <div className="col-span-2">
+                                <InputLabel htmlFor="account_id" value="Credit Loan Amount To Account (Optional)" />
+                                <select
+                                    id="account_id"
+                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    value={data.account_id}
+                                    onChange={(e) => setData('account_id', e.target.value)}
+                                >
+                                    <option value="">Do Not Credit Any Account</option>
+                                    {accounts.map((acc: any) => (
+                                        <option key={acc.id} value={acc.id}>
+                                            {acc.name} ({formatCurrency(acc.balance)})
+                                        </option>
+                                    ))}
+                                </select>
+                                <InputError message={errors.account_id} className="mt-1.5" />
+                            </div>
+                            )}
+                        </div>
+
+                        <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
+                            <button
+                                type="button"
+                                onClick={closeModal}
+                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={processing}
+                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer"
+                            >
+                                {editingDebt ? 'Save Changes' : 'Create Liability'}
+                            </button>
+                        </div>
+                    </form>
+                </Modal>
+            </div>
+        </AppLayout>
+    );
+}

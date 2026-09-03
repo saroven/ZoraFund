@@ -10,6 +10,7 @@ import {
     User,
     LogOut,
     Plus,
+    CreditCard,
     X
 } from 'lucide-react';
 
@@ -66,6 +67,12 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
             href: route('goals.index'),
             icon: Target,
             active: isRouteActive('goals.*', '/goals')
+        },
+        {
+            name: 'Liabilities',
+            href: route('debts.index'),
+            icon: CreditCard,
+            active: isRouteActive('debts.*', '/debts')
         },
         {
             name: 'Reports',

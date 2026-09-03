@@ -1,0 +1,258 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Modules\Debt\Models\Debt;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class DebtTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->user = User::factory()->create();
+    }
+
+    public function test_user_can_view_debts_index_page(): void
+    {
+        Debt::create([
+            'user_id' => $this->user->id,
+            'name' => 'Visa Card',
+            'type' => 'credit_card',
+            'lender_name' => 'City Bank',
+            'total_amount' => 100000,
+            'current_balance' => 45000,
+            'interest_rate' => 18.50,
+            'minimum_payment' => 2500,
+            'status' => 'active',
+        ]);
+
+        $response = $this->actingAs($this->user)->get(route('debts.index'));
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->component('Debts/Index')
+            ->has('debts', 1)
+            ->has('summary')
+        );
+    }
+
+    public function test_user_can_create_a_debt_record(): void
+    {
+        $payload = [
+            'name' => 'Car Loan',
+            'type' => 'car_loan',
+            'lender_name' => 'Eastern Bank',
+            'total_amount' => 800000,
+            'current_balance' => 600000,
+            'interest_rate' => 9.50,
+            'minimum_payment' => 18000,
+            'due_day' => 10,
+        ];
+
+        $response = $this->actingAs($this->user)->post(route('debts.store'), $payload);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('debts', [
+            'user_id' => $this->user->id,
+            'name' => 'Car Loan',
+            'type' => 'car_loan',
+            'total_amount' => 800000,
+            'current_balance' => 600000,
+        ]);
+    }
+
+    public function test_user_can_make_a_payment_to_reduce_debt_balance(): void
+    {
+        $debt = Debt::create([
+            'user_id' => $this->user->id,
+            'name' => 'Personal Loan',
+            'type' => 'personal_loan',
+            'total_amount' => 50000,
+            'current_balance' => 20000,
+            'status' => 'active',
+        ]);
+
+        $response = $this->actingAs($this->user)->post(route('debts.payment', $debt->id), [
+            'amount' => 5000,
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('debts', [
+            'id' => $debt->id,
+            'current_balance' => 15000,
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_debt_auto_marks_paid_off_when_balance_reaches_zero(): void
+    {
+        $debt = Debt::create([
+            'user_id' => $this->user->id,
+            'name' => 'Student Credit Card',
+            'type' => 'credit_card',
+            'total_amount' => 15000,
+            'current_balance' => 3000,
+            'status' => 'active',
+        ]);
+
+        $response = $this->actingAs($this->user)->post(route('debts.payment', $debt->id), [
+            'amount' => 3500,
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('debts', [
+            'id' => $debt->id,
+            'current_balance' => 0,
+            'status' => 'paid_off',
+        ]);
+    }
+
+    public function test_user_can_delete_a_debt_record(): void
+    {
+        $debt = Debt::create([
+            'user_id' => $this->user->id,
+            'name' => 'Old Loan',
+            'type' => 'other',
+            'total_amount' => 10000,
+            'current_balance' => 5000,
+        ]);
+
+        $response = $this->actingAs($this->user)->delete(route('debts.destroy', $debt->id));
+
+        $response->assertRedirect();
+        $this->assertSoftDeleted('debts', [
+            'id' => $debt->id,
+        ]);
+    }
+
+    public function test_user_can_make_payment_and_deduct_from_account(): void
+    {
+        $account = \App\Modules\Account\Models\Account::create([
+            'user_id' => $this->user->id,
+            'name' => 'City Bank',
+            'type' => 'bank',
+            'balance' => 50000,
+        ]);
+
+        $debt = Debt::create([
+            'user_id' => $this->user->id,
+            'name' => 'Credit Card',
+            'type' => 'credit_card',
+            'total_amount' => 30000,
+            'current_balance' => 20000,
+            'status' => 'active',
+        ]);
+
+        $response = $this->actingAs($this->user)->post(route('debts.payment', $debt->id), [
+            'amount' => 5000,
+            'account_id' => $account->id,
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('debts', [
+            'id' => $debt->id,
+            'current_balance' => 15000,
+        ]);
+        $this->assertDatabaseHas('accounts', [
+            'id' => $account->id,
+            'balance' => 45000,
+        ]);
+        $this->assertDatabaseHas('transactions', [
+            'user_id' => $this->user->id,
+            'account_id' => $account->id,
+            'amount' => 5000,
+            'description' => 'Debt Pay-Down: Credit Card',
+        ]);
+    }
+
+    public function test_deleting_loan_reverses_account_credit(): void
+    {
+        $account = \App\Modules\Account\Models\Account::create([
+            'user_id' => $this->user->id,
+            'name' => 'City Bank',
+            'type' => 'bank',
+            'balance' => 50000,
+        ]);
+
+        $payload = [
+            'name' => 'Mistaken Loan',
+            'type' => 'personal_loan',
+            'total_amount' => 20000,
+            'account_id' => $account->id,
+        ];
+
+        $this->actingAs($this->user)->post(route('debts.store'), $payload);
+
+        $this->assertDatabaseHas('accounts', [
+            'id' => $account->id,
+            'balance' => 70000,
+        ]);
+
+        $debt = Debt::where('name', 'Mistaken Loan')->first();
+
+        $this->actingAs($this->user)->delete(route('debts.destroy', $debt->id));
+
+        $this->assertDatabaseHas('accounts', [
+            'id' => $account->id,
+            'balance' => 50000,
+        ]);
+        $this->assertDatabaseHas('transactions', [
+            'user_id' => $this->user->id,
+            'account_id' => $account->id,
+            'amount' => 20000,
+            'description' => 'Liability Deleted / Reversal: Mistaken Loan',
+        ]);
+    }
+
+    public function test_deleting_half_paid_loan_only_reverses_remaining_balance(): void
+    {
+        $account = \App\Modules\Account\Models\Account::create([
+            'user_id' => $this->user->id,
+            'name' => 'City Bank',
+            'type' => 'bank',
+            'balance' => 100000,
+        ]);
+
+        // Day 1: Create 100,000 loan -> Bank balance becomes 200,000
+        $this->actingAs($this->user)->post(route('debts.store'), [
+            'name' => 'Half Paid Loan',
+            'type' => 'personal_loan',
+            'total_amount' => 100000,
+            'account_id' => $account->id,
+        ]);
+
+        $debt = Debt::where('name', 'Half Paid Loan')->first();
+
+        // Pay down 60,000 from Bank -> Remaining current_balance = 40,000. Bank balance = 140,000
+        $this->actingAs($this->user)->post(route('debts.payment', $debt->id), [
+            'amount' => 60000,
+            'account_id' => $account->id,
+        ]);
+
+        $this->assertDatabaseHas('accounts', [
+            'id' => $account->id,
+            'balance' => 140000,
+        ]);
+
+        // Delete loan mid-way -> Only remaining 40,000 should be reversed. Bank balance goes back to 100,000
+        $this->actingAs($this->user)->delete(route('debts.destroy', $debt->id));
+
+        $this->assertDatabaseHas('accounts', [
+            'id' => $account->id,
+            'balance' => 100000,
+        ]);
+        $this->assertDatabaseHas('transactions', [
+            'user_id' => $this->user->id,
+            'account_id' => $account->id,
+            'amount' => 40000,
+            'description' => 'Liability Deleted / Reversal: Half Paid Loan',
+        ]);
+    }
+}
