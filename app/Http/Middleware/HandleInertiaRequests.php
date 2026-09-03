@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;
+use App\Modules\Account\Models\Account;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -34,6 +35,9 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'accounts' => fn () => $request->user()
+                ? Account::active()->select('id', 'name', 'type', 'balance')->get()
+                : [],
         ];
     }
 }
