@@ -72,10 +72,10 @@ export default function SidebarDock({ onOpenQuickAction }: Props) {
             <div className="h-16 px-6 flex items-center justify-between border-b border-slate-800/80">
                 <Link href={route('dashboard')} className="flex items-center gap-3 group">
                     <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-500 flex items-center justify-center text-white font-black text-lg shadow-xs group-hover:scale-105 transition-transform">
-                        P
+                        Z
                     </div>
                     <div>
-                        <span className="text-base font-bold tracking-tight text-white block">PWMS</span>
+                        <span className="text-base font-bold tracking-tight text-white block">ZoraFund</span>
                         <span className="text-[10px] font-semibold text-indigo-400 tracking-wider uppercase block">Personal Wealth</span>
                     </div>
                 </Link>

@@ -15,10 +15,10 @@ export default function GuestLayout({ children }: PropsWithChildren) {
                 <div className="relative z-10 flex items-center justify-between">
                     <Link href="/" className="flex items-center gap-3 group">
                         <div className="h-10 w-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-indigo-500 flex items-center justify-center text-white font-black text-xl shadow-md group-hover:scale-105 transition-transform">
-                            P
+                            Z
                         </div>
                         <div>
-                            <span className="text-lg font-black tracking-tight text-white block">PWMS</span>
+                            <span className="text-lg font-black tracking-tight text-white block">ZoraFund</span>
                             <span className="text-[10px] font-semibold text-indigo-400 tracking-wider uppercase block">Personal Wealth Manager</span>
                         </div>
                     </Link>
@@ -33,7 +33,7 @@ export default function GuestLayout({ children }: PropsWithChildren) {
                 <div className="relative z-10 my-12 space-y-8 max-w-lg">
                     <div className="space-y-3">
                         <span className="px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-bold uppercase tracking-wider border border-indigo-500/30">
-                            Personal Wealth 2026
+                            Zora Suite 2026
                         </span>
                         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
                             Master Your Financial Growth & Net Worth.
@@ -80,7 +80,7 @@ export default function GuestLayout({ children }: PropsWithChildren) {
 
                 {/* Bottom Footer Credits */}
                 <div className="relative z-10 text-xs text-slate-400 flex items-center justify-between border-t border-slate-800/80 pt-6">
-                    <span>&copy; {new Date().getFullYear()} PWMS. All rights reserved.</span>
+                    <span>&copy; {new Date().getFullYear()} ZoraFund. All rights reserved.</span>
                     <div className="flex items-center gap-4">
                         <span className="hover:text-white transition-colors cursor-pointer">Privacy</span>
                         <span className="hover:text-white transition-colors cursor-pointer">Security</span>
