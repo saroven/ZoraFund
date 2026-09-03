@@ -14,7 +14,7 @@ import {
     Pie,
     Cell
 } from 'recharts';
-import { Download, TrendingUp, BarChart3, Layers } from 'lucide-react';
+import { Download, TrendingUp, BarChart3, Layers, FileText, Printer, CreditCard } from 'lucide-react';
 import { useState } from 'react';
 
 interface Props {
@@ -77,8 +77,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Intelligence & Reports</h2>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 font-mono text-xs w-full sm:w-auto">
-                        {/* Timeframe Filter Buttons */}
+                    <div className="flex items-center gap-3 font-mono text-xs w-full sm:w-auto">
                         <div className="grid grid-cols-3 sm:flex sm:items-center border border-slate-900 w-full sm:w-auto text-center">
                             {['3m', '6m', '1y'].map((tf) => (
                                 <button
@@ -92,14 +91,132 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                 </button>
                             ))}
                         </div>
+                    </div>
+                </div>
 
-                        <button
-                            onClick={() => window.location.href = route('transactions.export')}
-                            className="px-4 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
-                        >
-                            <Download className="h-4 w-4" />
-                            <span>Export Report</span>
-                        </button>
+                {/* Audited Documents & Export Hub */}
+                <div className="border-2 border-slate-900 bg-[#FBFBFA] p-5 sm:p-6 space-y-4">
+                    <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                        <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider block">OFFICIAL AUDITED STATEMENTS & EXPORT CENTER</span>
+                        <span className="text-[10px] font-mono text-slate-900 font-bold uppercase border border-slate-900 bg-white px-2 py-0.5">Browser Print / Save PDF / CSV</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
+                        <div className="border border-slate-900 bg-white p-3.5 space-y-2 flex flex-col justify-between">
+                            <div className="flex items-center justify-between">
+                                <Printer className="h-4 w-4 text-slate-900" />
+                                <span className="text-[9px] uppercase font-bold text-slate-500">AUDITED STATEMENT</span>
+                            </div>
+                            <div>
+                                <strong className="block font-serif text-sm font-bold">Financial Position</strong>
+                                <span className="text-[11px] text-slate-500 block">Audited Balance Sheet</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 pt-1 text-[10px]">
+                                <a
+                                    href={route('reports.print.statement')}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2 py-1 bg-slate-900 text-white hover:bg-slate-700 font-bold transition-colors inline-flex items-center gap-1"
+                                >
+                                    <Printer className="h-3 w-3" />
+                                    <span>Print</span>
+                                </a>
+                                <a
+                                    href={`${route('reports.print.statement')}?export=csv`}
+                                    className="px-2 py-1 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-300 font-bold transition-colors inline-flex items-center gap-1"
+                                >
+                                    <Download className="h-3 w-3" />
+                                    <span>CSV</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div className="border border-slate-900 bg-white p-3.5 space-y-2 flex flex-col justify-between">
+                            <div className="flex items-center justify-between">
+                                <FileText className="h-4 w-4 text-slate-900" />
+                                <span className="text-[9px] uppercase font-bold text-slate-500">TAX CERTIFICATE</span>
+                            </div>
+                            <div>
+                                <strong className="block font-serif text-sm font-bold">Income Tax Valuation</strong>
+                                <span className="text-[11px] text-slate-500 block">Official Tax Statement</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 pt-1 text-[10px]">
+                                <a
+                                    href={route('reports.print.tax-certificate')}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2 py-1 bg-slate-900 text-white hover:bg-slate-700 font-bold transition-colors inline-flex items-center gap-1"
+                                >
+                                    <Printer className="h-3 w-3" />
+                                    <span>Print</span>
+                                </a>
+                                <a
+                                    href={`${route('reports.print.tax-certificate')}?export=csv`}
+                                    className="px-2 py-1 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-300 font-bold transition-colors inline-flex items-center gap-1"
+                                >
+                                    <Download className="h-3 w-3" />
+                                    <span>CSV</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div className="border border-slate-900 bg-white p-3.5 space-y-2 flex flex-col justify-between">
+                            <div className="flex items-center justify-between">
+                                <CreditCard className="h-4 w-4 text-slate-900" />
+                                <span className="text-[9px] uppercase font-bold text-slate-500">LIABILITIES</span>
+                            </div>
+                            <div>
+                                <strong className="block font-serif text-sm font-bold">Liabilities & Debts</strong>
+                                <span className="text-[11px] text-slate-500 block">Loan & APR Audit Statement</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 pt-1 text-[10px]">
+                                <a
+                                    href={`${route('reports.export.debts')}?export=print`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2 py-1 bg-slate-900 text-white hover:bg-slate-700 font-bold transition-colors inline-flex items-center gap-1"
+                                >
+                                    <Printer className="h-3 w-3" />
+                                    <span>Print</span>
+                                </a>
+                                <a
+                                    href={route('reports.export.debts')}
+                                    className="px-2 py-1 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-300 font-bold transition-colors inline-flex items-center gap-1"
+                                >
+                                    <Download className="h-3 w-3" />
+                                    <span>CSV</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div className="border border-slate-900 bg-white p-3.5 space-y-2 flex flex-col justify-between">
+                            <div className="flex items-center justify-between">
+                                <Download className="h-4 w-4 text-slate-900" />
+                                <span className="text-[9px] uppercase font-bold text-slate-500">FULL LEDGER</span>
+                            </div>
+                            <div>
+                                <strong className="block font-serif text-sm font-bold">Full Ledger Export</strong>
+                                <span className="text-[11px] text-slate-500 block">All Transaction Activity</span>
+                            </div>
+                            <div className="flex items-center gap-1.5 pt-1 text-[10px]">
+                                <a
+                                    href={`${route('reports.export.transactions')}?export=print`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2 py-1 bg-slate-900 text-white hover:bg-slate-700 font-bold transition-colors inline-flex items-center gap-1"
+                                >
+                                    <Printer className="h-3 w-3" />
+                                    <span>Print</span>
+                                </a>
+                                <a
+                                    href={route('reports.export.transactions')}
+                                    className="px-2 py-1 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-300 font-bold transition-colors inline-flex items-center gap-1"
+                                >
+                                    <Download className="h-3 w-3" />
+                                    <span>CSV</span>
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

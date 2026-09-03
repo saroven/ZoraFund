@@ -2,9 +2,16 @@
 
 use App\Modules\Report\Controllers\DashboardController;
 use App\Modules\Report\Controllers\ReportController;
+use App\Modules\Report\Controllers\ReportExportController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+
+    // CSV & Audited Statement Export Routes
+    Route::get('/reports/export/transactions', [ReportExportController::class, 'exportTransactions'])->name('reports.export.transactions');
+    Route::get('/reports/export/debts', [ReportExportController::class, 'exportDebts'])->name('reports.export.debts');
+    Route::get('/reports/print/statement', [ReportExportController::class, 'printStatement'])->name('reports.print.statement');
+    Route::get('/reports/print/tax-certificate', [ReportExportController::class, 'printTaxCertificate'])->name('reports.print.tax-certificate');
 });
