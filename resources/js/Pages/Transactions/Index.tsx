@@ -1,9 +1,8 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import {
     Plus,
     Search,
-    Filter,
     Download,
     ArrowUpRight,
     ArrowDownLeft,
@@ -12,9 +11,7 @@ import {
     ChevronRight,
     Edit2,
     Trash2,
-    MoreVertical,
     X,
-    Check,
     RefreshCw
 } from 'lucide-react';
 import { useState } from 'react';
@@ -153,370 +150,376 @@ export default function Index({ transactions, accounts, categories, filters }: P
     };
 
     return (
-        <AppLayout header="Transactions">
+        <AppLayout header="Transaction Ledger">
             <Head title="Transactions" />
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-                <div>
-                    <h2 className="text-2xl font-bold text-slate-900">Transaction History</h2>
-                    <p className="text-slate-500">Track and manage your income and expenses</p>
-                </div>
-                <div className="flex gap-3">
-                    <button className="btn btn-outline gap-2 h-11">
-                        <Download className="h-5 w-5" />
-                        Export
-                    </button>
-                    <button 
-                        onClick={openCreateModal}
-                        className="btn btn-primary gap-2 h-11"
-                    >
-                        <Plus className="h-5 w-5" />
-                        Add Transaction
-                    </button>
-                </div>
-            </div>
-
-            {/* Filters Toolbar */}
-            <div className="card p-4 mb-6">
-                <div className="flex flex-col lg:flex-row lg:items-center gap-4">
-                    <form onSubmit={handleSearch} className="relative flex-1">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                        <input
-                            type="text"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Search by description or payee..."
-                            className="h-11 w-full rounded-xl border-slate-200 bg-slate-50 pl-10 text-sm focus:border-primary focus:ring-primary"
-                        />
-                    </form>
-
-                    <div className="flex flex-wrap items-center gap-3">
-                        <select
-                            className="h-11 rounded-xl border-slate-200 bg-white text-sm focus:border-primary focus:ring-primary"
-                            value={filters.type || ''}
-                            onChange={(e) => router.get(route('transactions.index'), { ...filters, type: e.target.value })}
-                        >
-                            <option value="">All Types</option>
-                            <option value="credit">Income</option>
-                            <option value="debit">Expense</option>
-                            <option value="transfer">Transfer</option>
-                        </select>
-
-                        <select
-                            className="h-11 rounded-xl border-slate-200 bg-white text-sm focus:border-primary focus:ring-primary"
-                            value={filters.account_id || ''}
-                            onChange={(e) => router.get(route('transactions.index'), { ...filters, account_id: e.target.value })}
-                        >
-                            <option value="">All Accounts</option>
-                            {accounts.map(acc => (
-                                <option key={acc.id} value={acc.id}>{acc.name}</option>
-                            ))}
-                        </select>
-
-                        <button className="btn btn-outline h-11 gap-2">
-                            <Calendar className="h-4 w-4" />
-                            Date Range
-                        </button>
+            <div className="space-y-8">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Transaction Ledger</h2>
+                        <p className="text-xs text-slate-500 mt-0.5">Comprehensive audit trail of income, expenses, and account transfers</p>
                     </div>
-                </div>
-            </div>
-
-            {/* Transactions Table */}
-            <div className="card overflow-hidden">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left">
-                        <thead className="bg-slate-50 border-b border-slate-200">
-                            <tr>
-                                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Transaction</th>
-                                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Category</th>
-                                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Account</th>
-                                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Date</th>
-                                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Amount</th>
-                                <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                            {transactions.data.map((tx) => (
-                                <tr key={tx.id} className="hover:bg-slate-50/50 transition-colors group">
-                                    <td className="px-6 py-4">
-                                        <div className="flex items-center gap-3">
-                                            <div className={`h-10 w-10 rounded-full flex items-center justify-center ${
-                                                tx.type === 'credit' ? 'bg-green-50 text-green-600' : 
-                                                tx.type === 'transfer' ? 'bg-blue-50 text-blue-600' : 'bg-red-50 text-red-600'
-                                            }`}>
-                                                {tx.type === 'credit' ? <ArrowDownLeft className="h-5 w-5" /> : 
-                                                 tx.type === 'transfer' ? <RefreshCw className="h-5 w-5" /> : <ArrowUpRight className="h-5 w-5" />}
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-bold text-slate-900 group-hover:text-primary transition-colors">
-                                                    {tx.type === 'transfer' ? (
-                                                        `Transfer to ${tx.to_account?.name || 'External'}`
-                                                    ) : (
-                                                        tx.description || tx.payee || 'Transaction'
-                                                    )}
-                                                </p>
-                                                {tx.reference && <p className="text-xs text-slate-400">Ref: {tx.reference}</p>}
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <span
-                                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold shadow-sm"
-                                            style={{ backgroundColor: `${tx.category?.color || '#64748b'}15`, color: tx.category?.color || '#64748b' }}
-                                        >
-                                            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: tx.category?.color || '#64748b' }} />
-                                            {tx.category?.name || 'Uncategorized'}
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-sm text-slate-600 font-medium">{tx.account.name}</span>
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4 text-sm text-slate-500">
-                                        {new Date(tx.transaction_date).toLocaleDateString('en-GB', {
-                                            day: 'numeric',
-                                            month: 'short',
-                                            year: 'numeric'
-                                        })}
-                                    </td>
-                                    <td className={`px-6 py-4 text-sm font-black text-right ${tx.type === 'credit' ? 'text-green-600' : 'text-slate-900'}`}>
-                                        {tx.type === 'credit' ? '+' : '-'}{formatCurrency(tx.amount)}
-                                    </td>
-                                    <td className="px-6 py-4 text-right">
-                                        <div className="flex items-center justify-end gap-2">
-                                            <button 
-                                                onClick={() => openEditModal(tx)}
-                                                className="p-2 text-slate-400 hover:text-primary hover:bg-primary/5 rounded-lg transition-colors"
-                                            >
-                                                <Edit2 className="h-4 w-4" />
-                                            </button>
-                                            <button 
-                                                onClick={() => deleteTransaction(tx.id)}
-                                                className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-
-                {/* Pagination */}
-                {transactions.last_page > 1 && (
-                    <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-                        <p className="text-sm text-slate-500">
-                            Showing page <span className="font-bold text-slate-900">{transactions.current_page}</span> of <span className="font-bold text-slate-900">{transactions.last_page}</span>
-                        </p>
-                        <div className="flex gap-2">
-                            <button
-                                disabled={transactions.current_page === 1}
-                                onClick={() => router.get(transactions.links[0].url)}
-                                className="btn btn-outline h-9 px-3 disabled:opacity-30"
-                            >
-                                <ChevronLeft className="h-4 w-4" />
-                            </button>
-                            <button
-                                disabled={transactions.current_page === transactions.last_page}
-                                onClick={() => router.get(transactions.links[transactions.links.length - 1].url)}
-                                className="btn btn-outline h-9 px-3 disabled:opacity-30"
-                            >
-                                <ChevronRight className="h-4 w-4" />
-                            </button>
-                        </div>
-                    </div>
-                )}
-            </div>
-
-            {/* Create/Edit Modal */}
-            <Modal show={isModalOpen} onClose={closeModal} maxWidth="2xl">
-                <form onSubmit={submit} className="p-8">
-                    <div className="flex items-center justify-between mb-6">
-                        <h2 className="text-2xl font-bold text-slate-900">
-                            {editingTransaction ? 'Edit Transaction' : 'Record Transaction'}
-                        </h2>
-                        <button type="button" onClick={closeModal} className="text-slate-400 hover:text-slate-600">
-                            <X className="h-6 w-6" />
-                        </button>
-                    </div>
-
-                    <div className="flex p-1 bg-slate-100 rounded-xl mb-8">
-                        <button
-                            type="button"
-                            onClick={() => setData('type', 'debit')}
-                            className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                                data.type === 'debit' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-                            }`}
-                        >
-                            Expense
+                    <div className="flex items-center gap-3">
+                        <button className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs">
+                            <Download className="h-4 w-4 text-slate-500" />
+                            <span>Export Data</span>
                         </button>
                         <button
-                            type="button"
-                            onClick={() => setData('type', 'credit')}
-                            className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                                data.type === 'credit' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-                            }`}
+                            onClick={openCreateModal}
+                            className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs"
                         >
-                            Income
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setData('type', 'transfer')}
-                            className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                                data.type === 'transfer' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-                            }`}
-                        >
-                            Transfer
+                            <Plus className="h-4 w-4" />
+                            <span>Record Transaction</span>
                         </button>
                     </div>
+                </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="md:col-span-2">
-                            <InputLabel htmlFor="amount" value="Amount (BDT)" />
-                            <TextInput
-                                id="amount"
-                                type="number"
-                                step="0.01"
-                                className="mt-1 block w-full text-2xl font-bold font-mono"
-                                value={data.amount}
-                                onChange={(e) => setData('amount', e.target.value)}
-                                required
-                                placeholder="0.00"
+                {/* Toolbar Filters */}
+                <div className="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-xs">
+                    <div className="flex flex-col lg:flex-row lg:items-center gap-4">
+                        <form onSubmit={handleSearch} className="relative flex-1">
+                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                            <input
+                                type="text"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder="Search by description, payee, or reference..."
+                                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-10 pr-4 text-xs focus:bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all placeholder:text-slate-400"
                             />
-                            <InputError message={errors.amount} className="mt-2" />
-                        </div>
+                        </form>
 
-                        <div>
-                            <InputLabel htmlFor="account_id" value={data.type === 'transfer' ? 'From Account' : 'Account'} />
+                        <div className="flex flex-wrap items-center gap-3">
                             <select
-                                id="account_id"
-                                className="mt-1 block w-full rounded-xl border-slate-200 focus:border-primary focus:ring-primary shadow-sm"
-                                value={data.account_id}
-                                onChange={(e) => setData('account_id', e.target.value)}
-                                required
+                                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                                value={filters.type || ''}
+                                onChange={(e) => router.get(route('transactions.index'), { ...filters, type: e.target.value })}
                             >
-                                <option value="">Select Account</option>
+                                <option value="">All Types</option>
+                                <option value="credit">Income</option>
+                                <option value="debit">Expense</option>
+                                <option value="transfer">Transfer</option>
+                            </select>
+
+                            <select
+                                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                                value={filters.account_id || ''}
+                                onChange={(e) => router.get(route('transactions.index'), { ...filters, account_id: e.target.value })}
+                            >
+                                <option value="">All Accounts</option>
                                 {accounts.map(acc => (
                                     <option key={acc.id} value={acc.id}>{acc.name}</option>
                                 ))}
                             </select>
-                            <InputError message={errors.account_id} className="mt-2" />
+
+                            <button className="h-10 px-3.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer">
+                                <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                                <span>Filter Date</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Transactions Table Card */}
+                <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                            <thead className="bg-slate-50/80 border-b border-slate-200/80">
+                                <tr>
+                                    <th className="px-6 py-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Transaction</th>
+                                    <th className="px-6 py-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Category</th>
+                                    <th className="px-6 py-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Account</th>
+                                    <th className="px-6 py-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Date</th>
+                                    <th className="px-6 py-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider text-right">Amount</th>
+                                    <th className="px-6 py-4 text-[11px] font-bold text-slate-400 uppercase tracking-wider text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                                {transactions.data.map((tx) => (
+                                    <tr key={tx.id} className="hover:bg-slate-50/60 transition-colors group">
+                                        <td className="px-6 py-4">
+                                            <div className="flex items-center gap-3">
+                                                <div className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
+                                                    tx.type === 'credit' ? 'bg-emerald-50 text-emerald-600' :
+                                                    tx.type === 'transfer' ? 'bg-indigo-50 text-indigo-600' : 'bg-rose-50 text-rose-600'
+                                                }`}>
+                                                    {tx.type === 'credit' ? <ArrowDownLeft className="h-4 w-4" /> :
+                                                     tx.type === 'transfer' ? <RefreshCw className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
+                                                </div>
+                                                <div>
+                                                    <p className="text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1">
+                                                        {tx.type === 'transfer' ? (
+                                                            `Transfer to ${tx.to_account?.name || 'External Account'}`
+                                                        ) : (
+                                                            tx.description || tx.payee || 'Transaction Record'
+                                                        )}
+                                                    </p>
+                                                    {tx.reference && <p className="text-[10px] font-mono text-slate-400 mt-0.5">Ref: {tx.reference}</p>}
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <span
+                                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold"
+                                                style={{ backgroundColor: `${tx.category?.color || '#64748b'}15`, color: tx.category?.color || '#64748b' }}
+                                            >
+                                                <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: tx.category?.color || '#64748b' }} />
+                                                {tx.category?.name || 'Uncategorized'}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <span className="text-xs text-slate-700 font-semibold">{tx.account.name}</span>
+                                        </td>
+                                        <td className="px-6 py-4 text-xs text-slate-500 font-medium">
+                                            {new Date(tx.transaction_date).toLocaleDateString('en-GB', {
+                                                day: 'numeric',
+                                                month: 'short',
+                                                year: 'numeric'
+                                            })}
+                                        </td>
+                                        <td className={`px-6 py-4 text-xs font-black text-right tabular-nums font-sans ${
+                                            tx.type === 'credit' ? 'text-emerald-600' : 'text-slate-900'
+                                        }`}>
+                                            {tx.type === 'credit' ? '+' : '-'}{formatCurrency(tx.amount)}
+                                        </td>
+                                        <td className="px-6 py-4 text-right">
+                                            <div className="flex items-center justify-end gap-1">
+                                                <button
+                                                    onClick={() => openEditModal(tx)}
+                                                    className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+                                                    title="Edit Transaction"
+                                                >
+                                                    <Edit2 className="h-3.5 w-3.5" />
+                                                </button>
+                                                <button
+                                                    onClick={() => deleteTransaction(tx.id)}
+                                                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                                    title="Delete Transaction"
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {/* Pagination */}
+                    {transactions.last_page > 1 && (
+                        <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-200/80 flex items-center justify-between">
+                            <p className="text-xs text-slate-500 font-medium">
+                                Page <strong className="text-slate-900">{transactions.current_page}</strong> of <strong className="text-slate-900">{transactions.last_page}</strong>
+                            </p>
+                            <div className="flex gap-2">
+                                <button
+                                    disabled={transactions.current_page === 1}
+                                    onClick={() => router.get(transactions.links[0].url)}
+                                    className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-30 cursor-pointer transition-colors"
+                                >
+                                    <ChevronLeft className="h-4 w-4" />
+                                </button>
+                                <button
+                                    disabled={transactions.current_page === transactions.last_page}
+                                    onClick={() => router.get(transactions.links[transactions.links.length - 1].url)}
+                                    className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 disabled:opacity-30 cursor-pointer transition-colors"
+                                >
+                                    <ChevronRight className="h-4 w-4" />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Create/Edit Modal */}
+                <Modal show={isModalOpen} onClose={closeModal} maxWidth="2xl">
+                    <form onSubmit={submit} className="p-6 sm:p-8">
+                        <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                            <h2 className="text-lg font-bold text-slate-900 tracking-tight">
+                                {editingTransaction ? 'Edit Transaction Record' : 'Record New Transaction'}
+                            </h2>
+                            <button type="button" onClick={closeModal} className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors">
+                                <X className="h-4 w-4" />
+                            </button>
                         </div>
 
-                        {data.type === 'transfer' ? (
+                        {/* Type Tabs */}
+                        <div className="flex p-1 bg-slate-100/80 rounded-xl mb-6">
+                            <button
+                                type="button"
+                                onClick={() => setData('type', 'debit')}
+                                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                                    data.type === 'debit' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-700'
+                                }`}
+                            >
+                                Expense
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setData('type', 'credit')}
+                                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                                    data.type === 'credit' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-700'
+                                }`}
+                            >
+                                Income
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setData('type', 'transfer')}
+                                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                                    data.type === 'transfer' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-700'
+                                }`}
+                            >
+                                Transfer
+                            </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div className="md:col-span-2">
+                                <InputLabel htmlFor="amount" value="Amount (BDT)" />
+                                <TextInput
+                                    id="amount"
+                                    type="number"
+                                    step="0.01"
+                                    className="mt-1 block w-full text-2xl font-black tabular-nums font-sans text-slate-900"
+                                    value={data.amount}
+                                    onChange={(e) => setData('amount', e.target.value)}
+                                    required
+                                    placeholder="0.00"
+                                />
+                                <InputError message={errors.amount} className="mt-1.5" />
+                            </div>
+
                             <div>
-                                <InputLabel htmlFor="to_account_id" value="To Account" />
+                                <InputLabel htmlFor="account_id" value={data.type === 'transfer' ? 'From Account' : 'Account'} />
                                 <select
-                                    id="to_account_id"
-                                    className="mt-1 block w-full rounded-xl border-slate-200 focus:border-primary focus:ring-primary shadow-sm"
-                                    value={data.to_account_id}
-                                    onChange={(e) => setData('to_account_id', e.target.value)}
+                                    id="account_id"
+                                    className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                                    value={data.account_id}
+                                    onChange={(e) => setData('account_id', e.target.value)}
                                     required
                                 >
-                                    <option value="">Select Destination</option>
-                                    {accounts.filter(acc => acc.id !== data.account_id).map(acc => (
+                                    <option value="">Select Account</option>
+                                    {accounts.map(acc => (
                                         <option key={acc.id} value={acc.id}>{acc.name}</option>
                                     ))}
                                 </select>
-                                <InputError message={errors.to_account_id} className="mt-2" />
+                                <InputError message={errors.account_id} className="mt-1.5" />
                             </div>
-                        ) : (
+
+                            {data.type === 'transfer' ? (
+                                <div>
+                                    <InputLabel htmlFor="to_account_id" value="To Account" />
+                                    <select
+                                        id="to_account_id"
+                                        className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                                        value={data.to_account_id}
+                                        onChange={(e) => setData('to_account_id', e.target.value)}
+                                        required
+                                    >
+                                        <option value="">Select Destination</option>
+                                        {accounts.filter(acc => acc.id !== data.account_id).map(acc => (
+                                            <option key={acc.id} value={acc.id}>{acc.name}</option>
+                                        ))}
+                                    </select>
+                                    <InputError message={errors.to_account_id} className="mt-1.5" />
+                                </div>
+                            ) : (
+                                <div>
+                                    <InputLabel htmlFor="category_id" value="Category" />
+                                    <select
+                                        id="category_id"
+                                        className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                                        value={data.category_id}
+                                        onChange={(e) => setData('category_id', e.target.value)}
+                                    >
+                                        <option value="">Select Category</option>
+                                        {categories.filter(c => c.type === (data.type === 'credit' ? 'credit' : 'debit')).map(cat => (
+                                            <option key={cat.id} value={cat.id}>{cat.name}</option>
+                                        ))}
+                                    </select>
+                                    <InputError message={errors.category_id} className="mt-1.5" />
+                                </div>
+                            )}
+
+                            <div className="md:col-span-2">
+                                <InputLabel htmlFor="description" value="Description" />
+                                <TextInput
+                                    id="description"
+                                    type="text"
+                                    className="mt-1 block w-full text-xs"
+                                    value={data.description}
+                                    onChange={(e) => setData('description', e.target.value)}
+                                    placeholder="What was this transaction for?"
+                                />
+                                <InputError message={errors.description} className="mt-1.5" />
+                            </div>
+
                             <div>
-                                <InputLabel htmlFor="category_id" value="Category" />
-                                <select
-                                    id="category_id"
-                                    className="mt-1 block w-full rounded-xl border-slate-200 focus:border-primary focus:ring-primary shadow-sm"
-                                    value={data.category_id}
-                                    onChange={(e) => setData('category_id', e.target.value)}
-                                >
-                                    <option value="">Select Category</option>
-                                    {categories.filter(c => c.type === data.type).map(cat => (
-                                        <option key={cat.id} value={cat.id}>{cat.name}</option>
-                                    ))}
-                                </select>
-                                <InputError message={errors.category_id} className="mt-2" />
+                                <InputLabel htmlFor="payee" value="Payee / Payer" />
+                                <TextInput
+                                    id="payee"
+                                    type="text"
+                                    className="mt-1 block w-full text-xs"
+                                    value={data.payee}
+                                    onChange={(e) => setData('payee', e.target.value)}
+                                    placeholder="Entity paid or received from"
+                                />
+                                <InputError message={errors.payee} className="mt-1.5" />
                             </div>
-                        )}
 
-                        <div className="md:col-span-2">
-                            <InputLabel htmlFor="description" value="Description" />
-                            <TextInput
-                                id="description"
-                                type="text"
-                                className="mt-1 block w-full"
-                                value={data.description}
-                                onChange={(e) => setData('description', e.target.value)}
-                                placeholder="What was this for?"
-                            />
-                            <InputError message={errors.description} className="mt-2" />
+                            <div>
+                                <InputLabel htmlFor="transaction_date" value="Transaction Date" />
+                                <TextInput
+                                    id="transaction_date"
+                                    type="date"
+                                    className="mt-1 block w-full text-xs"
+                                    value={data.transaction_date}
+                                    onChange={(e) => setData('transaction_date', e.target.value)}
+                                    required
+                                />
+                                <InputError message={errors.transaction_date} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="reference" value="Reference Number" />
+                                <TextInput
+                                    id="reference"
+                                    type="text"
+                                    className="mt-1 block w-full text-xs"
+                                    value={data.reference}
+                                    onChange={(e) => setData('reference', e.target.value)}
+                                    placeholder="Ref #, Txn ID, or Invoice #"
+                                />
+                                <InputError message={errors.reference} className="mt-1.5" />
+                            </div>
+
+                            <div className="md:col-span-2">
+                                <InputLabel htmlFor="notes" value="Notes" />
+                                <textarea
+                                    id="notes"
+                                    className="mt-1 block w-full rounded-xl border border-slate-200 bg-white p-3 text-xs focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 shadow-xs"
+                                    rows={2}
+                                    value={data.notes}
+                                    onChange={(e) => setData('notes', e.target.value)}
+                                    placeholder="Additional audit notes..."
+                                />
+                                <InputError message={errors.notes} className="mt-1.5" />
+                            </div>
                         </div>
 
-                        <div>
-                            <InputLabel htmlFor="payee" value="Payee / Payer" />
-                            <TextInput
-                                id="payee"
-                                type="text"
-                                className="mt-1 block w-full"
-                                value={data.payee}
-                                onChange={(e) => setData('payee', e.target.value)}
-                                placeholder="Who did you pay?"
-                            />
-                            <InputError message={errors.payee} className="mt-2" />
+                        <div className="mt-8 pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                            <SecondaryButton onClick={closeModal} type="button">
+                                Cancel
+                            </SecondaryButton>
+                            <PrimaryButton disabled={processing}>
+                                {editingTransaction ? 'Save Changes' : 'Record Transaction'}
+                            </PrimaryButton>
                         </div>
-
-                        <div>
-                            <InputLabel htmlFor="transaction_date" value="Date" />
-                            <TextInput
-                                id="transaction_date"
-                                type="date"
-                                className="mt-1 block w-full"
-                                value={data.transaction_date}
-                                onChange={(e) => setData('transaction_date', e.target.value)}
-                                required
-                            />
-                            <InputError message={errors.transaction_date} className="mt-2" />
-                        </div>
-
-                        <div>
-                            <InputLabel htmlFor="reference" value="Reference" />
-                            <TextInput
-                                id="reference"
-                                type="text"
-                                className="mt-1 block w-full"
-                                value={data.reference}
-                                onChange={(e) => setData('reference', e.target.value)}
-                                placeholder="Ref #, Invoice #"
-                            />
-                            <InputError message={errors.reference} className="mt-2" />
-                        </div>
-
-                        <div className="md:col-span-2">
-                            <InputLabel htmlFor="notes" value="Notes" />
-                            <textarea
-                                id="notes"
-                                className="mt-1 block w-full rounded-xl border-slate-200 focus:border-primary focus:ring-primary shadow-sm"
-                                rows={2}
-                                value={data.notes}
-                                onChange={(e) => setData('notes', e.target.value)}
-                                placeholder="Additional details..."
-                            />
-                            <InputError message={errors.notes} className="mt-2" />
-                        </div>
-                    </div>
-
-                    <div className="mt-8 flex items-center justify-end gap-3">
-                        <SecondaryButton onClick={closeModal} type="button">
-                            Cancel
-                        </SecondaryButton>
-                        <PrimaryButton disabled={processing}>
-                            {editingTransaction ? 'Update Transaction' : 'Record Transaction'}
-                        </PrimaryButton>
-                    </div>
-                </form>
-            </Modal>
+                    </form>
+                </Modal>
+            </div>
         </AppLayout>
     );
 }
