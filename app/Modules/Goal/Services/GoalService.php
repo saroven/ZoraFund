@@ -37,6 +37,19 @@ class GoalService
         return $goal->delete();
     }
 
+    public function addDeposit(Goal $goal, float $amount): Goal
+    {
+        $newAmount = $goal->current_amount + $amount;
+        $status = $newAmount >= $goal->target_amount ? 'completed' : $goal->status;
+
+        $goal->update([
+            'current_amount' => $newAmount,
+            'status' => $status,
+        ]);
+
+        return $goal->fresh();
+    }
+
     public function getSummary(): array
     {
         $goals = Goal::all();

@@ -1,6 +1,6 @@
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, useForm } from '@inertiajs/react';
-import { Plus, Clock, Edit2, Trash2, X } from 'lucide-react';
+import { Plus, Clock, Edit2, Trash2, X, DollarSign, Target, CheckCircle2 } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
@@ -8,6 +8,7 @@ import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 import DataView, { Column } from '@/Components/DataView';
 import DatePicker from '@/Components/DatePicker';
+import PrimaryButton from '@/Components/PrimaryButton';
 
 interface Goal {
     id: string;
@@ -47,6 +48,13 @@ export default function Index({ goals = [], summary }: Props) {
     const [selectedStatus, setSelectedStatus] = useState<string>('all');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
+
+    // Deposit Modal State
+    const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
+    const [depositGoal, setDepositGoal] = useState<Goal | null>(null);
+    const depositForm = useForm({
+        amount: '',
+    });
 
     const formatCurrency = (value: number) => {
         return new Intl.NumberFormat('en-BD', {
@@ -96,6 +104,28 @@ export default function Index({ goals = [], summary }: Props) {
         reset();
     };
 
+    const openDepositModal = (goal: Goal) => {
+        setDepositGoal(goal);
+        depositForm.reset();
+        depositForm.clearErrors();
+        setIsDepositModalOpen(true);
+    };
+
+    const closeDepositModal = () => {
+        setIsDepositModalOpen(false);
+        setDepositGoal(null);
+        depositForm.reset();
+    };
+
+    const handleDepositSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!depositGoal) return;
+
+        depositForm.post(route('goals.deposit', depositGoal.id), {
+            onSuccess: () => closeDepositModal(),
+        });
+    };
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (editingGoal) {
@@ -115,6 +145,16 @@ export default function Index({ goals = [], summary }: Props) {
         }
     };
 
+    const statusCounts = useMemo(() => {
+        const counts = { all: goals.length, active: 0, completed: 0, paused: 0 };
+        goals.forEach(g => {
+            if (counts[g.status as keyof typeof counts] !== undefined) {
+                counts[g.status as keyof typeof counts]++;
+            }
+        });
+        return counts;
+    }, [goals]);
+
     const filteredGoals = useMemo(() => {
         return goals.filter((g) => {
             const matchesSearch =
@@ -125,6 +165,11 @@ export default function Index({ goals = [], summary }: Props) {
         });
     }, [goals, searchQuery, selectedStatus]);
 
+    const totalTargetSum = useMemo(() => goals.reduce((acc, g) => acc + Number(g.target_amount), 0), [goals]);
+    const totalSavedSum = useMemo(() => goals.reduce((acc, g) => acc + Number(g.current_amount), 0), [goals]);
+    const totalRemainingSum = useMemo(() => Math.max(0, totalTargetSum - totalSavedSum), [totalTargetSum, totalSavedSum]);
+    const overallPercent = totalTargetSum > 0 ? Math.min(100, Math.round((totalSavedSum / totalTargetSum) * 100)) : 0;
+
     // DataView Table Columns
     const columns: Column<Goal>[] = [
         {
@@ -132,7 +177,15 @@ export default function Index({ goals = [], summary }: Props) {
             header: 'Goal Name',
             render: (goal) => (
                 <div>
-                    <h4 className="font-serif font-bold text-slate-900 text-sm">{goal.name}</h4>
+                    <div className="flex items-center gap-2">
+                        <h4 className="font-serif font-bold text-slate-900 text-sm">{goal.name}</h4>
+                        <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 border uppercase ${
+                            goal.priority === 'high' ? 'border-rose-700 bg-rose-50 text-rose-800' :
+                            goal.priority === 'medium' ? 'border-amber-600 bg-amber-50 text-amber-900' : 'border-slate-300 bg-[#FBFBFA] text-slate-700'
+                        }`}>
+                            {goal.priority}
+                        </span>
+                    </div>
                     <p className="text-xs font-sans text-slate-500">{goal.description || 'Savings milestone'}</p>
                 </div>
             )
@@ -185,7 +238,15 @@ export default function Index({ goals = [], summary }: Props) {
             header: 'Actions',
             align: 'right',
             render: (goal) => (
-                <div className="flex items-center justify-end gap-1">
+                <div className="flex items-center justify-end gap-1.5">
+                    {goal.status === 'active' && (
+                        <button
+                            onClick={() => openDepositModal(goal)}
+                            className="px-2 py-1 bg-slate-900 text-white font-mono text-[10px] font-bold uppercase hover:bg-slate-800 transition-colors cursor-pointer"
+                        >
+                            + Deposit
+                        </button>
+                    )}
                     <button
                         onClick={() => openEditModal(goal)}
                         className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
@@ -209,14 +270,22 @@ export default function Index({ goals = [], summary }: Props) {
     const renderGoalCard = (goal: Goal) => {
         const progress = Math.min(100, Math.round(goal.progress_percentage || 0));
         return (
-            <div className="border-2 border-slate-900 bg-white p-6 space-y-6 flex flex-col justify-between h-full">
+            <div className="border-2 border-slate-900 bg-white p-5 space-y-4 flex flex-col justify-between h-full">
                 <div>
-                    <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+                    <div className="flex items-start justify-between border-b border-slate-200 pb-3 gap-2">
                         <div>
-                            <h4 className="font-serif font-bold text-slate-900 text-lg">{goal.name}</h4>
+                            <div className="flex items-center gap-2">
+                                <h4 className="font-serif font-bold text-slate-900 text-lg">{goal.name}</h4>
+                                <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 border uppercase ${
+                                    goal.priority === 'high' ? 'border-rose-700 bg-rose-50 text-rose-800' :
+                                    goal.priority === 'medium' ? 'border-amber-600 bg-amber-50 text-amber-900' : 'border-slate-300 bg-[#FBFBFA] text-slate-700'
+                                }`}>
+                                    {goal.priority}
+                                </span>
+                            </div>
                             <p className="text-xs font-sans text-slate-500 mt-0.5">{goal.description || 'Target savings milestone'}</p>
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1 shrink-0">
                             <button
                                 onClick={() => openEditModal(goal)}
                                 className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
@@ -257,11 +326,23 @@ export default function Index({ goals = [], summary }: Props) {
                 <div className="pt-3 border-t border-slate-200 flex items-center justify-between text-xs font-mono text-slate-500">
                     <span className="flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5 text-slate-500" />
-                        <span>{goal.days_remaining ? `${goal.days_remaining} DAYS LEFT` : 'NO DEADLINE'}</span>
+                        <span>{goal.days_remaining !== null ? `${goal.days_remaining} DAYS LEFT` : 'NO DEADLINE'}</span>
                     </span>
-                    <span className="font-bold text-emerald-800 uppercase">
-                        ON TRACK
-                    </span>
+
+                    {goal.status === 'active' ? (
+                        <button
+                            onClick={() => openDepositModal(goal)}
+                            className="px-3 py-1 bg-slate-900 text-white font-mono text-xs font-bold uppercase hover:bg-slate-800 transition-colors cursor-pointer"
+                        >
+                            + Deposit Funds
+                        </button>
+                    ) : (
+                        <span className={`font-bold uppercase text-[10px] px-2 py-0.5 border ${
+                            goal.status === 'completed' ? 'border-emerald-800 bg-emerald-50 text-emerald-900' : 'border-amber-600 bg-amber-50 text-amber-900'
+                        }`}>
+                            {goal.status}
+                        </span>
+                    )}
                 </div>
             </div>
         );
@@ -271,49 +352,71 @@ export default function Index({ goals = [], summary }: Props) {
         <AppLayout header="Savings & Financial Goals">
             <Head title="Financial Goals" />
 
-            <div className="space-y-6 font-sans">
+            <div className="space-y-6 pb-20 font-sans">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>
-                        <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">WEALTH MILESTONES</span>
-                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Savings & Target Goals</h2>
+                        <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">WEALTH MILESTONES</span>
+                        <h2 className="font-serif text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">Savings & Target Goals</h2>
                     </div>
-                    <button
-                        onClick={openCreateModal}
-                        className="px-5 py-3 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
-                    >
-                        <Plus className="h-4 w-4" />
+                    <PrimaryButton onClick={openCreateModal} className="w-full sm:w-auto justify-center">
+                        <Plus className="h-4 w-4 mr-1" />
                         <span>Create New Goal</span>
-                    </button>
+                    </PrimaryButton>
                 </div>
 
-                {/* Overall Goals Progress Banner */}
-                <div className="border-2 border-slate-900 bg-white p-5 sm:p-8 space-y-4 sm:space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-center">
-                        <div className="md:col-span-7 space-y-2">
-                            <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">
-                                CUMULATIVE TARGET PROGRESS
-                            </span>
-                            <div className="text-3xl sm:text-5xl font-mono font-bold text-slate-900 tabular-nums flex flex-wrap items-baseline gap-2">
-                                <span>{Math.round(summary?.overall_progress || 0)}%</span>
-                                <span className="text-2xl sm:text-4xl font-serif text-slate-700 font-normal">Completed</span>
-                            </div>
-                            <p className="text-xs font-sans text-slate-600 leading-relaxed">
-                                Saved <strong className="text-slate-900 font-mono">{formatCurrency(summary?.total_saved || 0)}</strong> of <strong className="text-slate-900 font-mono">{formatCurrency(summary?.total_target || 0)}</strong> across {summary?.active || 0} active goals.
-                            </p>
-                        </div>
+                {/* 4-KPI Top Summary Grid */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL TARGETS</span>
+                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            {formatCurrency(totalTargetSum)}
+                        </p>
+                    </div>
 
-                        <div className="md:col-span-5 flex items-center justify-around border-t md:border-t-0 md:border-l-2 border-slate-200 pt-4 md:pt-0 md:pl-8 font-mono text-xs">
-                            <div className="text-center">
-                                <span className="text-xl sm:text-2xl font-bold text-slate-900 block">{summary?.active || 0}</span>
-                                <span className="text-slate-500 uppercase block mt-0.5">Active</span>
-                            </div>
-                            <div className="h-8 w-px bg-slate-300" />
-                            <div className="text-center">
-                                <span className="text-xl sm:text-2xl font-bold text-emerald-800 block">{summary?.completed || 0}</span>
-                                <span className="text-slate-500 uppercase block mt-0.5">Completed</span>
-                            </div>
-                        </div>
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL SAVED</span>
+                        <p className="font-serif text-xl sm:text-3xl font-bold text-emerald-800 tabular-nums truncate">
+                            {formatCurrency(totalSavedSum)}
+                        </p>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">REMAINING BALANCE</span>
+                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            {formatCurrency(totalRemainingSum)}
+                        </p>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">OVERALL PROGRESS</span>
+                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            {overallPercent}%
+                        </p>
+                    </div>
+                </div>
+
+                {/* Status Filter Tab Bar */}
+                <div className="border-b border-slate-200 pb-3">
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
+                        {[
+                            { key: 'all', label: `All (${statusCounts.all})` },
+                            { key: 'active', label: `Active (${statusCounts.active})` },
+                            { key: 'completed', label: `Completed (${statusCounts.completed})` },
+                            { key: 'paused', label: `Paused (${statusCounts.paused})` },
+                        ].map((tab) => (
+                            <button
+                                key={tab.key}
+                                onClick={() => setSelectedStatus(tab.key)}
+                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                    selectedStatus === tab.key
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
                     </div>
                 </div>
 
@@ -323,32 +426,75 @@ export default function Index({ goals = [], summary }: Props) {
                     columns={columns}
                     cardRenderer={renderGoalCard}
                     keyExtractor={(goal) => goal.id}
-                    subtitle="MILESTONE ARCHITECTURE"
-                    title="Financial Savings Goals"
                     searchable={true}
                     searchValue={searchQuery}
                     onSearchChange={setSearchQuery}
-                    searchPlaceholder="Search goal name or milestone..."
+                    searchPlaceholder="Search goals..."
                     emptyMessage="No savings goals match your search query."
-                    defaultView="card"
-                    headerActions={
-                        <div className="grid grid-cols-4 sm:flex sm:items-center border border-slate-900 text-xs font-mono w-full sm:w-auto">
-                            {['all', 'active', 'completed', 'paused'].map((status) => (
-                                <button
-                                    key={status}
-                                    onClick={() => setSelectedStatus(status)}
-                                    className={`px-2 sm:px-3 py-2 uppercase font-bold text-center text-[10px] sm:text-xs transition-colors cursor-pointer ${
-                                        selectedStatus === status
-                                            ? 'bg-slate-900 text-white'
-                                            : 'bg-white text-slate-700 hover:bg-slate-50'
-                                    }`}
-                                >
-                                    {status}
-                                </button>
-                            ))}
-                        </div>
-                    }
+                    defaultView="list"
                 />
+
+                {/* Quick Deposit Modal */}
+                <Modal show={isDepositModalOpen} onClose={closeDepositModal} maxWidth="md">
+                    <form onSubmit={handleDepositSubmit} className="p-6 space-y-5 bg-white font-sans">
+                        <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                            <div>
+                                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-500 block">SAVINGS ALLOCATION</span>
+                                <h3 className="font-serif text-xl font-bold text-slate-900">Add Deposit to Goal</h3>
+                            </div>
+                            <button type="button" onClick={closeDepositModal} className="p-1 text-slate-500 hover:text-slate-900">
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        {depositGoal && (
+                            <div className="border border-slate-200 bg-[#FBFBFA] p-3 space-y-1 font-mono text-xs">
+                                <p className="font-bold text-slate-900">{depositGoal.name}</p>
+                                <div className="flex items-center justify-between text-slate-500 text-[11px]">
+                                    <span>Saved: {formatCurrency(depositGoal.current_amount)}</span>
+                                    <span>Target: {formatCurrency(depositGoal.target_amount)}</span>
+                                </div>
+                            </div>
+                        )}
+
+                        <div>
+                            <InputLabel htmlFor="deposit_amount" value="Deposit Amount (BDT)" />
+                            <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-4 py-2 mt-1">
+                                <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
+                                <input
+                                    id="deposit_amount"
+                                    type="number"
+                                    step="0.01"
+                                    min="0.01"
+                                    className="w-full bg-transparent text-xl font-mono font-bold tabular-nums text-slate-900 border-none outline-none focus:ring-0 p-0"
+                                    value={depositForm.data.amount}
+                                    onChange={(e) => depositForm.setData('amount', e.target.value)}
+                                    placeholder="5000"
+                                    required
+                                    autoFocus
+                                />
+                            </div>
+                            <InputError message={depositForm.errors.amount} className="mt-1.5" />
+                        </div>
+
+                        <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2 font-mono text-xs">
+                            <button
+                                type="button"
+                                onClick={closeDepositModal}
+                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={depositForm.processing}
+                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer"
+                            >
+                                Confirm Deposit
+                            </button>
+                        </div>
+                    </form>
+                </Modal>
 
                 {/* Create / Edit Goal Modal */}
                 <Modal show={isModalOpen} onClose={closeModal} maxWidth="2xl">

@@ -70,4 +70,16 @@ class GoalController extends Controller
         return redirect()->back()
             ->with('success', 'Goal deleted successfully.');
     }
+
+    public function deposit(Request $request, Goal $goal): RedirectResponse
+    {
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01'],
+        ]);
+
+        $this->goalService->addDeposit($goal, (float) $validated['amount']);
+
+        return redirect()->back()
+            ->with('success', 'Deposit added to goal successfully.');
+    }
 }
