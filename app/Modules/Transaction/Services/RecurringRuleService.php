@@ -3,6 +3,7 @@
 namespace App\Modules\Transaction\Services;
 
 use App\Modules\Transaction\Models\RecurringRule;
+use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Services\TransactionService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -73,22 +74,31 @@ class RecurringRuleService
     public function postNow(RecurringRule $rule): void
     {
         DB::transaction(function () use ($rule) {
-            $today = Carbon::today();
+            $postingDate = Carbon::parse($rule->next_due_date)->toDateString();
+            $uniqueReference = "REC-RULE-{$rule->id}-{$postingDate}";
 
-            // Create actual transaction entry in transactions table
-            $this->transactionService->create([
-                'user_id' => $rule->user_id,
-                'account_id' => $rule->account_id,
-                'to_account_id' => $rule->to_account_id,
-                'category_id' => $rule->category_id,
-                'type' => $rule->type,
-                'amount' => $rule->amount,
-                'description' => "Scheduled (" . ucfirst($rule->frequency) . "): {$rule->title}",
-                'payee' => $rule->payee,
-                'transaction_date' => $today->toDateString(),
-                'reference' => 'RECURRING-RULE-' . strtoupper($rule->frequency),
-                'tags' => ['recurring', 'automated', $rule->frequency],
-            ]);
+            // Duplicate prevention: Check if transaction has already been posted for this rule & date
+            $alreadyExists = Transaction::where('user_id', $rule->user_id)
+                ->where('account_id', $rule->account_id)
+                ->where('reference', $uniqueReference)
+                ->exists();
+
+            if (!$alreadyExists) {
+                // Create actual transaction entry in transactions table
+                $this->transactionService->create([
+                    'user_id' => $rule->user_id,
+                    'account_id' => $rule->account_id,
+                    'to_account_id' => $rule->to_account_id,
+                    'category_id' => $rule->category_id,
+                    'type' => $rule->type,
+                    'amount' => $rule->amount,
+                    'description' => "Scheduled (" . ucfirst($rule->frequency) . "): {$rule->title}",
+                    'payee' => $rule->payee,
+                    'transaction_date' => $postingDate,
+                    'reference' => $uniqueReference,
+                    'tags' => ['recurring', 'automated', $rule->frequency],
+                ]);
+            }
 
             // Update rule next due date and last posted at
             $nextDate = $this->calculateNextDueDate(Carbon::parse($rule->next_due_date), $rule->frequency);
