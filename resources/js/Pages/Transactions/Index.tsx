@@ -185,13 +185,13 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Search by description, payee, or reference..."
-                                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-10 pr-4 text-xs focus:bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all placeholder:text-slate-400"
+                                className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-10 pr-4 text-xs font-medium focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all placeholder:text-slate-400 outline-none"
                             />
                         </form>
 
                         <div className="flex flex-wrap items-center gap-3">
                             <select
-                                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                                className="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none cursor-pointer"
                                 value={filters.type || ''}
                                 onChange={(e) => router.get(route('transactions.index'), { ...filters, type: e.target.value })}
                             >
@@ -202,7 +202,7 @@ export default function Index({ transactions, accounts, categories, filters }: P
                             </select>
 
                             <select
-                                className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                                className="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none cursor-pointer"
                                 value={filters.account_id || ''}
                                 onChange={(e) => router.get(route('transactions.index'), { ...filters, account_id: e.target.value })}
                             >
@@ -349,7 +349,7 @@ export default function Index({ transactions, accounts, categories, filters }: P
                             <button
                                 type="button"
                                 onClick={() => setData('type', 'debit')}
-                                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                                     data.type === 'debit' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-700'
                                 }`}
                             >
@@ -358,7 +358,7 @@ export default function Index({ transactions, accounts, categories, filters }: P
                             <button
                                 type="button"
                                 onClick={() => setData('type', 'credit')}
-                                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                                     data.type === 'credit' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-700'
                                 }`}
                             >
@@ -367,7 +367,7 @@ export default function Index({ transactions, accounts, categories, filters }: P
                             <button
                                 type="button"
                                 onClick={() => setData('type', 'transfer')}
-                                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                                     data.type === 'transfer' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-700'
                                 }`}
                             >
@@ -376,18 +376,23 @@ export default function Index({ transactions, accounts, categories, filters }: P
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            {/* Styled Amount Input with BDT Prefix */}
                             <div className="md:col-span-2">
                                 <InputLabel htmlFor="amount" value="Amount (BDT)" />
-                                <TextInput
-                                    id="amount"
-                                    type="number"
-                                    step="0.01"
-                                    className="mt-1 block w-full text-2xl font-black tabular-nums font-sans text-slate-900"
-                                    value={data.amount}
-                                    onChange={(e) => setData('amount', e.target.value)}
-                                    required
-                                    placeholder="0.00"
-                                />
+                                <div className="relative flex items-center bg-slate-50/80 border border-slate-200 rounded-2xl px-4 py-2 focus-within:bg-white focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all shadow-2xs">
+                                    <span className="text-xl font-bold text-slate-400 mr-2">৳</span>
+                                    <input
+                                        id="amount"
+                                        type="number"
+                                        step="0.01"
+                                        className="w-full bg-transparent text-2xl font-black tabular-nums font-sans text-slate-900 border-none outline-none focus:ring-0 p-0"
+                                        value={data.amount}
+                                        onChange={(e) => setData('amount', e.target.value)}
+                                        required
+                                        placeholder="0.00"
+                                        autoFocus
+                                    />
+                                </div>
                                 <InputError message={errors.amount} className="mt-1.5" />
                             </div>
 
@@ -395,7 +400,7 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                 <InputLabel htmlFor="account_id" value={data.type === 'transfer' ? 'From Account' : 'Account'} />
                                 <select
                                     id="account_id"
-                                    className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none shadow-2xs cursor-pointer"
                                     value={data.account_id}
                                     onChange={(e) => setData('account_id', e.target.value)}
                                     required
@@ -413,7 +418,7 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                     <InputLabel htmlFor="to_account_id" value="To Account" />
                                     <select
                                         id="to_account_id"
-                                        className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                                        className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none shadow-2xs cursor-pointer"
                                         value={data.to_account_id}
                                         onChange={(e) => setData('to_account_id', e.target.value)}
                                         required
@@ -430,7 +435,7 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                     <InputLabel htmlFor="category_id" value="Category" />
                                     <select
                                         id="category_id"
-                                        className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                                        className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2 text-xs font-semibold text-slate-900 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none shadow-2xs cursor-pointer"
                                         value={data.category_id}
                                         onChange={(e) => setData('category_id', e.target.value)}
                                     >
@@ -448,7 +453,7 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                 <TextInput
                                     id="description"
                                     type="text"
-                                    className="mt-1 block w-full text-xs"
+                                    className="w-full"
                                     value={data.description}
                                     onChange={(e) => setData('description', e.target.value)}
                                     placeholder="What was this transaction for?"
@@ -461,7 +466,7 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                 <TextInput
                                     id="payee"
                                     type="text"
-                                    className="mt-1 block w-full text-xs"
+                                    className="w-full"
                                     value={data.payee}
                                     onChange={(e) => setData('payee', e.target.value)}
                                     placeholder="Entity paid or received from"
@@ -474,7 +479,7 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                 <TextInput
                                     id="transaction_date"
                                     type="date"
-                                    className="mt-1 block w-full text-xs"
+                                    className="w-full"
                                     value={data.transaction_date}
                                     onChange={(e) => setData('transaction_date', e.target.value)}
                                     required
@@ -487,7 +492,7 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                 <TextInput
                                     id="reference"
                                     type="text"
-                                    className="mt-1 block w-full text-xs"
+                                    className="w-full"
                                     value={data.reference}
                                     onChange={(e) => setData('reference', e.target.value)}
                                     placeholder="Ref #, Txn ID, or Invoice #"
@@ -499,7 +504,7 @@ export default function Index({ transactions, accounts, categories, filters }: P
                                 <InputLabel htmlFor="notes" value="Notes" />
                                 <textarea
                                     id="notes"
-                                    className="mt-1 block w-full rounded-xl border border-slate-200 bg-white p-3 text-xs focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 shadow-xs"
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none shadow-2xs"
                                     rows={2}
                                     value={data.notes}
                                     onChange={(e) => setData('notes', e.target.value)}
