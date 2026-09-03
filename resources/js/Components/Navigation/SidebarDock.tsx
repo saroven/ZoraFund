@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     LayoutDashboard,
     Wallet,
@@ -7,23 +7,65 @@ import {
     BarChart3,
     User,
     LogOut,
-    Plus,
-    Sparkles
+    Plus
 } from 'lucide-react';
 
 interface Props {
     onOpenQuickAction: () => void;
 }
 
-const navigation = [
-    { name: 'Dashboard', href: route('dashboard'), icon: LayoutDashboard, key: 'dashboard', active: route().current('dashboard') },
-    { name: 'Accounts', href: route('accounts.index'), icon: Wallet, key: 'accounts', active: route().current('accounts.*') },
-    { name: 'Transactions', href: route('transactions.index'), icon: ArrowLeftRight, key: 'transactions', active: route().current('transactions.*') },
-    { name: 'Goals', href: route('goals.index'), icon: Target, key: 'goals', active: route().current('goals.*') },
-    { name: 'Reports', href: route('reports.index'), icon: BarChart3, key: 'reports', active: route().current('reports.*') },
-];
-
 export default function SidebarDock({ onOpenQuickAction }: Props) {
+    const { url } = usePage();
+
+    const isRouteActive = (routePattern: string, pathPrefix: string) => {
+        try {
+            if (typeof route !== 'undefined' && route().current(routePattern)) {
+                return true;
+            }
+        } catch (e) {
+            // fallback to URL matching
+        }
+        if (pathPrefix === '/dashboard') {
+            return url === '/dashboard' || url === '/';
+        }
+        return url.startsWith(pathPrefix);
+    };
+
+    const navigation = [
+        {
+            name: 'Dashboard',
+            href: route('dashboard'),
+            icon: LayoutDashboard,
+            active: isRouteActive('dashboard', '/dashboard')
+        },
+        {
+            name: 'Accounts',
+            href: route('accounts.index'),
+            icon: Wallet,
+            active: isRouteActive('accounts.*', '/accounts')
+        },
+        {
+            name: 'Transactions',
+            href: route('transactions.index'),
+            icon: ArrowLeftRight,
+            active: isRouteActive('transactions.*', '/transactions')
+        },
+        {
+            name: 'Goals',
+            href: route('goals.index'),
+            icon: Target,
+            active: isRouteActive('goals.*', '/goals')
+        },
+        {
+            name: 'Reports',
+            href: route('reports.index'),
+            icon: BarChart3,
+            active: isRouteActive('reports.*', '/reports')
+        },
+    ];
+
+    const isProfileActive = isRouteActive('profile.*', '/profile');
+
     return (
         <aside className="hidden lg:flex flex-col fixed inset-y-0 left-0 w-64 bg-slate-900 border-r border-slate-800 z-30 text-white">
             {/* Brand Header */}
@@ -58,10 +100,10 @@ export default function SidebarDock({ onOpenQuickAction }: Props) {
                         <Link
                             key={item.name}
                             href={item.href}
-                            className={`group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all ${
+                            className={`group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs transition-all ${
                                 item.active
-                                    ? 'bg-indigo-600/15 text-indigo-400 font-bold border-l-2 border-indigo-500 pl-3'
-                                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
+                                    ? 'bg-indigo-600/20 text-indigo-400 font-bold border-l-2 border-indigo-500 pl-3'
+                                    : 'text-slate-400 font-semibold hover:bg-slate-800/60 hover:text-slate-200'
                             }`}
                         >
                             <div className="flex items-center gap-3">
@@ -84,12 +126,19 @@ export default function SidebarDock({ onOpenQuickAction }: Props) {
                     <p className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Account</p>
                     <Link
                         href={route('profile.edit')}
-                        className={`group flex items-center gap-3 rounded-xl px-3.5 py-2 text-xs font-medium text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 transition-all ${
-                            route().current('profile.*') ? 'text-white font-bold bg-slate-800/80' : ''
+                        className={`group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs transition-all ${
+                            isProfileActive
+                                ? 'bg-indigo-600/20 text-indigo-400 font-bold border-l-2 border-indigo-500 pl-3'
+                                : 'text-slate-400 font-semibold hover:bg-slate-800/60 hover:text-slate-200'
                         }`}
                     >
-                        <User className="h-4 w-4 text-slate-400 group-hover:text-slate-200" />
-                        <span>Profile & Security</span>
+                        <div className="flex items-center gap-3">
+                            <User className={`h-4 w-4 shrink-0 transition-colors ${isProfileActive ? 'text-indigo-400' : 'text-slate-400 group-hover:text-slate-200'}`} />
+                            <span>Profile & Security</span>
+                        </div>
+                        {isProfileActive && (
+                            <div className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
+                        )}
                     </Link>
                 </div>
             </div>
@@ -100,9 +149,9 @@ export default function SidebarDock({ onOpenQuickAction }: Props) {
                     href={route('logout')}
                     method="post"
                     as="button"
-                    className="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-slate-400 hover:bg-rose-500/10 hover:text-rose-400 transition-colors cursor-pointer"
                 >
-                    <LogOut className="h-4 w-4 text-slate-400 hover:text-red-400" />
+                    <LogOut className="h-4 w-4 text-slate-400 hover:text-rose-400" />
                     <span>Sign Out</span>
                 </Link>
             </div>
