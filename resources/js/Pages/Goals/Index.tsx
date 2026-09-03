@@ -316,14 +316,14 @@ export default function Index({ goals = [], summary }: Props) {
                             />
                         </div>
 
-                        <div className="flex items-center justify-between text-xs font-mono pt-1">
+                        <div className="flex flex-wrap items-center justify-between text-xs font-mono pt-1 gap-1">
                             <span className="font-bold text-slate-900 tabular-nums">{formatCurrency(goal.current_amount)}</span>
                             <span className="text-slate-500">TARGET: <strong className="text-slate-900 tabular-nums">{formatCurrency(goal.target_amount)}</strong></span>
                         </div>
                     </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-200 flex items-center justify-between text-xs font-mono text-slate-500">
+                <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500">
                     <span className="flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5 text-slate-500" />
                         <span>{goal.days_remaining !== null ? `${goal.days_remaining} DAYS LEFT` : 'NO DEADLINE'}</span>
@@ -352,7 +352,7 @@ export default function Index({ goals = [], summary }: Props) {
         <AppLayout header="Savings & Financial Goals">
             <Head title="Financial Goals" />
 
-            <div className="space-y-6 pb-20 font-sans">
+            <div className="space-y-6 pb-24 sm:pb-8 font-sans">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>

@@ -75,36 +75,30 @@ export default function DataViewToolbar({
             )}
 
             {/* Search Input, View Switcher & Actions */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 w-full">
-                {searchable && (
-                    <div className="relative w-full sm:w-64 md:max-w-xs font-mono text-xs">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                        <input
-                            type="text"
-                            value={searchValue}
-                            onChange={(e) => onSearchChange?.(e.target.value)}
-                            placeholder={searchPlaceholder}
-                            className="h-9 w-full border border-slate-300 bg-[#FBFBFA] pl-9 pr-8 text-xs font-mono text-slate-900 focus:border-slate-900 focus:outline-none transition-colors"
-                        />
-                        {searchValue && (
-                            <button
-                                onClick={() => onSearchChange?.('')}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-900"
-                            >
-                                <X className="h-3.5 w-3.5" />
-                            </button>
-                        )}
-                    </div>
-                )}
-
-                <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
-                    {actions && (
-                        <div className="flex flex-wrap items-center gap-2">
-                            {actions}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 w-full">
+                <div className="flex items-center justify-between gap-2 w-full sm:w-auto flex-1">
+                    {searchable && (
+                        <div className="relative flex-1 sm:w-64 md:max-w-xs font-mono text-xs">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                            <input
+                                type="text"
+                                value={searchValue}
+                                onChange={(e) => onSearchChange?.(e.target.value)}
+                                placeholder={searchPlaceholder}
+                                className="h-9 w-full border border-slate-300 bg-[#FBFBFA] pl-9 pr-8 text-xs font-mono text-slate-900 focus:border-slate-900 focus:outline-none transition-colors"
+                            />
+                            {searchValue && (
+                                <button
+                                    onClick={() => onSearchChange?.('')}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-900"
+                                >
+                                    <X className="h-3.5 w-3.5" />
+                                </button>
+                            )}
                         </div>
                     )}
 
-                    {/* View Switcher Toggle (Always visible) */}
+                    {/* View Switcher Toggle (Always visible on right) */}
                     {!title && !subtitle && (
                         <div className="flex items-center border border-slate-900 font-mono text-xs shrink-0">
                             <button
@@ -136,6 +130,12 @@ export default function DataViewToolbar({
                         </div>
                     )}
                 </div>
+
+                {actions && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        {actions}
+                    </div>
+                )}
             </div>
         </div>
     );
