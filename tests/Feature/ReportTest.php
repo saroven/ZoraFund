@@ -71,6 +71,14 @@ class ReportTest extends TestCase
         $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
     }
 
+    public function test_user_can_export_goals_progress_csv(): void
+    {
+        $response = $this->actingAs($this->user)->get(route('reports.export.goals-progress'));
+
+        $response->assertStatus(200);
+        $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    }
+
     public function test_user_can_view_printable_financial_statement(): void
     {
         $response = $this->actingAs($this->user)->get(route('reports.print.statement'));
@@ -130,6 +138,19 @@ class ReportTest extends TestCase
         $response->assertInertia(fn ($page) => $page
             ->component('Reports/PrintBudgetPerformance')
             ->has('budgetOverview')
+            ->has('exportDate')
+        );
+    }
+
+    public function test_user_can_view_printable_goals_progress(): void
+    {
+        $response = $this->actingAs($this->user)->get(route('reports.export.goals-progress', ['export' => 'print']));
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->component('Reports/PrintGoalsProgress')
+            ->has('goals')
+            ->has('summary')
             ->has('exportDate')
         );
     }

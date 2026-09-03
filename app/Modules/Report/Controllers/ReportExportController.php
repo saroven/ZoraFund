@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Account\Services\AccountService;
 use App\Modules\Budget\Services\BudgetService;
 use App\Modules\Debt\Services\DebtService;
+use App\Modules\Goal\Services\GoalService;
 use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Services\TransactionService;
 use App\Models\User;
@@ -20,7 +21,8 @@ class ReportExportController extends Controller
         private AccountService $accountService,
         private DebtService $debtService,
         private TransactionService $transactionService,
-        private BudgetService $budgetService
+        private BudgetService $budgetService,
+        private GoalService $goalService
     ) {}
 
     public function exportTransactions(Request $request): SymfonyResponse|Response
@@ -262,6 +264,59 @@ class ReportExportController extends Controller
                     $cat['status'] === 'exceeded' ? '-' . ($cat['spent_amount'] - $cat['budget_amount']) : $cat['remaining'],
                     $cat['budget_amount'] > 0 ? $cat['percentage'] . '%' : 'N/A',
                     strtoupper($cat['status']),
+                ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    public function exportGoalsProgress(Request $request): SymfonyResponse|Response
+    {
+        $user = auth()->user();
+        $goals = $this->goalService->getAll();
+        $summary = $this->goalService->getSummary();
+
+        if ($request->get('export') === 'print') {
+            return Inertia::render('Reports/PrintGoalsProgress', [
+                'goals' => $goals,
+                'summary' => $summary,
+                'user' => ['name' => $user?->name ?? 'Account Holder', 'email' => $user?->email ?? ''],
+                'exportDate' => now()->format('F d, Y'),
+            ]);
+        }
+
+        $fileName = 'goals_progress_' . now()->format('Y_m_d') . '.csv';
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
+        ];
+
+        $callback = function () use ($goals, $summary, $user) {
+            $file = fopen('php://output', 'w');
+            
+            fputcsv($file, ['FINANCIAL SAVINGS & WEALTH GOALS PROGRESS']);
+            fputcsv($file, ['Account Holder', $user?->name ?? 'User']);
+            fputcsv($file, ['Export Date', now()->format('F d, Y')]);
+            fputcsv($file, ['Active Goals Count', $summary['active'] ?? 0]);
+            fputcsv($file, ['Total Target Savings (BDT)', $summary['total_target'] ?? 0]);
+            fputcsv($file, ['Total Saved Amount (BDT)', $summary['total_saved'] ?? 0]);
+            fputcsv($file, ['Average Completion Rate %', round($summary['overall_progress'] ?? 0) . '%']);
+            fputcsv($file, []);
+
+            fputcsv($file, ['Goal Name', 'Priority', 'Target Date', 'Target Amount (BDT)', 'Current Saved (BDT)', 'Remaining (BDT)', '% Progress', 'Status']);
+            foreach ($goals as $goal) {
+                fputcsv($file, [
+                    $goal->name,
+                    strtoupper($goal->priority),
+                    $goal->target_date ? $goal->target_date->format('Y-m-d') : 'N/A',
+                    $goal->target_amount,
+                    $goal->current_amount,
+                    $goal->remaining_amount,
+                    $goal->progress_percentage . '%',
+                    strtoupper($goal->status === 'completed' ? 'completed' : ($goal->is_overdue ? 'overdue' : ($goal->is_on_track ? 'on track' : 'lagging'))),
                 ]);
             }
 
