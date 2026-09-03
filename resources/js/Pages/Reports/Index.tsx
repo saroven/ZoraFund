@@ -13,7 +13,9 @@ import {
     Line,
     PieChart,
     Pie,
-    Cell
+    Cell,
+    AreaChart,
+    Area
 } from 'recharts';
 import { Calendar, Download, Filter } from 'lucide-react';
 

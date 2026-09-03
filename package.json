@@ -9,6 +9,7 @@
     "devDependencies": {
         "@headlessui/react": "^2.0.0",
         "@inertiajs/react": "^2.0.0",
+        "@tailwindcss/postcss": "^4.3.3",
         "@tailwindcss/vite": "^4.0.0",
         "@types/node": "^22.0.0",
         "@types/react": "^19.0.0",
