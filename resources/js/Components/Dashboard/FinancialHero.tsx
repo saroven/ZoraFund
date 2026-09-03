@@ -1,4 +1,6 @@
-import { Plus, Send, ArrowDownLeft, ArrowUpRight, TrendingUp, Wallet } from 'lucide-react';
+import { useState } from 'react';
+import { usePage } from '@inertiajs/react';
+import { Plus, Send, ArrowDownLeft, Clock, Wifi, TrendingUp, TrendingDown, Wallet, ShieldCheck } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
 
 interface Props {
@@ -12,6 +14,8 @@ interface Props {
 }
 
 export default function FinancialHero({ netWorth, monthlyTotals, onQuickAction }: Props) {
+    const user = usePage().props.auth.user;
+
     const formatCurrency = (val: number) => {
         return new Intl.NumberFormat('en-BD', {
             style: 'currency',
@@ -20,90 +24,195 @@ export default function FinancialHero({ netWorth, monthlyTotals, onQuickAction }
         }).format(val);
     };
 
+    // Daily limit mock calculation based on expenses
+    const dailySpent = Math.min(20000, Math.round(monthlyTotals.expense / 30) || 2500);
+    const dailyLimit = 20000;
+    const dailyPercent = Math.min(100, Math.round((dailySpent / dailyLimit) * 100));
+
     return (
-        <section className="bg-slate-900 text-white rounded-3xl p-6 sm:p-10 shadow-md relative overflow-hidden">
-            <div className="relative z-10 space-y-6">
-                {/* Header label & status indicator */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                        <span className="p-1.5 rounded-lg bg-slate-800 text-indigo-400">
-                            <Wallet className="h-4 w-4" />
-                        </span>
-                        <span className="text-xs font-semibold text-slate-400 tracking-wide uppercase">
-                            Total Financial Position
-                        </span>
+        <section className="space-y-6">
+            {/* Top Primary Grid: Digital Credit/Account Card + Quick Actions + Daily Limit */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
+                {/* Digital Account Card (Primary Identity) */}
+                <div className="md:col-span-5 lg:col-span-4 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-3xl p-6 shadow-md relative overflow-hidden flex flex-col justify-between min-h-[200px]">
+                    <div className="absolute -top-16 -right-16 w-48 h-48 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
+                    
+                    {/* Top Row: Brand & Contactless Icon */}
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <div className="h-6 w-6 rounded-md bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 font-bold text-xs">
+                                P
+                            </div>
+                            <span className="text-xs font-bold tracking-wider text-slate-300 uppercase">PWMS Premier</span>
+                        </div>
+                        <Wifi className="h-5 w-5 text-indigo-300 rotate-90" />
                     </div>
 
-                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold">
-                        <TrendingUp className="h-3.5 w-3.5" />
-                        <span>+12.5% vs last month</span>
+                    {/* Middle Row: Card Holder & Balance */}
+                    <div className="my-4">
+                        <p className="text-[11px] font-medium text-slate-400 uppercase tracking-widest">Main Balance</p>
+                        <h2 className="text-2xl sm:text-3xl font-extrabold text-white font-sans tabular-nums tracking-tight mt-0.5">
+                            {formatCurrency(netWorth)}
+                        </h2>
+                        <p className="text-xs font-semibold text-slate-300 mt-1">{user.name}</p>
+                    </div>
+
+                    {/* Bottom Row: Card Details */}
+                    <div className="flex items-center justify-between text-[10px] text-slate-400 pt-2 border-t border-slate-700/60">
+                        <div>
+                            <span className="block text-slate-500 uppercase">EXP</span>
+                            <span className="font-mono text-slate-300 font-bold">08/30</span>
+                        </div>
+                        <div>
+                            <span className="block text-slate-500 uppercase">CVV</span>
+                            <span className="font-mono text-slate-300 font-bold">771</span>
+                        </div>
+                        <div className="flex items-center gap-1 text-emerald-400 font-bold">
+                            <ShieldCheck className="h-3.5 w-3.5" />
+                            <span>Active Card</span>
+                        </div>
                     </div>
                 </div>
 
-                {/* Primary Dominant Net Worth Number (Clean Sans-Serif with tabular-nums) */}
-                <div>
-                    <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight tabular-nums font-sans">
-                        {formatCurrency(netWorth)}
-                    </h2>
-                </div>
-
-                {/* Subordinate Secondary Cashflow Velocity Summary (Calm inline text strip) */}
-                <div className="pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-4 text-xs">
-                    <div className="flex flex-wrap items-center gap-6 sm:gap-8 text-slate-300">
-                        <div className="flex items-center gap-2">
-                            <span className="text-slate-400 font-medium">Income:</span>
-                            <span className="font-bold text-emerald-400 tabular-nums font-sans">
-                                +{formatCurrency(monthlyTotals.income)}
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-slate-400 font-medium">Expenses:</span>
-                            <span className="font-bold text-rose-400 tabular-nums font-sans">
-                                -{formatCurrency(monthlyTotals.expense)}
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-slate-400 font-medium">Net Savings:</span>
-                            <span className="font-bold text-indigo-300 tabular-nums font-sans">
-                                {formatCurrency(monthlyTotals.net)}
-                            </span>
-                        </div>
+                {/* Quick Actions Grid */}
+                <div className="md:col-span-7 lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between">
+                    <div>
+                        <h3 className="text-sm font-bold text-slate-900 tracking-tight">Quick Operations</h3>
+                        <p className="text-xs text-slate-500 mt-0.5">Instant transfers, top ups, and request actions</p>
                     </div>
 
-                    {/* Quick Action Triggers */}
-                    <div className="flex items-center gap-2">
+                    <div className="grid grid-cols-4 gap-3 my-4">
                         <button
                             onClick={() => onQuickAction('topup')}
-                            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs active:scale-95"
+                            className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-100 hover:border-emerald-200 transition-all cursor-pointer group"
                         >
-                            <Plus className="h-3.5 w-3.5" />
-                            <span>Top Up</span>
+                            <div className="h-9 w-9 rounded-xl bg-emerald-100/80 text-emerald-600 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
+                                <Plus className="h-4 w-4" />
+                            </div>
+                            <span className="text-xs font-bold">Top Up</span>
                         </button>
 
                         <button
                             onClick={() => onQuickAction('transfer')}
-                            className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs active:scale-95"
+                            className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-100 hover:border-indigo-200 transition-all cursor-pointer group"
                         >
-                            <Send className="h-3.5 w-3.5" />
-                            <span>Transfer</span>
+                            <div className="h-9 w-9 rounded-xl bg-indigo-100/80 text-indigo-600 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
+                                <Send className="h-4 w-4" />
+                            </div>
+                            <span className="text-xs font-bold">Transfer</span>
                         </button>
 
                         <button
                             onClick={() => onQuickAction('request')}
-                            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer active:scale-95"
+                            className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-100 hover:border-blue-200 transition-all cursor-pointer group"
                         >
-                            <ArrowDownLeft className="h-3.5 w-3.5 text-blue-400" />
-                            <span>Request</span>
+                            <div className="h-9 w-9 rounded-xl bg-blue-100/80 text-blue-600 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
+                                <ArrowDownLeft className="h-4 w-4" />
+                            </div>
+                            <span className="text-xs font-bold">Request</span>
                         </button>
 
                         <button
                             onClick={() => onQuickAction('transaction')}
-                            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer active:scale-95"
+                            className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-100 hover:border-rose-200 transition-all cursor-pointer group"
                         >
-                            <ArrowUpRight className="h-3.5 w-3.5 text-rose-400" />
-                            <span>Txn</span>
+                            <div className="h-9 w-9 rounded-xl bg-rose-100/80 text-rose-600 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
+                                <Clock className="h-4 w-4" />
+                            </div>
+                            <span className="text-xs font-bold">History</span>
                         </button>
                     </div>
+
+                    <div className="text-[11px] text-slate-400 flex items-center justify-between border-t border-slate-100 pt-2">
+                        <span>Secured 256-bit encryption</span>
+                        <span className="font-semibold text-indigo-600">Zero fees</span>
+                    </div>
+                </div>
+
+                {/* Daily Spending Limit Widget */}
+                <div className="md:col-span-12 lg:col-span-3 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between">
+                    <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-bold text-slate-900 tracking-tight">Daily Limit</h3>
+                        <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">
+                            {dailyPercent}%
+                        </span>
+                    </div>
+
+                    <div className="my-3">
+                        <p className="text-xl font-extrabold text-slate-900 tabular-nums font-sans">
+                            {formatCurrency(dailySpent)}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                            spent of {formatCurrency(dailyLimit)}
+                        </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                            <div
+                                className="bg-gradient-to-r from-emerald-500 to-indigo-600 h-full rounded-full transition-all duration-500"
+                                style={{ width: `${dailyPercent}%` }}
+                            />
+                        </div>
+                        <p className="text-[10px] text-slate-400 text-right">Resets at midnight</p>
+                    </div>
+                </div>
+            </div>
+
+            {/* Key Metric Strip: Income, Expense, Savings Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {/* Total Income */}
+                <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+                    <div>
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 mb-1">
+                            <div className="p-1 rounded-md bg-emerald-50 text-emerald-600">
+                                <TrendingUp className="h-3.5 w-3.5" />
+                            </div>
+                            <span>Total Income</span>
+                        </div>
+                        <p className="text-xl font-bold text-slate-900 tabular-nums font-sans">
+                            {formatCurrency(monthlyTotals.income)}
+                        </p>
+                    </div>
+                    <span className="px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center gap-0.5">
+                        +17.8%
+                    </span>
+                </div>
+
+                {/* Total Expense */}
+                <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+                    <div>
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 mb-1">
+                            <div className="p-1 rounded-md bg-rose-50 text-rose-600">
+                                <TrendingDown className="h-3.5 w-3.5" />
+                            </div>
+                            <span>Total Expense</span>
+                        </div>
+                        <p className="text-xl font-bold text-slate-900 tabular-nums font-sans">
+                            {formatCurrency(monthlyTotals.expense)}
+                        </p>
+                    </div>
+                    <span className="px-2 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-bold flex items-center gap-0.5">
+                        -1.78%
+                    </span>
+                </div>
+
+                {/* Total Savings */}
+                <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+                    <div>
+                        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 mb-1">
+                            <div className="p-1 rounded-md bg-indigo-50 text-indigo-600">
+                                <Wallet className="h-3.5 w-3.5" />
+                            </div>
+                            <span>Total Savings</span>
+                        </div>
+                        <p className="text-xl font-bold text-slate-900 tabular-nums font-sans">
+                            {formatCurrency(monthlyTotals.net)}
+                        </p>
+                    </div>
+                    <span className="px-2 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center gap-0.5">
+                        +12.4%
+                    </span>
                 </div>
             </div>
         </section>
