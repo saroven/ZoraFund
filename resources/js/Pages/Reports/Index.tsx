@@ -14,7 +14,7 @@ import {
     Pie,
     Cell
 } from 'recharts';
-import { Calendar, Download, TrendingUp, BarChart3, Layers, Filter } from 'lucide-react';
+import { Download, TrendingUp, BarChart3, Layers } from 'lucide-react';
 import { useState } from 'react';
 
 interface Props {
@@ -24,7 +24,7 @@ interface Props {
     filters: any;
 }
 
-const COLORS = ['#4f46e5', '#059669', '#d97706', '#e11d48', '#8b5cf6', '#06b6d4', '#ec4899', '#64748b'];
+const COLORS = ['#0f172a', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0'];
 
 export default function Index({ categoryBreakdown = [], monthlyTrend = [], growthTrend = [], filters = {} }: Props) {
     const [timeframe, setTimeframe] = useState<string>(filters?.timeframe || '6m');
@@ -71,44 +71,31 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
 
             <div className="space-y-6">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>
-                        <h2 className="text-2xl font-black text-slate-900 tracking-tight">Financial Intelligence Reports</h2>
-                        <p className="text-xs text-slate-500 mt-0.5">Comprehensive analytics of your income, expenses, and net worth growth</p>
+                        <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">AUDITED ANALYTICS</span>
+                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Intelligence & Reports</h2>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3 font-mono text-xs">
                         {/* Timeframe Filter Buttons */}
-                        <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl text-xs font-semibold shadow-xs">
-                            <button
-                                onClick={() => handleTimeframeChange('3m')}
-                                className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
-                                    timeframe === '3m' ? 'bg-slate-900 text-white font-bold' : 'text-slate-600 hover:text-slate-900'
-                                }`}
-                            >
-                                3 Months
-                            </button>
-                            <button
-                                onClick={() => handleTimeframeChange('6m')}
-                                className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
-                                    timeframe === '6m' ? 'bg-slate-900 text-white font-bold' : 'text-slate-600 hover:text-slate-900'
-                                }`}
-                            >
-                                6 Months
-                            </button>
-                            <button
-                                onClick={() => handleTimeframeChange('1y')}
-                                className={`px-3 py-1 rounded-lg transition-colors cursor-pointer ${
-                                    timeframe === '1y' ? 'bg-slate-900 text-white font-bold' : 'text-slate-600 hover:text-slate-900'
-                                }`}
-                            >
-                                1 Year
-                            </button>
+                        <div className="flex items-center border border-slate-900">
+                            {['3m', '6m', '1y'].map((tf) => (
+                                <button
+                                    key={tf}
+                                    onClick={() => handleTimeframeChange(tf)}
+                                    className={`px-3.5 py-2 uppercase font-bold transition-colors cursor-pointer ${
+                                        timeframe === tf ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
+                                    }`}
+                                >
+                                    {tf === '3m' ? '3 Months' : tf === '6m' ? '6 Months' : '1 Year'}
+                                </button>
+                            ))}
                         </div>
 
                         <button
                             onClick={() => window.location.href = route('transactions.export')}
-                            className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs"
+                            className="px-4 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors inline-flex items-center gap-2 cursor-pointer"
                         >
                             <Download className="h-4 w-4" />
                             <span>Export Report</span>
@@ -117,35 +104,24 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                 </div>
 
                 {/* Wealth Growth Trajectory */}
-                <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs overflow-hidden">
-                    <div className="flex items-center justify-between mb-6">
-                        <div className="flex items-center gap-2">
-                            <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
-                                <TrendingUp className="h-4 w-4" />
-                            </div>
-                            <div>
-                                <h3 className="text-base font-bold text-slate-900 tracking-tight">Wealth Growth Trajectory</h3>
-                                <p className="text-xs text-slate-500">Historical net position progression over time</p>
-                            </div>
+                <div className="border-2 border-slate-900 bg-white p-8 space-y-6">
+                    <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+                        <div>
+                            <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">HISTORICAL NET POSITION</span>
+                            <h3 className="font-serif text-2xl font-bold text-slate-900">Wealth Growth Trajectory</h3>
                         </div>
                     </div>
 
                     {/* Chart Container */}
-                    <div className="h-[360px] w-full">
+                    <div className="h-[360px] w-full pt-4">
                         <ResponsiveContainer width="100%" height="100%">
                             <AreaChart data={growthTrend} margin={{ top: 35, right: 35, left: 20, bottom: 25 }}>
-                                <defs>
-                                    <linearGradient id="colorReportNetWorth" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.25} />
-                                        <stop offset="95%" stopColor="#4f46e5" stopOpacity={0} />
-                                    </linearGradient>
-                                </defs>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                                 <XAxis
                                     dataKey="snapshot_date"
                                     axisLine={false}
                                     tickLine={false}
-                                    tick={{ fontSize: 11, fill: '#64748b' }}
+                                    tick={{ fontSize: 11, fill: '#475569', fontFamily: 'monospace' }}
                                     tickFormatter={formatDateLabel}
                                     minTickGap={45}
                                     dy={10}
@@ -153,7 +129,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                 <YAxis
                                     axisLine={false}
                                     tickLine={false}
-                                    tick={{ fontSize: 11, fill: '#64748b' }}
+                                    tick={{ fontSize: 11, fill: '#475569', fontFamily: 'monospace' }}
                                     tickFormatter={formatAxisCurrency}
                                     domain={['dataMin - 10000', (dataMax: number) => Math.ceil((Number(dataMax) || 100000) * 1.15)]}
                                     dx={-5}
@@ -161,12 +137,13 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                 <Tooltip
                                     contentStyle={{
                                         backgroundColor: '#0f172a',
-                                        borderRadius: '12px',
                                         border: 'none',
                                         color: '#ffffff',
-                                        boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)'
+                                        borderRadius: '0px',
+                                        padding: '12px',
+                                        fontFamily: 'monospace'
                                     }}
-                                    itemStyle={{ color: '#ffffff', fontSize: '12px', fontWeight: 'bold' }}
+                                    itemStyle={{ color: '#ffffff', fontSize: '12px' }}
                                     labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px' }}
                                     formatter={(value: any) => [formatFullCurrency(Number(value) || 0), 'Net Worth']}
                                     labelFormatter={(label) => label ? new Date(label).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''}
@@ -174,11 +151,12 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                 <Area
                                     type="linear"
                                     dataKey="total_net_worth"
-                                    stroke="#4f46e5"
+                                    stroke="#0f172a"
                                     strokeWidth={2.5}
-                                    fill="url(#colorReportNetWorth)"
+                                    fill="#0f172a"
+                                    fillOpacity={0.08}
                                     dot={false}
-                                    activeDot={{ r: 6, fill: '#4f46e5' }}
+                                    activeDot={{ r: 5, fill: '#0f172a' }}
                                 />
                             </AreaChart>
                         </ResponsiveContainer>
@@ -188,32 +166,27 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                 {/* Grid: Cashflow Velocity + Expense Category Breakdown */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                     {/* Monthly Cashflow Bar Chart */}
-                    <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs overflow-hidden">
-                        <div className="flex items-center gap-2 mb-6">
-                            <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
-                                <BarChart3 className="h-4 w-4" />
-                            </div>
-                            <div>
-                                <h3 className="text-base font-bold text-slate-900 tracking-tight">Monthly Cashflow Breakdown</h3>
-                                <p className="text-xs text-slate-500">Income vs. Expense comparison by month</p>
-                            </div>
+                    <div className="lg:col-span-7 border-2 border-slate-900 bg-white p-8 space-y-6">
+                        <div className="pb-4 border-b border-slate-200">
+                            <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">COMPARATIVE VELOCITY</span>
+                            <h3 className="font-serif text-2xl font-bold text-slate-900">Monthly Cashflow Stream</h3>
                         </div>
 
-                        <div className="h-[320px] w-full">
+                        <div className="h-[320px] w-full pt-4">
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={monthlyTrend} margin={{ top: 25, right: 25, left: 20, bottom: 25 }}>
-                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                                     <XAxis
                                         dataKey="month"
                                         axisLine={false}
                                         tickLine={false}
-                                        tick={{ fontSize: 11, fill: '#64748b' }}
+                                        tick={{ fontSize: 11, fill: '#475569', fontFamily: 'monospace' }}
                                         dy={10}
                                     />
                                     <YAxis
                                         axisLine={false}
                                         tickLine={false}
-                                        tick={{ fontSize: 11, fill: '#64748b' }}
+                                        tick={{ fontSize: 11, fill: '#475569', fontFamily: 'monospace' }}
                                         tickFormatter={formatAxisCurrency}
                                         domain={[0, (dataMax: number) => Math.ceil((Number(dataMax) || 50000) * 1.15)]}
                                         dx={-5}
@@ -221,41 +194,38 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                     <Tooltip
                                         contentStyle={{
                                             backgroundColor: '#0f172a',
-                                            borderRadius: '12px',
                                             border: 'none',
                                             color: '#ffffff',
+                                            borderRadius: '0px',
+                                            padding: '12px',
+                                            fontFamily: 'monospace'
                                         }}
-                                        itemStyle={{ fontSize: '12px', fontWeight: 'bold' }}
+                                        itemStyle={{ fontSize: '12px' }}
                                         labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px' }}
                                         formatter={(value: any, name: any) => [
                                             formatFullCurrency(Number(value) || 0),
                                             name === 'income' ? 'Income' : 'Expense'
                                         ]}
                                     />
-                                    <Bar dataKey="income" fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={28} name="Income" />
-                                    <Bar dataKey="expense" fill="#e11d48" radius={[4, 4, 0, 0]} maxBarSize={28} name="Expense" />
+                                    <Bar dataKey="income" fill="#0f172a" maxBarSize={28} name="Income" />
+                                    <Bar dataKey="expense" fill="#94a3b8" maxBarSize={28} name="Expense" />
                                 </BarChart>
                             </ResponsiveContainer>
                         </div>
                     </div>
 
                     {/* Expense Categories Distribution */}
-                    <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between">
+                    <div className="lg:col-span-5 border-2 border-slate-900 bg-white p-8 space-y-6 flex flex-col justify-between">
                         <div>
-                            <div className="flex items-center gap-2 mb-4">
-                                <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
-                                    <Layers className="h-4 w-4" />
-                                </div>
-                                <div>
-                                    <h3 className="text-base font-bold text-slate-900 tracking-tight">Category Distribution</h3>
-                                    <p className="text-xs text-slate-500">Outflow by category</p>
-                                </div>
+                            <div className="pb-4 border-b border-slate-200">
+                                <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">ALLOCATION</span>
+                                <h3 className="font-serif text-2xl font-bold text-slate-900">Category Distribution</h3>
                             </div>
 
-                            <div className="h-[200px] w-full flex items-center justify-center my-2">
+                            <div className="h-[200px] w-full flex items-center justify-center my-4">
                                 <ResponsiveContainer width="100%" height="100%">
                                     <PieChart>
-                                        <Pie data={categoryBreakdown} cx="50%" cy="50%" innerRadius={50} outerRadius={70} paddingAngle={4} dataKey="total">
+                                        <Pie data={categoryBreakdown} cx="50%" cy="50%" innerRadius={50} outerRadius={70} paddingAngle={3} dataKey="total">
                                             {categoryBreakdown.map((entry, index) => (
                                                 <Cell key={`cell-${index}`} fill={entry.category_color || COLORS[index % COLORS.length]} />
                                             ))}
@@ -266,14 +236,11 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                             </div>
                         </div>
 
-                        <div className="space-y-2.5 pt-4 border-t border-slate-100">
+                        <div className="space-y-2.5 pt-4 border-t border-slate-200 font-mono text-xs">
                             {categoryBreakdown.slice(0, 5).map((cat, idx) => (
-                                <div key={cat.category_id || idx} className="flex items-center justify-between text-xs">
-                                    <div className="flex items-center gap-2">
-                                        <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.category_color || COLORS[idx % COLORS.length] }} />
-                                        <span className="font-semibold text-slate-700">{cat.category_name}</span>
-                                    </div>
-                                    <span className="font-bold text-slate-900 tabular-nums font-sans">{formatFullCurrency(cat.total)}</span>
+                                <div key={cat.category_id || idx} className="flex items-center justify-between p-2 border border-slate-200 bg-[#FBFBFA]">
+                                    <span className="font-semibold text-slate-900">{cat.category_name}</span>
+                                    <span className="font-bold text-slate-900 tabular-nums">{formatFullCurrency(cat.total)}</span>
                                 </div>
                             ))}
                         </div>

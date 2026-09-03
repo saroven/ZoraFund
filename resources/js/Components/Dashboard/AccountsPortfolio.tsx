@@ -17,31 +17,32 @@ export default function AccountsPortfolio({ accountsSummary }: Props) {
     const getAccountIcon = (type: string) => {
         switch (type.toLowerCase()) {
             case 'bank':
-                return <Building2 className="h-4 w-4 text-indigo-600" />;
+                return <Building2 className="h-4 w-4 text-slate-900" />;
             case 'wallet':
-                return <Smartphone className="h-4 w-4 text-blue-600" />;
+                return <Smartphone className="h-4 w-4 text-slate-900" />;
             case 'credit':
-                return <CreditCard className="h-4 w-4 text-purple-600" />;
+                return <CreditCard className="h-4 w-4 text-slate-900" />;
             default:
-                return <Banknote className="h-4 w-4 text-emerald-600" />;
+                return <Banknote className="h-4 w-4 text-emerald-800" />;
         }
     };
 
     const totalPortfolio = accountsSummary.reduce((acc, curr) => acc + (Number(curr.total_balance) || 0), 0);
 
     return (
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
-            <div className="flex items-center justify-between mb-5">
+        <div className="border-2 border-slate-900 bg-white p-6">
+            <div className="flex items-center justify-between mb-5 pb-3 border-b border-slate-200">
                 <div>
-                    <h3 className="text-base font-bold text-slate-900 tracking-tight">Accounts Portfolio</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">{formatCurrency(totalPortfolio)} total liquid assets</p>
+                    <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">ASSET BREAKDOWN</span>
+                    <h3 className="font-serif text-xl font-bold text-slate-900">Accounts Portfolio</h3>
                 </div>
                 <Link
                     href={route('accounts.index')}
-                    className="p-2 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                    className="text-xs font-mono font-bold text-slate-700 hover:text-slate-900 inline-flex items-center gap-1"
                     title="Manage Accounts"
                 >
-                    <ArrowRight className="h-4 w-4" />
+                    <span>View All</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
             </div>
 
@@ -49,19 +50,19 @@ export default function AccountsPortfolio({ accountsSummary }: Props) {
                 {accountsSummary.map((acc) => (
                     <div
                         key={acc.type}
-                        className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/70 hover:bg-slate-100/80 border border-slate-100 transition-colors"
+                        className="flex items-center justify-between p-3.5 border border-slate-200 bg-[#FBFBFA]"
                     >
                         <div className="flex items-center gap-3">
-                            <div className="h-10 w-10 rounded-xl bg-white flex items-center justify-center shadow-2xs border border-slate-200/60">
+                            <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center">
                                 {getAccountIcon(acc.type)}
                             </div>
                             <div>
-                                <p className="text-xs font-bold text-slate-900 capitalize">{acc.type} Accounts</p>
-                                <p className="text-[11px] text-slate-500">{acc.count} active {acc.count === 1 ? 'account' : 'accounts'}</p>
+                                <p className="text-xs font-semibold text-slate-900 capitalize">{acc.type} Accounts</p>
+                                <p className="text-[10px] font-mono text-slate-500">{acc.count} active {acc.count === 1 ? 'account' : 'accounts'}</p>
                             </div>
                         </div>
                         <div className="text-right">
-                            <p className="text-xs font-bold text-slate-900 tabular-nums font-sans">
+                            <p className="text-xs font-mono font-bold text-slate-900 tabular-nums">
                                 {formatCurrency(acc.total_balance)}
                             </p>
                         </div>
@@ -69,10 +70,14 @@ export default function AccountsPortfolio({ accountsSummary }: Props) {
                 ))}
             </div>
 
-            <div className="mt-4 pt-4 border-t border-slate-100">
+            <div className="mt-5 pt-4 border-t border-slate-200">
+                <div className="flex items-center justify-between text-xs font-mono mb-3">
+                    <span className="text-slate-500 uppercase">LIQUID PORTFOLIO TOTAL</span>
+                    <span className="font-bold text-slate-900 tabular-nums">{formatCurrency(totalPortfolio)}</span>
+                </div>
                 <Link
                     href={route('accounts.create')}
-                    className="w-full py-2 px-3 rounded-xl border border-dashed border-slate-300 hover:border-indigo-500 hover:bg-indigo-50/50 text-indigo-600 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                    className="w-full py-2.5 px-3 border border-slate-900 hover:bg-slate-900 hover:text-white text-slate-900 text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Add New Account</span>

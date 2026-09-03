@@ -47,25 +47,25 @@ export default function TransactionLedgerWidget({ recentTransactions }: Props) {
     });
 
     return (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div className="border-2 border-slate-900 bg-white p-6 space-y-4">
             {/* Header controls */}
-            <div className="p-6 pb-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                 <div>
-                    <h3 className="text-base font-bold text-slate-900 tracking-tight">Recent Activity Ledger</h3>
-                    <p className="text-xs text-slate-500 mt-0.5">Transaction stream across all linked accounts</p>
+                    <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">AUDITED ACTIVITY</span>
+                    <h3 className="font-serif text-xl font-bold text-slate-900">Recent Transaction Ledger</h3>
                 </div>
 
                 <div className="flex items-center gap-2">
                     <Link
                         href={route('transactions.create')}
-                        className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                        className="px-3 py-1.5 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
                         <Plus className="h-3.5 w-3.5" />
                         <span>Add Txn</span>
                     </Link>
                     <Link
                         href={route('transactions.index')}
-                        className="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-colors"
+                        className="px-3 py-1.5 border border-slate-300 text-slate-900 text-xs font-mono font-bold uppercase hover:border-slate-900 transition-colors"
                     >
                         View All
                     </Link>
@@ -73,25 +73,25 @@ export default function TransactionLedgerWidget({ recentTransactions }: Props) {
             </div>
 
             {/* Filter and Search Bar */}
-            <div className="px-6 py-3 bg-slate-50/70 border-b border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
                 {/* Type Filter Buttons */}
-                <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200/80 w-full sm:w-auto text-xs">
+                <div className="flex items-center border border-slate-900 text-xs font-mono w-full sm:w-auto">
                     <button
                         onClick={() => setFilterType('all')}
-                        className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
+                        className={`px-3 py-1.5 font-bold uppercase transition-colors cursor-pointer ${
                             filterType === 'all'
-                                ? 'bg-slate-900 text-white shadow-2xs'
-                                : 'text-slate-600 hover:text-slate-900'
+                                ? 'bg-slate-900 text-white'
+                                : 'bg-white text-slate-700 hover:bg-slate-50'
                         }`}
                     >
                         All
                     </button>
                     <button
                         onClick={() => setFilterType('credit')}
-                        className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                        className={`px-3 py-1.5 font-bold uppercase transition-colors cursor-pointer flex items-center gap-1 ${
                             filterType === 'credit'
-                                ? 'bg-emerald-600 text-white shadow-2xs'
-                                : 'text-slate-600 hover:text-emerald-600'
+                                ? 'bg-slate-900 text-white'
+                                : 'bg-white text-slate-700 hover:bg-slate-50'
                         }`}
                     >
                         <ArrowDownLeft className="h-3.5 w-3.5" />
@@ -99,10 +99,10 @@ export default function TransactionLedgerWidget({ recentTransactions }: Props) {
                     </button>
                     <button
                         onClick={() => setFilterType('debit')}
-                        className={`px-3 py-1 rounded-lg font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+                        className={`px-3 py-1.5 font-bold uppercase transition-colors cursor-pointer flex items-center gap-1 ${
                             filterType === 'debit'
-                                ? 'bg-rose-600 text-white shadow-2xs'
-                                : 'text-slate-600 hover:text-rose-600'
+                                ? 'bg-slate-900 text-white'
+                                : 'bg-white text-slate-700 hover:bg-slate-50'
                         }`}
                     >
                         <ArrowUpRight className="h-3.5 w-3.5" />
@@ -118,59 +118,53 @@ export default function TransactionLedgerWidget({ recentTransactions }: Props) {
                         placeholder="Filter transactions..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                        className="w-full pl-8 pr-3 py-1.5 border border-slate-300 bg-[#FBFBFA] text-xs font-sans text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
                     />
                 </div>
             </div>
 
-            {/* Transactions List - Clean typography without pill overload */}
-            <div className="divide-y divide-slate-100 max-h-[380px] overflow-y-auto">
+            {/* Transactions Table */}
+            <div className="border border-slate-200 divide-y divide-slate-100 max-h-[380px] overflow-y-auto">
                 {filteredTransactions.length === 0 ? (
-                    <div className="p-8 text-center text-slate-500 text-xs">
+                    <div className="p-8 text-center font-mono text-slate-500 text-xs">
                         No transactions found matching your criteria.
                     </div>
                 ) : (
                     filteredTransactions.map((tx) => {
                         const isIncome = tx.type === 'credit';
-                        const catColor = tx.category?.color || '#64748b';
 
                         return (
                             <div
                                 key={tx.id}
-                                className="px-6 py-3.5 flex items-center justify-between hover:bg-slate-50/80 transition-colors"
+                                className="px-4 py-3.5 flex items-center justify-between hover:bg-[#FBFBFA] transition-colors"
                             >
                                 <div className="flex items-center gap-3 min-w-0">
-                                    <div className={`h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${
-                                        isIncome ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-600'
-                                    }`}>
+                                    <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
                                         {isIncome ? (
-                                            <ArrowDownLeft className="h-4 w-4" />
+                                            <ArrowDownLeft className="h-4 w-4 text-emerald-800" />
                                         ) : (
-                                            <ArrowUpRight className="h-4 w-4" />
+                                            <ArrowUpRight className="h-4 w-4 text-slate-900" />
                                         )}
                                     </div>
                                     <div className="min-w-0">
                                         <p className="text-xs font-bold text-slate-900 truncate">
                                             {tx.description || tx.payee || 'Transaction'}
                                         </p>
-                                        <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
+                                        <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500 mt-0.5">
                                             <span>{tx.account?.name}</span>
                                             <span>•</span>
-                                            <span className="flex items-center gap-1 font-medium" style={{ color: catColor }}>
-                                                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: catColor }} />
-                                                {tx.category?.name || 'General'}
-                                            </span>
+                                            <span>{tx.category?.name || 'General'}</span>
                                         </div>
                                     </div>
                                 </div>
 
                                 <div className="text-right shrink-0 ml-4">
-                                    <p className={`text-xs font-bold tabular-nums font-sans ${
-                                        isIncome ? 'text-emerald-600' : 'text-slate-900'
+                                    <p className={`text-xs font-mono font-bold tabular-nums ${
+                                        isIncome ? 'text-emerald-800' : 'text-slate-900'
                                     }`}>
                                         {isIncome ? '+' : '-'}{formatCurrency(tx.amount)}
                                     </p>
-                                    <p className="text-[10px] text-slate-400 mt-0.5">
+                                    <p className="text-[10px] font-mono text-slate-500 mt-0.5">
                                         {new Date(tx.transaction_date).toLocaleDateString('en-US', {
                                             month: 'short',
                                             day: 'numeric',

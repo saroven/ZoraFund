@@ -1,5 +1,4 @@
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { Layers } from 'lucide-react';
 
 interface CategoryItem {
     category_id: number | string;
@@ -12,7 +11,7 @@ interface Props {
     categoryBreakdown: CategoryItem[];
 }
 
-const DEFAULT_COLORS = ['#4f46e5', '#059669', '#d97706', '#e11d48', '#8b5cf6', '#06b6d4'];
+const DEFAULT_COLORS = ['#0f172a', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0'];
 
 export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
     const formatCurrency = (val: number) => {
@@ -26,21 +25,14 @@ export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
     const totalExpenseSum = categoryBreakdown.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
 
     return (
-        <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs">
-            <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                    <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
-                        <Layers className="h-4 w-4" />
-                    </div>
-                    <div>
-                        <h3 className="text-base font-bold text-slate-900 tracking-tight">Expense Statistic</h3>
-                        <p className="text-xs text-slate-500">Category spending distribution</p>
-                    </div>
-                </div>
+        <div className="border-2 border-slate-900 bg-white p-6 space-y-4">
+            <div className="pb-3 border-b border-slate-200">
+                <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">OUTFLOW DISTRIBUTION</span>
+                <h3 className="font-serif text-xl font-bold text-slate-900">Expense Category Breakdown</h3>
             </div>
 
             {/* Donut Chart Centerpiece */}
-            <div className="relative h-[180px] w-full flex items-center justify-center my-2">
+            <div className="relative h-[180px] w-full flex items-center justify-center">
                 <ResponsiveContainer width="100%" height="100%">
                     <RechartsPieChart>
                         <Pie
@@ -49,7 +41,7 @@ export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
                             cy="50%"
                             innerRadius={55}
                             outerRadius={75}
-                            paddingAngle={4}
+                            paddingAngle={3}
                             dataKey="total"
                         >
                             {categoryBreakdown.map((entry, index) => (
@@ -61,6 +53,14 @@ export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
                             ))}
                         </Pie>
                         <Tooltip
+                            contentStyle={{
+                                backgroundColor: '#0f172a',
+                                border: 'none',
+                                color: '#ffffff',
+                                borderRadius: '0px',
+                                padding: '8px 12px',
+                                fontFamily: 'monospace',
+                            }}
                             formatter={(value: any) => [formatCurrency(Number(value) || 0), 'Amount']}
                         />
                     </RechartsPieChart>
@@ -68,8 +68,8 @@ export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
 
                 {/* Donut Center Label */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-                    <span className="text-[10px] font-semibold text-slate-400 uppercase">Total Expense</span>
-                    <span className="text-sm font-extrabold text-slate-900 tabular-nums font-sans">
+                    <span className="text-[10px] font-mono text-slate-500 uppercase">Total Outflow</span>
+                    <span className="text-sm font-mono font-bold text-slate-900 tabular-nums">
                         {formatCurrency(totalExpenseSum)}
                     </span>
                 </div>
@@ -77,23 +77,19 @@ export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
 
             {/* Category List & Percentage Shares */}
             <div className="space-y-3 pt-2">
-                {categoryBreakdown.slice(0, 4).map((item, idx) => {
+                {categoryBreakdown.slice(0, 5).map((item, idx) => {
                     const amount = Number(item.total) || 0;
                     const percent = totalExpenseSum > 0 ? Math.round((amount / totalExpenseSum) * 100) : 0;
-                    const color = item.category_color || DEFAULT_COLORS[idx % DEFAULT_COLORS.length];
 
                     return (
-                        <div key={item.category_id || idx} className="flex items-center justify-between text-xs">
+                        <div key={item.category_id || idx} className="flex items-center justify-between text-xs font-mono p-2.5 border border-slate-200 bg-[#FBFBFA]">
                             <div className="flex items-center gap-2">
-                                <span
-                                    className="px-1.5 py-0.5 rounded-md text-[10px] font-bold text-white shrink-0"
-                                    style={{ backgroundColor: color }}
-                                >
+                                <span className="text-slate-500 font-bold border border-slate-300 px-1.5 py-0.5 bg-white">
                                     {percent}%
                                 </span>
-                                <span className="font-semibold text-slate-700">{item.category_name}</span>
+                                <span className="font-semibold text-slate-900">{item.category_name}</span>
                             </div>
-                            <span className="font-bold text-slate-900 tabular-nums font-sans">
+                            <span className="font-bold text-slate-900 tabular-nums">
                                 {formatCurrency(amount)}
                             </span>
                         </div>

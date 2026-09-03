@@ -36,21 +36,21 @@ export default function NotificationDrawer({ isOpen, onClose }: Props) {
         switch (severity) {
             case 'critical':
                 return {
-                    icon: <AlertCircle className="h-4 w-4 text-rose-500 shrink-0" />,
-                    bg: 'bg-rose-50 border-rose-100 text-rose-700',
-                    label: 'Critical'
+                    icon: <AlertCircle className="h-4 w-4 text-rose-700 shrink-0" />,
+                    bg: 'bg-rose-50 border-rose-300 text-rose-900',
+                    label: 'CRITICAL'
                 };
             case 'warning':
                 return {
-                    icon: <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />,
-                    bg: 'bg-amber-50 border-amber-100 text-amber-700',
-                    label: 'Warning'
+                    icon: <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0" />,
+                    bg: 'bg-amber-50 border-amber-300 text-amber-900',
+                    label: 'WARNING'
                 };
             default:
                 return {
-                    icon: <Info className="h-4 w-4 text-blue-500 shrink-0" />,
-                    bg: 'bg-blue-50 border-blue-100 text-blue-700',
-                    label: 'Info'
+                    icon: <Info className="h-4 w-4 text-slate-900 shrink-0" />,
+                    bg: 'bg-slate-100 border-slate-300 text-slate-900',
+                    label: 'INFO'
                 };
         }
     };
@@ -80,45 +80,43 @@ export default function NotificationDrawer({ isOpen, onClose }: Props) {
             <div className="fixed inset-0 overflow-hidden">
                 <div className="absolute inset-0 overflow-hidden">
                     <div className="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
-                        <DialogPanel className="pointer-events-auto w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between">
+                        <DialogPanel className="pointer-events-auto w-screen max-w-md bg-white border-l-2 border-slate-900 flex flex-col justify-between font-sans">
                             {/* Header */}
-                            <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-                                <div className="flex items-center gap-2.5">
-                                    <div className="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold relative">
-                                        <Bell className="h-4 w-4" />
+                            <div className="p-6 border-b border-slate-200 flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="h-9 w-9 bg-slate-900 text-white font-serif font-bold text-base flex items-center justify-center relative">
+                                        Z
                                         {unreadInsightsCount > 0 && (
-                                            <span className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-rose-500 text-[9px] font-black text-white flex items-center justify-center ring-2 ring-white">
-                                                {unreadInsightsCount}
-                                            </span>
+                                            <span className="absolute -top-1 -right-1 h-3.5 w-3.5 bg-emerald-500 ring-2 ring-white" />
                                         )}
                                     </div>
                                     <div>
-                                        <DialogTitle className="text-base font-bold text-slate-900 tracking-tight">
-                                            Notifications & Insights
+                                        <DialogTitle className="font-serif text-lg font-bold text-slate-900 tracking-tight">
+                                            Financial Alerts & Insights
                                         </DialogTitle>
-                                        <p className="text-[11px] text-slate-500 font-medium">
-                                            {unreadInsightsCount} unread financial recommendations
+                                        <p className="text-xs font-mono text-slate-500">
+                                            {unreadInsightsCount} unread notifications
                                         </p>
                                     </div>
                                 </div>
                                 <button
                                     onClick={onClose}
-                                    className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+                                    className="p-1 text-slate-500 hover:text-slate-900"
                                 >
                                     <X className="h-5 w-5" />
                                 </button>
                             </div>
 
                             {/* Notifications List */}
-                            <div className="flex-1 overflow-y-auto p-6 space-y-4 no-scrollbar">
+                            <div className="flex-1 overflow-y-auto p-6 space-y-4 font-mono text-xs">
                                 {globalInsights.length === 0 ? (
                                     <div className="py-16 text-center space-y-3">
-                                        <div className="h-12 w-12 rounded-full bg-emerald-50 text-emerald-500 mx-auto flex items-center justify-center">
+                                        <div className="h-12 w-12 border border-slate-900 bg-[#FBFBFA] text-slate-900 mx-auto flex items-center justify-center">
                                             <CheckCircle2 className="h-6 w-6" />
                                         </div>
-                                        <h4 className="text-sm font-bold text-slate-900">All caught up!</h4>
+                                        <h4 className="font-serif text-lg font-bold text-slate-900">All caught up</h4>
                                         <p className="text-xs text-slate-500 max-w-xs mx-auto">
-                                            No active alerts or recommendations at this time.
+                                            No pending notifications or financial alerts at this time.
                                         </p>
                                     </div>
                                 ) : (
@@ -128,34 +126,34 @@ export default function NotificationDrawer({ isOpen, onClose }: Props) {
                                         return (
                                             <div
                                                 key={insight.id}
-                                                className={`p-4 rounded-2xl border transition-all ${
+                                                className={`p-4 border-2 border-slate-900 space-y-3 ${
                                                     insight.is_read
-                                                        ? 'bg-slate-50/60 border-slate-200/80 opacity-75'
-                                                        : 'bg-white border-slate-200 shadow-xs'
+                                                        ? 'bg-[#FBFBFA] border-slate-300 text-slate-600'
+                                                        : 'bg-white text-slate-900'
                                                 }`}
                                             >
                                                 <div className="flex items-start justify-between gap-3">
                                                     <div className="flex items-center gap-2">
                                                         {badge.icon}
-                                                        <h5 className={`text-xs font-bold ${insight.is_read ? 'text-slate-700' : 'text-slate-900'}`}>
+                                                        <h5 className="font-bold text-slate-900 text-xs">
                                                             {insight.title}
                                                         </h5>
                                                     </div>
-                                                    <span className="text-[10px] text-slate-400 font-medium whitespace-nowrap">
+                                                    <span className="text-[10px] text-slate-500 whitespace-nowrap">
                                                         {formatDate(insight.created_at)}
                                                     </span>
                                                 </div>
 
-                                                <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                                                <p className="text-xs font-sans text-slate-700 leading-relaxed">
                                                     {insight.description}
                                                 </p>
 
-                                                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                                                <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
                                                     <div className="flex items-center gap-3">
                                                         {insight.is_actionable && insight.action_url && (
                                                             <button
                                                                 onClick={() => { onClose(); router.visit(insight.action_url!); }}
-                                                                className="text-[11px] font-bold text-indigo-600 hover:underline flex items-center gap-1 cursor-pointer"
+                                                                className="text-xs font-bold text-slate-900 hover:underline flex items-center gap-1 cursor-pointer"
                                                             >
                                                                 <span>Take Action</span>
                                                                 <ArrowRight className="h-3 w-3" />
@@ -164,16 +162,16 @@ export default function NotificationDrawer({ isOpen, onClose }: Props) {
                                                         {!insight.is_read && (
                                                             <button
                                                                 onClick={() => markAsRead(insight.id)}
-                                                                className="text-[11px] font-semibold text-slate-500 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
+                                                                className="text-xs text-slate-500 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
                                                             >
                                                                 <Eye className="h-3 w-3" />
-                                                                <span>Mark read</span>
+                                                                <span>Mark Read</span>
                                                             </button>
                                                         )}
                                                     </div>
                                                     <button
                                                         onClick={() => dismiss(insight.id)}
-                                                        className="p-1 text-slate-300 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
+                                                        className="p-1 text-slate-400 hover:text-rose-700 cursor-pointer"
                                                         title="Dismiss"
                                                     >
                                                         <Trash2 className="h-3.5 w-3.5" />
@@ -186,13 +184,13 @@ export default function NotificationDrawer({ isOpen, onClose }: Props) {
                             </div>
 
                             {/* Footer */}
-                            <div className="p-4 border-t border-slate-100 bg-slate-50/80 text-center">
+                            <div className="p-4 border-t border-slate-200 bg-[#FBFBFA] text-center font-mono text-xs">
                                 <Link
                                     href={route('insights.index')}
                                     onClick={onClose}
-                                    className="text-xs font-bold text-indigo-600 hover:text-indigo-700 hover:underline inline-flex items-center gap-1"
+                                    className="font-bold text-slate-900 uppercase tracking-wider hover:underline inline-flex items-center gap-1"
                                 >
-                                    <span>View All Notifications Page</span>
+                                    <span>View All Notifications</span>
                                     <ArrowRight className="h-3.5 w-3.5" />
                                 </Link>
                             </div>
