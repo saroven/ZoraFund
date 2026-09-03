@@ -17,25 +17,40 @@ class DemoDataSeeder extends Seeder
 {
     public function run(): void
     {
-        // Create demo user
-        $user = User::firstOrCreate(
-            ['email' => 'demo@pwms.test'],
+        $users = [
             [
-                'id' => Str::uuid()->toString(),
+                'name' => 'Test User',
+                'email' => 'test@example.com',
+                'password' => bcrypt('password'),
+                'currency' => 'BDT',
+                'timezone' => 'Asia/Dhaka',
+                'email_verified_at' => now(),
+            ],
+            [
                 'name' => 'Demo User',
+                'email' => 'demo@pwms.test',
                 'password' => bcrypt('password'),
                 'currency' => 'BDT',
                 'timezone' => 'Asia/Dhaka',
                 'email_verified_at' => now(),
             ]
-        );
+        ];
 
-        $this->seedCategories($user);
-        $this->seedAccounts($user);
-        $this->seedTransactions($user);
-        $this->seedGoals($user);
-        $this->seedSnapshots($user);
-        $this->seedInsights($user);
+        foreach ($users as $userData) {
+            $user = User::firstOrCreate(
+                ['email' => $userData['email']],
+                array_merge($userData, [
+                    'id' => Str::uuid()->toString(),
+                ])
+            );
+
+            $this->seedCategories($user);
+            $this->seedAccounts($user);
+            $this->seedTransactions($user);
+            $this->seedGoals($user);
+            $this->seedSnapshots($user);
+            $this->seedInsights($user);
+        }
     }
 
     private function seedCategories(User $user): void
