@@ -36,43 +36,34 @@ class TransactionController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(): RedirectResponse
     {
-        return Inertia::render('Transactions/Create', [
-            'accounts' => Account::active()->get(['id', 'name', 'type', 'balance']),
-            'categories' => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color', 'icon']),
-        ]);
+        return redirect()->route('transactions.index', ['action' => 'create']);
     }
 
     public function store(StoreTransactionRequest $request): RedirectResponse
     {
         $this->transactionService->create($request->validated());
 
-        return redirect()->route('transactions.index')
+        return redirect()->back()
             ->with('success', 'Transaction recorded successfully.');
     }
 
-    public function show(Transaction $transaction): Response
+    public function show(Transaction $transaction): RedirectResponse
     {
-        return Inertia::render('Transactions/Show', [
-            'transaction' => $transaction->load(['account', 'category']),
-        ]);
+        return redirect()->route('transactions.index', ['search' => $transaction->description ?? $transaction->reference]);
     }
 
-    public function edit(Transaction $transaction): Response
+    public function edit(Transaction $transaction): RedirectResponse
     {
-        return Inertia::render('Transactions/Edit', [
-            'transaction' => $transaction,
-            'accounts' => Account::active()->get(['id', 'name', 'type', 'balance']),
-            'categories' => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color', 'icon']),
-        ]);
+        return redirect()->route('transactions.index', ['edit' => $transaction->id]);
     }
 
     public function update(UpdateTransactionRequest $request, Transaction $transaction): RedirectResponse
     {
         $this->transactionService->update($transaction, $request->validated());
 
-        return redirect()->route('transactions.index')
+        return redirect()->back()
             ->with('success', 'Transaction updated successfully.');
     }
 
@@ -80,7 +71,7 @@ class TransactionController extends Controller
     {
         $this->transactionService->delete($transaction);
 
-        return redirect()->route('transactions.index')
+        return redirect()->back()
             ->with('success', 'Transaction deleted successfully.');
     }
 

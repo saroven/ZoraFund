@@ -35,7 +35,7 @@ class AccountController extends Controller
     {
         $this->accountService->create($request->validated());
 
-        return redirect()->route('accounts.index')
+        return redirect()->back()
             ->with('success', 'Account created successfully.');
     }
 
@@ -57,7 +57,7 @@ class AccountController extends Controller
     {
         $this->accountService->update($account, $request->validated());
 
-        return redirect()->route('accounts.index')
+        return redirect()->back()
             ->with('success', 'Account updated successfully.');
     }
 
@@ -65,7 +65,7 @@ class AccountController extends Controller
     {
         $this->accountService->delete($account);
 
-        return redirect()->route('accounts.index')
+        return redirect()->back()
             ->with('success', 'Account deleted successfully.');
     }
 }

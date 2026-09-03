@@ -39,7 +39,7 @@ class GoalController extends Controller
 
         $this->goalService->create($validated);
 
-        return redirect()->route('goals.index')
+        return redirect()->back()
             ->with('success', 'Goal created successfully.');
     }
 
@@ -59,7 +59,7 @@ class GoalController extends Controller
 
         $this->goalService->update($goal, $validated);
 
-        return redirect()->route('goals.index')
+        return redirect()->back()
             ->with('success', 'Goal updated successfully.');
     }
 
@@ -67,7 +67,7 @@ class GoalController extends Controller
     {
         $this->goalService->delete($goal);
 
-        return redirect()->route('goals.index')
+        return redirect()->back()
             ->with('success', 'Goal deleted successfully.');
     }
 }

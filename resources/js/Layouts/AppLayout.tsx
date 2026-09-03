@@ -5,6 +5,7 @@ import SidebarDock from '@/Components/Navigation/SidebarDock';
 import MobileBottomNav from '@/Components/Navigation/MobileBottomNav';
 import QuickActionModal, { QuickActionType } from '@/Components/QuickActionModal';
 import NotificationDrawer from '@/Components/Navigation/NotificationDrawer';
+import ToastContainer from '@/Components/ToastContainer';
 
 interface AppLayoutProps {
     header?: ReactNode;
@@ -128,6 +129,9 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                 isOpen={isNotificationDrawerOpen}
                 onClose={() => setIsNotificationDrawerOpen(false)}
             />
+
+            {/* Global Toast Banner Container */}
+            <ToastContainer />
         </div>
     );
 }

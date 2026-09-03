@@ -11,7 +11,7 @@ import {
     RefreshCw,
     Tag
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
@@ -69,6 +69,13 @@ export default function Index({ transactions, accounts = [], categories = [], fi
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+
+    useEffect(() => {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('action') === 'create' || urlParams.get('create') === '1') {
+            openCreateModal();
+        }
+    }, []);
 
     const formatCurrency = (value: number) => {
         return new Intl.NumberFormat('en-BD', {
