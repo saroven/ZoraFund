@@ -1,90 +1,105 @@
-import Sidebar from '@/Components/Sidebar';
-import { usePage } from '@inertiajs/react';
+import { usePage, Link } from '@inertiajs/react';
 import { PropsWithChildren, ReactNode, useState } from 'react';
-import { Menu, X, Bell, Search } from 'lucide-react';
+import { Bell, Search, Plus } from 'lucide-react';
+import SidebarDock from '@/Components/Navigation/SidebarDock';
+import MobileBottomNav from '@/Components/Navigation/MobileBottomNav';
+import QuickActionModal, { QuickActionType } from '@/Components/QuickActionModal';
 
 interface AppLayoutProps {
     header?: ReactNode;
+    onQuickAction?: (type?: QuickActionType) => void;
 }
 
 export default function AppLayout({ children, header }: PropsWithChildren<AppLayoutProps>) {
     const user = usePage().props.auth.user;
-    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
+    const [quickActionTab, setQuickActionTab] = useState<QuickActionType>('transfer');
+
+    const handleOpenQuickAction = (type: QuickActionType = 'transfer') => {
+        setQuickActionTab(type);
+        setIsQuickActionOpen(true);
+    };
 
     return (
-        <div className="flex min-h-screen bg-slate-50">
-            {/* Sidebar Desktop */}
-            <aside className="hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:w-64">
-                <Sidebar />
-            </aside>
+        <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row font-sans antialiased selection:bg-indigo-500/10 selection:text-indigo-600">
+            {/* Desktop Navigation Dock */}
+            <SidebarDock onOpenQuickAction={() => handleOpenQuickAction('transfer')} />
 
-            {/* Main Content */}
-            <div className="flex flex-col flex-1 lg:pl-64">
-                {/* Top Header */}
-                <header className="sticky top-0 z-10 flex h-16 bg-white/80 backdrop-blur-md border-b border-slate-200">
-                    <div className="flex flex-1 items-center justify-between px-4 sm:px-6 lg:px-8">
-                        <div className="flex items-center gap-4">
-                            <button
-                                type="button"
-                                className="lg:hidden -m-2.5 p-2.5 text-slate-700"
-                                onClick={() => setIsSidebarOpen(true)}
-                            >
-                                <Menu className="h-6 w-6" />
-                            </button>
-                            {header && (
-                                <h1 className="text-xl font-semibold text-slate-900 hidden sm:block">
-                                    {header}
-                                </h1>
-                            )}
+            {/* Main Wrapper */}
+            <div className="flex-1 flex flex-col min-w-0 lg:pl-64 pb-20 lg:pb-8">
+                {/* Top Command Header */}
+                <header className="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <Link href={route('dashboard')} className="lg:hidden flex items-center gap-2">
+                            <div className="h-8 w-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-black text-sm">
+                                P
+                            </div>
+                            <span className="font-bold text-slate-900 text-sm tracking-tight">PWMS</span>
+                        </Link>
+                        {header && (
+                            <div className="hidden sm:block">
+                                <h1 className="text-base font-bold text-slate-900 tracking-tight">{header}</h1>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Right utilities: Search, Quick Action button, Notifications, Profile */}
+                    <div className="flex items-center gap-3 sm:gap-4">
+                        <div className="relative hidden md:block">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                            <input
+                                type="text"
+                                placeholder="Search transactions, accounts..."
+                                className="h-9 w-64 rounded-xl border border-slate-200 bg-slate-50/80 pl-9 pr-3 text-xs focus:bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all placeholder:text-slate-400"
+                            />
                         </div>
 
-                        <div className="flex items-center gap-4 sm:gap-6">
-                            <div className="relative hidden md:block">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                                <input
-                                    type="text"
-                                    placeholder="Search..."
-                                    className="h-10 w-64 rounded-xl border-slate-200 bg-slate-50 pl-10 text-sm focus:border-primary focus:ring-primary"
-                                />
+                        <button
+                            onClick={() => handleOpenQuickAction('transfer')}
+                            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold transition-all shadow-xs cursor-pointer"
+                        >
+                            <Plus className="h-3.5 w-3.5" />
+                            <span>Action</span>
+                        </button>
+
+                        <Link
+                            href={route('insights.index')}
+                            className="relative p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors"
+                            aria-label="Insights & Notifications"
+                        >
+                            <Bell className="h-4 w-4" />
+                            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
+                        </Link>
+
+                        <div className="h-5 w-px bg-slate-200 hidden sm:block" />
+
+                        <Link href={route('profile.edit')} className="flex items-center gap-2.5 group">
+                            <div className="h-8 w-8 rounded-full bg-indigo-50 text-indigo-600 font-bold flex items-center justify-center text-xs border border-indigo-100 group-hover:bg-indigo-600 group-hover:text-white transition-all">
+                                {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
                             </div>
-                            <button className="relative p-2 text-slate-400 hover:text-slate-600">
-                                <Bell className="h-6 w-6" />
-                                <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-danger border-2 border-white"></span>
-                            </button>
-                            <div className="flex items-center gap-3 border-l border-slate-200 pl-4 sm:pl-6">
-                                <div className="text-right hidden sm:block">
-                                    <p className="text-sm font-semibold text-slate-900">{user.name}</p>
-                                    <p className="text-xs text-slate-500">{user.email}</p>
-                                </div>
-                                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
-                                    {user.name.charAt(0)}
-                                </div>
+                            <div className="hidden md:block text-left">
+                                <p className="text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1">{user.name}</p>
+                                <p className="text-[10px] font-medium text-slate-400 line-clamp-1">{user.email}</p>
                             </div>
-                        </div>
+                        </Link>
                     </div>
                 </header>
 
-                {/* Page Content */}
-                <main className="flex-1 py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+                {/* Main Page Body */}
+                <main className="flex-1 py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
                     {children}
                 </main>
             </div>
 
-            {/* Sidebar Mobile Overlay */}
-            {isSidebarOpen && (
-                <div className="fixed inset-0 z-40 lg:hidden">
-                    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={() => setIsSidebarOpen(false)} />
-                    <div className="fixed inset-y-0 left-0 w-64 z-50">
-                        <Sidebar />
-                        <button
-                            className="absolute top-4 right-4 p-2 text-slate-700 lg:hidden"
-                            onClick={() => setIsSidebarOpen(false)}
-                        >
-                            <X className="h-6 w-6" />
-                        </button>
-                    </div>
-                </div>
-            )}
+            {/* Native Mobile Bottom Navigation */}
+            <MobileBottomNav onOpenQuickAction={() => handleOpenQuickAction('transfer')} />
+
+            {/* Universal Quick Action Modal */}
+            <QuickActionModal
+                isOpen={isQuickActionOpen}
+                onClose={() => setIsQuickActionOpen(false)}
+                initialTab={quickActionTab}
+            />
         </div>
     );
 }
