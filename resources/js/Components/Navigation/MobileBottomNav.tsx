@@ -29,7 +29,7 @@ export default function MobileBottomNav({ onOpenQuickAction }: Props) {
     };
 
     return (
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t-2 border-slate-900 px-4 py-2 font-mono">
+        <nav className="lg:hidden fixed inset-x-0 bottom-0 z-50 bg-white border-t-2 border-slate-900 px-4 py-2 font-mono shadow-2xl">
             <div className="flex items-center justify-around max-w-md mx-auto">
                 <Link
                     href={route('dashboard')}

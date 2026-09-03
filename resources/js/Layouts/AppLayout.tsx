@@ -1,6 +1,6 @@
 import { usePage, Link } from '@inertiajs/react';
 import { PropsWithChildren, ReactNode, useState } from 'react';
-import { Bell, Search, Plus } from 'lucide-react';
+import { Bell, Search, Plus, Menu } from 'lucide-react';
 import SidebarDock from '@/Components/Navigation/SidebarDock';
 import MobileBottomNav from '@/Components/Navigation/MobileBottomNav';
 import QuickActionModal, { QuickActionType } from '@/Components/QuickActionModal';
@@ -18,6 +18,7 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
     const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
     const [quickActionTab, setQuickActionTab] = useState<QuickActionType>('transfer');
     const [isNotificationDrawerOpen, setIsNotificationDrawerOpen] = useState(false);
+    const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
     const handleOpenQuickAction = (type: QuickActionType = 'transfer') => {
         setQuickActionTab(type);
@@ -26,15 +27,26 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
 
     return (
         <div className="min-h-screen bg-[#FBFBFA] text-slate-900 flex flex-col lg:flex-row font-sans antialiased selection:bg-slate-200 selection:text-slate-900">
-            {/* Desktop Navigation Dock */}
-            <SidebarDock onOpenQuickAction={() => handleOpenQuickAction('transfer')} />
+            {/* Navigation Dock (Desktop + Mobile Slide-over Drawer) */}
+            <SidebarDock
+                onOpenQuickAction={() => handleOpenQuickAction('transfer')}
+                isMobileOpen={isMobileSidebarOpen}
+                onMobileClose={() => setIsMobileSidebarOpen(false)}
+            />
 
             {/* Main Wrapper */}
             <div className="flex-1 flex flex-col min-w-0 lg:pl-64 pb-20 lg:pb-8">
                 {/* Top Command Header */}
                 <header className="sticky top-0 z-20 h-20 bg-white/90 backdrop-blur-xs border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <Link href={route('dashboard')} className="lg:hidden flex items-center gap-2">
+                        <button
+                            onClick={() => setIsMobileSidebarOpen(true)}
+                            className="lg:hidden p-2 text-slate-700 hover:text-slate-900 border border-slate-300 bg-white cursor-pointer"
+                            aria-label="Open sidebar menu"
+                        >
+                            <Menu className="h-5 w-5" />
+                        </button>
+                        <Link href={route('dashboard')} className="flex items-center gap-2">
                             <div className="h-8 w-8 bg-slate-900 flex items-center justify-center text-white font-serif font-bold text-sm">
                                 Z
                             </div>
