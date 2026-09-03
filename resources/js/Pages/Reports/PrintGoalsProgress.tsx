@@ -13,8 +13,8 @@ interface Goal {
     days_remaining?: number;
     status: string;
     priority: string;
-    is_on_track: bool;
-    is_overdue: bool;
+    is_on_track: boolean;
+    is_overdue: boolean;
 }
 
 interface Summary {
