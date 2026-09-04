@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
+import { DashboardSkeleton } from '@/Components/Dashboard/WidgetParts';
 import FinancialHero from '@/Components/Dashboard/FinancialHero';
 import AnalyticsHub from '@/Components/Dashboard/AnalyticsHub';
 import AccountsPortfolio from '@/Components/Dashboard/AccountsPortfolio';
@@ -45,6 +46,24 @@ export default function Dashboard({
 }: Props) {
     const [quickActionModalOpen, setQuickActionModalOpen] = useState(false);
     const [quickActionType, setQuickActionType] = useState<QuickActionType>('transfer');
+    const [navPending, setNavPending] = useState(false);
+
+    // Show skeletons while same-page Inertia visits resolve (e.g. quick-action posts)
+    useEffect(() => {
+        const offStart = router.on('start', (event: any) => {
+            try {
+                const dest = new URL(event.detail.visit.url, window.location.origin).pathname;
+                if (dest === window.location.pathname) setNavPending(true);
+            } catch {
+                /* ignore malformed urls */
+            }
+        });
+        const offFinish = router.on('finish', () => setNavPending(false));
+        return () => {
+            offStart();
+            offFinish();
+        };
+    }, []);
 
     const handleOpenQuickAction = (type: QuickActionType) => {
         setQuickActionType(type);
@@ -64,6 +83,10 @@ export default function Dashboard({
                     </div>
                 </div>
 
+                {navPending ? (
+                    <DashboardSkeleton />
+                ) : (
+                    <>
                 {/* Priority Financial Intelligence Alerts */}
                 {unreadInsights && unreadInsights.length > 0 && (
                     <PriorityInsightsWidget unreadInsights={unreadInsights} />
@@ -108,6 +131,8 @@ export default function Dashboard({
                         />
                     </div>
                 </div>
+                    </>
+                )}
             </div>
 
             {/* Quick Action Modal Triggered from Hero */}

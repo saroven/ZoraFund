@@ -2,6 +2,7 @@ import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip }
 import { Link } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import { formatCurrency } from '@/lib/formatters';
+import { WidgetBadge, WidgetRow } from '@/Components/Dashboard/WidgetParts';
 
 interface CategoryItem {
     category_id: number | string;
@@ -98,37 +99,16 @@ export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
                             const percent = totalExpenseSum > 0 ? Math.round((amount / totalExpenseSum) * 100) : 0;
 
                             return (
-                                <div key={item.category_id || idx} className="border border-slate-200 bg-background p-2.5 space-y-1.5">
-                                    <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                                        <div className="flex items-center gap-2 min-w-0">
-                                            <span
-                                                className="h-3 w-3 shrink-0 border border-slate-900/20"
-                                                style={{ backgroundColor: colorFor(item, idx) }}
-                                                aria-hidden="true"
-                                            />
-                                            <span className="font-bold text-slate-900 truncate">{item.category_name}</span>
-                                        </div>
-                                        <div className="flex items-center gap-2 shrink-0 ml-2">
-                                            <span className="font-bold text-slate-900 tabular-nums">{formatCurrency(amount)}</span>
-                                            <span className="text-slate-500 font-bold border border-slate-300 px-1.5 py-0.5 bg-white text-[10px] tabular-nums">
-                                                {percent}%
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div
-                                        className="w-full bg-slate-100 h-1.5 border border-slate-200"
-                                        role="progressbar"
-                                        aria-valuenow={percent}
-                                        aria-valuemin={0}
-                                        aria-valuemax={100}
-                                        aria-label={`${item.category_name} share of outflow`}
-                                    >
-                                        <div
-                                            className="h-full transition-all duration-300"
-                                            style={{ width: `${percent}%`, backgroundColor: colorFor(item, idx) }}
-                                        />
-                                    </div>
-                                </div>
+                                <WidgetRow
+                                    key={item.category_id || idx}
+                                    swatch={colorFor(item, idx)}
+                                    label={item.category_name}
+                                    meta="Share of outflow"
+                                    value={formatCurrency(amount)}
+                                    badge={<WidgetBadge>{percent}%</WidgetBadge>}
+                                    bar={{ pct: percent, colorStyle: colorFor(item, idx) }}
+                                    barLabel={`${item.category_name} share of outflow`}
+                                />
                             );
                         })}
                         {overflowCount > 0 && (

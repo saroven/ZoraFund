@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { ArrowRight, CreditCard, Target } from 'lucide-react';
 import { formatCurrency } from '@/lib/formatters';
+import { WidgetRow } from '@/Components/Dashboard/WidgetParts';
 
 interface Props {
     goalsSummary: any;
@@ -93,16 +94,16 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                             {recentDebts && recentDebts.length > 0 ? (
                                 <div className="space-y-2">
                                     {recentDebts.map((debt: any) => (
-                                        <div key={debt.id} className="border border-slate-200 bg-background p-2.5 flex items-center justify-between font-mono text-xs">
-                                            <div>
-                                                <span className="font-bold text-slate-900 block font-serif text-sm">{debt.name}</span>
-                                                <span className="text-[10px] text-slate-500 block uppercase">{debt.lender_name || debt.type}</span>
-                                            </div>
-                                            <div className="text-right">
-                                                <span className="font-bold text-rose-800 tabular-nums block">{formatCurrency(debt.current_balance)}</span>
-                                                <span className="text-[10px] text-slate-500 block">{debt.interest_rate ? `${debt.interest_rate}% APR` : '0% Interest'}</span>
-                                            </div>
-                                        </div>
+                                        <WidgetRow
+                                            key={debt.id}
+                                            label={debt.name}
+                                            meta={debt.lender_name || debt.type}
+                                            value={formatCurrency(debt.current_balance)}
+                                            sub={debt.interest_rate ? `${debt.interest_rate}% APR` : '0% Interest'}
+                                            valueTone="text-rose-800"
+                                            bar={{ pct: debt.payoff_percentage ?? 0, colorClass: 'bg-rose-600' }}
+                                            barLabel={`${debt.name} payoff progress`}
+                                        />
                                     ))}
                                 </div>
                             ) : (
@@ -154,36 +155,24 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                                         const progress = goal.progress_percentage ?? Math.min(100, Math.round((goal.current_amount / goal.target_amount) * 100));
                                         const remaining = goal.remaining_amount ?? Math.max(0, goal.target_amount - goal.current_amount);
                                         const overdue = goal.is_overdue;
+                                        const timing = overdue
+                                            ? 'Overdue'
+                                            : goal.days_remaining != null
+                                              ? `${goal.days_remaining} days left`
+                                              : goal.target_date
+                                                ? `Due ${goal.target_date}`
+                                                : '';
                                         return (
-                                            <div key={goal.id} className="border border-slate-200 bg-background p-2.5 space-y-1.5 font-mono text-xs">
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <span className="font-bold text-slate-900 font-serif text-sm truncate">{goal.title || goal.name}</span>
-                                                    <span className={`font-bold tabular-nums shrink-0 ${overdue ? 'text-rose-700' : 'text-emerald-800'}`}>{progress}%</span>
-                                                </div>
-                                                <div
-                                                    className="w-full bg-slate-100 h-2 border border-slate-300"
-                                                    role="progressbar"
-                                                    aria-valuenow={Math.min(100, Math.round(progress))}
-                                                    aria-valuemin={0}
-                                                    aria-valuemax={100}
-                                                    aria-label={`${goal.title || goal.name} progress`}
-                                                >
-                                                    <div
-                                                        className={`${overdue ? 'bg-rose-600' : 'bg-emerald-600'} h-full transition-all duration-300`}
-                                                        style={{ width: `${Math.min(100, progress)}%` }}
-                                                    />
-                                                </div>
-                                                <div className="flex items-center justify-between text-[10px] text-slate-500">
-                                                    <span>{formatCurrency(remaining)} left</span>
-                                                    {overdue ? (
-                                                        <span className="font-bold text-rose-700 uppercase">Overdue</span>
-                                                    ) : goal.days_remaining != null ? (
-                                                        <span>{goal.days_remaining} days left</span>
-                                                    ) : goal.target_date ? (
-                                                        <span>Due {goal.target_date}</span>
-                                                    ) : null}
-                                                </div>
-                                            </div>
+                                            <WidgetRow
+                                                key={goal.id}
+                                                label={goal.title || goal.name}
+                                                meta={timing}
+                                                value={`${progress}%`}
+                                                sub={`${formatCurrency(remaining)} left`}
+                                                valueTone={overdue ? 'text-rose-700' : 'text-emerald-800'}
+                                                bar={{ pct: progress, colorClass: overdue ? 'bg-rose-600' : 'bg-emerald-600' }}
+                                                barLabel={`${goal.title || goal.name} progress`}
+                                            />
                                         );
                                     })}
                                 </div>

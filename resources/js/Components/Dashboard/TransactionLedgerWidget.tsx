@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { Search, Plus, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
-import { WidgetEmpty } from '@/Components/Dashboard/WidgetParts';
+import { WidgetEmpty, WidgetRow } from '@/Components/Dashboard/WidgetParts';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 
 interface TransactionItem {
@@ -152,41 +152,16 @@ export default function TransactionLedgerWidget({ recentTransactions, onQuickAct
                         const isIncome = tx.type === 'credit';
 
                         return (
-                            <div
+                            <WidgetRow
                                 key={tx.id}
-                                className="px-4 py-3.5 flex items-center justify-between hover:bg-background transition-colors"
-                            >
-                                <div className="flex items-center gap-3 min-w-0">
-                                    <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
-                                        {isIncome ? (
-                                            <ArrowDownLeft className="h-4 w-4 text-emerald-800" />
-                                        ) : (
-                                            <ArrowUpRight className="h-4 w-4 text-slate-900" />
-                                        )}
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="text-xs font-bold text-slate-900 truncate">
-                                            {tx.description || tx.payee || 'Transaction'}
-                                        </p>
-                                        <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500 mt-0.5">
-                                            <span>{tx.account?.name}</span>
-                                            <span>•</span>
-                                            <span>{tx.category?.name || 'General'}</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="text-right shrink-0 ml-4">
-                                    <p className={`text-xs font-mono font-bold tabular-nums ${
-                                        isIncome ? 'text-emerald-800' : 'text-slate-900'
-                                    }`}>
-                                        {isIncome ? '+' : '-'}{formatCurrency(tx.amount)}
-                                    </p>
-                                    <p className="text-[10px] font-mono text-slate-500 mt-0.5">
-                                        {formatDisplayDate(tx.transaction_date)}
-                                    </p>
-                                </div>
-                            </div>
+                                icon={isIncome ? ArrowDownLeft : ArrowUpRight}
+                                iconTone={isIncome ? 'text-emerald-800' : 'text-slate-900'}
+                                label={tx.description || tx.payee || 'Transaction'}
+                                meta={`${tx.account?.name || 'Account'} • ${tx.category?.name || 'General'}`}
+                                value={`${isIncome ? '+' : '-'}${formatCurrency(tx.amount)}`}
+                                sub={formatDisplayDate(tx.transaction_date)}
+                                valueTone={isIncome ? 'text-emerald-800' : 'text-slate-900'}
+                            />
                         );
                     })
                 )}

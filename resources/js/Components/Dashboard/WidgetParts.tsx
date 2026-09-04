@@ -41,7 +41,7 @@ export function WidgetShell({
     );
 }
 
-/* Canonical ledger row: 32px icon box + label/meta + right-aligned mono value. */
+/* Canonical ledger row: 32px icon box + label/meta + badge/value + optional share bar. */
 export function WidgetRow({
     icon: Icon,
     iconTone = 'text-slate-900',
@@ -50,6 +50,10 @@ export function WidgetRow({
     value,
     sub,
     valueTone = 'text-slate-900',
+    badge,
+    bar,
+    barLabel,
+    swatch,
 }: {
     icon?: LucideIcon;
     iconTone?: string;
@@ -58,25 +62,65 @@ export function WidgetRow({
     value: ReactNode;
     sub?: ReactNode;
     valueTone?: string;
+    badge?: ReactNode;
+    bar?: { pct: number; colorClass?: string; colorStyle?: string };
+    barLabel?: string;
+    swatch?: string;
 }) {
     return (
-        <div className="flex items-center justify-between gap-3 p-3.5 border border-slate-200 bg-background">
-            <div className="flex items-center gap-3 min-w-0">
-                {Icon && (
-                    <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
-                        <Icon className={`h-4 w-4 ${iconTone}`} />
+        <div className="p-3.5 border border-slate-200 bg-background space-y-1.5">
+            <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                    {Icon && (
+                        <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
+                            <Icon className={`h-4 w-4 ${iconTone}`} />
+                        </div>
+                    )}
+                    {swatch && (
+                        <span
+                            className="h-3 w-3 shrink-0 border border-slate-900/20"
+                            style={{ backgroundColor: swatch }}
+                            aria-hidden="true"
+                        />
+                    )}
+                    <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-900 truncate">{label}</p>
+                        {meta && <p className="text-[10px] font-mono text-slate-500 truncate">{meta}</p>}
                     </div>
-                )}
-                <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-900 truncate">{label}</p>
-                    {meta && <p className="text-[10px] font-mono text-slate-500 truncate">{meta}</p>}
+                </div>
+                <div className="flex items-center gap-2 shrink-0 ml-2">
+                    {badge}
+                    <div className="text-right">
+                        <p className={`text-xs font-mono font-bold tabular-nums ${valueTone}`}>{value}</p>
+                        {sub && <p className="text-[10px] font-mono text-slate-500 mt-0.5">{sub}</p>}
+                    </div>
                 </div>
             </div>
-            <div className="text-right shrink-0 ml-2">
-                <p className={`text-xs font-mono font-bold tabular-nums ${valueTone}`}>{value}</p>
-                {sub && <p className="text-[10px] font-mono text-slate-500 mt-0.5">{sub}</p>}
-            </div>
+            {bar && (
+                <div
+                    className="w-full bg-slate-100 h-1.5 border border-slate-200"
+                    role="progressbar"
+                    aria-valuenow={Math.min(100, Math.round(bar.pct))}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={barLabel ?? 'Share of total'}
+                >
+                    <div
+                        className={`h-full transition-all duration-300 ${bar.colorClass ?? ''}`}
+                        style={{ width: `${Math.min(100, bar.pct)}%`, ...(bar.colorStyle ? { backgroundColor: bar.colorStyle } : {}) }}
+                    />
+                </div>
+            )}
         </div>
+    );
+}
+
+/* Canonical share badge for row values. */
+export function WidgetBadge({ children }: { children: ReactNode }) {
+    return (
+        <span className="text-slate-500 font-bold border border-slate-300 px-1.5 py-0.5 bg-white text-[10px] tabular-nums shrink-0">
+            {children}
+        </span>
     );
 }
 
@@ -109,6 +153,51 @@ export function WidgetEmpty({
                     <span>{actionLabel}</span>
                 </button>
             )}
+        </div>
+    );
+}
+
+/* Skeleton rows matching WidgetRow geometry. Pulse disabled under reduced motion. */
+export function WidgetSkeleton({ rows = 4 }: { rows?: number }) {
+    return (
+        <div className="space-y-3" aria-hidden="true">
+            {Array.from({ length: rows }).map((_, i) => (
+                <div key={i} className="flex items-center gap-3 p-3.5 border border-slate-200 bg-background">
+                    <div className="h-8 w-8 bg-slate-200 motion-safe:animate-pulse shrink-0" />
+                    <div className="flex-1 space-y-2 min-w-0">
+                        <div className="h-3 w-2/3 bg-slate-200 motion-safe:animate-pulse" />
+                        <div className="h-2 w-1/3 bg-slate-100 motion-safe:animate-pulse" />
+                    </div>
+                    <div className="h-4 w-16 bg-slate-200 motion-safe:animate-pulse shrink-0" />
+                </div>
+            ))}
+        </div>
+    );
+}
+
+/* Full-dashboard skeleton mirroring Dashboard.tsx grid order. */
+export function DashboardSkeleton() {
+    return (
+        <div className="space-y-8" aria-hidden="true">
+            <div className="border-2 border-slate-900 bg-white p-5 sm:p-8 space-y-3">
+                <div className="h-3 w-48 bg-slate-200 motion-safe:animate-pulse" />
+                <div className="h-12 w-72 max-w-full bg-slate-200 motion-safe:animate-pulse" />
+                <div className="h-14 w-full bg-slate-100 motion-safe:animate-pulse" />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div className="lg:col-span-7 border-2 border-slate-900 bg-white p-6">
+                    <WidgetSkeleton rows={3} />
+                </div>
+                <div className="lg:col-span-5 border-2 border-slate-900 bg-white p-6">
+                    <WidgetSkeleton rows={3} />
+                </div>
+                <div className="lg:col-span-7 border-2 border-slate-900 bg-white p-6">
+                    <WidgetSkeleton rows={3} />
+                </div>
+                <div className="lg:col-span-5 border-2 border-slate-900 bg-white p-6">
+                    <WidgetSkeleton rows={3} />
+                </div>
+            </div>
         </div>
     );
 }
