@@ -29,7 +29,7 @@ export default function IntelligenceSection() {
                 </div>
 
                 {/* Intelligence Cards Container */}
-                <div className="border-2 border-slate-900 p-6 sm:p-10 lg:p-12 space-y-10 shadow-xs">
+                <div className="border-2 border-slate-900 p-4 sm:p-10 lg:p-12 space-y-10 shadow-xs">
 
                     {/* Primary Insight Highlight */}
                     <div className="space-y-4 border-b border-slate-200 pb-8">
@@ -51,8 +51,8 @@ export default function IntelligenceSection() {
 
                     {/* Secondary Insights Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-                        <div className="p-6 border border-slate-200 space-y-3 bg-background">
-                            <div className="flex items-center justify-between">
+                        <div className="p-5 sm:p-6 border border-slate-200 space-y-3 bg-background">
+                            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
                                 <span className="text-xs font-mono font-bold text-slate-700 uppercase">
                                     Investment Efficiency
                                 </span>
@@ -66,8 +66,8 @@ export default function IntelligenceSection() {
                             </p>
                         </div>
 
-                        <div className="p-6 border border-slate-200 space-y-3 bg-background">
-                            <div className="flex items-center justify-between">
+                        <div className="p-5 sm:p-6 border border-slate-200 space-y-3 bg-background">
+                            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
                                 <span className="text-xs font-mono font-bold text-slate-700 uppercase">
                                     Debt & Spending Bounds
                                 </span>

@@ -58,7 +58,7 @@ export default function HeroSection({ auth }: HeroSectionProps) {
                         </div>
 
                         {/* Trust & Privacy Micro-Copy */}
-                        <div className="flex flex-wrap items-center gap-6 pt-1 text-xs font-mono text-slate-500">
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 pt-1 text-xs font-mono text-slate-500">
                             <span className="inline-flex items-center gap-1.5 text-emerald-800 font-medium">
                                 <ShieldCheck className="h-4 w-4 text-emerald-700" />
                                 100% Private & Self-Directed

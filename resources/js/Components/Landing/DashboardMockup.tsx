@@ -13,13 +13,14 @@ export default function DashboardMockup() {
                     <span className="h-3 w-3 rounded-full bg-amber-500/80 inline-block" />
                     <span className="h-3 w-3 rounded-full bg-emerald-500/80 inline-block" />
                 </div>
-                <div className="px-6 py-1 bg-slate-800/90 rounded-xs text-[11px] font-mono text-slate-300 border border-slate-700/60 max-w-xs truncate flex items-center gap-2">
-                    <ShieldCheck className="h-3 w-3 text-emerald-400" />
-                    <span>app.zorafund.com/dashboard</span>
+                <div className="px-3 sm:px-6 py-1 bg-slate-800/90 rounded-xs text-[11px] font-mono text-slate-300 border border-slate-700/60 max-w-[190px] sm:max-w-xs truncate flex items-center gap-1.5 sm:gap-2">
+                    <ShieldCheck className="h-3 w-3 text-emerald-400 shrink-0" />
+                    <span className="truncate">app.zorafund.com/dashboard</span>
                 </div>
                 <div className="text-[11px] font-mono text-slate-400 hidden sm:block">
                     LIVE PREVIEW
                 </div>
+                <div className="w-12 sm:hidden" aria-hidden="true" />
             </div>
 
             {/* Dashboard Mockup Content */}

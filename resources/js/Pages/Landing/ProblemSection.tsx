@@ -47,7 +47,7 @@ export default function ProblemSection() {
                                     className="p-3.5 border-l-2 border-slate-400 bg-background flex items-center justify-between shadow-2xs hover:border-slate-900 transition-colors"
                                 >
                                     <span>{source}</span>
-                                    <span className="text-[11px] text-slate-400 font-sans">0{idx + 1}</span>
+                                    <span className="text-[11px] text-slate-400 font-sans">{String(idx + 1).padStart(2, '0')}</span>
                                 </div>
                             ))}
                         </div>

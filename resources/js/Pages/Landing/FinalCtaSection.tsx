@@ -66,12 +66,12 @@ export default function FinalCtaSection({ auth }: FinalCtaSectionProps) {
                     </Link>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs font-mono text-slate-500 pt-2">
+                <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-mono text-slate-500 pt-2">
                     <span className="inline-flex items-center gap-1.5 text-emerald-800 font-medium">
                         <ShieldCheck className="h-4 w-4 text-emerald-700" />
                         No Bank Logins Needed
                     </span>
-                    <span>•</span>
+                    <span className="hidden sm:inline text-slate-300">•</span>
                     <span>Free Forever for Core Tracking</span>
                 </div>
             </div>
