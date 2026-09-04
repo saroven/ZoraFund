@@ -21,11 +21,15 @@ class GoalService
 
     public function update(Goal $goal, array $data): Goal
     {
-        // Auto-complete if current >= target
-        if (isset($data['current_amount']) && isset($goal->target_amount)) {
-            if ($data['current_amount'] >= $goal->target_amount) {
-                $data['status'] = 'completed';
-            }
+        // Resolve status against the NEW target and amount together, and
+        // revert completed -> active when the balance drops below target.
+        $target = $data['target_amount'] ?? $goal->target_amount;
+        $current = $data['current_amount'] ?? $goal->current_amount;
+
+        if ($current >= $target) {
+            $data['status'] = 'completed';
+        } elseif (($data['status'] ?? $goal->status) === 'completed') {
+            $data['status'] = 'active';
         }
 
         $goal->update($data);
@@ -39,7 +43,10 @@ class GoalService
 
     public function addDeposit(Goal $goal, float $amount): Goal
     {
-        $newAmount = $goal->current_amount + $amount;
+        // Deposits only land on active goals and never overshoot the target.
+        abort_if($goal->status !== 'active', 422, 'Deposits are only allowed on active goals.');
+
+        $newAmount = min($goal->current_amount + $amount, $goal->target_amount);
         $status = $newAmount >= $goal->target_amount ? 'completed' : $goal->status;
 
         $goal->update([
@@ -53,14 +60,19 @@ class GoalService
     public function getSummary(): array
     {
         $goals = Goal::all();
+        $active = $goals->where('status', 'active');
 
+        $totalTarget = (float) $active->sum('target_amount');
+        $totalSaved = (float) $active->sum('current_amount');
+
+        // Single weighted definition, shared by page KPIs and widgets.
         return [
             'total' => $goals->count(),
-            'active' => $goals->where('status', 'active')->count(),
+            'active' => $active->count(),
             'completed' => $goals->where('status', 'completed')->count(),
-            'total_target' => $goals->where('status', 'active')->sum('target_amount'),
-            'total_saved' => $goals->where('status', 'active')->sum('current_amount'),
-            'overall_progress' => $goals->where('status', 'active')->avg('progress_percentage') ?? 0,
+            'total_target' => $totalTarget,
+            'total_saved' => $totalSaved,
+            'overall_progress' => $totalTarget > 0 ? round(($totalSaved / $totalTarget) * 100, 1) : 0,
         ];
     }
 }

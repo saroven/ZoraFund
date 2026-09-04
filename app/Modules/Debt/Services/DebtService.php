@@ -47,7 +47,6 @@ class DebtService
                     $account->increment('balance', (float) $data['total_amount']);
 
                     Transaction::create([
-                        'user_id' => auth()->id(),
                         'account_id' => $account->id,
                         'debt_id' => $debt->id,
                         'type' => 'income',
@@ -64,10 +63,12 @@ class DebtService
 
     public function update(Debt $debt, array $data): Debt
     {
+        // Keep status truthful: zero balance is always paid_off, and a
+        // paid_off debt that regains a balance returns to active.
         if (isset($data['current_balance'])) {
-            if ((float) $data['current_balance'] <= 0) {
-                $data['status'] = 'paid_off';
-            }
+            $data['status'] = (float) $data['current_balance'] <= 0
+                ? 'paid_off'
+                : ($debt->status === 'paid_off' ? 'active' : ($data['status'] ?? $debt->status));
         }
 
         $debt->update($data);
@@ -85,7 +86,6 @@ class DebtService
                     $account->decrement('balance', $reversalAmount);
 
                     Transaction::create([
-                        'user_id' => auth()->id(),
                         'account_id' => $account->id,
                         'debt_id' => $debt->id,
                         'type' => 'expense',
@@ -103,25 +103,26 @@ class DebtService
     public function recordPayment(Debt $debt, float $paymentAmount, ?string $accountId = null): Debt
     {
         return DB::transaction(function () use ($debt, $paymentAmount, $accountId) {
+            // Never deduct more than is owed: clamp first, deduct the applied amount.
+            $appliedAmount = min($paymentAmount, max(0, (float) $debt->current_balance));
             $newBalance = max(0, (float) $debt->current_balance - $paymentAmount);
-            $status = $newBalance <= 0 ? 'paid_off' : $debt->status;
+            $status = $newBalance <= 0 ? 'paid_off' : ($debt->status === 'paid_off' ? 'active' : $debt->status);
 
             $debt->update([
                 'current_balance' => $newBalance,
                 'status' => $status,
             ]);
 
-            if ($accountId) {
-                $account = Account::where('user_id', auth()->id())->find($accountId);
+            if ($accountId && $appliedAmount > 0) {
+                $account = Account::where('user_id', auth()->id())->lockForUpdate()->find($accountId);
                 if ($account) {
-                    $account->decrement('balance', $paymentAmount);
+                    $account->decrement('balance', $appliedAmount);
 
                     Transaction::create([
-                        'user_id' => auth()->id(),
                         'account_id' => $account->id,
                         'debt_id' => $debt->id,
                         'type' => 'expense',
-                        'amount' => $paymentAmount,
+                        'amount' => $appliedAmount,
                         'description' => "Debt Pay-Down: {$debt->name}",
                         'transaction_date' => now()->toDateString(),
                     ]);

@@ -83,9 +83,17 @@ class GoalController extends Controller
             'amount' => ['required', 'numeric', 'min:0.01'],
         ]);
 
-        $this->goalService->addDeposit($goal, (float) $validated['amount']);
+        $requested = (float) $validated['amount'];
+        $gap = max(0, (float) $goal->target_amount - (float) $goal->current_amount);
+        $applied = min($requested, $gap);
+
+        $this->goalService->addDeposit($goal, $requested);
+
+        $message = $applied < $requested
+            ? 'Deposit capped at the remaining target (' . number_format($applied) . ') and recorded successfully.'
+            : 'Deposit added to goal successfully.';
 
         return redirect()->back()
-            ->with('success', 'Deposit added to goal successfully.');
+            ->with('success', $message);
     }
 }

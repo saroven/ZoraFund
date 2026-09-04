@@ -159,10 +159,12 @@ export default function Index({ goals = [], summary }: Props) {
         });
     }, [goals, searchQuery, selectedStatus]);
 
-    const totalTargetSum = useMemo(() => goals.reduce((acc, g) => acc + Number(g.target_amount), 0), [goals]);
-    const totalSavedSum = useMemo(() => goals.reduce((acc, g) => acc + Number(g.current_amount), 0), [goals]);
-    const totalRemainingSum = useMemo(() => Math.max(0, totalTargetSum - totalSavedSum), [totalTargetSum, totalSavedSum]);
-    const overallPercent = totalTargetSum > 0 ? Math.min(100, Math.round((totalSavedSum / totalTargetSum) * 100)) : 0;
+    // Single source: backend summary (active-scope, weighted). Local
+    // recomputation previously disagreed with the widget and API.
+    const totalTargetSum = summary?.total_target ?? 0;
+    const totalSavedSum = summary?.total_saved ?? 0;
+    const totalRemainingSum = Math.max(0, totalTargetSum - totalSavedSum);
+    const overallPercent = summary?.overall_progress ?? 0;
 
     // DataView Table Columns
     const columns: Column<Goal>[] = [

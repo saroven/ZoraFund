@@ -101,7 +101,7 @@ class GoalTest extends TestCase
         $response->assertRedirect();
         $this->assertDatabaseHas('goals', [
             'id' => $goal->id,
-            'current_amount' => 155000,
+            'current_amount' => 150000,
             'status' => 'completed',
         ]);
     }

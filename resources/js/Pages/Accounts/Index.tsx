@@ -29,9 +29,8 @@ interface AccountItem {
     provider: string | null;
     account_number: string | null;
     balance: number;
+    initial_balance: number;
     currency: string;
-    color: string | null;
-    icon: string | null;
     is_active: boolean;
     include_in_net_worth: boolean;
     notes: string | null;
@@ -96,7 +95,7 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
             type: acc.type,
             provider: acc.provider || '',
             account_number: acc.account_number || '',
-            initial_balance: acc.balance.toString(),
+            initial_balance: (acc.initial_balance ?? acc.balance).toString(),
             currency: acc.currency || 'BDT',
             is_active: acc.is_active ?? true,
             include_in_net_worth: acc.include_in_net_worth,

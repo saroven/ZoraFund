@@ -16,7 +16,17 @@ class BudgetService
     public function getMonthlyBudgetOverview(string $userId, ?string $month = null): array
     {
         $targetMonth = $month ?? Carbon::today()->format('Y-m');
-        $date = Carbon::createFromFormat('Y-m', $targetMonth);
+
+        // Guard the raw query string: fall back to the current month instead of 500ing.
+        try {
+            $date = Carbon::createFromFormat('Y-m', $targetMonth);
+            if ($date->format('Y-m') !== $targetMonth) {
+                throw new \InvalidArgumentException('Invalid month.');
+            }
+        } catch (\Throwable) {
+            $targetMonth = Carbon::today()->format('Y-m');
+            $date = Carbon::createFromFormat('Y-m', $targetMonth);
+        }
 
         // Fetch user expense categories
         $categories = Category::userCategories($userId)
@@ -32,9 +42,9 @@ class BudgetService
             ->get()
             ->keyBy('category_id');
 
-        // Fetch actual monthly spent amounts per category
+        // Fetch actual monthly spent amounts per category (both outflow vocabularies)
         $spentByCategory = Transaction::where('user_id', $userId)
-            ->where('type', 'debit')
+            ->whereIn('type', ['debit', 'expense'])
             ->whereYear('transaction_date', $date->year)
             ->whereMonth('transaction_date', $date->month)
             ->selectRaw('category_id, SUM(amount) as total_spent')
@@ -44,13 +54,15 @@ class BudgetService
         $categoryBudgets = [];
         $totalBudgeted = 0;
         $totalSpent = 0;
+        $budgetedSpent = 0;
 
         foreach ($categories as $category) {
             $budgetObj = $budgets->get($category->id);
             $budgetAmount = $budgetObj ? (float) $budgetObj->amount : 0;
             $spentAmount = (float) ($spentByCategory->get($category->id) ?? 0);
             $remaining = max(0, $budgetAmount - $spentAmount);
-            $percentage = $budgetAmount > 0 ? min(100, round(($spentAmount / $budgetAmount) * 100, 1)) : 0;
+            // Uncapped: overruns stay visible numerically (bars clamp at render).
+            $percentage = $budgetAmount > 0 ? round(($spentAmount / $budgetAmount) * 100, 1) : 0;
 
             $status = 'unbudgeted';
             if ($budgetAmount > 0) {
@@ -65,6 +77,7 @@ class BudgetService
 
             if ($budgetAmount > 0) {
                 $totalBudgeted += $budgetAmount;
+                $budgetedSpent += $spentAmount;
             }
             $totalSpent += $spentAmount;
 
@@ -83,7 +96,9 @@ class BudgetService
             ];
         }
 
-        $overallPercentage = $totalBudgeted > 0 ? min(100, round(($totalSpent / $totalBudgeted) * 100, 1)) : 0;
+        // Overall usage is scoped to budgeted categories only; unbudgeted spend
+        // is reported in total_spent but must not inflate the usage rate.
+        $overallPercentage = $totalBudgeted > 0 ? round(($budgetedSpent / $totalBudgeted) * 100, 1) : 0;
 
         return [
             'month' => $targetMonth,

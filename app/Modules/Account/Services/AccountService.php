@@ -3,6 +3,7 @@
 namespace App\Modules\Account\Services;
 
 use App\Modules\Account\Models\Account;
+use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Support\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -102,13 +103,25 @@ class AccountService
      */
     public function recalculateBalance(Account $account): Account
     {
-        $credits = $account->transactions()->credits()->sum('amount');
-        $debits = $account->transactions()->debits()->sum('amount');
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($account) {
+            $locked = Account::where('user_id', $account->user_id)
+                ->whereKey($account->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $account->update([
-            'balance' => $account->initial_balance + $credits - $debits,
-        ]);
+            $credits = $account->transactions()->credits()->sum('amount');
+            $debits = $account->transactions()->debits()->sum('amount');
+            $transferOut = $account->transactions()->ofType('transfer')->sum('amount');
+            $transferIn = Transaction::where('user_id', $account->user_id)
+                ->where('to_account_id', $account->getKey())
+                ->where('type', 'transfer')
+                ->sum('amount');
 
-        return $account->fresh();
+            $locked->update([
+                'balance' => $locked->initial_balance + $credits + $transferIn - $debits - $transferOut,
+            ]);
+
+            return $locked->fresh();
+        });
     }
 }

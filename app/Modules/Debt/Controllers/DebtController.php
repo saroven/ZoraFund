@@ -97,13 +97,20 @@ class DebtController extends Controller
             'account_id' => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
         ]);
 
+        $requested = (float) $validated['amount'];
+        $applied = min($requested, max(0, (float) $debt->current_balance));
+
         $this->debtService->recordPayment(
             $debt,
-            (float) $validated['amount'],
+            $requested,
             $validated['account_id'] ?? null
         );
 
+        $message = $applied < $requested
+            ? 'Payment capped at the outstanding balance (' . number_format($applied) . ') and recorded successfully.'
+            : 'Payment recorded successfully.';
+
         return redirect()->back()
-            ->with('success', 'Payment recorded successfully.');
+            ->with('success', $message);
     }
 }

@@ -231,11 +231,24 @@ class TransactionService
     }
 
     /**
+     * Fetch the transaction owner's account with a write lock.
+     * Scoped to the owner (never global-scope-bypassed) so a forged
+     * account_id can only ever resolve within the actor's own ledger.
+     */
+    private function lockedAccount(string $accountId, string $userId): ?Account
+    {
+        return Account::where('user_id', $userId)
+            ->whereKey($accountId)
+            ->lockForUpdate()
+            ->first();
+    }
+
+    /**
      * Update account balance after a transaction.
      */
     private function updateAccountBalance(Transaction $transaction): void
     {
-        $account = Account::withoutGlobalScopes()->find($transaction->account_id);
+        $account = $this->lockedAccount($transaction->account_id, $transaction->user_id);
 
         if ($account) {
             if ($transaction->type === 'credit') {
@@ -248,7 +261,7 @@ class TransactionService
 
         // If it's a transfer, increment the destination account
         if ($transaction->type === 'transfer' && $transaction->to_account_id) {
-            $toAccount = Account::withoutGlobalScopes()->find($transaction->to_account_id);
+            $toAccount = $this->lockedAccount($transaction->to_account_id, $transaction->user_id);
             if ($toAccount) {
                 $toAccount->increment('balance', $transaction->amount);
             }
@@ -260,7 +273,7 @@ class TransactionService
      */
     private function reverseAccountBalance(Transaction $transaction): void
     {
-        $account = Account::withoutGlobalScopes()->find($transaction->account_id);
+        $account = $this->lockedAccount($transaction->account_id, $transaction->user_id);
 
         if ($account) {
             if ($transaction->type === 'credit') {
@@ -273,7 +286,7 @@ class TransactionService
 
         // If it's a transfer, decrement the destination account back
         if ($transaction->type === 'transfer' && $transaction->to_account_id) {
-            $toAccount = Account::withoutGlobalScopes()->find($transaction->to_account_id);
+            $toAccount = $this->lockedAccount($transaction->to_account_id, $transaction->user_id);
             if ($toAccount) {
                 $toAccount->decrement('balance', $transaction->amount);
             }
