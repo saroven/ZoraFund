@@ -1,6 +1,6 @@
 import { usePage, Link } from '@inertiajs/react';
 import { PropsWithChildren, ReactNode, useState } from 'react';
-import { Bell, Search, Plus, Menu } from 'lucide-react';
+import { Bell, Plus, Menu } from 'lucide-react';
 import SidebarDock from '@/Components/Navigation/SidebarDock';
 import MobileBottomNav from '@/Components/Navigation/MobileBottomNav';
 import QuickActionModal, { QuickActionType } from '@/Components/QuickActionModal';
@@ -61,17 +61,8 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                         )}
                     </div>
 
-                    {/* Right utilities: Search, Quick Action button, Notifications, Profile */}
-                    <div className="flex items-center gap-3 sm:gap-4">
-                        <div className="relative hidden md:block">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                            <input
-                                type="text"
-                                placeholder="Search transactions, accounts..."
-                                aria-label="Search transactions, accounts..."
-                                className="h-9 w-56 lg:w-64 border border-slate-200 bg-background pl-9 pr-3 text-xs focus:bg-white focus:border-slate-900 transition-colors placeholder:text-slate-400 outline-none font-sans"
-                            />
-                        </div>
+                        {/* Right utilities: Quick Action button, Notifications, Profile */}
+                        <div className="flex items-center gap-3 sm:gap-4">
 
                         <button
                             onClick={() => handleOpenQuickAction('expense')}

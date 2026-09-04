@@ -20,12 +20,12 @@ Details with file:line evidence live in conversation history; this doc tracks ac
 - [ ] Fix category type-enum mismatch; make Reports timeframe buttons real; fix insight dedup key + tax-year query; fix `PrintTransactions` type check.
 - [ ] Delete or build UI for `recurring-rules.update`; remove dead `QuickActionModal 'request'` type; fix `User.id` TS type; throttle confirm-password; name its POST route.
 
-## P2 — Consistency (planned, not executed)
+## P2 — Consistency (completed)
 
-- [ ] Unify header/H2/Head strings per page; one empty-state sentence; shared pill/progress tokens.
-- [ ] Toast: read `status` key, queue all flashes; wire header search or remove it.
-- [ ] Print pass: `print:text-black`, single type scale, signature footers, responsive control bars, user identity on all 6 templates.
-- [ ] Scheduler: prune `snapshots`/`insights`; move insight fan-out to queued dispatcher.
+- [x] Unify header/H2/Head strings per page; one empty-state sentence; shared pill/progress tokens.
+- [x] Toast: read `status` key, queue all flashes; wire header search or remove it.
+- [x] Print pass: `print:text-black`, single type scale, signature footers, responsive control bars, user identity on all 6 templates.
+- [x] Scheduler: prune `snapshots`/`insights`; move insight fan-out to queued dispatcher.
 
 ## Suggestions (beyond fixes)
 

@@ -23,6 +23,8 @@ import InputError from '@/Components/InputError';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import DataView, { Column } from '@/Components/DataView';
+import StatusPill from '@/Components/StatusPill';
+import ProgressBar from '@/Components/ProgressBar';
 import { formatCurrency } from '@/lib/formatters';
 
 interface Category {
@@ -222,22 +224,12 @@ export default function Index({ overview, categories = [] }: Props) {
                     <div className="flex items-center justify-between text-[11px]">
                         <span className="font-bold text-slate-900">{cat.percentage}%</span>
                     </div>
-                    <div
-                        className="w-full bg-slate-100 h-2 border border-slate-300 p-0.5"
-                        role="progressbar"
-                        aria-valuenow={Math.min(100, cat.percentage)}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-label={`${cat.category_name} budget usage`}
-                    >
-                        <div
-                            className={`h-full transition-all duration-300 ${
-                                cat.status === 'exceeded' ? 'bg-rose-600' :
-                                cat.status === 'warning' ? 'bg-amber-500' : 'bg-slate-900'
-                            }`}
-                            style={{ width: `${Math.min(100, cat.percentage)}%` }}
-                        />
-                    </div>
+                    <ProgressBar
+                        value={cat.percentage}
+                        variant={cat.status === 'exceeded' ? 'danger' : cat.status === 'warning' ? 'warning' : 'default'}
+                        ariaLabel={`${cat.category_name} budget usage`}
+                        size="md"
+                    />
                 </div>
             )
         },
@@ -245,16 +237,17 @@ export default function Index({ overview, categories = [] }: Props) {
             key: 'status',
             header: 'Status',
             render: (cat) => (
-                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 border uppercase ${
-                    cat.status === 'exceeded' ? 'border-rose-300 text-rose-900 bg-rose-50' :
-                    cat.status === 'warning' ? 'border-amber-300 text-amber-900 bg-amber-50' :
-                    cat.status === 'good' ? 'border-emerald-300 text-emerald-900 bg-emerald-50' :
-                    'border-slate-300 text-slate-600 bg-slate-100'
-                }`}>
+                <StatusPill
+                    variant={
+                        cat.status === 'exceeded' ? 'danger' :
+                        cat.status === 'warning' ? 'warning' :
+                        cat.status === 'good' ? 'success' : 'neutral'
+                    }
+                >
                     {cat.status === 'exceeded' ? 'EXCEEDED' :
                      cat.status === 'warning' ? 'HIGH USAGE' :
                      cat.status === 'good' ? 'ON TRACK' : 'UNBUDGETED'}
-                </span>
+                </StatusPill>
             )
         },
         {
@@ -296,16 +289,17 @@ export default function Index({ overview, categories = [] }: Props) {
                         <h3 className="font-serif font-bold text-base text-slate-900">{cat.category_name}</h3>
                     </div>
 
-                    <span className={`text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 border ${
-                        cat.status === 'exceeded' ? 'border-rose-300 text-rose-900 bg-rose-50' :
-                        cat.status === 'warning' ? 'border-amber-300 text-amber-900 bg-amber-50' :
-                        cat.status === 'good' ? 'border-emerald-300 text-emerald-900 bg-emerald-50' :
-                        'border-slate-300 text-slate-600 bg-slate-100'
-                    }`}>
+                    <StatusPill
+                        variant={
+                            cat.status === 'exceeded' ? 'danger' :
+                            cat.status === 'warning' ? 'warning' :
+                            cat.status === 'good' ? 'success' : 'neutral'
+                        }
+                    >
                         {cat.status === 'exceeded' ? 'EXCEEDED' :
                          cat.status === 'warning' ? 'HIGH USAGE' :
                          cat.status === 'good' ? 'ON TRACK' : 'UNBUDGETED'}
-                    </span>
+                    </StatusPill>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 font-mono text-xs pt-1">
@@ -329,22 +323,12 @@ export default function Index({ overview, categories = [] }: Props) {
                         <span>Usage</span>
                         <span className="font-bold text-slate-900">{cat.percentage}%</span>
                     </div>
-                    <div
-                        className="h-2 w-full border border-slate-200 bg-background p-0.5"
-                        role="progressbar"
-                        aria-valuenow={Math.min(100, cat.percentage)}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-label={`${cat.category_name} budget usage`}
-                    >
-                        <div
-                            className={`h-full transition-all duration-300 ${
-                                cat.status === 'exceeded' ? 'bg-rose-600' :
-                                cat.status === 'warning' ? 'bg-amber-500' : 'bg-slate-900'
-                            }`}
-                            style={{ width: `${Math.min(100, cat.percentage)}%` }}
-                        />
-                    </div>
+                    <ProgressBar
+                        value={cat.percentage}
+                        variant={cat.status === 'exceeded' ? 'danger' : cat.status === 'warning' ? 'warning' : 'default'}
+                        ariaLabel={`${cat.category_name} budget usage`}
+                        size="md"
+                    />
                 </div>
             </div>
 
@@ -398,7 +382,7 @@ export default function Index({ overview, categories = [] }: Props) {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
                     <div>
                         <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">SPENDING ALLOCATION</span>
-                        <h2 className="font-serif text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">Monthly Category Budgets</h2>
+                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Budgets & Allocation</h2>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5 w-full sm:w-auto">
@@ -502,7 +486,7 @@ export default function Index({ overview, categories = [] }: Props) {
                     searchValue={searchQuery}
                     onSearchChange={setSearchQuery}
                     searchPlaceholder="Search categories..."
-                    emptyMessage="No category budgets found matching criteria."
+                    emptyMessage="No records found matching your criteria."
                     defaultView="list"
                 />
 

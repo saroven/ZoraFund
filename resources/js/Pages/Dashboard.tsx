@@ -79,7 +79,7 @@ export default function Dashboard({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
                     <div>
                         <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">FINANCIAL COMMAND</span>
-                        <h2 className="font-serif text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">Overview & Velocity</h2>
+                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Overview & Velocity</h2>
                     </div>
                 </div>
 

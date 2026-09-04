@@ -1,6 +1,8 @@
 import { Head } from '@inertiajs/react';
-import { Printer, ShieldCheck } from 'lucide-react';
 import { formatCurrency } from '@/lib/formatters';
+import PrintControlBar from '@/Components/Reports/PrintControlBar';
+import PrintFooter from '@/Components/Reports/PrintFooter';
+import PrintStyles from '@/Components/Reports/PrintStyles';
 
 interface Goal {
     id: string;
@@ -38,41 +40,13 @@ interface Props {
 }
 
 export default function PrintGoalsProgress({ goals = [], summary, user, exportDate }: Props) {
-    const handlePrint = () => {
-        window.print();
-    };
-
     return (
-        <div className="min-h-screen bg-white text-slate-900 font-sans p-4 sm:p-8 print:p-0">
+        <div className="min-h-screen bg-white text-slate-900 print:text-black font-sans p-4 sm:p-8 print:p-0">
             <Head title="Financial Savings & Wealth Goals Progress Report" />
-
-            <style>{`
-                @media print {
-                    @page { margin: 12mm 15mm; size: A4; }
-                    body { font-size: 9.5px !important; color: #000 !important; }
-                    .print-title { font-size: 18px !important; }
-                    .print-table { font-size: 8.5px !important; }
-                    .print-table th, .print-table td { padding: 3px 6px !important; }
-                    .print-card { padding: 8px 12px !important; margin-bottom: 8px !important; }
-                }
-            `}</style>
+            <PrintStyles />
 
             {/* Floating Control Bar */}
-            <div className="max-w-4xl mx-auto mb-6 print:hidden flex items-center justify-between border-2 border-slate-900 bg-background p-3 font-mono text-xs">
-                <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-emerald-800" />
-                    <span>Official Financial Goals & Savings Progress Report</span>
-                </div>
-                <div className="flex items-center gap-3">
-                    <button
-                        onClick={handlePrint}
-                        className="px-3.5 py-1.5 bg-slate-900 text-white font-bold uppercase hover:bg-slate-800 transition-colors inline-flex items-center gap-1.5 cursor-pointer text-xs"
-                    >
-                        <Printer className="h-3.5 w-3.5" />
-                        <span>Print / Save PDF</span>
-                    </button>
-                </div>
-            </div>
+            <PrintControlBar title="Official Financial Goals & Savings Progress Report" />
 
             {/* Printable Document Container */}
             <div className="max-w-4xl mx-auto border-2 border-slate-900 p-6 sm:p-8 print:border-none print:p-0 space-y-5">
@@ -168,10 +142,8 @@ export default function PrintGoalsProgress({ goals = [], summary, user, exportDa
                     </table>
                 </div>
 
-                {/* Footer Assurance */}
-                <div className="pt-4 border-t border-slate-200 text-center font-mono text-[9px] text-slate-500">
-                    This document represents an official financial goals trajectory snapshot generated directly from the Personal Wealth System.
-                </div>
+                {/* Signature Footer */}
+                <PrintFooter assuranceText="This document represents an official financial goals trajectory snapshot generated directly from the Personal Wealth System." />
             </div>
         </div>
     );

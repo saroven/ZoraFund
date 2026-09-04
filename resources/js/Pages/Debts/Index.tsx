@@ -9,6 +9,8 @@ import InputError from '@/Components/InputError';
 import DataView, { Column } from '@/Components/DataView';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
+import StatusPill from '@/Components/StatusPill';
+import ProgressBar from '@/Components/ProgressBar';
 import { formatCurrency } from '@/lib/formatters';
 
 interface Debt {
@@ -248,16 +250,12 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             <span className="font-bold text-slate-900">{progress}%</span>
                             <span className="text-slate-500">PAID</span>
                         </div>
-                        <div
-                            className="w-full bg-slate-200 h-1.5 border border-slate-300"
-                            role="progressbar"
-                            aria-valuenow={progress}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                            aria-label={`${debt.name} payoff progress`}
-                        >
-                            <div className="bg-slate-900 h-full transition-all duration-300" style={{ width: `${progress}%` }} />
-                        </div>
+                        <ProgressBar
+                            value={progress}
+                            variant={debt.status === 'paid_off' ? 'success' : 'default'}
+                            ariaLabel={`${debt.name} payoff progress`}
+                            size="sm"
+                        />
                     </div>
                 );
             }
@@ -280,15 +278,14 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
             key: 'status',
             header: 'Status',
             render: (debt) => (
-                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 border uppercase ${
-                    debt.status === 'paid_off'
-                        ? 'border-emerald-800 bg-emerald-50 text-emerald-900'
-                        : debt.status === 'paused'
-                        ? 'border-amber-600 bg-amber-50 text-amber-900'
-                        : 'border-slate-300 bg-background text-slate-900'
-                }`}>
+                <StatusPill
+                    variant={
+                        debt.status === 'paid_off' ? 'success' :
+                        debt.status === 'paused' ? 'warning' : 'neutral'
+                    }
+                >
                     {debt.status === 'paid_off' ? 'PAID OFF' : debt.status}
-                </span>
+                </StatusPill>
             )
         },
         {
@@ -385,19 +382,12 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             <span className="font-bold text-slate-900 tabular-nums">{formatCurrency(debt.current_balance)}</span>
                         </div>
 
-                        <div
-                            className="w-full bg-slate-200 h-2 border border-slate-300"
-                            role="progressbar"
-                            aria-valuenow={progress}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                            aria-label={`${debt.name} payoff progress`}
-                        >
-                            <div
-                                className="bg-slate-900 h-full transition-all duration-500"
-                                style={{ width: `${progress}%` }}
-                            />
-                        </div>
+                        <ProgressBar
+                            value={progress}
+                            variant={debt.status === 'paid_off' ? 'success' : 'default'}
+                            ariaLabel={`${debt.name} payoff progress`}
+                            size="md"
+                        />
 
                         <div className="flex flex-wrap items-center justify-between text-xs font-mono pt-1 gap-1">
                             <span className="text-rose-800 font-bold">{debt.interest_rate ? `${debt.interest_rate}% APR` : '0% Interest'}</span>
@@ -418,9 +408,9 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             + Pay Down
                         </button>
                     ) : (
-                        <span className="font-bold uppercase text-[10px] px-2 py-0.5 border border-emerald-800 bg-emerald-50 text-emerald-900">
+                        <StatusPill variant="success">
                             PAID OFF
-                        </span>
+                        </StatusPill>
                     )}
                 </div>
             </div>
@@ -436,7 +426,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>
                         <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">LIABILITY PORTFOLIO</span>
-                        <h2 className="font-serif text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">Liabilities & Debts</h2>
+                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Liabilities & Debts</h2>
                     </div>
                     <PrimaryButton onClick={openCreateModal} className="w-full sm:w-auto justify-center">
                         <Plus className="h-4 w-4 mr-1" />
@@ -511,7 +501,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                     searchValue={searchQuery}
                     onSearchChange={setSearchQuery}
                     searchPlaceholder="Search liability or lender name..."
-                    emptyMessage="No liabilities match your criteria."
+                    emptyMessage="No records found matching your criteria."
                     defaultView="list"
                 />
 

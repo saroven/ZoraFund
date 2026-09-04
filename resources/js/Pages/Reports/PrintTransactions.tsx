@@ -1,6 +1,8 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Printer, ShieldCheck } from 'lucide-react';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
+import PrintControlBar from '@/Components/Reports/PrintControlBar';
+import PrintFooter from '@/Components/Reports/PrintFooter';
+import PrintStyles from '@/Components/Reports/PrintStyles';
 
 interface Transaction {
     id: number;
@@ -21,41 +23,15 @@ interface Props {
 
 export default function PrintTransactions({ transactions = [], exportDate }: Props) {
     const { auth } = usePage<any>().props;
-
-    const handlePrint = () => {
-        window.print();
-    };
+    const user = auth?.user;
 
     return (
-        <div className="min-h-screen bg-white text-slate-900 font-sans p-4 sm:p-8 print:p-0">
+        <div className="min-h-screen bg-white text-slate-900 print:text-black font-sans p-4 sm:p-8 print:p-0">
             <Head title="Transaction Ledger Report" />
+            <PrintStyles />
 
-            <style>{`
-                @media print {
-                    @page { margin: 12mm 15mm; size: A4; }
-                    body { font-size: 9px !important; color: #000 !important; }
-                    .print-title { font-size: 18px !important; }
-                    .print-table { font-size: 8.5px !important; }
-                    .print-table th, .print-table td { padding: 3px 6px !important; }
-                }
-            `}</style>
-
-            {/* Floating Control Bar (Hidden when printing) */}
-            <div className="max-w-4xl mx-auto mb-6 print:hidden flex items-center justify-between border-2 border-slate-900 bg-background p-3 font-mono text-xs">
-                <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-emerald-800" />
-                    <span>Official Transaction Ledger Printable View</span>
-                </div>
-                <div className="flex items-center gap-3">
-                    <button
-                        onClick={handlePrint}
-                        className="px-3.5 py-1.5 bg-slate-900 text-white font-bold uppercase hover:bg-slate-800 transition-colors inline-flex items-center gap-1.5 cursor-pointer text-xs"
-                    >
-                        <Printer className="h-3.5 w-3.5" />
-                        <span>Print / Save PDF</span>
-                    </button>
-                </div>
-            </div>
+            {/* Responsive Floating Control Bar (Hidden when printing) */}
+            <PrintControlBar title="Official Transaction Ledger Printable View" />
 
             {/* Printable Document Container */}
             <div className="max-w-4xl mx-auto border-2 border-slate-900 p-6 sm:p-8 print:border-none print:p-0 space-y-5">
@@ -68,7 +44,12 @@ export default function PrintTransactions({ transactions = [], exportDate }: Pro
                     </div>
                     <div className="text-right font-mono text-[10px]">
                         <span className="font-bold text-slate-900 block font-serif text-base">OFFICIAL AUDIT</span>
-                        {auth?.user && <span className="text-slate-600 block">Account Holder: {auth.user.name}</span>}
+                        {user && (
+                            <>
+                                <span className="text-slate-600 block">Account Holder: {user.name}</span>
+                                <span className="text-slate-500 block">{user.email}</span>
+                            </>
+                        )}
                         <span className="text-slate-500 block">System Ledger</span>
                     </div>
                 </div>
@@ -107,10 +88,8 @@ export default function PrintTransactions({ transactions = [], exportDate }: Pro
                     </tbody>
                 </table>
 
-                {/* Footer Assurance */}
-                <div className="pt-4 border-t border-slate-200 text-center font-mono text-[9px] text-slate-500">
-                    This document represents an audited transaction history snapshot generated directly from the Personal Wealth System.
-                </div>
+                {/* Signature Footer */}
+                <PrintFooter assuranceText="This document represents an audited transaction history snapshot generated directly from the Personal Wealth System." />
             </div>
         </div>
     );

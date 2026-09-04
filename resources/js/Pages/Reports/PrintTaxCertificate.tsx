@@ -1,6 +1,8 @@
 import { Head } from '@inertiajs/react';
-import { Printer, FileText } from 'lucide-react';
 import { formatCurrency } from '@/lib/formatters';
+import PrintControlBar from '@/Components/Reports/PrintControlBar';
+import PrintFooter from '@/Components/Reports/PrintFooter';
+import PrintStyles from '@/Components/Reports/PrintStyles';
 
 interface Props {
     user: {
@@ -26,41 +28,16 @@ export default function PrintTaxCertificate({
     totalIncome,
     totalExpense,
 }: Props) {
-    const handlePrint = () => {
-        window.print();
-    };
-
     return (
-        <div className="min-h-screen bg-white text-slate-900 font-sans p-4 sm:p-8 print:p-0">
+        <div className="min-h-screen bg-white text-slate-900 print:text-black font-sans p-4 sm:p-8 print:p-0">
             <Head title={`Tax Certificate - ${user.name} (${taxYear})`} />
-
-            <style>{`
-                @media print {
-                    @page { margin: 12mm 15mm; size: A4; }
-                    body { font-size: 10px !important; color: #000 !important; }
-                    .print-title { font-size: 20px !important; }
-                    .print-hero { font-size: 22px !important; }
-                    .print-section { font-size: 12px !important; }
-                    .print-table { font-size: 9px !important; }
-                    .print-table th, .print-table td { padding: 4px 8px !important; }
-                    .print-card { padding: 10px !important; margin-bottom: 10px !important; }
-                }
-            `}</style>
+            <PrintStyles />
 
             {/* Print Controls Action Bar */}
-            <div className="max-w-4xl mx-auto mb-6 print:hidden flex items-center justify-between border-2 border-slate-900 bg-background p-3 font-mono text-xs">
-                <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-emerald-800" />
-                    <span>Official Tax Valuation & Income Certificate</span>
-                </div>
-                <button
-                    onClick={handlePrint}
-                    className="px-3.5 py-1.5 bg-slate-900 text-white font-bold uppercase hover:bg-slate-800 transition-colors inline-flex items-center gap-1.5 cursor-pointer text-xs"
-                >
-                    <Printer className="h-3.5 w-3.5" />
-                    <span>Print / Save Tax PDF</span>
-                </button>
-            </div>
+            <PrintControlBar
+                title="Official Tax Valuation & Income Certificate"
+                actionLabel="Print / Save Tax PDF"
+            />
 
             {/* Tax Certificate Document Container */}
             <div className="max-w-4xl mx-auto border-2 border-slate-900 p-6 sm:p-8 print:border-none print:p-0 space-y-6">
@@ -144,16 +121,11 @@ export default function PrintTaxCertificate({
                     </table>
                 </div>
 
-                {/* Official Sign-Off Footer */}
-                <div className="pt-6 border-t-2 border-slate-900 flex items-end justify-between font-mono text-[9px] text-slate-500">
-                    <div>
-                        <span className="font-bold text-slate-900 block">Official Tax System Assurance</span>
-                        <span>Audited electronic record generated for income tax filing.</span>
-                    </div>
-                    <div className="text-right border-t border-slate-900 pt-1 w-40">
-                        <span className="font-bold text-slate-900 block uppercase">Taxpayer Signature</span>
-                    </div>
-                </div>
+                {/* Signature Footer */}
+                <PrintFooter
+                    assuranceText="Audited electronic record generated for income tax filing directly from the Personal Wealth System."
+                    signeeLabel="Taxpayer Signature"
+                />
             </div>
         </div>
     );

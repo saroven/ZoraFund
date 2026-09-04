@@ -5,10 +5,12 @@ namespace App\Modules\Snapshot\Models;
 use App\Traits\HasUuid;
 use App\Traits\BelongsToUser;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
+use Illuminate\Database\Eloquent\Builder;
 
 class Snapshot extends Model
 {
-    use HasUuid, BelongsToUser;
+    use HasUuid, BelongsToUser, Prunable;
 
     // NOTE: user_id stays fillable here: rows are created by queue jobs
     // (GenerateDailySnapshotJob) where no auth context exists for the trait.
@@ -62,5 +64,14 @@ class Snapshot extends Model
     public function scopeDateRange($query, $from, $to)
     {
         return $query->whereBetween('snapshot_date', [$from, $to]);
+    }
+
+    // ─── Pruning ───────────────────────────────────────────
+
+    public function prunable(): Builder
+    {
+        // Prune daily snapshots older than 30 days
+        return static::where('period_type', 'daily')
+            ->where('created_at', '<=', now()->subDays(30));
     }
 }

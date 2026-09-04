@@ -451,7 +451,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
                     <div>
                         <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">AUDITED LEDGER</span>
-                        <h2 className="font-serif text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">Transaction Stream</h2>
+                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Transaction Stream</h2>
                     </div>
                     <div className="flex items-center gap-2 font-mono text-xs w-full sm:w-auto">
                         <PrimaryButton
@@ -508,7 +508,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                     searchValue={search}
                     onSearchChange={handleSearch}
                     searchPlaceholder="Search description, payee, ref..."
-                    emptyMessage="No transaction records match your criteria."
+                    emptyMessage="No records found matching your criteria."
                     pagination={{
                         current_page: transactions.current_page,
                         last_page: transactions.last_page,

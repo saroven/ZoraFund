@@ -302,7 +302,7 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>
                         <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">ASSET ARCHITECTURE</span>
-                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Your Accounts Portfolio</h2>
+                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Accounts Portfolio</h2>
                     </div>
                     <PrimaryButton
                         onClick={openAddModal}
@@ -352,7 +352,7 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                     searchValue={searchQuery}
                     onSearchChange={setSearchQuery}
                     searchPlaceholder="Search account name, provider..."
-                    emptyMessage="No account records match your search query."
+                    emptyMessage="No records found matching your criteria."
                     defaultView="card"
                     headerActions={
                         <div className="flex items-center border border-slate-900 text-xs font-mono w-full sm:w-auto overflow-x-auto">
