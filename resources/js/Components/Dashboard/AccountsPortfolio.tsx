@@ -30,7 +30,7 @@ export default function AccountsPortfolio({ accountsSummary }: Props) {
                 <WidgetEmpty
                     message="No linked accounts yet."
                     actionLabel="Link Account"
-                    actionHref={route('accounts.create')}
+                    actionHref={route('accounts.index')}
                 />
             ) : (
                 <div className="space-y-3">
@@ -52,7 +52,7 @@ export default function AccountsPortfolio({ accountsSummary }: Props) {
                     <span className="font-bold text-slate-900 tabular-nums">{formatCurrency(totalPortfolio)}</span>
                 </div>
                 <Link
-                    href={route('accounts.create')}
+                    href={route('accounts.index')}
                     className="w-full py-2.5 px-3 border border-slate-900 hover:bg-slate-900 hover:text-white text-slate-900 text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                 >
                     <Plus className="h-3.5 w-3.5" />

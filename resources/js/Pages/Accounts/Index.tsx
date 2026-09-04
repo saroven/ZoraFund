@@ -75,8 +75,9 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
         type: 'bank',
         provider: '',
         account_number: '',
-        balance: '',
+        initial_balance: '',
         currency: 'BDT',
+        is_active: true as boolean,
         include_in_net_worth: true,
         notes: '',
     });
@@ -95,8 +96,9 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
             type: acc.type,
             provider: acc.provider || '',
             account_number: acc.account_number || '',
-            balance: acc.balance.toString(),
+            initial_balance: acc.balance.toString(),
             currency: acc.currency || 'BDT',
+            is_active: acc.is_active ?? true,
             include_in_net_worth: acc.include_in_net_worth,
             notes: acc.notes || '',
         });
@@ -375,7 +377,7 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                 />
 
                 {/* Add/Edit Account Modal */}
-                <Modal show={isModalOpen} onClose={closeModal} maxWidth="lg">
+                <Modal show={isModalOpen} onClose={closeModal} maxWidth="xl">
                     <form onSubmit={handleSubmitAccount} className="p-8 space-y-6 bg-white font-sans">
                         <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                             <div>
@@ -415,8 +417,10 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                                     >
                                         <option value="bank">Bank Account</option>
                                         <option value="wallet">Digital Wallet (MFS)</option>
+                                        <option value="cash">Physical Cash</option>
                                         <option value="credit_card">Credit Card</option>
-                                        <option value="cash">Cash Reserve</option>
+                                        <option value="investment">Investment Account</option>
+                                        <option value="other">Other</option>
                                     </select>
                                     <InputError message={errors.type} className="mt-1.5" />
                                 </div>
@@ -436,24 +440,45 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                             </div>
 
                             <div>
-                                <InputLabel htmlFor="balance" value="Initial / Current Balance (BDT)" />
+                                <InputLabel htmlFor="initial_balance" value="Initial / Current Balance (BDT)" />
                                 <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                     <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
-                                        id="balance"
+                                        id="initial_balance"
                                         type="number"
                                         step="0.01"
                                         className="w-full bg-transparent text-xl font-mono font-bold tabular-nums text-slate-900 border-none outline-none p-0 focus:ring-0"
-                                        value={data.balance}
-                                        onChange={(e) => setData('balance', e.target.value)}
+                                        value={data.initial_balance}
+                                        onChange={(e) => setData('initial_balance', e.target.value)}
                                         placeholder="0.00"
                                         required
                                     />
                                 </div>
-                                <InputError message={errors.balance} className="mt-1.5" />
+                                <InputError message={errors.initial_balance} className="mt-1.5" />
                             </div>
 
-                            <div className="pt-2">
+                            <div>
+                                <InputLabel htmlFor="account_number" value="Account Number" />
+                                <TextInput
+                                    id="account_number"
+                                    type="text"
+                                    className="w-full mt-1"
+                                    value={data.account_number}
+                                    onChange={(e) => setData('account_number', e.target.value)}
+                                    placeholder="Last 4 digits or reference ID"
+                                />
+                                <InputError message={errors.account_number} className="mt-1.5" />
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                                <label className="flex items-center gap-2.5 cursor-pointer">
+                                    <Checkbox
+                                        name="is_active"
+                                        checked={data.is_active}
+                                        onChange={(e) => setData('is_active', e.target.checked)}
+                                    />
+                                    <span className="text-xs font-semibold text-slate-700">Account is Active</span>
+                                </label>
                                 <label className="flex items-center gap-2.5 cursor-pointer">
                                     <Checkbox
                                         name="include_in_net_worth"

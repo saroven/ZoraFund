@@ -20,8 +20,6 @@ class StoreAccountRequest extends FormRequest
             'account_number' => ['nullable', 'string', 'max:255'],
             'initial_balance' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
             'currency' => ['nullable', 'string', 'size:3'],
-            'color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'icon' => ['nullable', 'string', 'max:50'],
             'is_active' => ['boolean'],
             'include_in_net_worth' => ['boolean'],
             'notes' => ['nullable', 'string', 'max:1000'],
@@ -32,7 +30,6 @@ class StoreAccountRequest extends FormRequest
     {
         return [
             'initial_balance.max' => 'The initial balance cannot exceed 9,999,999,999.99.',
-            'color.regex' => 'The color must be a valid hex color code (e.g., #FF5733).',
         ];
     }
 }

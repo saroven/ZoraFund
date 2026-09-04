@@ -91,11 +91,11 @@ export default function Show({ account }: Props) {
                     </Link>
                     <div className="flex items-center gap-3">
                         <Link
-                            href={route('accounts.edit', account.id)}
+                            href={route('accounts.index')}
                             className="px-4 py-2 bg-slate-900 text-white font-bold uppercase transition-colors inline-flex items-center gap-2"
                         >
                             <Edit className="h-4 w-4" />
-                            <span>Edit Account</span>
+                            <span>Manage Accounts</span>
                         </Link>
                     </div>
                 </div>

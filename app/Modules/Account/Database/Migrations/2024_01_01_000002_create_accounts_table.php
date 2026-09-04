@@ -18,12 +18,9 @@ return new class extends Migration
             $table->decimal('balance', 12, 2)->default(0.00);
             $table->decimal('initial_balance', 12, 2)->default(0.00);
             $table->string('currency', 3)->default('BDT');
-            $table->string('color', 7)->nullable(); // hex color for UI
-            $table->string('icon')->nullable();
             $table->boolean('is_active')->default(true);
             $table->boolean('include_in_net_worth')->default(true);
             $table->text('notes')->nullable();
-            $table->json('metadata')->nullable();
             $table->timestamps();
             $table->softDeletes();
 

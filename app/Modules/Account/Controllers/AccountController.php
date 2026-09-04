@@ -26,11 +26,6 @@ class AccountController extends Controller
         ]);
     }
 
-    public function create(): Response
-    {
-        return Inertia::render('Accounts/Create');
-    }
-
     public function store(StoreAccountRequest $request): RedirectResponse
     {
         $this->accountService->create($request->validated());
@@ -43,13 +38,6 @@ class AccountController extends Controller
     {
         return Inertia::render('Accounts/Show', [
             'account' => $account->load(['transactions.category', 'transactions.toAccount']),
-        ]);
-    }
-
-    public function edit(Account $account): Response
-    {
-        return Inertia::render('Accounts/Edit', [
-            'account' => $account,
         ]);
     }
 

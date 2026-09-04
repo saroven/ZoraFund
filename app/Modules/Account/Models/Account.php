@@ -21,12 +21,9 @@ class Account extends Model
         'balance',
         'initial_balance',
         'currency',
-        'color',
-        'icon',
         'is_active',
         'include_in_net_worth',
         'notes',
-        'metadata',
     ];
 
     protected function casts(): array
@@ -36,7 +33,6 @@ class Account extends Model
             'initial_balance' => 'decimal:2',
             'is_active' => 'boolean',
             'include_in_net_worth' => 'boolean',
-            'metadata' => 'array',
         ];
     }
 
