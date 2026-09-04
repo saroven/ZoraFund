@@ -32,13 +32,13 @@ export default function CurrencyTooltip({
                     <Transition
                         as={Fragment}
                         enter="transition ease-out duration-150"
-                        enterFrom="opacity-0 translate-y-1"
+                        enterFrom="opacity-0 -translate-y-1"
                         enterTo="opacity-100 translate-y-0"
                         leave="transition ease-in duration-100"
                         leaveFrom="opacity-100 translate-y-0"
-                        leaveTo="opacity-0 translate-y-1"
+                        leaveTo="opacity-0 -translate-y-1"
                     >
-                        <PopoverPanel className="absolute z-50 bottom-full mb-2 right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 w-56 p-3 bg-slate-900 text-white rounded-xs shadow-xl border border-slate-700 text-xs font-mono">
+                        <PopoverPanel className="absolute z-50 top-full mt-2 right-0 w-56 max-w-[calc(100vw-2rem)] p-3 bg-slate-900 text-white rounded-xs shadow-xl border border-slate-700 text-xs font-mono">
                             <div className="space-y-1.5">
                                 <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block">
                                     {label}
