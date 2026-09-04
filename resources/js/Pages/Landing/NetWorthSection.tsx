@@ -114,7 +114,7 @@ export default function NetWorthSection() {
                         </div>
 
                         {/* Data-bearing Area Chart with responsive container */}
-                        <div className="h-48 sm:h-64 w-full pt-4">
+                        <div className="w-full aspect-[800/200] max-h-64 pt-4">
                             <svg
                                 className="w-full h-full overflow-visible"
                                 viewBox="0 0 800 200"
@@ -122,11 +122,11 @@ export default function NetWorthSection() {
                                 role="img"
                                 aria-label="Quarterly net worth chart progressing from Q1 2025 at 16.5 Lakhs BDT to Present at 24.86 Lakhs BDT"
                             >
-                                <line x1="0" y1="0" x2="800" y2="0" stroke="rgba(255,255,255,0.15)" strokeWidth="1" />
-                                <line x1="0" y1="50" x2="800" y2="50" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
-                                <line x1="0" y1="100" x2="800" y2="100" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
-                                <line x1="0" y1="150" x2="800" y2="150" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
-                                <line x1="0" y1="200" x2="800" y2="200" stroke="rgba(255,255,255,0.15)" strokeWidth="1" />
+                                <line x1="0" y1="0" x2="800" y2="0" stroke="rgba(255,255,255,0.15)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                                <line x1="0" y1="50" x2="800" y2="50" stroke="rgba(255,255,255,0.08)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                                <line x1="0" y1="100" x2="800" y2="100" stroke="rgba(255,255,255,0.08)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                                <line x1="0" y1="150" x2="800" y2="150" stroke="rgba(255,255,255,0.08)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+                                <line x1="0" y1="200" x2="800" y2="200" stroke="rgba(255,255,255,0.15)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
 
                                 <defs>
                                     <linearGradient id="netWorthGrad" x1="0" y1="0" x2="0" y2="1">
@@ -145,6 +145,7 @@ export default function NetWorthSection() {
                                     stroke="#6ee7b7"
                                     strokeWidth="3"
                                     strokeLinecap="round"
+                                    vectorEffect="non-scaling-stroke"
                                 />
 
                                 <circle cx="0" cy="180" r="4" fill="#6ee7b7" />

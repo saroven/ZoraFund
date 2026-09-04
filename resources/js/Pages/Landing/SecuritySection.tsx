@@ -83,8 +83,8 @@ export default function SecuritySection({ onOpenSecurityModal }: SecuritySection
                 </div>
 
                 {/* Security Reassurance Banner */}
-                <div className="border border-slate-300 bg-white p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-                    <div className="space-y-1">
+                <div className="border border-slate-300 bg-white p-5 sm:p-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-6">
+                    <div className="space-y-1 text-center sm:text-left">
                         <h4 className="font-serif text-lg font-bold text-slate-900">
                             Looking for our security technical specifications?
                         </h4>
@@ -96,7 +96,7 @@ export default function SecuritySection({ onOpenSecurityModal }: SecuritySection
                     <button
                         type="button"
                         onClick={onOpenSecurityModal}
-                        className="px-6 py-3 border border-slate-900 hover:bg-slate-900 hover:text-white text-slate-900 font-mono text-xs font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 cursor-pointer rounded-xs"
+                        className="w-full sm:w-auto justify-center px-6 py-3 border border-slate-900 hover:bg-slate-900 hover:text-white text-slate-900 font-mono text-xs font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 cursor-pointer rounded-xs shrink-0"
                     >
                         <span>View Security Details</span>
                         <Download className="h-3.5 w-3.5" />

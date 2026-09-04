@@ -40,17 +40,17 @@ export default function HeroSection({ auth }: HeroSectionProps) {
                         </p>
 
                         {/* Standardized CTA Buttons */}
-                        <div className="flex flex-wrap items-center gap-4 pt-2">
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
                             <Link
                                 href={auth.user ? route('dashboard') : route('register')}
-                                className="btn-editorial-primary"
+                                className="btn-editorial-primary w-full sm:w-auto"
                             >
                                 <span>{auth.user ? 'Open Dashboard' : 'Get Started Free'}</span>
                                 <ArrowRight className="h-4 w-4" />
                             </Link>
                             <a
                                 href="#net-worth"
-                                className="btn-editorial-outline"
+                                className="btn-editorial-outline w-full sm:w-auto"
                             >
                                 <span>See How It Works</span>
                                 <ArrowDown className="h-3.5 w-3.5 text-slate-500" />
@@ -89,7 +89,13 @@ export default function HeroSection({ auth }: HeroSectionProps) {
                             ))}
                         </div>
 
-                        {/* 6 Responsive SVG Convergence Paths */}
+                        {/* Mobile Convergence Indicator */}
+                        <div className="sm:hidden flex flex-col items-center py-2 text-slate-400" aria-hidden="true">
+                            <div className="h-6 w-px border-l border-dashed border-slate-400" />
+                            <ArrowDown className="h-3.5 w-3.5 -mt-0.5 text-slate-500" />
+                        </div>
+
+                        {/* 6 Responsive SVG Convergence Paths (Desktop/Tablet) */}
                         <div className="hidden sm:block">
                             <svg
                                 className="w-full h-10 overflow-visible"
@@ -107,7 +113,7 @@ export default function HeroSection({ auth }: HeroSectionProps) {
                         </div>
 
                         {/* Consolidated Master Net Worth Display Card */}
-                        <div className="border-2 border-slate-900 bg-white p-6 sm:p-10 lg:p-14 shadow-xs">
+                        <div className="border-2 border-slate-900 bg-white p-4 sm:p-8 lg:p-14 shadow-xs">
                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
 
                                 {/* Left: Consolidated Net Worth & Sparkline */}
@@ -131,7 +137,7 @@ export default function HeroSection({ auth }: HeroSectionProps) {
 
                                     {/* Data-bearing Sparkline */}
                                     <div className="pt-2 space-y-3">
-                                        <div className="h-16 w-full">
+                                        <div className="w-full aspect-[500/50] max-h-16">
                                             <svg
                                                 className="w-full h-full overflow-visible"
                                                 viewBox="0 0 500 50"
@@ -139,7 +145,7 @@ export default function HeroSection({ auth }: HeroSectionProps) {
                                                 role="img"
                                                 aria-label="12-month net worth trajectory sparkline showing continuous growth from 21.44 Lakh to 24.86 Lakh BDT"
                                             >
-                                                <line x1="0" y1="25" x2="500" y2="25" stroke="#f1f5f9" strokeDasharray="3 3" />
+                                                <line x1="0" y1="25" x2="500" y2="25" stroke="#f1f5f9" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
                                                 <path
                                                     d="M0 45 L60 42 L120 40 L180 32 L240 35 L300 24 L360 26 L420 16 L480 12 L500 4"
                                                     fill="none"
@@ -147,6 +153,7 @@ export default function HeroSection({ auth }: HeroSectionProps) {
                                                     strokeWidth="3"
                                                     strokeLinecap="round"
                                                     strokeLinejoin="round"
+                                                    vectorEffect="non-scaling-stroke"
                                                 />
                                                 <circle cx="500" cy="4" r="5" fill="#059669" />
                                             </svg>

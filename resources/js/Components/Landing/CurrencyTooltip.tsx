@@ -38,7 +38,7 @@ export default function CurrencyTooltip({
                         leaveFrom="opacity-100 translate-y-0"
                         leaveTo="opacity-0 translate-y-1"
                     >
-                        <PopoverPanel className="absolute z-50 bottom-full mb-2 left-1/2 -translate-x-1/2 w-56 p-3 bg-slate-900 text-white rounded-xs shadow-xl border border-slate-700 text-xs font-mono">
+                        <PopoverPanel className="absolute z-50 bottom-full mb-2 right-0 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 w-56 p-3 bg-slate-900 text-white rounded-xs shadow-xl border border-slate-700 text-xs font-mono">
                             <div className="space-y-1.5">
                                 <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block">
                                     {label}

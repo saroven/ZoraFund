@@ -35,7 +35,7 @@ export default function InvestmentsSection() {
                 </div>
 
                 {/* Editorial Ledger */}
-                <div className="space-y-8 bg-white border border-slate-200 p-6 sm:p-10 shadow-2xs">
+                <div className="space-y-8 bg-white border border-slate-200 p-4 sm:p-8 lg:p-10 shadow-2xs">
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-slate-900 pb-6">
                         <div>
                             <span className="text-xs font-mono font-bold text-slate-700 uppercase tracking-widest">
@@ -54,11 +54,11 @@ export default function InvestmentsSection() {
                     <div className="divide-y divide-slate-200">
                         {ASSET_ITEMS.map((item, idx) => (
                             <div key={idx} className="py-4 space-y-2">
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-sm">
                                     <span className="font-medium text-slate-900">{item.name}</span>
-                                    <div className="flex items-center gap-6 font-mono text-xs">
-                                        <span className="text-slate-700 w-12 text-right">{item.share}</span>
-                                        <span className="font-bold text-slate-900 text-sm tabular-nums w-28 text-right">
+                                    <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 font-mono text-xs w-full sm:w-auto">
+                                        <span className="text-slate-700 sm:w-12 sm:text-right">{item.share}</span>
+                                        <span className="font-bold text-slate-900 text-sm tabular-nums sm:w-28 text-right">
                                             {formatBDT(item.amount)}
                                         </span>
                                     </div>
