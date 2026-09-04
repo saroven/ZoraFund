@@ -55,7 +55,7 @@ export default function PhilosophySection() {
                             {ASSET_CLASSES.map((asset) => (
                                 <span
                                     key={asset}
-                                    className="text-xs font-mono text-slate-800 border border-slate-300 px-3.5 py-2 bg-[#FBFBFA] shadow-2xs"
+                                    className="text-xs font-mono text-slate-800 border border-slate-300 px-3.5 py-2 bg-background shadow-2xs"
                                 >
                                     {asset}
                                 </span>

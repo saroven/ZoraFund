@@ -14,7 +14,7 @@ export default {
         extend: {
             fontFamily: {
                 sans: ['Figtree', ...defaultTheme.fontFamily.sans],
-                serif: ['Newsreader', 'Playfair Display', 'Merriweather', 'Georgia', 'serif'],
+                serif: ['Newsreader', 'Playfair Display', 'Georgia', 'serif'],
                 mono: ['"JetBrains Mono"', 'Fira Code', 'ui-monospace', 'monospace'],
             },
         },

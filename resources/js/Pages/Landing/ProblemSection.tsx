@@ -26,7 +26,7 @@ export default function ProblemSection() {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
 
                     <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-28">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 border border-slate-300 bg-[#FBFBFA] text-slate-700 text-xs font-mono uppercase tracking-wider">
+                        <div className="inline-flex items-center gap-2 px-3 py-1 border border-slate-300 bg-background text-slate-700 text-xs font-mono uppercase tracking-wider">
                             The Fragmentation Problem
                         </div>
 
@@ -44,7 +44,7 @@ export default function ProblemSection() {
                             {SCATTERED_SOURCES.map((source, idx) => (
                                 <div
                                     key={source}
-                                    className="p-3.5 border-l-2 border-slate-400 bg-[#FBFBFA] flex items-center justify-between shadow-2xs hover:border-slate-900 transition-colors"
+                                    className="p-3.5 border-l-2 border-slate-400 bg-background flex items-center justify-between shadow-2xs hover:border-slate-900 transition-colors"
                                 >
                                     <span>{source}</span>
                                     <span className="text-[11px] text-slate-400 font-sans">0{idx + 1}</span>

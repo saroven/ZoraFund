@@ -57,7 +57,7 @@ export default function SecurityModal({ isOpen, onClose }: SecurityModalProps) {
                                     <button
                                         type="button"
                                         onClick={onClose}
-                                        className="p-2 text-slate-400 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900 rounded-xs"
+                                        className="p-2 text-slate-400 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900 rounded-xs cursor-pointer"
                                         aria-label="Close modal"
                                     >
                                         <X className="h-5 w-5" />

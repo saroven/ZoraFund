@@ -1,26 +1,29 @@
 import { Link } from '@inertiajs/react';
-import { PropsWithChildren } from 'react';
+import { PropsWithChildren, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
+import SecurityModal from '@/Components/SecurityModal';
 
 export default function GuestLayout({ children }: PropsWithChildren) {
+    const [securityModalOpen, setSecurityModalOpen] = useState(false);
+
     return (
-        <div className="min-h-screen bg-[#FBFBFA] text-slate-900 flex flex-col lg:flex-row font-sans antialiased selection:bg-slate-200 selection:text-slate-900">
+        <div className="min-h-screen bg-background text-slate-900 flex flex-col lg:flex-row font-sans antialiased">
             
             {/* Mobile Header Bar (Visible only on mobile/tablet) */}
             <div className="lg:hidden bg-slate-900 text-white p-6 flex items-center justify-between border-b border-slate-800">
-                <Link href="/" className="flex items-center gap-3">
+                <Link href="/" className="flex items-center gap-3" aria-label="ZoraFund Home">
                     <div className="h-8 w-8 bg-white text-slate-900 font-serif font-bold text-base flex items-center justify-center rounded-xs tracking-tighter">
                         Z
                     </div>
                     <div>
                         <span className="font-serif text-lg font-bold tracking-tight text-white block">ZoraFund</span>
-                        <span className="text-[9px] font-mono text-slate-400 tracking-widest uppercase block">Personal Treasury</span>
+                        <span className="text-[9px] font-mono text-slate-400 tracking-widest uppercase block">Personal Wealth Command Center</span>
                     </div>
                 </Link>
 
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-mono">
                     <ShieldCheck className="h-3 w-3 text-emerald-400" />
-                    <span>256-Bit</span>
+                    <span>Encrypted Ledger</span>
                 </div>
             </div>
 
@@ -29,13 +32,13 @@ export default function GuestLayout({ children }: PropsWithChildren) {
                 
                 {/* Desktop Brand Header */}
                 <div className="flex items-center justify-between">
-                    <Link href="/" className="flex items-center gap-3 group">
+                    <Link href="/" className="flex items-center gap-3 group" aria-label="ZoraFund Home">
                         <div className="h-9 w-9 bg-white text-slate-900 font-serif font-bold text-lg flex items-center justify-center rounded-xs tracking-tighter">
                             Z
                         </div>
                         <div>
                             <span className="font-serif text-xl font-bold tracking-tight text-white block">ZoraFund</span>
-                            <span className="text-[10px] font-mono text-slate-400 tracking-widest uppercase block">Personal Treasury</span>
+                            <span className="text-[10px] font-mono text-slate-400 tracking-widest uppercase block">Personal Wealth Command Center</span>
                         </div>
                     </Link>
 
@@ -80,12 +83,17 @@ export default function GuestLayout({ children }: PropsWithChildren) {
                     </div>
                 </div>
 
-                {/* Bottom Footer Credits */}
+                {/* Bottom Footer Credits with Interactive Modal Trigger */}
                 <div className="text-xs font-mono text-slate-400 flex items-center justify-between border-t border-slate-800 pt-6">
                     <span>&copy; {new Date().getFullYear()} ZoraFund</span>
                     <div className="flex items-center gap-4">
-                        <span className="hover:text-white transition-colors cursor-pointer">Security</span>
-                        <span className="hover:text-white transition-colors cursor-pointer">Privacy</span>
+                        <button
+                            type="button"
+                            onClick={() => setSecurityModalOpen(true)}
+                            className="hover:text-white transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-400 rounded-xs"
+                        >
+                            Security & Privacy
+                        </button>
                     </div>
                 </div>
 
@@ -97,6 +105,12 @@ export default function GuestLayout({ children }: PropsWithChildren) {
                     {children}
                 </div>
             </div>
+
+            {/* Architecture & Security Guarantee Modal */}
+            <SecurityModal
+                isOpen={securityModalOpen}
+                onClose={() => setSecurityModalOpen(false)}
+            />
 
         </div>
     );

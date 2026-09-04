@@ -13,7 +13,7 @@ export default function FinalCtaSection({ auth }: FinalCtaSectionProps) {
     return (
         <section
             ref={ref}
-            className={`py-20 sm:py-28 lg:py-32 bg-[#FBFBFA] transition-all duration-700 ${
+            className={`py-20 sm:py-28 lg:py-32 bg-background transition-all duration-700 ${
                 isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
             }`}
         >

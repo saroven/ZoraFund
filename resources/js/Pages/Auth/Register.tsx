@@ -1,5 +1,6 @@
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
+import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -27,14 +28,14 @@ export default function Register() {
             <Head title="Create Account" />
 
             <div className="space-y-2 mb-6">
-                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-400 block">
+                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-400 block mb-1">
                     REGISTRATION
                 </span>
                 <h2 className="font-serif text-3xl font-normal text-slate-900 tracking-tight">Create Wealth Account</h2>
-                <p className="text-xs text-slate-600">Start consolidating accounts, net worth, and spending insights</p>
+                <p className="text-xs text-slate-600 font-sans">Start consolidating accounts, net worth, and spending insights</p>
             </div>
 
-            <form onSubmit={submit} className="space-y-5">
+            <form onSubmit={submit} className="space-y-5 font-mono text-xs">
                 <div>
                     <InputLabel htmlFor="name" value="Full Name" />
                     <TextInput
@@ -108,16 +109,15 @@ export default function Register() {
                 </div>
 
                 <div className="pt-2 space-y-4">
-                    <button
-                        type="submit"
-                        className="w-full py-3.5 px-6 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 cursor-pointer"
+                    <PrimaryButton
+                        className="w-full"
                         disabled={processing}
                     >
                         <span>Create Account</span>
-                        <ArrowRight className="h-4 w-4" />
-                    </button>
+                        <ArrowRight className="h-4 w-4 ml-2" />
+                    </PrimaryButton>
 
-                    <p className="text-xs text-center text-slate-600 font-normal">
+                    <p className="text-xs text-center text-slate-600 font-sans font-normal">
                         Already registered?{' '}
                         <Link href={route('login')} className="font-bold text-slate-900 hover:underline">
                             Sign in to your account

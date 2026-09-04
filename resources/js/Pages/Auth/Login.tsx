@@ -34,11 +34,11 @@ export default function Login({
             <Head title="Sign In" />
 
             <div className="space-y-2 mb-6">
-                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-400 block">
+                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-400 block mb-1">
                     AUTHENTICATION
                 </span>
                 <h2 className="font-serif text-3xl font-normal text-slate-900 tracking-tight">Sign In to Account</h2>
-                <p className="text-xs text-slate-600">Access your personal wealth records, accounts, and insights</p>
+                <p className="text-xs text-slate-600 font-sans">Access your personal wealth records, accounts, and insights</p>
             </div>
 
             {status && (
@@ -47,7 +47,7 @@ export default function Login({
                 </div>
             )}
 
-            <form onSubmit={submit} className="space-y-5">
+            <form onSubmit={submit} className="space-y-5 font-mono text-xs">
                 <div>
                     <InputLabel htmlFor="email" value="Email Address" />
                     <TextInput
@@ -96,12 +96,7 @@ export default function Login({
                         <Checkbox
                             name="remember"
                             checked={data.remember}
-                            onChange={(e) =>
-                                setData(
-                                    'remember',
-                                    (e.target.checked || false) as false,
-                                )
-                            }
+                            onChange={(e) => setData('remember', e.target.checked)}
                         />
                         <span className="text-xs font-semibold text-slate-600 font-mono">
                             Remember this browser session
@@ -110,16 +105,15 @@ export default function Login({
                 </div>
 
                 <div className="pt-2 space-y-4">
-                    <button
-                        type="submit"
-                        className="w-full py-3.5 px-6 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 cursor-pointer"
+                    <PrimaryButton
+                        className="w-full"
                         disabled={processing}
                     >
                         <span>Sign In to Dashboard</span>
-                        <ArrowRight className="h-4 w-4" />
-                    </button>
+                        <ArrowRight className="h-4 w-4 ml-2" />
+                    </PrimaryButton>
 
-                    <p className="text-xs text-center text-slate-600 font-normal">
+                    <p className="text-xs text-center text-slate-600 font-sans font-normal">
                         Don't have an account yet?{' '}
                         <Link href={route('register')} className="font-bold text-slate-900 hover:underline">
                             Register new account

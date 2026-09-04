@@ -51,7 +51,7 @@ export default function IntelligenceSection() {
 
                     {/* Secondary Insights Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-                        <div className="p-6 border border-slate-200 space-y-3 bg-[#FBFBFA]">
+                        <div className="p-6 border border-slate-200 space-y-3 bg-background">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold text-slate-700 uppercase">
                                     Investment Efficiency
@@ -66,7 +66,7 @@ export default function IntelligenceSection() {
                             </p>
                         </div>
 
-                        <div className="p-6 border border-slate-200 space-y-3 bg-[#FBFBFA]">
+                        <div className="p-6 border border-slate-200 space-y-3 bg-background">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold text-slate-700 uppercase">
                                     Debt & Spending Bounds

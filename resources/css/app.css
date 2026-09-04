@@ -28,7 +28,7 @@
 
 @layer base {
   body {
-    @apply bg-background text-text-main antialiased font-sans selection:bg-slate-200 selection:text-slate-900;
+    @apply bg-background text-text-main antialiased font-sans selection:bg-primary/20 selection:text-primary;
   }
 }
 

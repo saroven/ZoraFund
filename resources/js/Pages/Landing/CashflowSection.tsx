@@ -31,7 +31,7 @@ export default function CashflowSection() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
 
                     {/* 01 Inflow */}
-                    <div className="border-2 border-slate-900 p-6 space-y-3 bg-[#FBFBFA] shadow-xs flex flex-col justify-between">
+                    <div className="border-2 border-slate-900 p-6 space-y-3 bg-background shadow-xs flex flex-col justify-between">
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold text-slate-700">01. Inflow</span>
@@ -46,7 +46,7 @@ export default function CashflowSection() {
                     </div>
 
                     {/* 02 Outflow */}
-                    <div className="border-2 border-slate-900 p-6 space-y-3 bg-[#FBFBFA] shadow-xs flex flex-col justify-between">
+                    <div className="border-2 border-slate-900 p-6 space-y-3 bg-background shadow-xs flex flex-col justify-between">
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold text-slate-700">02. Outflow</span>
@@ -61,7 +61,7 @@ export default function CashflowSection() {
                     </div>
 
                     {/* 03 Retention */}
-                    <div className="border-2 border-slate-900 p-6 space-y-3 bg-[#FBFBFA] shadow-xs flex flex-col justify-between">
+                    <div className="border-2 border-slate-900 p-6 space-y-3 bg-background shadow-xs flex flex-col justify-between">
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold text-slate-700">03. Retention</span>

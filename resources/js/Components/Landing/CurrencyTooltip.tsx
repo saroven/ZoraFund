@@ -52,9 +52,12 @@ export default function CurrencyTooltip({
                                     <span>{lakhsAmount}</span>
                                 </div>
                                 <div className="flex justify-between items-center text-slate-400 border-t border-slate-800 pt-1 text-[11px]">
-                                    <span>USD FX (120):</span>
+                                    <span>USD (Est.):</span>
                                     <span>{usdEquivalent}</span>
                                 </div>
+                                <span className="text-[9px] text-slate-400 block pt-0.5 text-right italic">
+                                    Multi-currency live FX in app
+                                </span>
                             </div>
                         </PopoverPanel>
                     </Transition>

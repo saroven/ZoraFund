@@ -13,7 +13,7 @@ import SecuritySection from './Landing/SecuritySection';
 import PhilosophySection from './Landing/PhilosophySection';
 import FinalCtaSection from './Landing/FinalCtaSection';
 import Footer from './Landing/Footer';
-import SecurityModal from './Landing/SecurityModal';
+import SecurityModal from '@/Components/SecurityModal';
 
 export default function Welcome({ auth }: PageProps) {
     const [securityModalOpen, setSecurityModalOpen] = useState(false);
@@ -44,7 +44,7 @@ export default function Welcome({ auth }: PageProps) {
                 Skip to main content
             </a>
 
-            <div className="min-h-screen bg-[#FBFBFA] text-slate-900 font-sans antialiased selection:bg-slate-200 selection:text-slate-900">
+            <div className="min-h-screen bg-background text-slate-900 font-sans antialiased">
                 {/* Minimal Top Brand Line */}
                 <div className="h-1.5 w-full bg-slate-900" />
 

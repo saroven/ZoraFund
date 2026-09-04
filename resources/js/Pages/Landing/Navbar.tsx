@@ -81,7 +81,7 @@ export default function Navbar({ auth, onOpenSecurityModal }: NavbarProps) {
     };
 
     return (
-        <header className="border-b border-slate-200/80 bg-[#FBFBFA]/95 sticky top-0 z-50 backdrop-blur-sm">
+        <header className="border-b border-slate-200/80 bg-background/95 sticky top-0 z-50 backdrop-blur-sm">
             <div className="max-w-7xl mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
                 {/* Brand Logo */}
                 <Link
@@ -214,7 +214,7 @@ export default function Navbar({ auth, onOpenSecurityModal }: NavbarProps) {
                         role="dialog"
                         aria-modal="true"
                         aria-label="Mobile Navigation Menu"
-                        className="md:hidden fixed inset-x-0 top-20 bottom-0 bg-[#FBFBFA] z-50 flex flex-col border-t border-slate-200 p-6 overflow-y-auto overscroll-contain shadow-2xl"
+                        className="md:hidden fixed inset-x-0 top-20 bottom-0 bg-background z-50 flex flex-col border-t border-slate-200 p-6 overflow-y-auto overscroll-contain shadow-2xl"
                     >
                         <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                             <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500">

@@ -22,15 +22,17 @@ export default function ForgotPassword({ status }: { status?: string }) {
             <Head title="Forgot Password" />
 
             <div className="space-y-2 mb-6">
-                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">RECOVERY</span>
-                <h2 className="font-serif text-3xl font-normal text-slate-900 tracking-tight">Reset Password</h2>
+                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-400 block mb-1">
+                    RECOVERY
+                </span>
+                <h2 className="font-serif text-3xl font-normal text-slate-900 tracking-tight">Forgot Password</h2>
                 <p className="text-xs font-sans text-slate-600 leading-relaxed">
                     Enter your registered email address to receive an encrypted recovery authorization link.
                 </p>
             </div>
 
             {status && (
-                <div className="p-3 border border-emerald-800 bg-emerald-50 text-emerald-900 text-xs font-mono font-bold mb-4">
+                <div className="p-3 bg-emerald-50 border border-emerald-300 text-xs font-mono font-semibold text-emerald-800 mb-4">
                     {status}
                 </div>
             )}
@@ -53,7 +55,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                 </div>
 
                 <div className="pt-2 space-y-4">
-                    <PrimaryButton className="w-full justify-center py-3 text-xs" disabled={processing}>
+                    <PrimaryButton className="w-full" disabled={processing}>
                         <span>Send Recovery Link</span>
                         <Send className="h-4 w-4 ml-2" />
                     </PrimaryButton>
@@ -61,7 +63,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     <div className="text-center pt-2">
                         <Link
                             href={route('login')}
-                            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 uppercase transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-slate-600 hover:text-slate-900 uppercase transition-colors"
                         >
                             <ArrowLeft className="h-3.5 w-3.5" />
                             <span>Return to Sign In</span>

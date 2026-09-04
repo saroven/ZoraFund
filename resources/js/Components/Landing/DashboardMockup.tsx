@@ -2,7 +2,10 @@ import { ArrowUpRight, TrendingUp, Wallet, Landmark, Smartphone, ShieldCheck } f
 
 export default function DashboardMockup() {
     return (
-        <div className="w-full max-w-5xl mx-auto rounded-sm border-2 border-slate-900 bg-white shadow-2xl overflow-hidden">
+        <div
+            className="w-full max-w-5xl mx-auto rounded-sm border-2 border-slate-900 bg-white shadow-2xl overflow-hidden"
+            aria-hidden="true"
+        >
             {/* macOS / Modern Browser Frame Header */}
             <div className="bg-slate-900 px-4 py-3 flex items-center justify-between border-b border-slate-800">
                 <div className="flex items-center gap-2">

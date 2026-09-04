@@ -27,7 +27,7 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
     };
 
     return (
-        <div className="min-h-screen bg-[#FBFBFA] text-slate-900 flex flex-col lg:flex-row font-sans antialiased selection:bg-slate-200 selection:text-slate-900">
+        <div className="min-h-screen bg-background text-slate-900 flex flex-col lg:flex-row font-sans antialiased">
             {/* Navigation Dock (Desktop + Mobile Slide-over Drawer) */}
             <SidebarDock
                 onOpenQuickAction={() => handleOpenQuickAction('expense')}
