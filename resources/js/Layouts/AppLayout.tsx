@@ -6,6 +6,7 @@ import MobileBottomNav from '@/Components/Navigation/MobileBottomNav';
 import QuickActionModal, { QuickActionType } from '@/Components/QuickActionModal';
 import NotificationDrawer from '@/Components/Navigation/NotificationDrawer';
 import ToastContainer from '@/Components/ToastContainer';
+import ApplicationLogo from '@/Components/ApplicationLogo';
 
 interface AppLayoutProps {
     header?: ReactNode;
@@ -47,12 +48,12 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                         >
                             <Menu className="h-5 w-5" />
                         </button>
-                        <Link href={route('dashboard')} className="flex items-center gap-2 lg:hidden">
-                            <div className="h-8 w-8 bg-slate-900 flex items-center justify-center text-white font-serif font-bold text-sm">
-                                Z
-                            </div>
-                            <span className="font-serif font-bold text-slate-900 text-base tracking-tight">ZoraFund</span>
-                        </Link>
+                        <ApplicationLogo 
+                            href={route('dashboard')} 
+                            theme="dark" 
+                            size="sm" 
+                            className="lg:hidden" 
+                        />
                         {header && (
                             <div className="hidden sm:block">
                                 <h1 className="font-serif text-lg sm:text-xl font-bold text-slate-900 tracking-tight">{header}</h1>

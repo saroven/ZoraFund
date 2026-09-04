@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { PropsWithChildren, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import SecurityModal from '@/Components/SecurityModal';
+import ApplicationLogo from '@/Components/ApplicationLogo';
 
 export default function GuestLayout({ children }: PropsWithChildren) {
     const [securityModalOpen, setSecurityModalOpen] = useState(false);
@@ -11,15 +12,11 @@ export default function GuestLayout({ children }: PropsWithChildren) {
             
             {/* Mobile Header Bar (Visible only on mobile/tablet) */}
             <div className="lg:hidden bg-slate-900 text-white p-6 flex items-center justify-between border-b border-slate-800">
-                <Link href="/" className="flex items-center gap-3" aria-label="ZoraFund Home">
-                    <div className="h-8 w-8 bg-white text-slate-900 font-serif font-bold text-base flex items-center justify-center rounded-xs tracking-tighter">
-                        Z
-                    </div>
-                    <div>
-                        <span className="font-serif text-lg font-bold tracking-tight text-white block">ZoraFund</span>
-                        <span className="text-[9px] font-mono text-slate-400 tracking-widest uppercase block">Personal Wealth Command Center</span>
-                    </div>
-                </Link>
+                <ApplicationLogo 
+                    theme="light" 
+                    size="md" 
+                    showSubtitle={true} 
+                />
 
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-mono">
                     <ShieldCheck className="h-3 w-3 text-emerald-400" />
@@ -32,15 +29,11 @@ export default function GuestLayout({ children }: PropsWithChildren) {
                 
                 {/* Desktop Brand Header */}
                 <div className="flex items-center justify-between">
-                    <Link href="/" className="flex items-center gap-3 group" aria-label="ZoraFund Home">
-                        <div className="h-9 w-9 bg-white text-slate-900 font-serif font-bold text-lg flex items-center justify-center rounded-xs tracking-tighter">
-                            Z
-                        </div>
-                        <div>
-                            <span className="font-serif text-xl font-bold tracking-tight text-white block">ZoraFund</span>
-                            <span className="text-[10px] font-mono text-slate-400 tracking-widest uppercase block">Personal Wealth Command Center</span>
-                        </div>
-                    </Link>
+                    <ApplicationLogo 
+                        theme="light" 
+                        size="xl" 
+                        showSubtitle={true} 
+                    />
 
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-mono">
                         <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />

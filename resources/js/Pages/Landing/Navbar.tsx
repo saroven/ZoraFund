@@ -2,6 +2,7 @@ import { PageProps } from '@/types';
 import { Link, router } from '@inertiajs/react';
 import { ArrowRight, Menu, X, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import ApplicationLogo from '@/Components/ApplicationLogo';
 
 interface NavbarProps {
     auth: PageProps['auth'];
@@ -84,18 +85,11 @@ export default function Navbar({ auth, onOpenSecurityModal }: NavbarProps) {
         <header className="border-b border-slate-200/80 bg-background/95 sticky top-0 z-50 backdrop-blur-sm">
             <div className="max-w-7xl mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
                 {/* Brand Logo */}
-                <Link
-                    href="/"
-                    className="flex items-center gap-3 group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 rounded-xs"
-                    aria-label="ZoraFund Home"
-                >
-                    <div className="h-8 w-8 bg-slate-900 text-white font-serif font-bold text-lg flex items-center justify-center rounded-xs tracking-tighter transition-transform group-hover:scale-105">
-                        Z
-                    </div>
-                    <span className="font-serif text-xl font-bold tracking-tight text-slate-900">
-                        ZoraFund
-                    </span>
-                </Link>
+                <ApplicationLogo 
+                    theme="dark" 
+                    size="lg" 
+                    interactive={true} 
+                />
 
                 {/* Desktop Navigation Links */}
                 <nav

@@ -13,6 +13,7 @@ import {
     CreditCard,
     X
 } from 'lucide-react';
+import ApplicationLogo from '@/Components/ApplicationLogo';
 
 interface Props {
     onOpenQuickAction?: () => void;
@@ -88,15 +89,13 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
         <div className="flex flex-col h-full bg-slate-900 text-white font-sans">
             {/* Brand Header */}
             <div className="h-20 px-6 flex items-center justify-between border-b border-slate-800">
-                <Link href={route('dashboard')} onClick={onMobileClose} className="flex items-center gap-3 group">
-                    <div className="h-8 w-8 bg-white text-slate-900 font-serif font-bold text-lg flex items-center justify-center rounded-xs tracking-tighter">
-                        Z
-                    </div>
-                    <div>
-                        <span className="font-serif text-lg font-bold tracking-tight text-white block">ZoraFund</span>
-                        <span className="text-[9px] font-mono text-slate-400 tracking-widest uppercase block">Personal Wealth Command Center</span>
-                    </div>
-                </Link>
+                <ApplicationLogo 
+                    href={route('dashboard')} 
+                    onClick={onMobileClose} 
+                    theme="light" 
+                    size="md" 
+                    showSubtitle={true} 
+                />
 
                 {/* Mobile close button */}
                 <button
