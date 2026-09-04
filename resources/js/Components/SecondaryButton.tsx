@@ -12,7 +12,7 @@ export default function SecondaryButton({
             {...props}
             type={type}
             className={
-                `inline-flex items-center justify-center border border-slate-300 bg-white px-4 py-2 text-xs font-mono font-bold uppercase tracking-wider text-slate-900 hover:border-slate-900 focus:outline-none transition-colors cursor-pointer ${
+                `inline-flex items-center justify-center border border-slate-300 bg-white px-4 py-2 text-xs font-mono font-bold uppercase tracking-wider text-slate-900 hover:border-slate-900 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 transition-colors cursor-pointer ${
                     disabled ? 'opacity-30 cursor-not-allowed' : ''
                 } ` + className
             }

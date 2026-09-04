@@ -94,7 +94,7 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
                     </div>
                     <div>
                         <span className="font-serif text-lg font-bold tracking-tight text-white block">ZoraFund</span>
-                        <span className="text-[10px] font-mono text-slate-400 tracking-widest uppercase block">Personal Treasury</span>
+                        <span className="text-[9px] font-mono text-slate-400 tracking-widest uppercase block">Personal Wealth Command Center</span>
                     </div>
                 </Link>
 
