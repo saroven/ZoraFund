@@ -57,10 +57,9 @@ export default function ApplicationLogo({
             break;
     }
 
-    // 3. Resolve Interactive
-    const interactiveWrapper = interactive 
-        ? 'group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 rounded-xs'
-        : 'group';
+    // 3. Resolve Interactive (focus ring always; scale animation only when interactive)
+    const interactiveWrapper =
+        'group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 rounded-xs';
         
     const interactiveIcon = interactive ? 'transition-transform group-hover:scale-105' : '';
 
