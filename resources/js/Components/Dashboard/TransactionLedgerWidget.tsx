@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { Search, Plus, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
+import { WidgetEmpty } from '@/Components/Dashboard/WidgetParts';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 
 interface TransactionItem {
@@ -54,7 +55,8 @@ export default function TransactionLedgerWidget({ recentTransactions, onQuickAct
                     {onQuickAction ? (
                         <button
                             onClick={() => onQuickAction('expense')}
-                            className="px-3 py-1.5 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer"
+                            aria-label="Record new transaction"
+                            className="px-3 py-1.5 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 rounded-xs"
                         >
                             <Plus className="h-3.5 w-3.5" />
                             <span>Add Txn</span>
@@ -62,7 +64,7 @@ export default function TransactionLedgerWidget({ recentTransactions, onQuickAct
                     ) : (
                         <Link
                             href={route('transactions.index')}
-                            className="px-3 py-1.5 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer"
+                            className="px-3 py-1.5 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 rounded-xs"
                         >
                             <Plus className="h-3.5 w-3.5" />
                             <span>Add Txn</span>
@@ -70,7 +72,7 @@ export default function TransactionLedgerWidget({ recentTransactions, onQuickAct
                     )}
                     <Link
                         href={route('transactions.index')}
-                        className="px-3 py-1.5 border border-slate-300 text-slate-900 text-xs font-mono font-bold uppercase hover:border-slate-900 transition-colors"
+                        className="px-3 py-1.5 border border-slate-300 text-slate-900 text-xs font-mono font-bold uppercase hover:border-slate-900 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 rounded-xs"
                     >
                         View All
                     </Link>
@@ -138,8 +140,12 @@ export default function TransactionLedgerWidget({ recentTransactions, onQuickAct
             {/* Transactions Table */}
             <div className="border border-slate-200 divide-y divide-slate-100 flex-1 min-h-[220px] max-h-[280px] overflow-y-auto">
                 {filteredTransactions.length === 0 ? (
-                    <div className="p-8 text-center font-mono text-slate-500 text-xs">
-                        No transactions found matching your criteria.
+                    <div className="p-8">
+                        <WidgetEmpty
+                            message={search || filterType !== 'all' ? 'No transactions match your filters.' : 'No transactions recorded yet.'}
+                            actionLabel="Record Transaction"
+                            actionHref={route('transactions.index')}
+                        />
                     </div>
                 ) : (
                     filteredTransactions.map((tx) => {

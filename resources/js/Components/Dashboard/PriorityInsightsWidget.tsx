@@ -35,14 +35,25 @@ export default function PriorityInsightsWidget({ unreadInsights }: Props) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {unreadInsights.slice(0, 2).map((item) => {
+                    const severityTone =
+                        item.severity === 'critical'
+                            ? 'border-rose-400 bg-rose-50 text-rose-900'
+                            : item.severity === 'warning'
+                              ? 'border-amber-400 bg-amber-50 text-amber-900'
+                              : 'border-slate-300 bg-slate-100 text-slate-700';
+                    const SeverityIcon =
+                        item.severity === 'critical' ? AlertCircle : item.severity === 'warning' ? AlertTriangle : Info;
                     return (
                         <div
                             key={item.id}
                             className="p-4 border-2 border-slate-900 bg-white space-y-2"
                         >
                             <div className="flex items-center justify-between gap-2">
-                                <h4 className="font-serif font-bold text-slate-900 text-sm truncate">{item.title}</h4>
-                                <span className="text-[10px] font-mono font-bold border border-slate-900 px-2 py-0.5 uppercase bg-background">
+                                <h4 className="font-serif font-bold text-slate-900 text-sm truncate flex items-center gap-1.5">
+                                    <SeverityIcon className="h-3.5 w-3.5 shrink-0 text-slate-700" />
+                                    {item.title}
+                                </h4>
+                                <span className={`text-[10px] font-mono font-bold border px-2 py-0.5 uppercase shrink-0 ${severityTone}`}>
                                     {item.severity}
                                 </span>
                             </div>
