@@ -19,6 +19,7 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
     const weightedApr = debtSummary?.weighted_apr || 0;
 
     const overallSaved = goalsSummary?.total_saved || 0;
+    const overallTarget = goalsSummary?.total_target || 0;
     const overallProgress = goalsSummary?.overall_progress || 0;
     const activeGoalsCount = goalsSummary?.active || 0;
 
@@ -120,16 +121,27 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                             </span>
                         </div>
 
-                        <div className="space-y-2">
+                        <div className="border border-slate-200 bg-background p-3 space-y-2">
                             <div className="flex items-center justify-between text-xs font-mono">
                                 <span className="text-slate-500 uppercase">Overall Progress</span>
-                                <span className="font-bold text-slate-900">{overallProgress}%</span>
+                                <span className="font-bold text-slate-900 tabular-nums">{overallProgress}%</span>
                             </div>
-                            <div className="w-full bg-slate-200 h-2 border border-slate-300">
+                            <div
+                                className="w-full bg-slate-100 h-2 border border-slate-300"
+                                role="progressbar"
+                                aria-valuenow={Math.min(100, Math.round(overallProgress))}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-label="Overall savings goal progress"
+                            >
                                 <div
-                                    className="bg-slate-900 h-full transition-all duration-500"
+                                    className="bg-emerald-600 h-full transition-all duration-500"
                                     style={{ width: `${Math.min(100, overallProgress)}%` }}
                                 />
+                            </div>
+                            <div className="flex justify-between text-[10px] font-mono text-slate-500">
+                                <span>{formatCurrency(overallSaved)} saved</span>
+                                <span>{formatCurrency(Math.max(0, overallTarget - overallSaved))} to go</span>
                             </div>
                         </div>
 
@@ -139,15 +151,37 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                             {recentGoals && recentGoals.length > 0 ? (
                                 <div className="space-y-2">
                                     {recentGoals.map((goal: any) => {
-                                        const progress = Math.min(100, Math.round((goal.current_amount / goal.target_amount) * 100));
+                                        const progress = goal.progress_percentage ?? Math.min(100, Math.round((goal.current_amount / goal.target_amount) * 100));
+                                        const remaining = goal.remaining_amount ?? Math.max(0, goal.target_amount - goal.current_amount);
+                                        const overdue = goal.is_overdue;
                                         return (
-                                            <div key={goal.id} className="border border-slate-200 bg-background p-2.5 space-y-1 font-mono text-xs">
-                                                <div className="flex items-center justify-between">
-                                                    <span className="font-bold text-slate-900 font-serif text-sm">{goal.title || goal.name}</span>
-                                                    <span className="font-bold text-slate-900 tabular-nums">{progress}%</span>
+                                            <div key={goal.id} className="border border-slate-200 bg-background p-2.5 space-y-1.5 font-mono text-xs">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="font-bold text-slate-900 font-serif text-sm truncate">{goal.title || goal.name}</span>
+                                                    <span className={`font-bold tabular-nums shrink-0 ${overdue ? 'text-rose-700' : 'text-emerald-800'}`}>{progress}%</span>
                                                 </div>
-                                                <div className="w-full bg-slate-200 h-1.5 border border-slate-300">
-                                                    <div className="bg-slate-900 h-full transition-all duration-300" style={{ width: `${progress}%` }} />
+                                                <div
+                                                    className="w-full bg-slate-100 h-2 border border-slate-300"
+                                                    role="progressbar"
+                                                    aria-valuenow={Math.min(100, Math.round(progress))}
+                                                    aria-valuemin={0}
+                                                    aria-valuemax={100}
+                                                    aria-label={`${goal.title || goal.name} progress`}
+                                                >
+                                                    <div
+                                                        className={`${overdue ? 'bg-rose-600' : 'bg-emerald-600'} h-full transition-all duration-300`}
+                                                        style={{ width: `${Math.min(100, progress)}%` }}
+                                                    />
+                                                </div>
+                                                <div className="flex items-center justify-between text-[10px] text-slate-500">
+                                                    <span>{formatCurrency(remaining)} left</span>
+                                                    {overdue ? (
+                                                        <span className="font-bold text-rose-700 uppercase">Overdue</span>
+                                                    ) : goal.days_remaining != null ? (
+                                                        <span>{goal.days_remaining} days left</span>
+                                                    ) : goal.target_date ? (
+                                                        <span>Due {goal.target_date}</span>
+                                                    ) : null}
                                                 </div>
                                             </div>
                                         );
