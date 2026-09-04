@@ -42,7 +42,7 @@ export default function PriorityInsightsWidget({ unreadInsights }: Props) {
                         >
                             <div className="flex items-center justify-between gap-2">
                                 <h4 className="font-serif font-bold text-slate-900 text-sm truncate">{item.title}</h4>
-                                <span className="text-[10px] font-mono font-bold border border-slate-900 px-2 py-0.5 uppercase bg-[#FBFBFA]">
+                                <span className="text-[10px] font-mono font-bold border border-slate-900 px-2 py-0.5 uppercase bg-background">
                                     {item.severity}
                                 </span>
                             </div>

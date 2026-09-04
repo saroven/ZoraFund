@@ -76,7 +76,7 @@ export default function DataView<T>({
             {/* Empty State */}
             {data.length === 0 ? (
                 <div className="border-2 border-slate-900 bg-white p-8 sm:p-12 text-center space-y-3 font-mono">
-                    <div className="h-10 w-10 sm:h-12 sm:w-12 border border-slate-900 bg-[#FBFBFA] text-slate-900 mx-auto flex items-center justify-center font-bold">
+                    <div className="h-10 w-10 sm:h-12 sm:w-12 border border-slate-900 bg-background text-slate-900 mx-auto flex items-center justify-center font-bold">
                         !
                     </div>
                     <h4 className="font-serif text-lg sm:text-xl font-bold text-slate-900">No Records Found</h4>
@@ -89,7 +89,7 @@ export default function DataView<T>({
                 <div className="border-2 border-slate-900 bg-white overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
-                            <thead className="bg-[#FBFBFA] border-b border-slate-200">
+                            <thead className="bg-background border-b border-slate-200">
                                 <tr>
                                     {columns.map((col) => (
                                         <th
@@ -111,7 +111,7 @@ export default function DataView<T>({
                                 {data.map((item) => (
                                     <tr
                                         key={keyExtractor(item)}
-                                        className="hover:bg-[#FBFBFA] transition-colors"
+                                        className="hover:bg-background transition-colors"
                                     >
                                         {columns.map((col) => (
                                             <td
@@ -135,7 +135,7 @@ export default function DataView<T>({
 
                     {/* Pagination Bar */}
                     {pagination && pagination.last_page > 1 && (
-                        <div className="px-4 sm:px-6 py-3 sm:py-4 bg-[#FBFBFA] border-t border-slate-200 flex items-center justify-between font-mono text-xs">
+                        <div className="px-4 sm:px-6 py-3 sm:py-4 bg-background border-t border-slate-200 flex items-center justify-between font-mono text-xs">
                             <p className="text-slate-500 text-[10px] sm:text-xs">
                                 PAGE <strong className="text-slate-900">{pagination.current_page}</strong> OF{' '}
                                 <strong className="text-slate-900">{pagination.last_page}</strong>

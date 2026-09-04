@@ -65,7 +65,7 @@ export default function PrintGoalsProgress({ goals = [], summary, user, exportDa
             `}</style>
 
             {/* Floating Control Bar */}
-            <div className="max-w-4xl mx-auto mb-6 print:hidden flex items-center justify-between border-2 border-slate-900 bg-[#FBFBFA] p-3 font-mono text-xs">
+            <div className="max-w-4xl mx-auto mb-6 print:hidden flex items-center justify-between border-2 border-slate-900 bg-background p-3 font-mono text-xs">
                 <div className="flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4 text-emerald-800" />
                     <span>Official Financial Goals & Savings Progress Report</span>
@@ -98,7 +98,7 @@ export default function PrintGoalsProgress({ goals = [], summary, user, exportDa
                 </div>
 
                 {/* Hero Summary Card */}
-                <div className="bg-[#FBFBFA] border border-slate-900 p-3 print-card space-y-2 font-mono">
+                <div className="bg-background border border-slate-900 p-3 print-card space-y-2 font-mono">
                     <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">SAVINGS & CAPITAL ACCUMULATION SUMMARY</span>
                     <div className="grid grid-cols-4 gap-2 text-[10px] pt-1">
                         <div>
@@ -134,7 +134,7 @@ export default function PrintGoalsProgress({ goals = [], summary, user, exportDa
                         Active Financial Goal Trajectory
                     </h3>
                     <table className="w-full text-left border border-slate-300 print-table">
-                        <thead className="bg-[#FBFBFA] border-b border-slate-300 font-bold uppercase text-[9px]">
+                        <thead className="bg-background border-b border-slate-300 font-bold uppercase text-[9px]">
                             <tr>
                                 <th className="p-2">Goal Name</th>
                                 <th className="p-2">Priority</th>

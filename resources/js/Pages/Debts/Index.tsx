@@ -219,7 +219,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                 <div>
                     <div className="flex items-center gap-2">
                         <h4 className="font-serif font-bold text-slate-900 text-sm">{debt.name}</h4>
-                        <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 border border-slate-300 bg-[#FBFBFA] text-slate-700 uppercase">
+                        <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 border border-slate-300 bg-background text-slate-700 uppercase">
                             {typeLabels[debt.type] || debt.type}
                         </span>
                     </div>
@@ -282,7 +282,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         ? 'border-emerald-800 bg-emerald-50 text-emerald-900'
                         : debt.status === 'paused'
                         ? 'border-amber-600 bg-amber-50 text-amber-900'
-                        : 'border-slate-300 bg-[#FBFBFA] text-slate-900'
+                        : 'border-slate-300 bg-background text-slate-900'
                 }`}>
                     {debt.status === 'paid_off' ? 'PAID OFF' : debt.status}
                 </span>
@@ -338,7 +338,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         <div>
                             <div className="flex items-center gap-2">
                                 <h4 className="font-serif font-bold text-slate-900 text-lg">{debt.name}</h4>
-                                <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 border border-slate-300 bg-[#FBFBFA] text-slate-700 uppercase">
+                                <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 border border-slate-300 bg-background text-slate-700 uppercase">
                                     {typeLabels[debt.type] || debt.type}
                                 </span>
                             </div>
@@ -510,7 +510,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         </div>
 
                         {paymentDebt && (
-                            <div className="border border-slate-200 bg-[#FBFBFA] p-3 space-y-1 font-mono text-xs">
+                            <div className="border border-slate-200 bg-background p-3 space-y-1 font-mono text-xs">
                                 <p className="font-bold text-slate-900">{paymentDebt.name}</p>
                                 <div className="flex items-center justify-between text-slate-500 text-[11px]">
                                     <span>Balance: {formatCurrency(paymentDebt.current_balance)}</span>
@@ -521,7 +521,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                         <div>
                             <InputLabel htmlFor="payment_amount" value="Payment Amount (BDT)" />
-                            <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 mt-1">
+                            <div className="flex items-center border border-slate-300 bg-background px-3.5 py-2 mt-1">
                                 <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
                                 <input
                                     id="payment_amount"
@@ -543,7 +543,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             <InputLabel htmlFor="payment_account_id" value="Deduct Payment From Account (Optional)" />
                             <select
                                 id="payment_account_id"
-                                className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                 value={paymentForm.data.account_id}
                                 onChange={(e) => paymentForm.setData('account_id', e.target.value)}
                             >
@@ -620,7 +620,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 <InputLabel htmlFor="type" value="Liability Type" />
                                 <select
                                     id="type"
-                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                     value={data.type}
                                     onChange={(e) => setData('type', e.target.value as any)}
                                 >
@@ -649,7 +649,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                             <div>
                                 <InputLabel htmlFor="total_amount" value="Original Principal / Credit Limit (BDT)" />
-                                <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-3.5 py-2 mt-1">
                                     <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
                                         id="total_amount"
@@ -674,7 +674,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                             <div>
                                 <InputLabel htmlFor="current_balance" value="Current Balance Owed (BDT)" />
-                                <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-3.5 py-2 mt-1">
                                     <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
                                         id="current_balance"
@@ -691,7 +691,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                             <div>
                                 <InputLabel htmlFor="interest_rate" value="Annual Interest Rate (APR %)" />
-                                <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-3.5 py-2 mt-1">
                                     <input
                                         id="interest_rate"
                                         type="number"
@@ -708,7 +708,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                             <div>
                                 <InputLabel htmlFor="minimum_payment" value="Minimum Monthly Payment (BDT)" />
-                                <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-3.5 py-2 mt-1">
                                     <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
                                         id="minimum_payment"
@@ -727,7 +727,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 <InputLabel htmlFor="status" value="Status" />
                                 <select
                                     id="status"
-                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                     value={data.status}
                                     onChange={(e) => setData('status', e.target.value as any)}
                                 >
@@ -744,7 +744,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 <InputLabel htmlFor="account_id" value="Credit Loan Amount To Account (Optional)" />
                                 <select
                                     id="account_id"
-                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                     value={data.account_id}
                                     onChange={(e) => setData('account_id', e.target.value)}
                                 >
@@ -800,7 +800,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 {historyDebt.payments.map((pmt: any) => {
                                     const isIncome = pmt.type === 'income';
                                     return (
-                                        <div key={pmt.id} className="border border-slate-200 bg-[#FBFBFA] p-3.5 flex items-center justify-between font-mono text-xs">
+                                        <div key={pmt.id} className="border border-slate-200 bg-background p-3.5 flex items-center justify-between font-mono text-xs">
                                             <div className="space-y-1">
                                                 <span className="font-bold text-slate-900 block font-sans text-sm">{pmt.description}</span>
                                                 <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
@@ -834,7 +834,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 })}
                             </div>
                         ) : (
-                            <div className="py-8 text-center text-xs font-mono text-slate-500 border border-dashed border-slate-300 bg-[#FBFBFA]">
+                            <div className="py-8 text-center text-xs font-mono text-slate-500 border border-dashed border-slate-300 bg-background">
                                 No payment activity logged for this liability yet.
                             </div>
                         )}

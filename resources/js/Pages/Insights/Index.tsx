@@ -151,7 +151,7 @@ export default function Index({ insights = [] }: Props) {
                 <div className="space-y-4">
                     {filteredInsights.length === 0 ? (
                         <div className="border-2 border-slate-900 bg-white p-16 text-center space-y-3 font-mono">
-                            <div className="h-12 w-12 border border-slate-900 bg-[#FBFBFA] text-slate-900 mx-auto flex items-center justify-center">
+                            <div className="h-12 w-12 border border-slate-900 bg-background text-slate-900 mx-auto flex items-center justify-center">
                                 <CheckCircle2 className="h-6 w-6" />
                             </div>
                             <h3 className="font-serif text-xl font-bold text-slate-900">All clear! No alerts matching criteria.</h3>
@@ -167,7 +167,7 @@ export default function Index({ insights = [] }: Props) {
                                 <div 
                                     key={insight.id} 
                                     className={`border-2 border-slate-900 p-6 space-y-4 transition-colors ${
-                                        insight.is_read ? 'bg-[#FBFBFA] border-slate-300' : 'bg-white'
+                                        insight.is_read ? 'bg-background border-slate-300' : 'bg-white'
                                     }`}
                                 >
                                     <div className="flex items-start justify-between gap-4">

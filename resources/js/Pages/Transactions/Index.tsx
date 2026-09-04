@@ -316,7 +316,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
             key: 'category',
             header: 'Category',
             render: (tx) => (
-                <span className="text-[11px] font-mono font-bold border border-slate-300 px-2 py-0.5 bg-[#FBFBFA]">
+                <span className="text-[11px] font-mono font-bold border border-slate-300 px-2 py-0.5 bg-background">
                     {tx.category?.name || 'General'}
                 </span>
             )
@@ -384,7 +384,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
             <div className="space-y-3">
                 <div className="flex items-start justify-between border-b border-slate-200 pb-3">
                     <div className="flex items-center gap-3">
-                        <div className="h-8 w-8 border border-slate-300 bg-[#FBFBFA] flex items-center justify-center shrink-0">
+                        <div className="h-8 w-8 border border-slate-300 bg-background flex items-center justify-center shrink-0">
                             {tx.type === 'credit' ? <ArrowDownLeft className="h-4 w-4 text-emerald-800" /> :
                              tx.type === 'transfer' ? <RefreshCw className="h-4 w-4 text-slate-900" /> : <ArrowUpRight className="h-4 w-4 text-slate-900" />}
                         </div>
@@ -411,7 +411,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                             <p className="text-[10px] font-mono text-slate-500 mt-0.5">{tx.account.name}</p>
                         </div>
                     </div>
-                    <span className="text-[10px] font-mono font-bold border border-slate-300 px-2 py-0.5 bg-[#FBFBFA]">
+                    <span className="text-[10px] font-mono font-bold border border-slate-300 px-2 py-0.5 bg-background">
                         {tx.category?.name || 'General'}
                     </span>
                 </div>
@@ -621,7 +621,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div className="md:col-span-2">
                                 <InputLabel htmlFor="amount" value="Amount (BDT)" />
-                                <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-4 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                     <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
                                         id="amount"
@@ -641,7 +641,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                 <InputLabel htmlFor="account_id" value={data.type === 'transfer' ? 'From Account' : 'Account'} />
                                 <select
                                     id="account_id"
-                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
                                     value={data.account_id}
                                     onChange={(e) => setData('account_id', e.target.value)}
                                     required
@@ -659,7 +659,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                     <InputLabel htmlFor="to_account_id" value="To Account" />
                                     <select
                                         id="to_account_id"
-                                        className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                        className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
                                         value={data.to_account_id}
                                         onChange={(e) => setData('to_account_id', e.target.value)}
                                         required
@@ -676,7 +676,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                     <InputLabel htmlFor="category_id" value="Category" />
                                     <select
                                         id="category_id"
-                                        className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                        className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
                                         value={data.category_id}
                                         onChange={(e) => setData('category_id', e.target.value)}
                                     >
@@ -778,7 +778,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                         {/* Existing Categories Grid */}
                         <div className="space-y-2 font-mono text-xs">
                             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Existing User Categories</span>
-                            <div className="max-h-48 overflow-y-auto space-y-2 border border-slate-200 p-3 bg-[#FBFBFA]">
+                            <div className="max-h-48 overflow-y-auto space-y-2 border border-slate-200 p-3 bg-background">
                                 {categories.length === 0 ? (
                                     <p className="text-slate-400 text-center py-3">No custom categories found.</p>
                                 ) : (
@@ -826,7 +826,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                     <InputLabel htmlFor="cat_type" value="Type" />
                                     <select
                                         id="cat_type"
-                                        className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
+                                        className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
                                         value={categoryForm.data.type}
                                         onChange={(e) => categoryForm.setData('type', e.target.value as any)}
                                     >
@@ -869,7 +869,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                 <InputLabel htmlFor="import_account" value="Target Account" />
                                 <select
                                     id="import_account"
-                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                     value={importForm.data.account_id}
                                     onChange={(e) => importForm.setData('account_id', e.target.value)}
                                     required
@@ -891,14 +891,14 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                     type="file"
                                     accept=".csv,.txt"
                                     onChange={(e) => importForm.setData('csv_file', e.target.files ? e.target.files[0] : null)}
-                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] p-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="w-full mt-1 border border-slate-300 bg-background p-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                     required
                                 />
                                 <InputError message={importForm.errors.csv_file} className="mt-1.5" />
                             </div>
 
                             {/* Expected Format Helper Box */}
-                            <div className="p-3.5 border border-slate-200 bg-[#FBFBFA] space-y-2">
+                            <div className="p-3.5 border border-slate-200 bg-background space-y-2">
                                 <div className="flex items-center justify-between font-bold text-slate-700">
                                     <div className="flex items-center gap-1.5">
                                         <FileText className="h-3.5 w-3.5 text-slate-500" />
@@ -959,7 +959,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                 <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Active & Paused Schedules ({recurringRules.length})</span>
                             </div>
 
-                            <div className="max-h-64 overflow-y-auto space-y-2 border border-slate-200 p-3 bg-[#FBFBFA]">
+                            <div className="max-h-64 overflow-y-auto space-y-2 border border-slate-200 p-3 bg-background">
                                 {recurringRules.length === 0 ? (
                                     <div className="text-center py-6 text-slate-400 space-y-1">
                                         <Clock className="h-6 w-6 mx-auto text-slate-300" />
@@ -1102,7 +1102,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                     <InputLabel htmlFor="rule_account" value={ruleForm.data.type === 'transfer' ? 'From Account' : 'Account'} />
                                     <select
                                         id="rule_account"
-                                        className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                        className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                         value={ruleForm.data.account_id}
                                         onChange={(e) => ruleForm.setData('account_id', e.target.value)}
                                         required
@@ -1118,7 +1118,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                         <InputLabel htmlFor="rule_to_account" value="To Account" />
                                         <select
                                             id="rule_to_account"
-                                            className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                            className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                             value={ruleForm.data.to_account_id}
                                             onChange={(e) => ruleForm.setData('to_account_id', e.target.value)}
                                             required
@@ -1134,7 +1134,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                         <InputLabel htmlFor="rule_category" value="Category" />
                                         <select
                                             id="rule_category"
-                                            className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                            className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                             value={ruleForm.data.category_id}
                                             onChange={(e) => ruleForm.setData('category_id', e.target.value)}
                                         >
@@ -1150,7 +1150,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                     <InputLabel htmlFor="rule_frequency" value="Recurrence Frequency" />
                                     <select
                                         id="rule_frequency"
-                                        className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                        className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                         value={ruleForm.data.frequency}
                                         onChange={(e) => ruleForm.setData('frequency', e.target.value as any)}
                                     >

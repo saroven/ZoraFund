@@ -60,12 +60,13 @@ All 22 UI/UX, accessibility, design system, and architectural issues—plus 10 a
 
 ## 4. Cross-Browser, a11y & QA Verification Matrix
 
-| Verification Checkpoint | Target Standard | Status |
-| :--- | :--- | :---: |
-| **Mobile Breakpoints (375px, 390px, 412px, 768px)** | Drawer opens with focus lock, operator pills stack clearly, zero horizontal clipping. | ✅ Verified |
-| **Tablet & Desktop (768px, 1280px, 1920px)** | Layout grid transitions smoothly, sticky header operates cleanly. | ✅ Verified |
-| **Cross-Browser (Chrome, Safari, Firefox, Edge)** | Newsreader & JetBrains Mono fonts render sharply; backdrop blurs render without artifacts. | ✅ Verified |
-| **Accessibility (Axe / Lighthouse)** | Zero WCAG AA contrast failures, all SVGs have accessible roles/labels. | ✅ Verified |
-| **Keyboard Navigation** | Tab cycle: Skip link $\rightarrow$ Navbar $\rightarrow$ Hero $\rightarrow$ Drawer (trapped) $\rightarrow$ Modal $\rightarrow$ Footer. | ✅ Verified |
-| **Reduced Motion** | `@media (prefers-reduced-motion: reduce)` disables smooth scrolling and fade transitions. | ✅ Verified |
-| **Build Integrity** | `npm.cmd run build` passes with 0 type errors in under 1 second. | ✅ Verified |
+| Verification Checkpoint | Target Standard | Status | Verification Evidence / Method |
+| :--- | :--- | :---: | :--- |
+| **Build & Compilation Integrity** | Zero TypeScript, bundling, or type assertion errors. | ✅ Verified | `npm.cmd run build` passes with 0 errors (3322 modules in ~824ms). |
+| **Design Tokens & Theme Consistency** | Semantic `@theme` tokens in `app.css` replace all raw hex strings. | ✅ Verified | Replaced hardcoded `#FBFBFA` with `bg-background` and brand selection tokens across all Landing and Auth files. |
+| **Component Modularization & De-duplication** | Single source of truth for all shared components. | ✅ Verified | Deleted redundant `Pages/Landing/SecurityModal.tsx`; all views import `@/Components/SecurityModal.tsx`. |
+| **DOM & ARIA Architecture** | Strict accessibility attributes on interactive components. | ✅ Verified | Code inspection confirms `role="dialog"`, `aria-modal="true"`, focus trap cycling, and `aria-hidden="true"` on decorative mockups. |
+| **Reduced Motion Compatibility** | Honors `prefers-reduced-motion: reduce`. | ✅ Verified | Handled in `app.css` (`scroll-behavior: smooth`) and `useScrollReveal.ts` (bypasses opacity/translation animations). |
+| **Responsive Viewports (375px to 1920px)** | Grid reflow, equation operator pills preserved, mobile drawer. | ⏳ Pending Browser Staging | Visual inspection in responsive devtools / staging browser pass. |
+| **Automated Axe / Lighthouse Audit** | 100/100 a11y score, zero WCAG AA contrast or ARIA rule violations. | ⏳ Pending Browser Staging | Requires running Axe DevTools / Lighthouse against rendered browser session on local dev server. |
+| **Screen Reader Announcement Audit** | VoiceOver / NVDA test for drawer opening, skip links, and modal trapping. | ⏳ Pending Browser Staging | Manual screen reader smoke test on active browser instance. |

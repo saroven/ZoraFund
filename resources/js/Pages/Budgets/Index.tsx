@@ -326,7 +326,7 @@ export default function Index({ overview, categories = [] }: Props) {
                         <span>Usage</span>
                         <span className="font-bold text-slate-900">{cat.percentage}%</span>
                     </div>
-                    <div className="h-2 w-full border border-slate-200 bg-[#FBFBFA] p-0.5">
+                    <div className="h-2 w-full border border-slate-200 bg-background p-0.5">
                         <div
                             className={`h-full transition-all duration-300 ${
                                 cat.status === 'exceeded' ? 'bg-rose-600' :
@@ -511,7 +511,7 @@ export default function Index({ overview, categories = [] }: Props) {
                                 <InputLabel htmlFor="budget_category" value="Category" />
                                 <select
                                     id="budget_category"
-                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                     value={form.data.category_id}
                                     onChange={(e) => form.setData('category_id', e.target.value)}
                                     required
@@ -527,7 +527,7 @@ export default function Index({ overview, categories = [] }: Props) {
 
                             <div>
                                 <InputLabel htmlFor="budget_amount" value={`Monthly Target Limit (${overview.month_label})`} />
-                                <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-4 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                     <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
                                         id="budget_amount"

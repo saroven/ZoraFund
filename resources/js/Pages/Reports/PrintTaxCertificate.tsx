@@ -55,7 +55,7 @@ export default function PrintTaxCertificate({
             `}</style>
 
             {/* Print Controls Action Bar */}
-            <div className="max-w-4xl mx-auto mb-6 print:hidden flex items-center justify-between border-2 border-slate-900 bg-[#FBFBFA] p-3 font-mono text-xs">
+            <div className="max-w-4xl mx-auto mb-6 print:hidden flex items-center justify-between border-2 border-slate-900 bg-background p-3 font-mono text-xs">
                 <div className="flex items-center gap-2">
                     <FileText className="h-4 w-4 text-emerald-800" />
                     <span>Official Tax Valuation & Income Certificate</span>
@@ -86,7 +86,7 @@ export default function PrintTaxCertificate({
                 </div>
 
                 {/* Declaration Block */}
-                <div className="p-3 border border-slate-900 bg-[#FBFBFA] font-mono text-[10px] space-y-1 print-card">
+                <div className="p-3 border border-slate-900 bg-background font-mono text-[10px] space-y-1 print-card">
                     <span className="font-bold uppercase text-slate-900 block">TO WHOM IT MAY CONCERN</span>
                     <p className="text-slate-700 leading-normal">
                         This is to certify that the financial position, income streams, and total net assets for taxpayer <strong className="text-slate-900">{user.name}</strong> for the assessment period <strong className="text-slate-900">{taxYear}</strong> have been recorded in the audited ZoraFund Personal Wealth Management System as follows:
@@ -99,7 +99,7 @@ export default function PrintTaxCertificate({
                         1. Taxable Income & Outflow Valuation
                     </h3>
                     <table className="w-full text-left border border-slate-300 print-table">
-                        <thead className="bg-[#FBFBFA] border-b border-slate-300 font-bold uppercase text-[9px]">
+                        <thead className="bg-background border-b border-slate-300 font-bold uppercase text-[9px]">
                             <tr>
                                 <th className="p-2">Financial Category</th>
                                 <th className="p-2 text-right">Annual Value (BDT)</th>
@@ -114,7 +114,7 @@ export default function PrintTaxCertificate({
                                 <td className="p-2 font-serif font-bold text-slate-900 text-xs">Total Annual Outflows (Expenses & Debits)</td>
                                 <td className="p-2 text-right font-bold text-slate-900 tabular-nums text-xs">{formatCurrency(totalExpense)}</td>
                             </tr>
-                            <tr className="bg-[#FBFBFA] font-bold">
+                            <tr className="bg-background font-bold">
                                 <td className="p-2 font-serif text-slate-900 text-xs">Net Taxable Surplus Inflow</td>
                                 <td className="p-2 text-right font-bold text-slate-900 tabular-nums text-xs">{formatCurrency(totalIncome - totalExpense)}</td>
                             </tr>
@@ -128,7 +128,7 @@ export default function PrintTaxCertificate({
                         2. Net Asset & Wealth Statement
                     </h3>
                     <table className="w-full text-left border border-slate-300 print-table">
-                        <thead className="bg-[#FBFBFA] border-b border-slate-300 font-bold uppercase text-[9px]">
+                        <thead className="bg-background border-b border-slate-300 font-bold uppercase text-[9px]">
                             <tr>
                                 <th className="p-2">Asset / Liability Category</th>
                                 <th className="p-2 text-right">Assessed Valuation (BDT)</th>
@@ -143,7 +143,7 @@ export default function PrintTaxCertificate({
                                 <td className="p-2 font-serif font-bold text-slate-900 text-xs">Total Outstanding Debts & Liabilities</td>
                                 <td className="p-2 text-right font-bold text-rose-800 tabular-nums text-xs">({formatCurrency(totalLiabilities)})</td>
                             </tr>
-                            <tr className="bg-[#FBFBFA] font-bold text-xs">
+                            <tr className="bg-background font-bold text-xs">
                                 <td className="p-2 font-serif text-slate-900">Total Net Assessed Wealth (IT-10B Equivalent)</td>
                                 <td className="p-2 text-right font-bold text-slate-900 tabular-nums text-sm">{formatCurrency(netWorth)}</td>
                             </tr>

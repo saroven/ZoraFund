@@ -97,7 +97,7 @@ export default function Edit({ account }: Props) {
                                 <InputLabel htmlFor="type" value="Account Type" />
                                 <select
                                     id="type"
-                                    className="mt-1 block w-full border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
+                                    className="mt-1 block w-full border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
                                     value={data.type}
                                     onChange={(e) => setData('type', e.target.value)}
                                     required

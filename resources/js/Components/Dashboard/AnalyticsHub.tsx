@@ -94,7 +94,7 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                         <select
                             value={timeframe}
                             onChange={(e) => setTimeframe(e.target.value)}
-                            className="w-full sm:w-auto appearance-none bg-[#FBFBFA] border border-slate-300 px-3 py-2 pr-8 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
+                            className="w-full sm:w-auto appearance-none bg-background border border-slate-300 px-3 py-2 pr-8 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
                         >
                             <option value="This Year">This Year</option>
                             <option value="Last 6 Months">Last 6 Months</option>

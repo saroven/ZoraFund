@@ -95,7 +95,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                 </div>
 
                 {/* Audited Documents & Export Hub */}
-                <div className="border-2 border-slate-900 bg-[#FBFBFA] p-5 sm:p-6 space-y-4">
+                <div className="border-2 border-slate-900 bg-background p-5 sm:p-6 space-y-4">
                     <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                         <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider block">OFFICIAL AUDITED STATEMENTS & EXPORT CENTER</span>
                         <span className="text-[10px] font-mono text-slate-900 font-bold uppercase border border-slate-900 bg-white px-2 py-0.5">Browser Print / Save PDF / CSV</span>
@@ -411,7 +411,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
 
                         <div className="space-y-2 pt-3 border-t border-slate-200 font-mono text-xs">
                             {categoryBreakdown.slice(0, 5).map((cat, idx) => (
-                                <div key={cat.category_id || idx} className="flex items-center justify-between p-2 border border-slate-200 bg-[#FBFBFA]">
+                                <div key={cat.category_id || idx} className="flex items-center justify-between p-2 border border-slate-200 bg-background">
                                     <span className="font-semibold text-slate-900 truncate mr-2">{cat.category_name}</span>
                                     <span className="font-bold text-slate-900 tabular-nums shrink-0">{formatFullCurrency(cat.total)}</span>
                                 </div>

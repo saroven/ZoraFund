@@ -111,7 +111,7 @@ export default function Show({ account }: Props) {
                         <div className="border-2 border-slate-900 bg-white p-8 space-y-8">
                             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 pb-6 border-b border-slate-200">
                                 <div className="flex items-center gap-4">
-                                    <div className="h-16 w-16 border-2 border-slate-900 bg-[#FBFBFA] flex items-center justify-center shrink-0">
+                                    <div className="h-16 w-16 border-2 border-slate-900 bg-background flex items-center justify-center shrink-0">
                                         {getAccountIcon(account.type)}
                                     </div>
                                     <div>

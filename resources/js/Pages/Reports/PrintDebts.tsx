@@ -50,7 +50,7 @@ export default function PrintDebts({ debts = [], exportDate }: Props) {
             `}</style>
 
             {/* Floating Control Bar (Hidden when printing) */}
-            <div className="max-w-4xl mx-auto mb-6 print:hidden flex items-center justify-between border-2 border-slate-900 bg-[#FBFBFA] p-3 font-mono text-xs">
+            <div className="max-w-4xl mx-auto mb-6 print:hidden flex items-center justify-between border-2 border-slate-900 bg-background p-3 font-mono text-xs">
                 <div className="flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4 text-emerald-800" />
                     <span>Official Liabilities Statement Printable View</span>
@@ -83,7 +83,7 @@ export default function PrintDebts({ debts = [], exportDate }: Props) {
 
                 {/* Debts Table */}
                 <table className="w-full text-left border border-slate-300 font-mono text-[10px] print-table">
-                    <thead className="bg-[#FBFBFA] border-b border-slate-300 font-bold uppercase text-[9px]">
+                    <thead className="bg-background border-b border-slate-300 font-bold uppercase text-[9px]">
                         <tr>
                             <th className="p-2">Liability Name</th>
                             <th className="p-2">Type / Lender</th>
@@ -114,7 +114,7 @@ export default function PrintDebts({ debts = [], exportDate }: Props) {
                 </table>
 
                 {/* Summary Card */}
-                <div className="bg-[#FBFBFA] border border-slate-900 p-3 print-card font-mono text-[10px] flex justify-between items-center">
+                <div className="bg-background border border-slate-900 p-3 print-card font-mono text-[10px] flex justify-between items-center">
                     <span className="font-bold uppercase text-slate-700">AGGREGATE OUTSTANDING LIABILITIES:</span>
                     <span className="text-lg font-bold font-serif text-slate-900 tabular-nums">{formatCurrency(totalLiabilities)}</span>
                 </div>

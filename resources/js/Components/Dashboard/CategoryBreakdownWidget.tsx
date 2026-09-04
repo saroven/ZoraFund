@@ -84,7 +84,7 @@ export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
                         const percent = totalExpenseSum > 0 ? Math.round((amount / totalExpenseSum) * 100) : 0;
 
                         return (
-                            <div key={item.category_id || idx} className="flex items-center justify-between text-xs font-mono p-2 sm:p-2.5 border border-slate-200 bg-[#FBFBFA]">
+                            <div key={item.category_id || idx} className="flex items-center justify-between text-xs font-mono p-2 sm:p-2.5 border border-slate-200 bg-background">
                                 <div className="flex items-center gap-2 min-w-0">
                                     <span className="text-slate-500 font-bold border border-slate-300 px-1.5 py-0.5 bg-white text-[10px] shrink-0">
                                         {percent}%

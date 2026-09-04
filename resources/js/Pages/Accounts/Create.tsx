@@ -67,7 +67,7 @@ export default function Create() {
                                 <InputLabel htmlFor="type" value="Account Type" />
                                 <select
                                     id="type"
-                                    className="mt-1 block w-full border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
+                                    className="mt-1 block w-full border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
                                     value={data.type}
                                     onChange={(e) => setData('type', e.target.value)}
                                     required
@@ -110,7 +110,7 @@ export default function Create() {
 
                             <div>
                                 <InputLabel htmlFor="initial_balance" value="Initial Balance (BDT)" />
-                                <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-4 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                     <span className="text-xl font-bold text-slate-500 mr-2">৳</span>
                                     <input
                                         id="initial_balance"

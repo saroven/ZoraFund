@@ -77,13 +77,13 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                         </div>
 
                         <div className="grid grid-cols-2 gap-3">
-                            <div className="border border-slate-200 bg-[#FBFBFA] p-3 space-y-1">
+                            <div className="border border-slate-200 bg-background p-3 space-y-1">
                                 <span className="text-[10px] font-mono text-slate-500 uppercase block">Monthly Minimums</span>
                                 <span className="font-mono text-sm font-bold text-slate-900 tabular-nums block">
                                     {formatCurrency(monthlyMinimums)}
                                 </span>
                             </div>
-                            <div className="border border-slate-200 bg-[#FBFBFA] p-3 space-y-1">
+                            <div className="border border-slate-200 bg-background p-3 space-y-1">
                                 <span className="text-[10px] font-mono text-slate-500 uppercase block">Weighted APR</span>
                                 <span className="font-mono text-sm font-bold text-slate-900 tabular-nums block">
                                     {weightedApr}%
@@ -97,7 +97,7 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                             {recentDebts && recentDebts.length > 0 ? (
                                 <div className="space-y-2">
                                     {recentDebts.map((debt: any) => (
-                                        <div key={debt.id} className="border border-slate-200 bg-[#FBFBFA] p-2.5 flex items-center justify-between font-mono text-xs">
+                                        <div key={debt.id} className="border border-slate-200 bg-background p-2.5 flex items-center justify-between font-mono text-xs">
                                             <div>
                                                 <span className="font-bold text-slate-900 block font-serif text-sm">{debt.name}</span>
                                                 <span className="text-[10px] text-slate-500 block uppercase">{debt.lender_name || debt.type}</span>
@@ -110,7 +110,7 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                                     ))}
                                 </div>
                             ) : (
-                                <div className="py-4 text-center text-xs font-mono text-slate-500 border border-dashed border-slate-300 bg-[#FBFBFA]">
+                                <div className="py-4 text-center text-xs font-mono text-slate-500 border border-dashed border-slate-300 bg-background">
                                     No active liabilities recorded.
                                 </div>
                             )}
@@ -146,7 +146,7 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                                     {recentGoals.map((goal: any) => {
                                         const progress = Math.min(100, Math.round((goal.current_amount / goal.target_amount) * 100));
                                         return (
-                                            <div key={goal.id} className="border border-slate-200 bg-[#FBFBFA] p-2.5 space-y-1 font-mono text-xs">
+                                            <div key={goal.id} className="border border-slate-200 bg-background p-2.5 space-y-1 font-mono text-xs">
                                                 <div className="flex items-center justify-between">
                                                     <span className="font-bold text-slate-900 font-serif text-sm">{goal.title || goal.name}</span>
                                                     <span className="font-bold text-slate-900 tabular-nums">{progress}%</span>
@@ -159,7 +159,7 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                                     })}
                                 </div>
                             ) : (
-                                <div className="py-4 text-center text-xs font-mono text-slate-500 border border-dashed border-slate-300 bg-[#FBFBFA]">
+                                <div className="py-4 text-center text-xs font-mono text-slate-500 border border-dashed border-slate-300 bg-background">
                                     No active goals recorded.
                                 </div>
                             )}

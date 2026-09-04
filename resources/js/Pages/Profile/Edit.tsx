@@ -40,7 +40,7 @@ export default function Edit({
                             </div>
                         </div>
 
-                        <div className="w-full sm:w-auto text-left sm:text-right font-mono text-xs border border-slate-300 bg-[#FBFBFA] p-3">
+                        <div className="w-full sm:w-auto text-left sm:text-right font-mono text-xs border border-slate-300 bg-background p-3">
                             <span className="text-slate-500 uppercase block text-[10px]">SECURITY STATUS</span>
                             <span className="font-bold text-emerald-800">ENCRYPTED LEDGER ACCESS</span>
                         </div>

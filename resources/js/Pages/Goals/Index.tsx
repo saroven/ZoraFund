@@ -181,7 +181,7 @@ export default function Index({ goals = [], summary }: Props) {
                         <h4 className="font-serif font-bold text-slate-900 text-sm">{goal.name}</h4>
                         <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 border uppercase ${
                             goal.priority === 'high' ? 'border-rose-700 bg-rose-50 text-rose-800' :
-                            goal.priority === 'medium' ? 'border-amber-600 bg-amber-50 text-amber-900' : 'border-slate-300 bg-[#FBFBFA] text-slate-700'
+                            goal.priority === 'medium' ? 'border-amber-600 bg-amber-50 text-amber-900' : 'border-slate-300 bg-background text-slate-700'
                         }`}>
                             {goal.priority}
                         </span>
@@ -227,7 +227,7 @@ export default function Index({ goals = [], summary }: Props) {
                         ? 'border-emerald-800 bg-emerald-50 text-emerald-900'
                         : goal.status === 'paused'
                         ? 'border-amber-600 bg-amber-50 text-amber-900'
-                        : 'border-slate-300 bg-[#FBFBFA] text-slate-900'
+                        : 'border-slate-300 bg-background text-slate-900'
                 }`}>
                     {goal.status}
                 </span>
@@ -278,7 +278,7 @@ export default function Index({ goals = [], summary }: Props) {
                                 <h4 className="font-serif font-bold text-slate-900 text-lg">{goal.name}</h4>
                                 <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 border uppercase ${
                                     goal.priority === 'high' ? 'border-rose-700 bg-rose-50 text-rose-800' :
-                                    goal.priority === 'medium' ? 'border-amber-600 bg-amber-50 text-amber-900' : 'border-slate-300 bg-[#FBFBFA] text-slate-700'
+                                    goal.priority === 'medium' ? 'border-amber-600 bg-amber-50 text-amber-900' : 'border-slate-300 bg-background text-slate-700'
                                 }`}>
                                     {goal.priority}
                                 </span>
@@ -448,7 +448,7 @@ export default function Index({ goals = [], summary }: Props) {
                         </div>
 
                         {depositGoal && (
-                            <div className="border border-slate-200 bg-[#FBFBFA] p-3 space-y-1 font-mono text-xs">
+                            <div className="border border-slate-200 bg-background p-3 space-y-1 font-mono text-xs">
                                 <p className="font-bold text-slate-900">{depositGoal.name}</p>
                                 <div className="flex items-center justify-between text-slate-500 text-[11px]">
                                     <span>Saved: {formatCurrency(depositGoal.current_amount)}</span>
@@ -459,7 +459,7 @@ export default function Index({ goals = [], summary }: Props) {
 
                         <div>
                             <InputLabel htmlFor="deposit_amount" value="Deposit Amount (BDT)" />
-                            <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-4 py-2 mt-1">
+                            <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                 <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
                                 <input
                                     id="deposit_amount"
@@ -528,7 +528,7 @@ export default function Index({ goals = [], summary }: Props) {
 
                             <div>
                                 <InputLabel htmlFor="target_amount" value="Target Goal Amount (BDT)" />
-                                <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-4 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                     <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
                                         id="target_amount"
@@ -546,7 +546,7 @@ export default function Index({ goals = [], summary }: Props) {
 
                             <div>
                                 <InputLabel htmlFor="current_amount" value="Current Saved Amount (BDT)" />
-                                <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-4 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                     <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
                                         id="current_amount"
@@ -576,7 +576,7 @@ export default function Index({ goals = [], summary }: Props) {
                                 <InputLabel htmlFor="status" value="Status" />
                                 <select
                                     id="status"
-                                    className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
                                     value={data.status}
                                     onChange={(e) => setData('status', e.target.value as any)}
                                 >

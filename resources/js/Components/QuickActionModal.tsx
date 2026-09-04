@@ -141,7 +141,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                     {/* Amount Input */}
                     <div>
                         <InputLabel htmlFor="quick_amount" value="Amount (BDT)" />
-                        <div className="flex items-center border border-slate-300 bg-[#FBFBFA] px-4 py-2 mt-1">
+                        <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                             <span className="text-xl font-bold text-slate-500 mr-2">৳</span>
                             <input
                                 id="quick_amount"
@@ -162,7 +162,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                         <InputLabel htmlFor="quick_account" value={activeTab === 'transfer' ? 'From Account' : 'Account'} />
                         <select
                             id="quick_account"
-                            className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
+                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
                             value={data.account_id}
                             onChange={(e) => setData('account_id', e.target.value)}
                             required
@@ -181,7 +181,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                             <InputLabel htmlFor="quick_to_account" value="To Destination Account" />
                             <select
                                 id="quick_to_account"
-                                className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
+                                className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
                                 value={data.to_account_id}
                                 onChange={(e) => setData('to_account_id', e.target.value)}
                                 required
@@ -198,7 +198,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                             <InputLabel htmlFor="quick_category" value="Category" />
                             <select
                                 id="quick_category"
-                                className="w-full mt-1 border border-slate-300 bg-[#FBFBFA] px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                 value={data.category_id}
                                 onChange={(e) => setData('category_id', e.target.value)}
                             >

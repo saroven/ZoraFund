@@ -60,7 +60,7 @@ export default function PrintStatement({
             `}</style>
 
             {/* Print Controls Floating Action Bar (Hidden when printing) */}
-            <div className="max-w-4xl mx-auto mb-6 print:hidden flex items-center justify-between border-2 border-slate-900 bg-[#FBFBFA] p-3 font-mono text-xs">
+            <div className="max-w-4xl mx-auto mb-6 print:hidden flex items-center justify-between border-2 border-slate-900 bg-background p-3 font-mono text-xs">
                 <div className="flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4 text-emerald-800" />
                     <span>Official Audited Financial Statement View</span>
@@ -93,7 +93,7 @@ export default function PrintStatement({
                 </div>
 
                 {/* Net Worth & Executive Position Hero Card */}
-                <div className="bg-[#FBFBFA] border border-slate-900 p-4 print-card space-y-3 font-mono">
+                <div className="bg-background border border-slate-900 p-4 print-card space-y-3 font-mono">
                     <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">EXECUTIVE NET WORTH POSITION</span>
                     <div className="flex items-baseline justify-between border-b border-slate-200 pb-2">
                         <span className="text-xs text-slate-700">NET WORTH (Assets - Liabilities):</span>
@@ -124,7 +124,7 @@ export default function PrintStatement({
                         1. Liquid Accounts & Capital Portfolio
                     </h3>
                     <table className="w-full text-left border border-slate-300 print-table">
-                        <thead className="bg-[#FBFBFA] border-b border-slate-300 font-bold uppercase text-[9px]">
+                        <thead className="bg-background border-b border-slate-300 font-bold uppercase text-[9px]">
                             <tr>
                                 <th className="p-2">Account Name</th>
                                 <th className="p-2">Account Type</th>
@@ -152,7 +152,7 @@ export default function PrintStatement({
                     </h3>
                     {recentDebts && recentDebts.length > 0 ? (
                         <table className="w-full text-left border border-slate-300 print-table">
-                            <thead className="bg-[#FBFBFA] border-b border-slate-300 font-bold uppercase text-[9px]">
+                            <thead className="bg-background border-b border-slate-300 font-bold uppercase text-[9px]">
                                 <tr>
                                     <th className="p-2">Liability Name</th>
                                     <th className="p-2">Institution</th>
@@ -185,7 +185,7 @@ export default function PrintStatement({
                     <h3 className="font-serif text-sm print-section font-bold text-slate-900 uppercase border-b border-slate-900 pb-1">
                         3. Current Month Cash Flow Summary
                     </h3>
-                    <div className="grid grid-cols-3 gap-2 border border-slate-300 p-3 bg-[#FBFBFA] print-card">
+                    <div className="grid grid-cols-3 gap-2 border border-slate-300 p-3 bg-background print-card">
                         <div>
                             <span className="text-slate-500 uppercase block text-[9px]">Monthly Income</span>
                             <span className="font-bold text-emerald-800 tabular-nums text-sm block">

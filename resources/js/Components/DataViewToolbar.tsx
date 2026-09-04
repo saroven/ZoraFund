@@ -85,7 +85,7 @@ export default function DataViewToolbar({
                                 value={searchValue}
                                 onChange={(e) => onSearchChange?.(e.target.value)}
                                 placeholder={searchPlaceholder}
-                                className="h-9 w-full border border-slate-300 bg-[#FBFBFA] pl-9 pr-8 text-xs font-mono text-slate-900 focus:border-slate-900 focus:outline-none transition-colors"
+                                className="h-9 w-full border border-slate-300 bg-background pl-9 pr-8 text-xs font-mono text-slate-900 focus:border-slate-900 focus:outline-none transition-colors"
                             />
                             {searchValue && (
                                 <button

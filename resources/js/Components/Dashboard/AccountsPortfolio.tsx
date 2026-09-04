@@ -50,7 +50,7 @@ export default function AccountsPortfolio({ accountsSummary }: Props) {
                 {accountsSummary.map((acc) => (
                     <div
                         key={acc.type}
-                        className="flex items-center justify-between p-3.5 border border-slate-200 bg-[#FBFBFA]"
+                        className="flex items-center justify-between p-3.5 border border-slate-200 bg-background"
                     >
                         <div className="flex items-center gap-3">
                             <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center">

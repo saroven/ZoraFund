@@ -43,15 +43,16 @@ export default function FinancialHero({ netWorth, monthlyTotals, onQuickAction }
 
                         {/* Trajectory Graph Line */}
                         <div className="pt-3 space-y-2">
-                            <div className="h-14 w-full">
-                                <svg className="w-full h-full overflow-visible" viewBox="0 0 500 40" preserveAspectRatio="none">
-                                    <line x1="0" y1="20" x2="500" y2="20" stroke="#f1f5f9" strokeDasharray="3 3" />
+                            <div className="w-full aspect-[500/40]">
+                                <svg className="w-full h-full overflow-visible" viewBox="0 0 500 40" preserveAspectRatio="xMidYMid meet">
+                                    <line x1="0" y1="20" x2="500" y2="20" stroke="#f1f5f9" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
                                     <path
                                         d="M0 35 L70 30 L140 28 L210 20 L280 22 L350 14 L420 16 L500 4"
                                         fill="none"
                                         stroke="#0f172a"
                                         strokeWidth="3"
                                         strokeLinecap="round"
+                                        vectorEffect="non-scaling-stroke"
                                     />
                                     <circle cx="500" cy="4" r="4" fill="#0f172a" />
                                 </svg>

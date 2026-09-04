@@ -69,7 +69,7 @@ export default function SavingsGoalsWidget({ goalsSummary }: Props) {
                 {plans.map((plan) => {
                     const Icon = plan.icon;
                     return (
-                        <div key={plan.id} className="p-4 border border-slate-200 bg-[#FBFBFA] space-y-2.5">
+                        <div key={plan.id} className="p-4 border border-slate-200 bg-background space-y-2.5">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
                                     <div className="h-7 w-7 border border-slate-300 bg-white flex items-center justify-center">

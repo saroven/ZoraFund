@@ -27,7 +27,7 @@ export default function StatCard({
                     <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">{title}</span>
                     <h3 className="mt-1 font-mono text-2xl font-bold text-slate-900 tabular-nums">{value}</h3>
                 </div>
-                <div className="h-10 w-10 border border-slate-900 bg-[#FBFBFA] flex items-center justify-center text-slate-900">
+                <div className="h-10 w-10 border border-slate-900 bg-background flex items-center justify-center text-slate-900">
                     <Icon className="h-5 w-5" />
                 </div>
             </div>

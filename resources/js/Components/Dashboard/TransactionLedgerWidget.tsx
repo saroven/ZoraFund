@@ -130,7 +130,7 @@ export default function TransactionLedgerWidget({ recentTransactions, onQuickAct
                         placeholder="Filter transactions..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="w-full pl-8 pr-3 py-1.5 border border-slate-300 bg-[#FBFBFA] text-xs font-sans text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+                        className="w-full pl-8 pr-3 py-1.5 border border-slate-300 bg-background text-xs font-sans text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
                     />
                 </div>
             </div>
@@ -148,7 +148,7 @@ export default function TransactionLedgerWidget({ recentTransactions, onQuickAct
                         return (
                             <div
                                 key={tx.id}
-                                className="px-4 py-3.5 flex items-center justify-between hover:bg-[#FBFBFA] transition-colors"
+                                className="px-4 py-3.5 flex items-center justify-between hover:bg-background transition-colors"
                             >
                                 <div className="flex items-center gap-3 min-w-0">
                                     <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">

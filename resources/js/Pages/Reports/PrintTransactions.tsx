@@ -46,7 +46,7 @@ export default function PrintTransactions({ transactions = [], exportDate }: Pro
             `}</style>
 
             {/* Floating Control Bar (Hidden when printing) */}
-            <div className="max-w-4xl mx-auto mb-6 print:hidden flex items-center justify-between border-2 border-slate-900 bg-[#FBFBFA] p-3 font-mono text-xs">
+            <div className="max-w-4xl mx-auto mb-6 print:hidden flex items-center justify-between border-2 border-slate-900 bg-background p-3 font-mono text-xs">
                 <div className="flex items-center gap-2">
                     <ShieldCheck className="h-4 w-4 text-emerald-800" />
                     <span>Official Transaction Ledger Printable View</span>
@@ -79,7 +79,7 @@ export default function PrintTransactions({ transactions = [], exportDate }: Pro
 
                 {/* Ledger Data Table */}
                 <table className="w-full text-left border border-slate-300 font-mono text-[10px] print-table">
-                    <thead className="bg-[#FBFBFA] border-b border-slate-300 font-bold uppercase text-[9px]">
+                    <thead className="bg-background border-b border-slate-300 font-bold uppercase text-[9px]">
                         <tr>
                             <th className="p-2">Date</th>
                             <th className="p-2">Type</th>

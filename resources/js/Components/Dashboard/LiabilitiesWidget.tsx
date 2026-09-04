@@ -53,13 +53,13 @@ export default function LiabilitiesWidget({ debtSummary }: Props) {
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 pt-2">
-                        <div className="border border-slate-200 bg-[#FBFBFA] p-3 space-y-1">
+                        <div className="border border-slate-200 bg-background p-3 space-y-1">
                             <span className="text-[10px] font-mono text-slate-500 uppercase block">Monthly Minimums</span>
                             <span className="font-mono text-sm font-bold text-slate-900 tabular-nums block">
                                 {formatCurrency(monthlyMinimums)}
                             </span>
                         </div>
-                        <div className="border border-slate-200 bg-[#FBFBFA] p-3 space-y-1">
+                        <div className="border border-slate-200 bg-background p-3 space-y-1">
                             <span className="text-[10px] font-mono text-slate-500 uppercase block">Weighted APR</span>
                             <span className="font-mono text-sm font-bold text-slate-900 tabular-nums block">
                                 {weightedApr}%

@@ -111,7 +111,7 @@ export default function NotificationDrawer({ isOpen, onClose }: Props) {
                             <div className="flex-1 overflow-y-auto p-6 space-y-4 font-mono text-xs">
                                 {globalInsights.length === 0 ? (
                                     <div className="py-16 text-center space-y-3">
-                                        <div className="h-12 w-12 border border-slate-900 bg-[#FBFBFA] text-slate-900 mx-auto flex items-center justify-center">
+                                        <div className="h-12 w-12 border border-slate-900 bg-background text-slate-900 mx-auto flex items-center justify-center">
                                             <CheckCircle2 className="h-6 w-6" />
                                         </div>
                                         <h4 className="font-serif text-lg font-bold text-slate-900">All caught up</h4>
@@ -128,7 +128,7 @@ export default function NotificationDrawer({ isOpen, onClose }: Props) {
                                                 key={insight.id}
                                                 className={`p-4 border-2 border-slate-900 space-y-3 ${
                                                     insight.is_read
-                                                        ? 'bg-[#FBFBFA] border-slate-300 text-slate-600'
+                                                        ? 'bg-background border-slate-300 text-slate-600'
                                                         : 'bg-white text-slate-900'
                                                 }`}
                                             >
@@ -184,7 +184,7 @@ export default function NotificationDrawer({ isOpen, onClose }: Props) {
                             </div>
 
                             {/* Footer */}
-                            <div className="p-4 border-t border-slate-200 bg-[#FBFBFA] text-center font-mono text-xs">
+                            <div className="p-4 border-t border-slate-200 bg-background text-center font-mono text-xs">
                                 <Link
                                     href={route('insights.index')}
                                     onClick={onClose}
