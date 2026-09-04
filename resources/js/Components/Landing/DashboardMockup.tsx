@@ -195,7 +195,7 @@ export default function DashboardMockup() {
                                 { label: 'Housing & Rent', pct: '31%', color: 'bg-slate-900' },
                                 { label: 'Food & Groceries', pct: '22%', color: 'bg-emerald-700' },
                                 { label: 'Transport & Utilities', pct: '18%', color: 'bg-amber-600' },
-                                { label: 'Investments & DPS', pct: '29%', color: 'bg-slate-500' },
+                                { label: 'Investments & DPS', pct: '29%', color: 'bg-rose-600' },
                             ].map((item, idx) => (
                                 <div key={idx} className="space-y-1">
                                     <div className="flex justify-between text-xs font-mono">
@@ -224,7 +224,7 @@ export default function DashboardMockup() {
                                 <span className="text-emerald-800 font-bold">70%</span>
                             </div>
                             <div className="w-full bg-slate-100 h-2 rounded-xs overflow-hidden">
-                                <div className="bg-emerald-700 h-full rounded-xs" style={{ width: '70%' }} />
+                                <div className="bg-emerald-600 h-full rounded-xs" style={{ width: '70%' }} />
                             </div>
                         </div>
                         <div className="border border-slate-200 bg-background p-3 space-y-1">
