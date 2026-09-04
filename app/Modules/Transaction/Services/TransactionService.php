@@ -71,7 +71,14 @@ class TransactionService
     public function create(array $data): Transaction
     {
         return DB::transaction(function () use ($data) {
-            $transaction = Transaction::create($data);
+            // Owner is never mass-assigned: web callers rely on the
+            // BelongsToUser trait, queue callers pass the explicit owner.
+            $ownerId = $data['user_id'] ?? auth()->id();
+            unset($data['user_id']);
+
+            $transaction = new Transaction($data);
+            $transaction->user_id = $ownerId;
+            $transaction->save();
 
             // Update account balance
             $this->updateAccountBalance($transaction);

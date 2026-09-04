@@ -10,6 +10,9 @@ class Snapshot extends Model
 {
     use HasUuid, BelongsToUser;
 
+    // NOTE: user_id stays fillable here: rows are created by queue jobs
+    // (GenerateDailySnapshotJob) where no auth context exists for the trait.
+    // No request validation path accepts user_id.
     protected $fillable = [
         'user_id',
         'total_net_worth',

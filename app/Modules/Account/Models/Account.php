@@ -12,8 +12,9 @@ class Account extends Model
 {
     use HasUuid, BelongsToUser, SoftDeletes;
 
+    // NOTE: user_id is intentionally NOT fillable. Web creates rely on the
+    // BelongsToUser trait; internal creates assign the owner directly.
     protected $fillable = [
-        'user_id',
         'name',
         'type',
         'provider',

@@ -23,12 +23,16 @@ class InsightController extends Controller
 
     public function markAsRead(Insight $insight): RedirectResponse
     {
+        abort_if($insight->user_id !== auth()->id(), 403);
+
         $insight->markAsRead();
         return back()->with('success', 'Insight marked as read.');
     }
 
     public function destroy(Insight $insight): RedirectResponse
     {
+        abort_if($insight->user_id !== auth()->id(), 403);
+
         $insight->delete();
         return back()->with('success', 'Insight dismissed.');
     }

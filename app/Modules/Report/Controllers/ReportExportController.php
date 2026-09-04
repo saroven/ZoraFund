@@ -27,18 +27,22 @@ class ReportExportController extends Controller
 
     public function exportTransactions(Request $request): SymfonyResponse|Response
     {
+        $request->validate([
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
+
         $dateFrom = $request->get('date_from', now()->startOfYear()->toDateString());
         $dateTo = $request->get('date_to', now()->toDateString());
 
-        $transactions = Transaction::where('user_id', auth()->id())
+        $transactionQuery = fn () => Transaction::where('user_id', auth()->id())
             ->with(['account', 'category'])
             ->dateRange($dateFrom, $dateTo)
-            ->orderBy('transaction_date', 'desc')
-            ->get();
+            ->orderBy('transaction_date', 'desc');
 
         if ($request->get('export') === 'print') {
             return Inertia::render('Reports/PrintTransactions', [
-                'transactions' => $transactions,
+                'transactions' => $transactionQuery()->get(),
                 'exportDate' => now()->format('F d, Y'),
             ]);
         }
@@ -49,11 +53,11 @@ class ReportExportController extends Controller
             'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
         ];
 
-        $callback = function () use ($transactions) {
+        $callback = function () use ($transactionQuery) {
             $file = fopen('php://output', 'w');
             fputcsv($file, ['ID', 'Date', 'Type', 'Account', 'Category', 'Description', 'Amount (BDT)', 'Payee', 'Reference']);
 
-            foreach ($transactions as $tx) {
+            foreach ($transactionQuery()->cursor() as $tx) {
                 fputcsv($file, [
                     $tx->id,
                     $tx->transaction_date ? $tx->transaction_date->format('Y-m-d') : '',

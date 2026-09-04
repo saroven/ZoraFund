@@ -45,6 +45,8 @@ class GoalController extends Controller
 
     public function update(Request $request, Goal $goal): RedirectResponse
     {
+        abort_if($goal->user_id !== auth()->id(), 403);
+
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
@@ -65,6 +67,8 @@ class GoalController extends Controller
 
     public function destroy(Goal $goal): RedirectResponse
     {
+        abort_if($goal->user_id !== auth()->id(), 403);
+
         $this->goalService->delete($goal);
 
         return redirect()->back()
@@ -73,6 +77,8 @@ class GoalController extends Controller
 
     public function deposit(Request $request, Goal $goal): RedirectResponse
     {
+        abort_if($goal->user_id !== auth()->id(), 403);
+
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01'],
         ]);

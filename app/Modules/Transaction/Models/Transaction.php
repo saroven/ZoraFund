@@ -12,8 +12,8 @@ class Transaction extends Model
 {
     use HasUuid, BelongsToUser, SoftDeletes;
 
+    // NOTE: user_id is intentionally NOT fillable (see TransactionService@create).
     protected $fillable = [
-        'user_id',
         'account_id',
         'to_account_id',
         'category_id',

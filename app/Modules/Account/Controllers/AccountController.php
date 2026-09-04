@@ -8,6 +8,7 @@ use App\Modules\Account\Services\AccountService;
 use App\Modules\Account\Requests\StoreAccountRequest;
 use App\Modules\Account\Requests\UpdateAccountRequest;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -36,6 +37,8 @@ class AccountController extends Controller
 
     public function show(Account $account): Response
     {
+        Gate::authorize('view', $account);
+
         return Inertia::render('Accounts/Show', [
             'account' => $account->load(['transactions.category', 'transactions.toAccount']),
         ]);
@@ -43,6 +46,8 @@ class AccountController extends Controller
 
     public function update(UpdateAccountRequest $request, Account $account): RedirectResponse
     {
+        Gate::authorize('update', $account);
+
         $this->accountService->update($account, $request->validated());
 
         return redirect()->back()
@@ -51,6 +56,8 @@ class AccountController extends Controller
 
     public function destroy(Account $account): RedirectResponse
     {
+        Gate::authorize('delete', $account);
+
         $this->accountService->delete($account);
 
         return redirect()->back()

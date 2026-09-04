@@ -2,16 +2,17 @@
 
 namespace App\Modules\Transaction\Models;
 
+use App\Traits\BelongsToUser;
 use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
-    use HasUuid;
+    use HasUuid, BelongsToUser;
 
+    // NOTE: user_id is intentionally NOT fillable (BelongsToUser trait covers web creates).
     protected $fillable = [
-        'user_id',
         'name',
         'type',
         'icon',

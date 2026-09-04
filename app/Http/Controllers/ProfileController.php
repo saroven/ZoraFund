@@ -7,6 +7,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -50,10 +51,16 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+        $userId = $user->id;
+        $userEmail = $user->email;
 
         Auth::logout();
 
         $user->delete();
+
+        // Purge auth artifacts the FK cascade does not cover.
+        DB::table('sessions')->where('user_id', $userId)->delete();
+        DB::table('password_reset_tokens')->where('email', $userEmail)->delete();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

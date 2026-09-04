@@ -11,8 +11,8 @@ class Goal extends Model
 {
     use HasUuid, BelongsToUser, SoftDeletes;
 
+    // NOTE: user_id is intentionally NOT fillable (BelongsToUser trait covers web creates).
     protected $fillable = [
-        'user_id',
         'name',
         'description',
         'target_amount',

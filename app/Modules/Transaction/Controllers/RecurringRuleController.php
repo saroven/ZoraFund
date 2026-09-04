@@ -7,6 +7,7 @@ use App\Modules\Transaction\Models\RecurringRule;
 use App\Modules\Transaction\Services\RecurringRuleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class RecurringRuleController extends Controller
 {
@@ -17,9 +18,9 @@ class RecurringRuleController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'account_id' => ['required', 'exists:accounts,id'],
-            'to_account_id' => ['nullable', 'exists:accounts,id'],
-            'category_id' => ['nullable', 'exists:categories,id'],
+            'account_id' => ['required', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
+            'to_account_id' => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
+            'category_id' => ['nullable', Rule::exists('categories', 'id')->where('user_id', auth()->id())],
             'type' => ['required', 'in:credit,debit,transfer'],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'title' => ['required', 'string', 'max:255'],
@@ -37,10 +38,12 @@ class RecurringRuleController extends Controller
 
     public function update(Request $request, RecurringRule $recurringRule): RedirectResponse
     {
+        abort_if($recurringRule->user_id !== auth()->id(), 403);
+
         $validated = $request->validate([
-            'account_id' => ['required', 'exists:accounts,id'],
-            'to_account_id' => ['nullable', 'exists:accounts,id'],
-            'category_id' => ['nullable', 'exists:categories,id'],
+            'account_id' => ['required', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
+            'to_account_id' => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
+            'category_id' => ['nullable', Rule::exists('categories', 'id')->where('user_id', auth()->id())],
             'type' => ['required', 'in:credit,debit,transfer'],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'title' => ['required', 'string', 'max:255'],
@@ -58,6 +61,8 @@ class RecurringRuleController extends Controller
 
     public function toggle(RecurringRule $recurringRule): RedirectResponse
     {
+        abort_if($recurringRule->user_id !== auth()->id(), 403);
+
         $updated = $this->ruleService->togglePause($recurringRule);
         $statusText = $updated->status === 'active' ? 'resumed' : 'paused';
 
@@ -67,6 +72,8 @@ class RecurringRuleController extends Controller
 
     public function postNow(RecurringRule $recurringRule): RedirectResponse
     {
+        abort_if($recurringRule->user_id !== auth()->id(), 403);
+
         $this->ruleService->postNow($recurringRule);
 
         return redirect()->back()
@@ -75,6 +82,8 @@ class RecurringRuleController extends Controller
 
     public function destroy(RecurringRule $recurringRule): RedirectResponse
     {
+        abort_if($recurringRule->user_id !== auth()->id(), 403);
+
         $this->ruleService->delete($recurringRule);
 
         return redirect()->back()

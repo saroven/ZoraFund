@@ -22,8 +22,9 @@ class DebtService
     public function create(array $data, ?string $accountId = null): Debt
     {
         return DB::transaction(function () use ($data, $accountId) {
-            $data['user_id'] = auth()->id();
-            
+            // Owner comes from the BelongsToUser trait (web context only).
+            unset($data['user_id']);
+
             // If current_balance not specified, default to total_amount
             if (!isset($data['current_balance']) || $data['current_balance'] === null || $data['current_balance'] === '') {
                 $data['current_balance'] = $data['total_amount'];

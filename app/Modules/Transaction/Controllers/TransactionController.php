@@ -13,6 +13,8 @@ use App\Modules\Transaction\Requests\UpdateTransactionRequest;
 use App\Modules\Account\Models\Account;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -66,6 +68,8 @@ class TransactionController extends Controller
 
     public function update(UpdateTransactionRequest $request, Transaction $transaction): RedirectResponse
     {
+        Gate::authorize('update', $transaction);
+
         $this->transactionService->update($transaction, $request->validated());
 
         return redirect()->back()
@@ -74,6 +78,8 @@ class TransactionController extends Controller
 
     public function destroy(Transaction $transaction): RedirectResponse
     {
+        Gate::authorize('delete', $transaction);
+
         $this->transactionService->delete($transaction);
 
         return redirect()->back()
@@ -89,7 +95,7 @@ class TransactionController extends Controller
             'icon' => ['nullable', 'string', 'max:50'],
         ]);
 
-        $validated['user_id'] = auth()->id();
+        // Owner comes from the BelongsToUser trait (web context only).
         Category::create($validated);
 
         return back()->with('success', 'Category created successfully.');
@@ -108,8 +114,8 @@ class TransactionController extends Controller
     public function import(Request $request): RedirectResponse
     {
         $request->validate([
-            'csv_file' => ['required', 'file', 'max:5120'],
-            'account_id' => ['required', 'exists:accounts,id'],
+            'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'account_id' => ['required', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
         ]);
 
         $result = $this->csvImportService->validateAndImport(

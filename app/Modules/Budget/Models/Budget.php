@@ -13,8 +13,8 @@ class Budget extends Model
 {
     use HasUuid, BelongsToUser, SoftDeletes;
 
+    // NOTE: user_id is intentionally NOT fillable (assigned directly in BudgetService).
     protected $fillable = [
-        'user_id',
         'category_id',
         'amount',
         'month',

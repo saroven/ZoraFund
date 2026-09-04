@@ -104,17 +104,19 @@ class BudgetService
         $userId = auth()->id();
         $month = $data['month'] ?? Carbon::today()->format('Y-m');
 
-        return Budget::updateOrCreate(
-            [
-                'user_id' => $userId,
-                'category_id' => $data['category_id'],
-                'month' => $month,
-            ],
-            [
-                'amount' => $data['amount'],
-                'notes' => $data['notes'] ?? null,
-            ]
-        );
+        // Direct assignment (not mass assignment) so user_id stays out of $fillable.
+        $budget = Budget::where('user_id', $userId)
+            ->where('category_id', $data['category_id'])
+            ->where('month', $month)
+            ->first() ?? new Budget();
+        $budget->user_id = $userId;
+        $budget->category_id = $data['category_id'];
+        $budget->month = $month;
+        $budget->amount = $data['amount'];
+        $budget->notes = $data['notes'] ?? null;
+        $budget->save();
+
+        return $budget;
     }
 
     /**

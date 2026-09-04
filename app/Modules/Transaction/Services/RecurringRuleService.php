@@ -34,7 +34,8 @@ class RecurringRuleService
         $startDate = isset($data['start_date']) ? Carbon::parse($data['start_date']) : Carbon::today();
         $data['start_date'] = $startDate->toDateString();
         $data['next_due_date'] = $startDate->toDateString();
-        $data['user_id'] = auth()->id();
+        // Owner comes from the BelongsToUser trait (web context only).
+        unset($data['user_id']);
         $data['status'] = $data['status'] ?? 'active';
         $data['frequency'] = $data['frequency'] ?? 'monthly';
 
