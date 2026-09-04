@@ -3,7 +3,7 @@ import { useScrollReveal } from '@/hooks/useScrollReveal';
 export default function PhilosophySection() {
     const { ref, isVisible } = useScrollReveal();
     const ASSET_CLASSES = [
-        '৳ BDT & Multi-Currency Portfolios',
+        'Bangladeshi Taka (৳ BDT) Ledgers',
         'FDR & DPS Fixed Schemes',
         'BO Stock Accounts (DSE / CSE)',
         'Sanchayapatra & National Savings',
@@ -47,7 +47,7 @@ export default function PhilosophySection() {
                                 Built for real financial lives.
                             </h3>
                             <p className="text-sm text-slate-600 font-sans">
-                                Native support for both South Asian wealth schemes and global multi-currency portfolios.
+                                Native support for Bangladeshi wealth schemes, local banking channels, and domestic investments.
                             </p>
                         </div>
 

@@ -5,15 +5,13 @@ import { Info } from 'lucide-react';
 interface CurrencyTooltipProps {
     bdtAmount: string;
     lakhsAmount: string;
-    usdEquivalent?: string;
     label?: string;
 }
 
 export default function CurrencyTooltip({
     bdtAmount,
     lakhsAmount,
-    usdEquivalent = '≈ $20,850 USD',
-    label = 'Currency Breakdown',
+    label = 'Notation Breakdown',
 }: CurrencyTooltipProps) {
     return (
         <Popover className="relative inline-block">
@@ -38,26 +36,22 @@ export default function CurrencyTooltip({
                         leaveFrom="opacity-100 translate-y-0"
                         leaveTo="opacity-0 -translate-y-1"
                     >
-                        <PopoverPanel className="absolute z-50 top-full mt-2 right-0 w-56 max-w-[calc(100vw-2rem)] p-3 bg-slate-900 text-white rounded-xs shadow-xl border border-slate-700 text-xs font-mono">
+                        <PopoverPanel className="absolute z-50 top-full mt-2 right-0 w-52 max-w-[calc(100vw-2rem)] p-3 bg-slate-900 text-white rounded-xs shadow-xl border border-slate-700 text-xs font-mono">
                             <div className="space-y-1.5">
                                 <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold block">
                                     {label}
                                 </span>
                                 <div className="flex justify-between items-center text-slate-200">
                                     <span>Full BDT:</span>
-                                    <strong className="text-white">{bdtAmount}</strong>
+                                    <strong className="text-white tabular-nums">{bdtAmount}</strong>
                                 </div>
                                 <div className="flex justify-between items-center text-emerald-400 font-bold">
                                     <span>Lakhs:</span>
-                                    <span>{lakhsAmount}</span>
+                                    <span className="tabular-nums">{lakhsAmount}</span>
                                 </div>
-                                <div className="flex justify-between items-center text-slate-400 border-t border-slate-800 pt-1 text-[11px]">
-                                    <span>USD (Est.):</span>
-                                    <span>{usdEquivalent}</span>
+                                <div className="border-t border-slate-800 pt-1 text-[10px] text-slate-400 leading-tight">
+                                    <span>Standard ৳ BDT Ledger (1 Lakh = ৳ 1,00,000)</span>
                                 </div>
-                                <span className="text-[9px] text-slate-400 block pt-0.5 text-right italic">
-                                    Multi-currency live FX in app
-                                </span>
                             </div>
                         </PopoverPanel>
                     </Transition>

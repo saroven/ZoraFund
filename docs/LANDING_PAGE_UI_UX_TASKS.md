@@ -83,18 +83,18 @@ vite v8.0.10 building client environment for production...
 transforming...✓ 3322 modules transformed.
 rendering chunks...
 computing gzip size...
-public/build/manifest.json                                     28.91 kB │ gzip:   3.09 kB
-public/build/assets/app-ojUtvWeK.css                           71.25 kB │ gzip:  12.07 kB
-public/build/assets/Welcome-CZM2ynwj.js                         2.71 kB │ gzip:   1.00 kB
-public/build/assets/GuestLayout-DDAvHm0X.js                     4.86 kB │ gzip:   1.38 kB
-public/build/assets/AppLayout-CpLbAhbq.js                      26.69 kB │ gzip:   6.84 kB
-public/build/assets/HeroSection-M-8XAmWS.js                    14.43 kB │ gzip:   3.60 kB
-public/build/assets/NetWorthSection-B6qVd2xr.js                 6.86 kB │ gzip:   2.03 kB
-public/build/assets/Navbar-Dp96VEwY.js                         10.06 kB │ gzip:   2.15 kB
-public/build/assets/SecurityModal-Ctk0i2XN.js                   5.23 kB │ gzip:   1.66 kB
-public/build/assets/CurrencyTooltip-DWlPjqOU.js                55.74 kB │ gzip:  19.89 kB
-public/build/assets/app-ae97PcWH.js                           381.24 kB │ gzip: 123.19 kB
+public/build/manifest.json                                     28.91 kB │ gzip:   3.08 kB
+public/build/assets/app-C4lipnoI.css                           71.24 kB │ gzip:  12.07 kB
+public/build/assets/Welcome-DVBXRilr.js                         2.71 kB │ gzip:   0.99 kB
+public/build/assets/GuestLayout-ChHkXJBu.js                     4.86 kB │ gzip:   1.38 kB
+public/build/assets/AppLayout-BXyNjb21.js                      26.69 kB │ gzip:   6.84 kB
+public/build/assets/HeroSection-B3LNy3DL.js                    14.40 kB │ gzip:   3.57 kB
+public/build/assets/NetWorthSection-s2Cy-XMX.js                 6.86 kB │ gzip:   2.03 kB
+public/build/assets/Navbar-c9Hq-tnw.js                         10.06 kB │ gzip:   2.15 kB
+public/build/assets/SecurityModal-DGBRpxrY.js                   5.23 kB │ gzip:   1.66 kB
+public/build/assets/CurrencyTooltip-CSDeAEq7.js                55.60 kB │ gzip:  19.86 kB
+public/build/assets/app-ClQa-kHq.js                           381.24 kB │ gzip: 123.20 kB
 
-✓ built in 826ms with 0 errors
+✓ built in 840ms with 0 errors
 ```
 

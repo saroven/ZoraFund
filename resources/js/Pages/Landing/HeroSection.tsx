@@ -126,7 +126,6 @@ export default function HeroSection({ auth }: HeroSectionProps) {
                                             <CurrencyTooltip
                                                 bdtAmount="৳ 24,86,500"
                                                 lakhsAmount="৳ 24.86L"
-                                                usdEquivalent="≈ $20,720 USD"
                                                 label="Net Worth Breakdown"
                                             />
                                         </div>
