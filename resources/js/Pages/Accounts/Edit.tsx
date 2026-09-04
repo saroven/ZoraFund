@@ -5,6 +5,9 @@ import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 import Checkbox from '@/Components/Checkbox';
+import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
+import DangerButton from '@/Components/DangerButton';
 
 interface Account {
     id: string;
@@ -63,13 +66,14 @@ export default function Edit({ account }: Props) {
                         <ArrowLeft className="h-4 w-4" />
                         Back to Account Details
                     </Link>
-                    <button
+                    <DangerButton
+                        type="button"
                         onClick={deleteAccount}
-                        className="px-3.5 py-2 border border-rose-300 bg-rose-50 text-rose-900 font-bold uppercase hover:bg-rose-100 transition-colors inline-flex items-center gap-2 cursor-pointer"
+                        className="inline-flex items-center gap-2"
                     >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4 mr-1" />
                         <span>Delete Account</span>
-                    </button>
+                    </DangerButton>
                 </div>
 
                 <div className="border-2 border-slate-900 bg-white p-8 space-y-6">
@@ -158,21 +162,20 @@ export default function Edit({ account }: Props) {
                         </div>
 
                         <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
-                            <button
+                            <SecondaryButton
                                 type="button"
                                 onClick={() => window.history.back()}
-                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </SecondaryButton>
+                            <PrimaryButton
                                 type="submit"
                                 disabled={processing}
-                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors inline-flex items-center gap-2"
+                                className="inline-flex items-center gap-2"
                             >
-                                <Save className="h-4 w-4" />
+                                <Save className="h-4 w-4 mr-1" />
                                 <span>Save Changes</span>
-                            </button>
+                            </PrimaryButton>
                         </div>
                     </form>
                 </div>

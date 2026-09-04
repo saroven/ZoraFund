@@ -9,6 +9,8 @@ import InputError from '@/Components/InputError';
 import DataView, { Column } from '@/Components/DataView';
 import DatePicker from '@/Components/DatePicker';
 import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
+import { formatCurrency } from '@/lib/formatters';
 
 interface Goal {
     id: string;
@@ -55,14 +57,6 @@ export default function Index({ goals = [], summary }: Props) {
     const depositForm = useForm({
         amount: '',
     });
-
-    const formatCurrency = (value: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(value);
-    };
 
     const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors } = useForm({
         name: '',
@@ -201,7 +195,14 @@ export default function Index({ goals = [], summary }: Props) {
                             <span className="font-bold text-slate-900">{progress}%</span>
                             <span className="text-slate-500 tabular-nums">{formatCurrency(goal.current_amount)}</span>
                         </div>
-                        <div className="w-full bg-slate-200 h-1.5 border border-slate-300">
+                        <div
+                            className="w-full bg-slate-200 h-1.5 border border-slate-300"
+                            role="progressbar"
+                            aria-valuenow={progress}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-label={`${goal.name} progress`}
+                        >
                             <div className="bg-slate-900 h-full transition-all duration-300" style={{ width: `${progress}%` }} />
                         </div>
                     </div>
@@ -243,6 +244,7 @@ export default function Index({ goals = [], summary }: Props) {
                         <button
                             onClick={() => openDepositModal(goal)}
                             className="px-2 py-1 bg-slate-900 text-white font-mono text-[10px] font-bold uppercase hover:bg-slate-800 transition-colors cursor-pointer"
+                            aria-label={`Deposit into ${goal.name}`}
                         >
                             + Deposit
                         </button>
@@ -251,6 +253,7 @@ export default function Index({ goals = [], summary }: Props) {
                         onClick={() => openEditModal(goal)}
                         className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                         title="Edit Goal"
+                        aria-label={`Edit ${goal.name}`}
                     >
                         <Edit2 className="h-3.5 w-3.5" />
                     </button>
@@ -258,6 +261,7 @@ export default function Index({ goals = [], summary }: Props) {
                         onClick={() => handleDeleteGoal(goal)}
                         className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
                         title="Delete Goal"
+                        aria-label={`Delete ${goal.name}`}
                     >
                         <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -290,6 +294,7 @@ export default function Index({ goals = [], summary }: Props) {
                                 onClick={() => openEditModal(goal)}
                                 className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                                 title="Edit Goal"
+                                aria-label={`Edit ${goal.name}`}
                             >
                                 <Edit2 className="h-3.5 w-3.5" />
                             </button>
@@ -297,6 +302,7 @@ export default function Index({ goals = [], summary }: Props) {
                                 onClick={() => handleDeleteGoal(goal)}
                                 className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
                                 title="Delete Goal"
+                                aria-label={`Delete ${goal.name}`}
                             >
                                 <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -309,7 +315,14 @@ export default function Index({ goals = [], summary }: Props) {
                             <span className="font-bold text-slate-900 tabular-nums">{progress}%</span>
                         </div>
 
-                        <div className="w-full bg-slate-200 h-2 border border-slate-300">
+                        <div
+                            className="w-full bg-slate-200 h-2 border border-slate-300"
+                            role="progressbar"
+                            aria-valuenow={progress}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-label={`${goal.name} progress`}
+                        >
                             <div
                                 className="bg-slate-900 h-full transition-all duration-500"
                                 style={{ width: `${progress}%` }}
@@ -333,6 +346,7 @@ export default function Index({ goals = [], summary }: Props) {
                         <button
                             onClick={() => openDepositModal(goal)}
                             className="px-3 py-1 bg-slate-900 text-white font-mono text-xs font-bold uppercase hover:bg-slate-800 transition-colors cursor-pointer"
+                            aria-label={`Deposit into ${goal.name}`}
                         >
                             + Deposit Funds
                         </button>
@@ -349,10 +363,10 @@ export default function Index({ goals = [], summary }: Props) {
     };
 
     return (
-        <AppLayout header="Savings & Financial Goals">
-            <Head title="Financial Goals" />
+        <AppLayout header="Savings & Goals">
+            <Head title="Savings & Goals" />
 
-            <div className="space-y-6 pb-24 sm:pb-8 font-sans">
+            <div className="space-y-6 font-sans">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>
@@ -369,28 +383,28 @@ export default function Index({ goals = [], summary }: Props) {
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL TARGETS</span>
-                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {formatCurrency(totalTargetSum)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL SAVED</span>
-                        <p className="font-serif text-xl sm:text-3xl font-bold text-emerald-800 tabular-nums truncate">
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-emerald-800 tabular-nums truncate">
                             {formatCurrency(totalSavedSum)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">REMAINING BALANCE</span>
-                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {formatCurrency(totalRemainingSum)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">OVERALL PROGRESS</span>
-                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {overallPercent}%
                         </p>
                     </div>
@@ -408,6 +422,7 @@ export default function Index({ goals = [], summary }: Props) {
                             <button
                                 key={tab.key}
                                 onClick={() => setSelectedStatus(tab.key)}
+                                aria-pressed={selectedStatus === tab.key}
                                 className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                                     selectedStatus === tab.key
                                         ? 'border-slate-900 bg-slate-900 text-white'
@@ -442,7 +457,12 @@ export default function Index({ goals = [], summary }: Props) {
                                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-500 block">SAVINGS ALLOCATION</span>
                                 <h3 className="font-serif text-xl font-bold text-slate-900">Add Deposit to Goal</h3>
                             </div>
-                            <button type="button" onClick={closeDepositModal} className="p-1 text-slate-500 hover:text-slate-900">
+                            <button
+                                type="button"
+                                onClick={closeDepositModal}
+                                aria-label="Close deposit modal"
+                                className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
+                            >
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -478,20 +498,18 @@ export default function Index({ goals = [], summary }: Props) {
                         </div>
 
                         <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2 font-mono text-xs">
-                            <button
+                            <SecondaryButton
                                 type="button"
                                 onClick={closeDepositModal}
-                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </SecondaryButton>
+                            <PrimaryButton
                                 type="submit"
                                 disabled={depositForm.processing}
-                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer"
                             >
                                 Confirm Deposit
-                            </button>
+                            </PrimaryButton>
                         </div>
                     </form>
                 </Modal>
@@ -506,7 +524,12 @@ export default function Index({ goals = [], summary }: Props) {
                                     {editingGoal ? 'Edit Savings Goal' : 'Create New Savings Goal'}
                                 </h2>
                             </div>
-                            <button type="button" onClick={closeModal} className="p-1 text-slate-500 hover:text-slate-900">
+                            <button
+                                type="button"
+                                onClick={closeModal}
+                                aria-label="Close modal"
+                                className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
+                            >
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -590,20 +613,18 @@ export default function Index({ goals = [], summary }: Props) {
                         </div>
 
                         <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
-                            <button
+                            <SecondaryButton
                                 type="button"
                                 onClick={closeModal}
-                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </SecondaryButton>
+                            <PrimaryButton
                                 type="submit"
                                 disabled={processing}
-                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors"
                             >
                                 {editingGoal ? 'Save Goal Changes' : 'Create Goal'}
-                            </button>
+                            </PrimaryButton>
                         </div>
                     </form>
                 </Modal>

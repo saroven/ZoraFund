@@ -52,10 +52,18 @@ export default function Dashboard({
     };
 
     return (
-        <AppLayout header="Financial Overview">
-            <Head title="Financial Command Center" />
+        <AppLayout header="Overview & Velocity">
+            <Head title="Overview & Velocity" />
 
             <div className="space-y-8">
+                {/* Page Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                    <div>
+                        <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">FINANCIAL COMMAND</span>
+                        <h2 className="font-serif text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">Overview & Velocity</h2>
+                    </div>
+                </div>
+
                 {/* Priority Financial Intelligence Alerts */}
                 {unreadInsights && unreadInsights.length > 0 && (
                     <PriorityInsightsWidget unreadInsights={unreadInsights} />

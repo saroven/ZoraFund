@@ -10,6 +10,7 @@ import {
     Eye
 } from 'lucide-react';
 import { useState, useMemo } from 'react';
+import { formatDisplayDateTime } from '@/lib/formatters';
 
 interface Insight {
     id: string;
@@ -63,12 +64,7 @@ export default function Index({ insights = [] }: Props) {
     };
 
     const formatDate = (dateString: string) => {
-        return new Date(dateString).toLocaleDateString('en-GB', {
-            day: 'numeric',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
+        return formatDisplayDateTime(dateString);
     };
 
     const filteredInsights = useMemo(() => {
@@ -102,6 +98,7 @@ export default function Index({ insights = [] }: Props) {
                 <div className="flex items-center border border-slate-900 text-xs font-mono overflow-x-auto no-scrollbar">
                     <button
                         onClick={() => setSelectedTab('all')}
+                        aria-pressed={selectedTab === 'all'}
                         className={`px-4 py-2.5 uppercase font-bold transition-colors cursor-pointer whitespace-nowrap ${
                             selectedTab === 'all' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
@@ -110,6 +107,7 @@ export default function Index({ insights = [] }: Props) {
                     </button>
                     <button
                         onClick={() => setSelectedTab('unread')}
+                        aria-pressed={selectedTab === 'unread'}
                         className={`px-4 py-2.5 uppercase font-bold transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                             selectedTab === 'unread' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
@@ -123,6 +121,7 @@ export default function Index({ insights = [] }: Props) {
                     </button>
                     <button
                         onClick={() => setSelectedTab('critical')}
+                        aria-pressed={selectedTab === 'critical'}
                         className={`px-4 py-2.5 uppercase font-bold transition-colors cursor-pointer whitespace-nowrap ${
                             selectedTab === 'critical' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
@@ -131,6 +130,7 @@ export default function Index({ insights = [] }: Props) {
                     </button>
                     <button
                         onClick={() => setSelectedTab('warning')}
+                        aria-pressed={selectedTab === 'warning'}
                         className={`px-4 py-2.5 uppercase font-bold transition-colors cursor-pointer whitespace-nowrap ${
                             selectedTab === 'warning' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
@@ -139,6 +139,7 @@ export default function Index({ insights = [] }: Props) {
                     </button>
                     <button
                         onClick={() => setSelectedTab('info')}
+                        aria-pressed={selectedTab === 'info'}
                         className={`px-4 py-2.5 uppercase font-bold transition-colors cursor-pointer whitespace-nowrap ${
                             selectedTab === 'info' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
@@ -217,6 +218,7 @@ export default function Index({ insights = [] }: Props) {
                                             onClick={() => dismiss(insight.id)}
                                             className="p-1 text-slate-400 hover:text-rose-700 cursor-pointer"
                                             title="Dismiss Notification"
+                                            aria-label={`Dismiss notification: ${insight.title}`}
                                         >
                                             <Trash2 className="h-4 w-4" />
                                         </button>

@@ -102,6 +102,7 @@ export default function NotificationDrawer({ isOpen, onClose }: Props) {
                                 <button
                                     onClick={onClose}
                                     className="p-1 text-slate-500 hover:text-slate-900"
+                                    aria-label="Close notification drawer"
                                 >
                                     <X className="h-5 w-5" />
                                 </button>
@@ -173,6 +174,7 @@ export default function NotificationDrawer({ isOpen, onClose }: Props) {
                                                         onClick={() => dismiss(insight.id)}
                                                         className="p-1 text-slate-400 hover:text-rose-700 cursor-pointer"
                                                         title="Dismiss"
+                                                        aria-label="Dismiss notification"
                                                     >
                                                         <Trash2 className="h-3.5 w-3.5" />
                                                     </button>

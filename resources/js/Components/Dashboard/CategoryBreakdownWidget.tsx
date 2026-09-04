@@ -1,4 +1,5 @@
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
+import { formatCurrency } from '@/lib/formatters';
 
 interface CategoryItem {
     category_id: number | string;
@@ -14,13 +15,6 @@ interface Props {
 const DEFAULT_COLORS = ['#0f172a', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0'];
 
 export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
-    const formatCurrency = (val: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(val);
-    };
 
     const totalExpenseSum = categoryBreakdown.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
 
@@ -34,7 +28,7 @@ export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
             {/* Internal 2-Column Grid Layout */}
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center flex-1 my-auto">
                 {/* Left Column: Donut Chart Centerpiece */}
-                <div className="md:col-span-5 relative h-full min-h-[250px] w-full flex items-center justify-center">
+                <div role="img" aria-label="Expense category breakdown donut chart" className="md:col-span-5 relative h-full min-h-[250px] w-full flex items-center justify-center">
                     <ResponsiveContainer width="100%" height="100%">
                         <RechartsPieChart>
                             <Pie

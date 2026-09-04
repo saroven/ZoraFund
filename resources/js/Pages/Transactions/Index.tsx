@@ -24,6 +24,10 @@ import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 import DataView, { Column } from '@/Components/DataView';
 import DatePicker from '@/Components/DatePicker';
+import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
+import DangerButton from '@/Components/DangerButton';
+import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 
 interface Category {
     id: string;
@@ -105,13 +109,6 @@ export default function Index({ transactions, accounts = [], categories = [], re
         }
     }, []);
 
-    const formatCurrency = (value: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(value);
-    };
 
     const matchCategoryType = (categoryType: string, formType: string) => {
         if (formType === 'credit' || formType === 'income') {
@@ -297,7 +294,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                 )}
                             </p>
                             {isImportedTx(tx) && (
-                                <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-indigo-300 text-indigo-800 bg-indigo-50 shrink-0">
+                                <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-slate-300 text-slate-800 bg-slate-100 shrink-0">
                                     IMPORTED
                                 </span>
                             )}
@@ -333,11 +330,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
             header: 'Date',
             render: (tx) => (
                 <span className="text-xs font-mono text-slate-500">
-                    {new Date(tx.transaction_date).toLocaleDateString('en-GB', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric'
-                    })}
+                    {formatDisplayDate(tx.transaction_date)}
                 </span>
             )
         },
@@ -360,16 +353,20 @@ export default function Index({ transactions, accounts = [], categories = [], re
             render: (tx) => (
                 <div className="flex items-center justify-end gap-1">
                     <button
+                        type="button"
                         onClick={() => openEditModal(tx)}
                         className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                         title="Edit Transaction"
+                        aria-label={`Edit transaction ${tx.description || tx.payee || ''}`}
                     >
                         <Edit2 className="h-3.5 w-3.5" />
                     </button>
                     <button
+                        type="button"
                         onClick={() => deleteTransaction(tx.id)}
                         className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
                         title="Delete Transaction"
+                        aria-label={`Delete transaction ${tx.description || tx.payee || ''}`}
                     >
                         <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -398,7 +395,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                     )}
                                 </p>
                                 {isImportedTx(tx) && (
-                                    <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-indigo-300 text-indigo-800 bg-indigo-50 shrink-0">
+                                    <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-slate-300 text-slate-800 bg-slate-100 shrink-0">
                                         IMPORTED
                                     </span>
                                 )}
@@ -418,7 +415,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
 
                 <div className="flex items-center justify-between font-mono text-xs pt-1">
                     <span className="text-slate-500">
-                        {new Date(tx.transaction_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {formatDisplayDate(tx.transaction_date)}
                     </span>
                     <span className={`text-sm font-bold tabular-nums ${tx.type === 'credit' ? 'text-emerald-800' : 'text-slate-900'}`}>
                         {tx.type === 'credit' ? '+' : '-'}{formatCurrency(tx.amount)}
@@ -446,8 +443,8 @@ export default function Index({ transactions, accounts = [], categories = [], re
     );
 
     return (
-        <AppLayout header="Transaction Ledger">
-            <Head title="Transactions" />
+        <AppLayout header="Transaction Stream">
+            <Head title="Transaction Stream" />
 
             <div className="space-y-6">
                 {/* Page Header */}
@@ -457,13 +454,13 @@ export default function Index({ transactions, accounts = [], categories = [], re
                         <h2 className="font-serif text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">Transaction Stream</h2>
                     </div>
                     <div className="flex items-center gap-2 font-mono text-xs w-full sm:w-auto">
-                        <button
+                        <PrimaryButton
                             onClick={openCreateModal}
-                            className="flex-1 sm:flex-none justify-center px-4 py-2.5 bg-slate-900 text-white font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                            className="flex-1 sm:flex-none justify-center gap-1.5"
                         >
                             <Plus className="h-4 w-4" />
                             <span>Record Txn</span>
-                        </button>
+                        </PrimaryButton>
                         <button
                             onClick={() => setIsRecurringModalOpen(true)}
                             className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
@@ -560,9 +557,11 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                 />
                                 {(filters.date_from || filters.date_to || filters.type || filters.account_id) && (
                                     <button
+                                        type="button"
                                         onClick={() => router.get(route('transactions.index'), {}, { preserveState: true })}
                                         className="h-9 px-2 border border-slate-300 bg-white hover:border-slate-900 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
                                         title="Clear All Filters"
+                                        aria-label="Clear All Filters"
                                     >
                                         <X className="h-3.5 w-3.5" />
                                     </button>
@@ -582,7 +581,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                     {editingTransaction ? 'Edit Transaction Record' : 'Record New Transaction'}
                                 </h2>
                             </div>
-                            <button type="button" onClick={closeModal} className="p-1 text-slate-500 hover:text-slate-900">
+                            <button type="button" onClick={closeModal} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Close modal">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -592,7 +591,8 @@ export default function Index({ transactions, accounts = [], categories = [], re
                             <button
                                 type="button"
                                 onClick={() => setData('type', 'debit')}
-                                className={`flex-1 py-2 font-bold uppercase transition-colors ${
+                                aria-pressed={data.type === 'debit'}
+                                className={`flex-1 py-2 font-bold uppercase transition-colors cursor-pointer ${
                                     data.type === 'debit' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                                 }`}
                             >
@@ -601,7 +601,8 @@ export default function Index({ transactions, accounts = [], categories = [], re
                             <button
                                 type="button"
                                 onClick={() => setData('type', 'credit')}
-                                className={`flex-1 py-2 font-bold uppercase transition-colors ${
+                                aria-pressed={data.type === 'credit'}
+                                className={`flex-1 py-2 font-bold uppercase transition-colors cursor-pointer ${
                                     data.type === 'credit' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                                 }`}
                             >
@@ -610,7 +611,8 @@ export default function Index({ transactions, accounts = [], categories = [], re
                             <button
                                 type="button"
                                 onClick={() => setData('type', 'transfer')}
-                                className={`flex-1 py-2 font-bold uppercase transition-colors ${
+                                aria-pressed={data.type === 'transfer'}
+                                className={`flex-1 py-2 font-bold uppercase transition-colors cursor-pointer ${
                                     data.type === 'transfer' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                                 }`}
                             >
@@ -744,20 +746,18 @@ export default function Index({ transactions, accounts = [], categories = [], re
                         </div>
 
                         <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
-                            <button
+                            <SecondaryButton
                                 type="button"
                                 onClick={closeModal}
-                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </SecondaryButton>
+                            <PrimaryButton
                                 type="submit"
                                 disabled={processing}
-                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors"
                             >
                                 {editingTransaction ? 'Save Changes' : 'Record Transaction'}
-                            </button>
+                            </PrimaryButton>
                         </div>
                     </form>
                 </Modal>
@@ -770,7 +770,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">TAXONOMY MANAGEMENT</span>
                                 <h3 className="font-serif text-2xl font-bold text-slate-900">Custom Categories</h3>
                             </div>
-                            <button type="button" onClick={() => setIsCategoryModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
+                            <button type="button" onClick={() => setIsCategoryModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Close categories modal">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -797,6 +797,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                                 onClick={() => deleteCategory(cat.id)}
                                                 className="p-1 text-slate-400 hover:text-rose-700 transition-colors cursor-pointer"
                                                 title="Delete Category"
+                                                aria-label={`Delete category ${cat.name}`}
                                             >
                                                 <Trash2 className="h-3.5 w-3.5" />
                                             </button>
@@ -838,13 +839,12 @@ export default function Index({ transactions, accounts = [], categories = [], re
                             <InputError message={categoryForm.errors.name} className="mt-1" />
 
                             <div className="pt-2 flex items-center justify-end gap-3">
-                                <button
+                                <PrimaryButton
                                     type="submit"
                                     disabled={categoryForm.processing}
-                                    className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer"
                                 >
                                     Create Category
-                                </button>
+                                </PrimaryButton>
                             </div>
                         </form>
                     </div>
@@ -858,7 +858,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">DATA INGESTION</span>
                                 <h3 className="font-serif text-2xl font-bold text-slate-900">Import CSV Ledger</h3>
                             </div>
-                            <button type="button" onClick={() => setIsImportModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
+                            <button type="button" onClick={() => setIsImportModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Close import modal">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -922,21 +922,20 @@ export default function Index({ transactions, accounts = [], categories = [], re
                         </div>
 
                         <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
-                            <button
+                            <SecondaryButton
                                 type="button"
                                 onClick={() => setIsImportModalOpen(false)}
-                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors cursor-pointer"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </SecondaryButton>
+                            <PrimaryButton
                                 type="submit"
                                 disabled={importForm.processing}
-                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                                className="inline-flex items-center gap-1.5"
                             >
                                 <Upload className="h-3.5 w-3.5" />
                                 <span>Upload & Import</span>
-                            </button>
+                            </PrimaryButton>
                         </div>
                     </form>
                 </Modal>
@@ -948,7 +947,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">AUTOMATION SCHEDULES</span>
                                 <h3 className="font-serif text-2xl font-bold text-slate-900">Scheduled Bills & Recurring Rules</h3>
                             </div>
-                            <button type="button" onClick={() => setIsRecurringModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
+                            <button type="button" onClick={() => setIsRecurringModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Close recurring rules modal">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -1002,6 +1001,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                                                 : 'border-amber-300 text-amber-900 bg-amber-50 hover:bg-amber-100'
                                                         }`}
                                                         title={rule.status === 'paused' ? 'Resume Auto-Posting' : 'Pause Auto-Posting'}
+                                                        aria-label={rule.status === 'paused' ? `Resume auto-posting for ${rule.title}` : `Pause auto-posting for ${rule.title}`}
                                                     >
                                                         {rule.status === 'paused' ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
                                                         <span>{rule.status === 'paused' ? 'Resume' : 'Pause'}</span>
@@ -1012,6 +1012,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                                         onClick={() => postRuleNow(rule.id)}
                                                         className="px-2 py-1 border border-slate-900 bg-slate-900 text-white text-[10px] uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center gap-1"
                                                         title="Post Entry Now"
+                                                        aria-label={`Post entry now for ${rule.title}`}
                                                     >
                                                         <Zap className="h-3 w-3" />
                                                         <span>Post Now</span>
@@ -1022,6 +1023,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                                         onClick={() => deleteRule(rule.id)}
                                                         className="p-1 text-slate-400 hover:text-rose-700 transition-colors cursor-pointer"
                                                         title="Delete Schedule Rule"
+                                                        aria-label={`Delete schedule rule ${rule.title}`}
                                                     >
                                                         <Trash2 className="h-3.5 w-3.5" />
                                                     </button>
@@ -1043,6 +1045,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                     <button
                                         type="button"
                                         onClick={() => ruleForm.setData('type', 'debit')}
+                                        aria-pressed={ruleForm.data.type === 'debit'}
                                         className={`px-3 py-1 font-bold uppercase transition-colors cursor-pointer ${
                                             ruleForm.data.type === 'debit' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                                         }`}
@@ -1052,6 +1055,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                     <button
                                         type="button"
                                         onClick={() => ruleForm.setData('type', 'credit')}
+                                        aria-pressed={ruleForm.data.type === 'credit'}
                                         className={`px-3 py-1 font-bold uppercase transition-colors cursor-pointer ${
                                             ruleForm.data.type === 'credit' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                                         }`}
@@ -1061,6 +1065,7 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                     <button
                                         type="button"
                                         onClick={() => ruleForm.setData('type', 'transfer')}
+                                        aria-pressed={ruleForm.data.type === 'transfer'}
                                         className={`px-3 py-1 font-bold uppercase transition-colors cursor-pointer ${
                                             ruleForm.data.type === 'transfer' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                                         }`}
@@ -1176,14 +1181,14 @@ export default function Index({ transactions, accounts = [], categories = [], re
                             </div>
 
                             <div className="pt-2 flex items-center justify-end gap-3">
-                                <button
+                                <PrimaryButton
                                     type="submit"
                                     disabled={ruleForm.processing}
-                                    className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                                    className="inline-flex items-center gap-1.5"
                                 >
                                     <Plus className="h-3.5 w-3.5" />
                                     <span>Create Schedule Rule</span>
-                                </button>
+                                </PrimaryButton>
                             </div>
                         </form>
                     </div>

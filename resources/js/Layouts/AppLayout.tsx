@@ -42,12 +42,12 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                     <div className="flex items-center gap-3">
                         <button
                             onClick={() => setIsMobileSidebarOpen(true)}
-                            className="lg:hidden p-2 text-slate-700 hover:text-slate-900 border border-slate-300 bg-white cursor-pointer"
+                            className="lg:hidden p-2 text-slate-700 hover:text-slate-900 border border-slate-300 bg-white cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900"
                             aria-label="Open sidebar menu"
                         >
                             <Menu className="h-5 w-5" />
                         </button>
-                        <Link href={route('dashboard')} className="flex items-center gap-2">
+                        <Link href={route('dashboard')} className="flex items-center gap-2 lg:hidden">
                             <div className="h-8 w-8 bg-slate-900 flex items-center justify-center text-white font-serif font-bold text-sm">
                                 Z
                             </div>
@@ -67,6 +67,7 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                             <input
                                 type="text"
                                 placeholder="Search transactions, accounts..."
+                                aria-label="Search transactions, accounts..."
                                 className="h-9 w-56 lg:w-64 border border-slate-200 bg-background pl-9 pr-3 text-xs focus:bg-white focus:border-slate-900 transition-colors placeholder:text-slate-400 outline-none font-sans"
                             />
                         </div>
@@ -81,7 +82,7 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
 
                         <button
                             onClick={() => setIsNotificationDrawerOpen(true)}
-                            className="relative p-2 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                            className="relative p-2 text-slate-500 hover:text-slate-900 rounded-none hover:bg-slate-100 transition-colors cursor-pointer"
                             aria-label="Insights & Notifications Drawer"
                         >
                             <Bell className="h-4 w-4 text-slate-700" />
@@ -96,11 +97,11 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
 
                         {user && (
                             <Link href={route('profile.edit')} className="flex items-center gap-2.5 group">
-                                <div className="h-8 w-8 rounded-full bg-slate-100 text-slate-900 font-serif font-bold flex items-center justify-center text-xs border border-slate-300 group-hover:bg-slate-900 group-hover:text-white transition-all">
+                                <div className="h-8 w-8 rounded-xs bg-slate-100 text-slate-900 font-serif font-bold flex items-center justify-center text-xs border border-slate-300 group-hover:bg-slate-900 group-hover:text-white transition-all">
                                     {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
                                 </div>
                                 <div className="hidden md:block text-left">
-                                    <p className="text-xs font-bold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1">{user.name}</p>
+                                    <p className="text-xs font-bold text-slate-900 group-hover:text-slate-900 transition-colors line-clamp-1">{user.name}</p>
                                     <p className="text-[10px] font-mono text-slate-500 line-clamp-1">{user.email}</p>
                                 </div>
                             </Link>

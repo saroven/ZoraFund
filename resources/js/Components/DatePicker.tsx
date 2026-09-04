@@ -168,9 +168,13 @@ export default function DatePicker({
     return (
         <div ref={containerRef} className={`relative inline-block ${className}`}>
             {/* Input Trigger Button */}
-            <div
+            <button
+                type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className="h-9 border border-slate-300 bg-white px-3 flex items-center gap-2 cursor-pointer hover:border-slate-900 transition-colors font-mono text-xs select-none"
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
+                aria-label={`Select date, current value: ${value ? formatDisplayDate(value) : 'none'}`}
+                className="w-full text-left h-9 border border-slate-300 bg-white px-3 flex items-center gap-2 cursor-pointer hover:border-slate-900 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 transition-colors font-mono text-xs select-none"
             >
                 <CalendarIcon className="h-3.5 w-3.5 text-slate-500 shrink-0" />
                 <span className={`flex-1 truncate ${value ? 'text-slate-900 font-bold' : 'text-slate-400'}`}>
@@ -186,35 +190,43 @@ export default function DatePicker({
                         }}
                         className="p-0.5 text-slate-400 hover:text-slate-900 transition-colors cursor-pointer"
                         title="Clear Date"
+                        aria-label="Clear Date"
                     >
                         <X className="h-3.5 w-3.5" />
                     </button>
                 ) : null}
-            </div>
+            </button>
 
             {/* Flatpickr-Style Editorial Calendar Popover */}
             {isOpen && (
-                <div className={`absolute ${popoverAlignClass} top-full mt-1 z-50 w-72 sm:w-80 max-w-[calc(100vw-2rem)] border-2 border-slate-900 bg-white p-4 sm:p-5 shadow-2xl font-mono text-xs text-slate-900 space-y-3`}>
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Date picker calendar"
+                    className={`absolute ${popoverAlignClass} top-full mt-1 z-50 w-72 sm:w-80 max-w-[calc(100vw-2rem)] border-2 border-slate-900 bg-white p-4 sm:p-5 shadow-2xl font-mono text-xs text-slate-900 space-y-3`}
+                >
                     {/* Month & Year Navigation Bar */}
                     <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
                         <button
                             type="button"
                             onClick={handlePrevMonth}
-                            className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                            className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-slate-900"
                             title="Previous Month"
+                            aria-label="Previous Month"
                         >
                             <ChevronLeft className="h-4 w-4" />
                         </button>
 
-                        <div className="font-bold text-slate-900 text-xs">
+                        <div className="font-bold text-slate-900 text-xs" aria-live="polite">
                             {MONTH_NAMES[viewMonth]} {viewYear}
                         </div>
 
                         <button
                             type="button"
                             onClick={handleNextMonth}
-                            className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                            className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-slate-900"
                             title="Next Month"
+                            aria-label="Next Month"
                         >
                             <ChevronRight className="h-4 w-4" />
                         </button>
@@ -251,6 +263,8 @@ export default function DatePicker({
                                     key={cell.key}
                                     type="button"
                                     onClick={() => handleSelectDay(cell.day)}
+                                    aria-label={`${cell.day} ${MONTH_NAMES[viewMonth]} ${viewYear}`}
+                                    aria-pressed={selected}
                                     className={`py-1 text-xs font-mono font-semibold transition-colors cursor-pointer ${
                                         selected
                                             ? 'bg-slate-900 text-white font-bold'

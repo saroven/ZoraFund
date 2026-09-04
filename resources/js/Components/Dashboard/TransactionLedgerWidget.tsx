@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { Search, Plus, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
+import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 
 interface TransactionItem {
     id: number | string;
@@ -27,14 +28,6 @@ interface Props {
 export default function TransactionLedgerWidget({ recentTransactions, onQuickAction }: Props) {
     const [search, setSearch] = useState('');
     const [filterType, setFilterType] = useState<'all' | 'credit' | 'debit'>('all');
-
-    const formatCurrency = (val: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(val);
-    };
 
     const filteredTransactions = recentTransactions.filter((tx) => {
         const title = (tx.description || tx.payee || '').toLowerCase();
@@ -89,7 +82,9 @@ export default function TransactionLedgerWidget({ recentTransactions, onQuickAct
                 {/* Type Filter Buttons */}
                 <div className="flex items-center border border-slate-900 text-xs font-mono w-full sm:w-auto">
                     <button
+                        type="button"
                         onClick={() => setFilterType('all')}
+                        aria-pressed={filterType === 'all'}
                         className={`px-3 py-1.5 font-bold uppercase transition-colors cursor-pointer ${
                             filterType === 'all'
                                 ? 'bg-slate-900 text-white'
@@ -99,7 +94,9 @@ export default function TransactionLedgerWidget({ recentTransactions, onQuickAct
                         All
                     </button>
                     <button
+                        type="button"
                         onClick={() => setFilterType('credit')}
+                        aria-pressed={filterType === 'credit'}
                         className={`px-3 py-1.5 font-bold uppercase transition-colors cursor-pointer flex items-center gap-1 ${
                             filterType === 'credit'
                                 ? 'bg-slate-900 text-white'
@@ -110,7 +107,9 @@ export default function TransactionLedgerWidget({ recentTransactions, onQuickAct
                         <span>Income</span>
                     </button>
                     <button
+                        type="button"
                         onClick={() => setFilterType('debit')}
+                        aria-pressed={filterType === 'debit'}
                         className={`px-3 py-1.5 font-bold uppercase transition-colors cursor-pointer flex items-center gap-1 ${
                             filterType === 'debit'
                                 ? 'bg-slate-900 text-white'
@@ -128,6 +127,7 @@ export default function TransactionLedgerWidget({ recentTransactions, onQuickAct
                     <input
                         type="text"
                         placeholder="Filter transactions..."
+                        aria-label="Filter transactions"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         className="w-full pl-8 pr-3 py-1.5 border border-slate-300 bg-background text-xs font-sans text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
@@ -177,10 +177,7 @@ export default function TransactionLedgerWidget({ recentTransactions, onQuickAct
                                         {isIncome ? '+' : '-'}{formatCurrency(tx.amount)}
                                     </p>
                                     <p className="text-[10px] font-mono text-slate-500 mt-0.5">
-                                        {new Date(tx.transaction_date).toLocaleDateString('en-US', {
-                                            month: 'short',
-                                            day: 'numeric',
-                                        })}
+                                        {formatDisplayDate(tx.transaction_date)}
                                     </p>
                                 </div>
                             </div>

@@ -11,6 +11,7 @@ import {
     ResponsiveContainer,
 } from 'recharts';
 import { TrendingUp, BarChart3, ChevronDown } from 'lucide-react';
+import { formatCurrency } from '@/lib/formatters';
 
 interface Props {
     growthTrend: any[];
@@ -31,14 +32,6 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
             return `৳${(val / 1000).toFixed(0)}k`;
         }
         return `৳${val}`;
-    };
-
-    const formatFullCurrency = (val: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(val);
     };
 
     const formatDateLabel = (str: string) => {
@@ -65,7 +58,9 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                     {/* View Switcher Tabs */}
                     <div className="grid grid-cols-2 sm:flex sm:items-center border border-slate-900 w-full sm:w-auto text-center">
                         <button
+                            type="button"
                             onClick={() => setActiveTab('cashflow')}
+                            aria-pressed={activeTab === 'cashflow'}
                             className={`px-3 sm:px-4 py-2 text-[10px] sm:text-xs font-mono font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                                 activeTab === 'cashflow'
                                     ? 'bg-slate-900 text-white'
@@ -77,7 +72,9 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                         </button>
 
                         <button
+                            type="button"
                             onClick={() => setActiveTab('wealth')}
+                            aria-pressed={activeTab === 'wealth'}
                             className={`px-3 sm:px-4 py-2 text-[10px] sm:text-xs font-mono font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                                 activeTab === 'wealth'
                                     ? 'bg-slate-900 text-white'
@@ -94,6 +91,7 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                         <select
                             value={timeframe}
                             onChange={(e) => setTimeframe(e.target.value)}
+                            aria-label="Select analytics timeframe"
                             className="w-full sm:w-auto appearance-none bg-background border border-slate-300 px-3 py-2 pr-8 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-slate-900 cursor-pointer"
                         >
                             <option value="This Year">This Year</option>
@@ -106,7 +104,11 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
             </div>
 
             {/* Chart Container */}
-            <div className="h-[260px] sm:h-[350px] w-full min-w-0 pt-2 sm:pt-4">
+            <div
+                role="img"
+                aria-label={activeTab === 'cashflow' ? 'Monthly cashflow bar chart comparing income and expenses' : 'Net worth trajectory area chart'}
+                className="h-[260px] sm:h-[350px] w-full min-w-0 pt-2 sm:pt-4"
+            >
                 <ResponsiveContainer width="100%" height="100%">
                     {activeTab === 'cashflow' ? (
                         <BarChart data={monthlyTrend} margin={{ top: 15, right: 15, left: 10, bottom: 10 }}>
@@ -136,7 +138,7 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                                 itemStyle={{ fontSize: '12px', fontFamily: 'monospace' }}
                                 labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px', fontFamily: 'monospace' }}
                                 formatter={(value: any, name: any) => [
-                                    formatFullCurrency(Number(value) || 0),
+                                    formatCurrency(Number(value) || 0),
                                     name === 'income' ? 'Income' : 'Expense'
                                 ]}
                             />
@@ -172,7 +174,7 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                                 }}
                                 itemStyle={{ color: '#ffffff', fontSize: '12px', fontFamily: 'monospace' }}
                                 labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px', fontFamily: 'monospace' }}
-                                formatter={(value: any) => [formatFullCurrency(Number(value) || 0), 'Net Worth']}
+                                formatter={(value: any) => [formatCurrency(Number(value) || 0), 'Net Worth']}
                                 labelFormatter={(label) => label ? new Date(label).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''}
                             />
                             <Area

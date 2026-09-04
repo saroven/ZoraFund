@@ -5,6 +5,8 @@ import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 import Checkbox from '@/Components/Checkbox';
+import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
 
 export default function Create() {
     const { data, setData, post, processing, errors } = useForm({
@@ -147,21 +149,20 @@ export default function Create() {
                         </div>
 
                         <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
-                            <button
+                            <SecondaryButton
                                 type="button"
                                 onClick={() => window.history.back()}
-                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </SecondaryButton>
+                            <PrimaryButton
                                 type="submit"
                                 disabled={processing}
-                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors inline-flex items-center gap-2"
+                                className="inline-flex items-center gap-2"
                             >
-                                <Save className="h-4 w-4" />
+                                <Save className="h-4 w-4 mr-1" />
                                 <span>Create Account</span>
-                            </button>
+                            </PrimaryButton>
                         </div>
                     </form>
                 </div>

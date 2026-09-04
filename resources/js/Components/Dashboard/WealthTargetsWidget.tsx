@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { ArrowRight, CreditCard, Target } from 'lucide-react';
+import { formatCurrency } from '@/lib/formatters';
 
 interface Props {
     goalsSummary: any;
@@ -11,14 +12,6 @@ interface Props {
 
 export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentDebts = [], recentGoals = [] }: Props) {
     const [activeTab, setActiveTab] = useState<'debts' | 'goals'>('debts');
-
-    const formatCurrency = (val: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(val || 0);
-    };
 
     const totalLiabilities = debtSummary?.total_liabilities || 0;
     const monthlyMinimums = debtSummary?.monthly_minimums || 0;
@@ -34,14 +27,15 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
             <div>
                 {/* Header with Tab Switcher */}
                 <div className="flex items-center justify-between pb-3 border-b border-slate-200 gap-2">
-                    <div className="flex items-center gap-1.5 font-mono text-xs">
+                    <div className="flex items-center border border-slate-900 text-xs font-mono">
                         <button
                             type="button"
                             onClick={() => setActiveTab('debts')}
-                            className={`px-2.5 py-1 font-bold uppercase transition-colors cursor-pointer border ${
+                            aria-pressed={activeTab === 'debts'}
+                            className={`px-2.5 py-1 font-bold uppercase transition-colors cursor-pointer ${
                                 activeTab === 'debts'
-                                    ? 'border-slate-900 bg-slate-900 text-white'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                    ? 'bg-slate-900 text-white'
+                                    : 'bg-white text-slate-700 hover:bg-slate-50'
                             }`}
                         >
                             Liabilities
@@ -49,10 +43,11 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                         <button
                             type="button"
                             onClick={() => setActiveTab('goals')}
-                            className={`px-2.5 py-1 font-bold uppercase transition-colors cursor-pointer border ${
+                            aria-pressed={activeTab === 'goals'}
+                            className={`px-2.5 py-1 font-bold uppercase transition-colors cursor-pointer ${
                                 activeTab === 'goals'
-                                    ? 'border-slate-900 bg-slate-900 text-white'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                    ? 'bg-slate-900 text-white'
+                                    : 'bg-white text-slate-700 hover:bg-slate-50'
                             }`}
                         >
                             Goals

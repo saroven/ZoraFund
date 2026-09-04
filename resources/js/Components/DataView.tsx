@@ -143,16 +143,20 @@ export default function DataView<T>({
                             {pagination.links && pagination.links.length > 0 && (
                                 <div className="flex gap-2">
                                     <button
+                                        type="button"
+                                        aria-label="Previous page"
                                         disabled={pagination.current_page === 1}
                                         onClick={() =>
                                             pagination.links &&
                                             router.get(pagination.links[0].url)
                                         }
-                                        className="p-1.5 sm:p-2 border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 cursor-pointer"
+                                        className="p-1.5 sm:p-2 border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-slate-900"
                                     >
                                         <ChevronLeft className="h-4 w-4" />
                                     </button>
                                     <button
+                                        type="button"
+                                        aria-label="Next page"
                                         disabled={pagination.current_page === pagination.last_page}
                                         onClick={() =>
                                             pagination.links &&
@@ -162,7 +166,7 @@ export default function DataView<T>({
                                                 ].url
                                             )
                                         }
-                                        className="p-1.5 sm:p-2 border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 cursor-pointer"
+                                        className="p-1.5 sm:p-2 border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-slate-900"
                                     >
                                         <ChevronRight className="h-4 w-4" />
                                     </button>
@@ -192,16 +196,20 @@ export default function DataView<T>({
                             {pagination.links && pagination.links.length > 0 && (
                                 <div className="flex gap-2">
                                     <button
+                                        type="button"
+                                        aria-label="Previous page"
                                         disabled={pagination.current_page === 1}
                                         onClick={() =>
                                             pagination.links &&
                                             router.get(pagination.links[0].url)
                                         }
-                                        className="p-1.5 sm:p-2 border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 cursor-pointer"
+                                        className="p-1.5 sm:p-2 border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-slate-900"
                                     >
                                         <ChevronLeft className="h-4 w-4" />
                                     </button>
                                     <button
+                                        type="button"
+                                        aria-label="Next page"
                                         disabled={pagination.current_page === pagination.last_page}
                                         onClick={() =>
                                             pagination.links &&
@@ -211,7 +219,7 @@ export default function DataView<T>({
                                                 ].url
                                             )
                                         }
-                                        className="p-1.5 sm:p-2 border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 cursor-pointer"
+                                        className="p-1.5 sm:p-2 border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-slate-900"
                                     >
                                         <ChevronRight className="h-4 w-4" />
                                     </button>

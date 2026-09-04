@@ -1,5 +1,6 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Printer, ShieldCheck } from 'lucide-react';
+import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 
 interface Transaction {
     id: number;
@@ -19,13 +20,7 @@ interface Props {
 }
 
 export default function PrintTransactions({ transactions = [], exportDate }: Props) {
-    const formatCurrency = (val: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(val || 0);
-    };
+    const { auth } = usePage<any>().props;
 
     const handlePrint = () => {
         window.print();
@@ -73,6 +68,7 @@ export default function PrintTransactions({ transactions = [], exportDate }: Pro
                     </div>
                     <div className="text-right font-mono text-[10px]">
                         <span className="font-bold text-slate-900 block font-serif text-base">OFFICIAL AUDIT</span>
+                        {auth?.user && <span className="text-slate-600 block">Account Holder: {auth.user.name}</span>}
                         <span className="text-slate-500 block">System Ledger</span>
                     </div>
                 </div>
@@ -91,7 +87,7 @@ export default function PrintTransactions({ transactions = [], exportDate }: Pro
                     <tbody className="divide-y divide-slate-200">
                         {transactions.map((tx) => (
                             <tr key={tx.id}>
-                                <td className="p-2 tabular-nums">{tx.transaction_date ? new Date(tx.transaction_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '-'}</td>
+                                <td className="p-2 tabular-nums">{tx.transaction_date ? formatDisplayDate(tx.transaction_date) : '-'}</td>
                                 <td className="p-2 uppercase font-bold text-[9px]">
                                     <span className={tx.type === 'income' ? 'text-emerald-800' : 'text-slate-900'}>{tx.type}</span>
                                 </td>

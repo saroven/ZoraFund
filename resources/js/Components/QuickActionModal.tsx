@@ -92,6 +92,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                         type="button"
                         onClick={onClose}
                         className="p-1 text-slate-500 hover:text-slate-900"
+                        aria-label="Close modal"
                     >
                         <X className="h-5 w-5" />
                     </button>
@@ -102,6 +103,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                     <button
                         type="button"
                         onClick={() => handleTabChange('expense')}
+                        aria-pressed={activeTab === 'expense' || activeTab === 'transaction'}
                         className={`flex-1 py-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'expense' || activeTab === 'transaction'
                                 ? 'bg-slate-900 text-white'
@@ -114,6 +116,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                     <button
                         type="button"
                         onClick={() => handleTabChange('income')}
+                        aria-pressed={activeTab === 'income' || activeTab === 'topup'}
                         className={`flex-1 py-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'income' || activeTab === 'topup'
                                 ? 'bg-slate-900 text-white'
@@ -126,6 +129,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                     <button
                         type="button"
                         onClick={() => handleTabChange('transfer')}
+                        aria-pressed={activeTab === 'transfer'}
                         className={`flex-1 py-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'transfer'
                                 ? 'bg-slate-900 text-white'

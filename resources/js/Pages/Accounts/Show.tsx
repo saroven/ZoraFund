@@ -20,6 +20,7 @@ import {
     Tooltip,
     ResponsiveContainer
 } from 'recharts';
+import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 
 interface Transaction {
     id: string;
@@ -55,13 +56,7 @@ interface Props {
 }
 
 export default function Show({ account }: Props) {
-    const formatCurrency = (value: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(value);
-    };
+
 
     const getAccountIcon = (type: string) => {
         switch (type) {
@@ -81,7 +76,7 @@ export default function Show({ account }: Props) {
     ];
 
     return (
-        <AppLayout header={account.name}>
+        <AppLayout header="Account Details">
             <Head title={`${account.name} - Account Details`} />
 
             <div className="space-y-8">
@@ -129,7 +124,7 @@ export default function Show({ account }: Props) {
 
                             <div>
                                 <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block mb-4">BALANCE PROGRESSION</span>
-                                <div className="h-[260px] w-full pt-2">
+                                <div className="h-[260px] w-full pt-2" role="img" aria-label="Account balance progression chart">
                                     <ResponsiveContainer width="100%" height="100%">
                                         <AreaChart data={chartData} margin={{ top: 15, right: 25, left: 15, bottom: 20 }}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
@@ -154,16 +149,16 @@ export default function Show({ account }: Props) {
                                 {account.transactions && account.transactions.length > 0 ? (
                                     account.transactions.map((tx) => (
                                         <div key={tx.id} className="py-4 flex items-center justify-between">
-                                            <div className="flex items-center gap-3">
-                                                <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
-                                                    {tx.type === 'credit' ? <ArrowDownLeft className="h-4 w-4 text-emerald-800" /> :
-                                                     tx.type === 'transfer' ? <RefreshCw className="h-4 w-4 text-slate-900" /> : <ArrowUpRight className="h-4 w-4 text-slate-900" />}
-                                                </div>
-                                                <div>
-                                                    <p className="text-xs font-bold text-slate-900">{tx.description || tx.payee || 'Transaction'}</p>
-                                                    <p className="text-[10px] font-mono text-slate-500 mt-0.5">{new Date(tx.transaction_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-                                                </div>
-                                            </div>
+                                             <div className="flex items-center gap-3">
+                                                 <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
+                                                     {tx.type === 'credit' ? <ArrowDownLeft className="h-4 w-4 text-emerald-800" /> :
+                                                      tx.type === 'transfer' ? <RefreshCw className="h-4 w-4 text-slate-900" /> : <ArrowUpRight className="h-4 w-4 text-slate-900" />}
+                                                 </div>
+                                                 <div>
+                                                     <p className="text-xs font-bold text-slate-900">{tx.description || tx.payee || 'Transaction'}</p>
+                                                     <p className="text-[10px] font-mono text-slate-500 mt-0.5">{formatDisplayDate(tx.transaction_date)}</p>
+                                                 </div>
+                                             </div>
                                             <span className={`text-xs font-mono font-bold tabular-nums ${tx.type === 'credit' ? 'text-emerald-800' : 'text-slate-900'}`}>
                                                 {tx.type === 'credit' ? '+' : '-'}{formatCurrency(tx.amount)}
                                             </span>

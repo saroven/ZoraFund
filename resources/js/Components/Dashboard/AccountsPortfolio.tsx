@@ -1,18 +1,12 @@
 import { Link } from '@inertiajs/react';
 import { Plus, ArrowRight, Building2, Smartphone, Banknote, CreditCard } from 'lucide-react';
+import { formatCurrency } from '@/lib/formatters';
 
 interface Props {
     accountsSummary: any[];
 }
 
 export default function AccountsPortfolio({ accountsSummary }: Props) {
-    const formatCurrency = (val: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(val);
-    };
 
     const getAccountIcon = (type: string) => {
         switch (type.toLowerCase()) {

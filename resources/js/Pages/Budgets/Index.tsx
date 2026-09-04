@@ -21,7 +21,9 @@ import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
 import DataView, { Column } from '@/Components/DataView';
+import { formatCurrency } from '@/lib/formatters';
 
 interface Category {
     id: string;
@@ -71,14 +73,6 @@ export default function Index({ overview, categories = [] }: Props) {
         month: overview.month,
         notes: '',
     });
-
-    const formatCurrency = (value: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(value);
-    };
 
     const openSetBudgetModal = (item?: CategoryBudget) => {
         if (item) {
@@ -228,7 +222,14 @@ export default function Index({ overview, categories = [] }: Props) {
                     <div className="flex items-center justify-between text-[11px]">
                         <span className="font-bold text-slate-900">{cat.percentage}%</span>
                     </div>
-                    <div className="w-full bg-slate-100 h-2 border border-slate-300 p-0.5">
+                    <div
+                        className="w-full bg-slate-100 h-2 border border-slate-300 p-0.5"
+                        role="progressbar"
+                        aria-valuenow={Math.min(100, cat.percentage)}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`${cat.category_name} budget usage`}
+                    >
                         <div
                             className={`h-full transition-all duration-300 ${
                                 cat.status === 'exceeded' ? 'bg-rose-600' :
@@ -266,6 +267,7 @@ export default function Index({ overview, categories = [] }: Props) {
                         onClick={() => openSetBudgetModal(cat)}
                         className="p-1 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
                         title="Set Budget Target"
+                        aria-label={`Set budget target for ${cat.category_name}`}
                     >
                         <Edit2 className="h-4 w-4" />
                     </button>
@@ -274,6 +276,7 @@ export default function Index({ overview, categories = [] }: Props) {
                             onClick={() => deleteBudget(cat.id!)}
                             className="p-1 text-slate-500 hover:text-rose-700 transition-colors cursor-pointer"
                             title="Remove Target"
+                            aria-label={`Remove budget target for ${cat.category_name}`}
                         >
                             <Trash2 className="h-4 w-4" />
                         </button>
@@ -326,7 +329,14 @@ export default function Index({ overview, categories = [] }: Props) {
                         <span>Usage</span>
                         <span className="font-bold text-slate-900">{cat.percentage}%</span>
                     </div>
-                    <div className="h-2 w-full border border-slate-200 bg-background p-0.5">
+                    <div
+                        className="h-2 w-full border border-slate-200 bg-background p-0.5"
+                        role="progressbar"
+                        aria-valuenow={Math.min(100, cat.percentage)}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`${cat.category_name} budget usage`}
+                    >
                         <div
                             className={`h-full transition-all duration-300 ${
                                 cat.status === 'exceeded' ? 'bg-rose-600' :
@@ -359,6 +369,7 @@ export default function Index({ overview, categories = [] }: Props) {
                         onClick={() => openSetBudgetModal(cat)}
                         className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                         title="Set Budget Target"
+                        aria-label={`Set budget target for ${cat.category_name}`}
                     >
                         <Edit2 className="h-3.5 w-3.5" />
                     </button>
@@ -368,6 +379,7 @@ export default function Index({ overview, categories = [] }: Props) {
                             onClick={() => deleteBudget(cat.id!)}
                             className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
                             title="Remove Target"
+                            aria-label={`Remove budget target for ${cat.category_name}`}
                         >
                             <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -378,10 +390,10 @@ export default function Index({ overview, categories = [] }: Props) {
     );
 
     return (
-        <AppLayout header="Category Spending Allocation">
-            <Head title="Budget Allocation" />
+        <AppLayout header="Budgets & Allocation">
+            <Head title="Budgets & Allocation" />
 
-            <div className="space-y-6 pb-20">
+            <div className="space-y-6">
                 {/* Header Title Bar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
                     <div>
@@ -396,6 +408,7 @@ export default function Index({ overview, categories = [] }: Props) {
                                 onClick={() => changeMonth(-1)}
                                 className="p-2 hover:bg-slate-100 border-r border-slate-300 text-slate-700 transition-colors cursor-pointer"
                                 title="Previous Month"
+                                aria-label="Previous Month"
                             >
                                 <ChevronLeft className="h-4 w-4" />
                             </button>
@@ -406,6 +419,7 @@ export default function Index({ overview, categories = [] }: Props) {
                                 onClick={() => changeMonth(1)}
                                 className="p-2 hover:bg-slate-100 border-l border-slate-300 text-slate-700 transition-colors cursor-pointer"
                                 title="Next Month"
+                                aria-label="Next Month"
                             >
                                 <ChevronRight className="h-4 w-4" />
                             </button>
@@ -422,28 +436,28 @@ export default function Index({ overview, categories = [] }: Props) {
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL BUDGETED</span>
-                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {formatCurrency(overview.total_budgeted)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL SPENT</span>
-                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {formatCurrency(overview.total_spent)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">REMAINING BALANCE</span>
-                        <p className={`font-serif text-xl sm:text-3xl font-bold tabular-nums truncate ${overview.remaining_budget > 0 ? 'text-emerald-800' : 'text-slate-900'}`}>
+                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${overview.remaining_budget > 0 ? 'text-emerald-800' : 'text-slate-900'}`}>
                             {formatCurrency(overview.remaining_budget)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">OVERALL USAGE</span>
-                        <p className={`font-serif text-xl sm:text-3xl font-bold tabular-nums truncate ${
+                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${
                             overview.overall_percentage > 90 ? 'text-rose-700' :
                             overview.overall_percentage > 70 ? 'text-amber-800' : 'text-slate-900'
                         }`}>
@@ -465,6 +479,7 @@ export default function Index({ overview, categories = [] }: Props) {
                             <button
                                 key={tab.key}
                                 onClick={() => setSelectedStatus(tab.key)}
+                                aria-pressed={selectedStatus === tab.key}
                                 className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                                     selectedStatus === tab.key
                                         ? 'border-slate-900 bg-slate-900 text-white'
@@ -501,7 +516,12 @@ export default function Index({ overview, categories = [] }: Props) {
                                     {selectedCategory ? `Budget: ${selectedCategory.category_name}` : 'Set Category Budget'}
                                 </h3>
                             </div>
-                            <button type="button" onClick={closeModal} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
+                            <button
+                                type="button"
+                                onClick={closeModal}
+                                aria-label="Close modal"
+                                className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
+                            >
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -558,20 +578,18 @@ export default function Index({ overview, categories = [] }: Props) {
                         </div>
 
                         <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
-                            <button
+                            <SecondaryButton
                                 type="button"
                                 onClick={closeModal}
-                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors cursor-pointer"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </SecondaryButton>
+                            <PrimaryButton
                                 type="submit"
                                 disabled={form.processing}
-                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer"
                             >
                                 Save Budget Target
-                            </button>
+                            </PrimaryButton>
                         </div>
                     </form>
                 </Modal>

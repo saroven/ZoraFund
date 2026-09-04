@@ -16,6 +16,7 @@ import {
 } from 'recharts';
 import { Download, TrendingUp, BarChart3, Layers, FileText, Printer, CreditCard, Target } from 'lucide-react';
 import { useState } from 'react';
+import { formatCurrency } from '@/lib/formatters';
 
 interface Props {
     categoryBreakdown: any[];
@@ -29,13 +30,6 @@ const COLORS = ['#0f172a', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0'
 export default function Index({ categoryBreakdown = [], monthlyTrend = [], growthTrend = [], filters = {} }: Props) {
     const [timeframe, setTimeframe] = useState<string>(filters?.timeframe || '6m');
 
-    const formatFullCurrency = (value: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(value);
-    };
 
     const formatAxisCurrency = (val: number) => {
         if (val === 0) return '0';
@@ -66,8 +60,8 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
     };
 
     return (
-        <AppLayout header="Financial Analytics & Reports">
-            <Head title="Reports & Analytics" />
+        <AppLayout header="Intelligence & Reports">
+            <Head title="Intelligence & Reports" />
 
             <div className="space-y-6">
                 {/* Header */}
@@ -83,6 +77,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                 <button
                                     key={tf}
                                     onClick={() => handleTimeframeChange(tf)}
+                                    aria-pressed={timeframe === tf}
                                     className={`px-3 py-2 uppercase font-bold text-center text-[10px] sm:text-xs transition-colors cursor-pointer ${
                                         timeframe === tf ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                                     }`}
@@ -288,7 +283,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                     </div>
 
                     {/* Chart Container */}
-                    <div className="h-[280px] sm:h-[360px] w-full min-w-0 pt-2 sm:pt-4">
+                    <div className="h-[280px] sm:h-[360px] w-full min-w-0 pt-2 sm:pt-4" role="img" aria-label="Wealth growth trajectory chart">
                         <ResponsiveContainer width="100%" height="100%">
                             <AreaChart data={growthTrend} margin={{ top: 20, right: 20, left: 10, bottom: 10 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
@@ -319,7 +314,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                     }}
                                     itemStyle={{ color: '#ffffff', fontSize: '12px' }}
                                     labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px' }}
-                                    formatter={(value: any) => [formatFullCurrency(Number(value) || 0), 'Net Worth']}
+                                    formatter={(value: any) => [formatCurrency(Number(value) || 0), 'Net Worth']}
                                     labelFormatter={(label) => label ? new Date(label).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''}
                                 />
                                 <Area
@@ -346,7 +341,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                             <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-900">Monthly Cashflow Stream</h3>
                         </div>
 
-                        <div className="h-[260px] sm:h-[320px] w-full min-w-0 pt-2 sm:pt-4">
+                        <div className="h-[260px] sm:h-[320px] w-full min-w-0 pt-2 sm:pt-4" role="img" aria-label="Monthly cashflow stream bar chart">
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={monthlyTrend} margin={{ top: 15, right: 15, left: 10, bottom: 10 }}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
@@ -376,7 +371,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                         itemStyle={{ fontSize: '12px' }}
                                         labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px' }}
                                         formatter={(value: any, name: any) => [
-                                            formatFullCurrency(Number(value) || 0),
+                                            formatCurrency(Number(value) || 0),
                                             name === 'income' ? 'Income' : 'Expense'
                                         ]}
                                     />
@@ -395,7 +390,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                 <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-900">Category Distribution</h3>
                             </div>
 
-                            <div className="h-[180px] sm:h-[200px] w-full min-w-0 flex items-center justify-center my-3 sm:my-4">
+                            <div className="h-[180px] sm:h-[200px] w-full min-w-0 flex items-center justify-center my-3 sm:my-4" role="img" aria-label="Category distribution pie chart">
                                 <ResponsiveContainer width="100%" height="100%">
                                     <PieChart>
                                         <Pie data={categoryBreakdown} cx="50%" cy="50%" innerRadius={45} outerRadius={65} paddingAngle={3} dataKey="total">
@@ -403,7 +398,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                                 <Cell key={`cell-${index}`} fill={entry.category_color || COLORS[index % COLORS.length]} />
                                             ))}
                                         </Pie>
-                                        <Tooltip formatter={(val: any) => [formatFullCurrency(Number(val) || 0), 'Total']} />
+                                        <Tooltip formatter={(val: any) => [formatCurrency(Number(val) || 0), 'Total']} />
                                     </PieChart>
                                 </ResponsiveContainer>
                             </div>
@@ -413,7 +408,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                             {categoryBreakdown.slice(0, 5).map((cat, idx) => (
                                 <div key={cat.category_id || idx} className="flex items-center justify-between p-2 border border-slate-200 bg-background">
                                     <span className="font-semibold text-slate-900 truncate mr-2">{cat.category_name}</span>
-                                    <span className="font-bold text-slate-900 tabular-nums shrink-0">{formatFullCurrency(cat.total)}</span>
+                                    <span className="font-bold text-slate-900 tabular-nums shrink-0">{formatCurrency(cat.total)}</span>
                                 </div>
                             ))}
                         </div>

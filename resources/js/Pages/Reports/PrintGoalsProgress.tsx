@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { Printer, ShieldCheck } from 'lucide-react';
+import { formatCurrency } from '@/lib/formatters';
 
 interface Goal {
     id: string;
@@ -37,14 +38,6 @@ interface Props {
 }
 
 export default function PrintGoalsProgress({ goals = [], summary, user, exportDate }: Props) {
-    const formatCurrency = (val: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(val || 0);
-    };
-
     const handlePrint = () => {
         window.print();
     };

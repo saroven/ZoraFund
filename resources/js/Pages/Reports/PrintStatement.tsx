@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { Printer, ShieldCheck } from 'lucide-react';
+import { formatCurrency } from '@/lib/formatters';
 
 interface Props {
     user: {
@@ -27,14 +28,6 @@ export default function PrintStatement({
     recentDebts = [],
     monthlyTotals,
 }: Props) {
-    const formatCurrency = (val: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(val || 0);
-    };
-
     const totalLiquidAssets = accounts.reduce((sum, acc) => sum + (parseFloat(acc.balance) || 0), 0);
     const totalLiabilities = debtSummary?.total_liabilities || 0;
 

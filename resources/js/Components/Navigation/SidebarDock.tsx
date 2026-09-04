@@ -1,4 +1,4 @@
-import { Dialog, DialogPanel, DialogBackdrop } from '@headlessui/react';
+import { Dialog, DialogPanel, DialogBackdrop, DialogTitle } from '@headlessui/react';
 import { Link, usePage } from '@inertiajs/react';
 import {
     LayoutDashboard,
@@ -102,6 +102,7 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
                 <button
                     onClick={onMobileClose}
                     className="lg:hidden p-1 text-slate-400 hover:text-white"
+                    aria-label="Close navigation menu"
                 >
                     <X className="h-5 w-5" />
                 </button>
@@ -189,6 +190,7 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
                 <div className="fixed inset-0 overflow-hidden">
                     <div className="pointer-events-none fixed inset-y-0 left-0 flex max-w-full pr-10">
                         <DialogPanel className="pointer-events-auto w-screen max-w-xs bg-slate-900 shadow-2xl flex flex-col border-r-2 border-slate-800">
+                            <DialogTitle className="sr-only">Navigation Menu</DialogTitle>
                             <SidebarContent />
                         </DialogPanel>
                     </div>

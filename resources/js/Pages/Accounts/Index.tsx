@@ -18,6 +18,9 @@ import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 import Checkbox from '@/Components/Checkbox';
 import DataView, { Column } from '@/Components/DataView';
+import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
+import { formatCurrency } from '@/lib/formatters';
 
 interface AccountItem {
     id: string;
@@ -51,14 +54,6 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
     const [selectedType, setSelectedType] = useState<string>('all');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingAccount, setEditingAccount] = useState<AccountItem | null>(null);
-
-    const formatCurrency = (value: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(value);
-    };
 
     const getAccountBadge = (type: string) => {
         switch (type) {
@@ -203,20 +198,25 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                         href={route('accounts.show', acc.id)}
                         className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors"
                         title="View Account Details"
+                        aria-label={`View details for ${acc.name}`}
                     >
                         <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                     <button
+                        type="button"
                         onClick={() => openEditModal(acc)}
                         className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                         title="Edit Account"
+                        aria-label={`Edit ${acc.name}`}
                     >
                         <Edit2 className="h-3.5 w-3.5" />
                     </button>
                     <button
+                        type="button"
                         onClick={() => handleDeleteAccount(acc)}
                         className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
                         title="Delete Account"
+                        aria-label={`Delete ${acc.name}`}
                     >
                         <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -248,16 +248,20 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
 
                         <div className="flex items-center gap-1">
                             <button
+                                type="button"
                                 onClick={() => openEditModal(account)}
                                 className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                                 title="Edit Account"
+                                aria-label={`Edit ${account.name}`}
                             >
                                 <Edit2 className="h-3.5 w-3.5" />
                             </button>
                             <button
+                                type="button"
                                 onClick={() => handleDeleteAccount(account)}
                                 className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
                                 title="Delete Account"
+                                aria-label={`Delete ${account.name}`}
                             >
                                 <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -299,13 +303,13 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                         <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">ASSET ARCHITECTURE</span>
                         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Your Accounts Portfolio</h2>
                     </div>
-                    <button
+                    <PrimaryButton
                         onClick={openAddModal}
-                        className="px-5 py-3 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors inline-flex items-center gap-2 cursor-pointer self-start sm:self-auto"
+                        className="w-full sm:w-auto justify-center"
                     >
-                        <Plus className="h-4 w-4" />
+                        <Plus className="h-4 w-4 mr-1" />
                         <span>Add New Account</span>
-                    </button>
+                    </PrimaryButton>
                 </div>
 
                 {/* Consolidated Balance Sheet Hero Banner */}
@@ -354,7 +358,9 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                             {['all', 'bank', 'wallet', 'credit_card', 'cash'].map((type) => (
                                 <button
                                     key={type}
+                                    type="button"
                                     onClick={() => setSelectedType(type)}
+                                    aria-pressed={selectedType === type}
                                     className={`px-3 py-2 uppercase font-bold transition-colors shrink-0 cursor-pointer ${
                                         selectedType === type
                                             ? 'bg-slate-900 text-white'
@@ -375,10 +381,10 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                             <div>
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">ASSET FORM</span>
                                 <h3 className="font-serif text-2xl font-bold text-slate-900">
-                                    {editingAccount ? 'Edit Account Credentials' : 'Link New Account'}
+                                    {editingAccount ? 'Edit Account Parameters' : 'Link New Account'}
                                 </h3>
                             </div>
-                            <button type="button" onClick={closeModal} className="p-1 text-slate-500 hover:text-slate-900">
+                            <button type="button" onClick={closeModal} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Close modal">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -460,20 +466,18 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                         </div>
 
                         <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
-                            <button
+                            <SecondaryButton
                                 type="button"
                                 onClick={closeModal}
-                                className="px-4 py-2.5 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </SecondaryButton>
+                            <PrimaryButton
                                 type="submit"
                                 disabled={processing}
-                                className="px-5 py-2.5 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors"
                             >
                                 {editingAccount ? 'Update Account' : 'Save Account'}
-                            </button>
+                            </PrimaryButton>
                         </div>
                     </form>
                 </Modal>

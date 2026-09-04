@@ -51,6 +51,7 @@ export default function Edit({
                 <div className="flex border border-slate-900 text-xs font-mono w-full sm:max-w-lg">
                     <button
                         onClick={() => setActiveTab('profile')}
+                        aria-pressed={activeTab === 'profile'}
                         className={`flex-1 py-2.5 px-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'profile' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
@@ -60,6 +61,7 @@ export default function Edit({
                     </button>
                     <button
                         onClick={() => setActiveTab('security')}
+                        aria-pressed={activeTab === 'security'}
                         className={`flex-1 py-2.5 px-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'security' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
@@ -69,6 +71,7 @@ export default function Edit({
                     </button>
                     <button
                         onClick={() => setActiveTab('danger')}
+                        aria-pressed={activeTab === 'danger'}
                         className={`flex-1 py-2.5 px-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'danger' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}

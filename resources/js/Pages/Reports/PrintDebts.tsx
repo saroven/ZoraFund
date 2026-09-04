@@ -1,5 +1,6 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Printer, ShieldCheck } from 'lucide-react';
+import { formatCurrency } from '@/lib/formatters';
 
 interface Debt {
     id: number;
@@ -20,14 +21,7 @@ interface Props {
 }
 
 export default function PrintDebts({ debts = [], exportDate }: Props) {
-    const formatCurrency = (val: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(val || 0);
-    };
-
+    const { auth } = usePage<any>().props;
     const totalLiabilities = debts.reduce((sum, d) => sum + (parseFloat(String(d.current_balance)) || 0), 0);
 
     const handlePrint = () => {
@@ -77,6 +71,7 @@ export default function PrintDebts({ debts = [], exportDate }: Props) {
                     </div>
                     <div className="text-right font-mono text-[10px]">
                         <span className="font-bold text-slate-900 block font-serif text-base">LIABILITIES AUDIT</span>
+                        {auth?.user && <span className="text-slate-600 block">Account Holder: {auth.user.name}</span>}
                         <span className="text-slate-500 block">Current Total: {formatCurrency(totalLiabilities)}</span>
                     </div>
                 </div>

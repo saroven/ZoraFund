@@ -8,6 +8,8 @@ import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 import DataView, { Column } from '@/Components/DataView';
 import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
+import { formatCurrency } from '@/lib/formatters';
 
 interface Debt {
     id: string;
@@ -27,6 +29,7 @@ interface Debt {
     is_paid_off: boolean;
     estimated_monthly_interest: number;
     payments?: any[];
+    account_id?: string | null;
 }
 
 interface Summary {
@@ -68,14 +71,6 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
     const openHistoryModal = (debt: Debt) => {
         setHistoryDebt(debt);
         setIsHistoryModalOpen(true);
-    };
-
-    const formatCurrency = (value: number) => {
-        return new Intl.NumberFormat('en-BD', {
-            style: 'currency',
-            currency: 'BDT',
-            maximumFractionDigits: 0,
-        }).format(value);
     };
 
     const typeLabels: Record<string, string> = {
@@ -121,6 +116,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
             due_day: debt.due_day !== null ? debt.due_day.toString() : '',
             status: debt.status || 'active',
             notes: debt.notes || '',
+            account_id: debt.account_id ? debt.account_id.toString() : '',
         });
         clearErrors();
         setIsModalOpen(true);
@@ -252,7 +248,14 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             <span className="font-bold text-slate-900">{progress}%</span>
                             <span className="text-slate-500">PAID</span>
                         </div>
-                        <div className="w-full bg-slate-200 h-1.5 border border-slate-300">
+                        <div
+                            className="w-full bg-slate-200 h-1.5 border border-slate-300"
+                            role="progressbar"
+                            aria-valuenow={progress}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-label={`${debt.name} payoff progress`}
+                        >
                             <div className="bg-slate-900 h-full transition-all duration-300" style={{ width: `${progress}%` }} />
                         </div>
                     </div>
@@ -298,6 +301,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         <button
                             onClick={() => openPaymentModal(debt)}
                             className="px-2 py-1 bg-slate-900 text-white font-mono text-[10px] font-bold uppercase hover:bg-slate-800 transition-colors cursor-pointer"
+                            aria-label={`Pay down ${debt.name}`}
                         >
                             + Pay Down
                         </button>
@@ -306,6 +310,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         onClick={() => openHistoryModal(debt)}
                         className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                         title="Payment History Audit"
+                        aria-label={`Payment history for ${debt.name}`}
                     >
                         <Clock className="h-3.5 w-3.5" />
                     </button>
@@ -313,6 +318,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         onClick={() => openEditModal(debt)}
                         className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                         title="Edit Liability"
+                        aria-label={`Edit ${debt.name}`}
                     >
                         <Edit2 className="h-3.5 w-3.5" />
                     </button>
@@ -320,6 +326,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         onClick={() => handleDeleteDebt(debt)}
                         className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
                         title="Delete Liability"
+                        aria-label={`Delete ${debt.name}`}
                     >
                         <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -349,6 +356,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 onClick={() => openHistoryModal(debt)}
                                 className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                                 title="Payment History Audit"
+                                aria-label={`Payment history for ${debt.name}`}
                             >
                                 <Clock className="h-3.5 w-3.5" />
                             </button>
@@ -356,6 +364,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 onClick={() => openEditModal(debt)}
                                 className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                                 title="Edit Liability"
+                                aria-label={`Edit ${debt.name}`}
                             >
                                 <Edit2 className="h-3.5 w-3.5" />
                             </button>
@@ -363,6 +372,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 onClick={() => handleDeleteDebt(debt)}
                                 className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
                                 title="Delete Liability"
+                                aria-label={`Delete ${debt.name}`}
                             >
                                 <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -375,7 +385,14 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             <span className="font-bold text-slate-900 tabular-nums">{formatCurrency(debt.current_balance)}</span>
                         </div>
 
-                        <div className="w-full bg-slate-200 h-2 border border-slate-300">
+                        <div
+                            className="w-full bg-slate-200 h-2 border border-slate-300"
+                            role="progressbar"
+                            aria-valuenow={progress}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-label={`${debt.name} payoff progress`}
+                        >
                             <div
                                 className="bg-slate-900 h-full transition-all duration-500"
                                 style={{ width: `${progress}%` }}
@@ -396,6 +413,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         <button
                             onClick={() => openPaymentModal(debt)}
                             className="px-3 py-1 bg-slate-900 text-white font-mono text-xs font-bold uppercase hover:bg-slate-800 transition-colors cursor-pointer"
+                            aria-label={`Pay down ${debt.name}`}
                         >
                             + Pay Down
                         </button>
@@ -410,10 +428,10 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
     };
 
     return (
-        <AppLayout header="Liabilities & Debt Management">
+        <AppLayout header="Liabilities & Debts">
             <Head title="Liabilities & Debts" />
 
-            <div className="space-y-6 pb-24 sm:pb-8 font-sans">
+            <div className="space-y-6 font-sans">
                 {/* Header Title Bar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>
@@ -430,28 +448,28 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL LIABILITIES</span>
-                        <p className="font-serif text-xl sm:text-3xl font-bold text-rose-800 tabular-nums truncate">
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-rose-800 tabular-nums truncate">
                             {formatCurrency(summary?.total_liabilities || 0)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL PRINCIPAL PAID</span>
-                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {formatCurrency(summary?.total_paid_principal || 0)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">MONTHLY MINIMUMS</span>
-                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {formatCurrency(summary?.monthly_minimums || 0)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">WEIGHTED APR %</span>
-                        <p className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {summary?.weighted_apr || 0}%
                         </p>
                     </div>
@@ -470,6 +488,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             <button
                                 key={tab.key}
                                 onClick={() => setSelectedTab(tab.key)}
+                                aria-pressed={selectedTab === tab.key}
                                 className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                                     selectedTab === tab.key
                                         ? 'border-slate-900 bg-slate-900 text-white'
@@ -504,7 +523,12 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-500 block">DEBT REDUCTION</span>
                                 <h3 className="font-serif text-xl font-bold text-slate-900">Record Payment</h3>
                             </div>
-                            <button type="button" onClick={closePaymentModal} className="p-1 text-slate-500 hover:text-slate-900">
+                            <button
+                                type="button"
+                                onClick={closePaymentModal}
+                                aria-label="Close payment modal"
+                                className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
+                            >
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -568,20 +592,18 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         )}
 
                         <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2 font-mono text-xs">
-                            <button
+                            <SecondaryButton
                                 type="button"
                                 onClick={closePaymentModal}
-                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </SecondaryButton>
+                            <PrimaryButton
                                 type="submit"
                                 disabled={paymentForm.processing}
-                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer"
                             >
                                 Submit Payment
-                            </button>
+                            </PrimaryButton>
                         </div>
                     </form>
                 </Modal>
@@ -596,7 +618,12 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                     {editingDebt ? 'Edit Liability Record' : 'Add New Liability'}
                                 </h2>
                             </div>
-                            <button type="button" onClick={closeModal} className="p-1 text-slate-500 hover:text-slate-900">
+                            <button
+                                type="button"
+                                onClick={closeModal}
+                                aria-label="Close modal"
+                                className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
+                            >
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -761,20 +788,18 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         </div>
 
                         <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
-                            <button
+                            <SecondaryButton
                                 type="button"
                                 onClick={closeModal}
-                                className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </SecondaryButton>
+                            <PrimaryButton
                                 type="submit"
                                 disabled={processing}
-                                className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer"
                             >
                                 {editingDebt ? 'Save Changes' : 'Create Liability'}
-                            </button>
+                            </PrimaryButton>
                         </div>
                     </form>
                 </Modal>
@@ -790,7 +815,11 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                     Lender: {historyDebt?.lender_name || 'Individual / Institution'} • Original Principal: {formatCurrency(historyDebt?.total_amount || 0)}
                                 </p>
                             </div>
-                            <button onClick={() => setIsHistoryModalOpen(false)} className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                            <button
+                                onClick={() => setIsHistoryModalOpen(false)}
+                                aria-label="Close audit trail modal"
+                                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                            >
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -840,13 +869,12 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         )}
 
                         <div className="pt-3 border-t border-slate-200 flex justify-end">
-                            <button
+                            <SecondaryButton
                                 type="button"
                                 onClick={() => setIsHistoryModalOpen(false)}
-                                className="px-5 py-2 bg-slate-900 text-white font-mono text-xs font-bold uppercase hover:bg-slate-800 transition-colors cursor-pointer"
                             >
                                 Close Audit Trail
-                            </button>
+                            </SecondaryButton>
                         </div>
                     </div>
                 </Modal>
