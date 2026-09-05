@@ -378,7 +378,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                             className="flex-1 sm:flex-none justify-center gap-1.5"
                         >
                             <Plus className="h-4 w-4" />
-                            <span>Record Txn</span>
+                            <span>Record Transaction</span>
                         </PrimaryButton>
                         <button
                             type="button"

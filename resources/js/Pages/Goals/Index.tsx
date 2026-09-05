@@ -375,7 +375,7 @@ export default function Index({ goals = [], summary }: Props) {
                     </div>
                     <PrimaryButton onClick={openCreateModal} className="w-full sm:w-auto justify-center">
                         <Plus className="h-4 w-4 mr-1" />
-                        <span>Create New Goal</span>
+                        <span>Create Goal</span>
                     </PrimaryButton>
                 </div>
 
@@ -521,7 +521,7 @@ export default function Index({ goals = [], summary }: Props) {
                             <div>
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">MILESTONE</span>
                                 <h2 className="font-serif text-2xl font-bold text-slate-900">
-                                    {editingGoal ? 'Edit Savings Goal' : 'Create New Savings Goal'}
+                                    {editingGoal ? 'Edit Savings Goal' : 'Create Savings Goal'}
                                 </h2>
                             </div>
                             <button
@@ -623,7 +623,7 @@ export default function Index({ goals = [], summary }: Props) {
                                 type="submit"
                                 disabled={processing}
                             >
-                                {editingGoal ? 'Save Goal Changes' : 'Create Goal'}
+                                {editingGoal ? 'Save Changes' : 'Create Goal'}
                             </PrimaryButton>
                         </div>
                     </form>

@@ -686,7 +686,7 @@ export default function Index({
                     <div className="flex items-center gap-2 font-mono text-xs w-full sm:w-auto">
                         <PrimaryButton onClick={openCreateModal} className="flex-1 sm:flex-none justify-center">
                             <Plus className="h-4 w-4 mr-1" />
-                            <span>Add Recurring Bill</span>
+                            <span>Add Subscription</span>
                         </PrimaryButton>
                         <button
                             type="button"
@@ -825,10 +825,10 @@ export default function Index({
                     <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                         <div>
                             <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">
-                                RECURRING OBLIGATION
+                                RECURRING COMMITMENT
                             </span>
                             <h2 className="font-serif text-2xl font-bold text-slate-900">
-                                {editingSub ? 'Edit Subscription Record' : 'Register Recurring Subscription'}
+                                {editingSub ? 'Edit Recurring Subscription' : 'Add Recurring Subscription'}
                             </h2>
                         </div>
                         <button
@@ -982,7 +982,7 @@ export default function Index({
                             Cancel
                         </SecondaryButton>
                         <PrimaryButton disabled={form.processing}>
-                            {editingSub ? 'Save Subscription' : 'Create Subscription'}
+                            {editingSub ? 'Save Changes' : 'Create Subscription'}
                         </PrimaryButton>
                     </div>
                 </form>

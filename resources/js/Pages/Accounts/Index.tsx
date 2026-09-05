@@ -323,7 +323,7 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                         className="w-full sm:w-auto justify-center"
                     >
                         <Plus className="h-4 w-4 mr-1" />
-                        <span>Add New Account</span>
+                        <span>Add Account</span>
                     </PrimaryButton>
                 </div>
 
@@ -394,9 +394,9 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                     <form onSubmit={handleSubmitAccount} className="p-8 space-y-6 bg-white font-sans">
                         <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                             <div>
-                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">ASSET FORM</span>
+                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">ACCOUNT REGISTRATION</span>
                                 <h3 className="font-serif text-2xl font-bold text-slate-900">
-                                    {editingAccount ? 'Edit Account Parameters' : 'Link New Account'}
+                                    {editingAccount ? 'Edit Account Details' : 'Add New Account'}
                                 </h3>
                             </div>
                             <button type="button" onClick={closeModal} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Close modal">
@@ -521,7 +521,7 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                                 type="submit"
                                 disabled={processing}
                             >
-                                {editingAccount ? 'Update Account' : 'Save Account'}
+                                {editingAccount ? 'Save Changes' : 'Create Account'}
                             </PrimaryButton>
                         </div>
                     </form>

@@ -115,7 +115,7 @@ export default function Index({ overview, categories = [], customCategories }: P
     };
 
     const deleteBudget = (id: string) => {
-        if (confirm('Are you sure you want to remove this category budget target?')) {
+        if (confirm('Are you sure you want to remove this category budget?')) {
             router.delete(route('budgets.destroy', id));
         }
     };
@@ -189,7 +189,7 @@ export default function Index({ overview, categories = [], customCategories }: P
         },
         {
             key: 'budget_amount',
-            header: 'Target Limit',
+            header: 'Budget Limit',
             align: 'right',
             render: (cat) => (
                 <span className="font-mono text-xs font-bold text-slate-900 tabular-nums">
@@ -262,8 +262,8 @@ export default function Index({ overview, categories = [], customCategories }: P
                     <button
                         onClick={() => openSetBudgetModal(cat)}
                         className="p-1 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
-                        title="Set Budget Target"
-                        aria-label={`Set budget target for ${cat.category_name}`}
+                        title="Set Budget"
+                        aria-label={`Set budget for ${cat.category_name}`}
                     >
                         <Edit2 className="h-4 w-4" />
                     </button>
@@ -271,8 +271,8 @@ export default function Index({ overview, categories = [], customCategories }: P
                         <button
                             onClick={() => deleteBudget(cat.id!)}
                             className="p-1 text-slate-500 hover:text-rose-700 transition-colors cursor-pointer"
-                            title="Remove Target"
-                            aria-label={`Remove budget target for ${cat.category_name}`}
+                            title="Remove Budget"
+                            aria-label={`Remove budget for ${cat.category_name}`}
                         >
                             <Trash2 className="h-4 w-4" />
                         </button>
@@ -355,8 +355,8 @@ export default function Index({ overview, categories = [], customCategories }: P
                     <button
                         onClick={() => openSetBudgetModal(cat)}
                         className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
-                        title="Set Budget Target"
-                        aria-label={`Set budget target for ${cat.category_name}`}
+                        title="Set Category Budget"
+                        aria-label={`Set budget for ${cat.category_name}`}
                     >
                         <Edit2 className="h-3.5 w-3.5" />
                     </button>
@@ -365,8 +365,8 @@ export default function Index({ overview, categories = [], customCategories }: P
                         <button
                             onClick={() => deleteBudget(cat.id!)}
                             className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
-                            title="Remove Target"
-                            aria-label={`Remove budget target for ${cat.category_name}`}
+                            title="Remove Budget"
+                            aria-label={`Remove budget for ${cat.category_name}`}
                         >
                             <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -414,7 +414,7 @@ export default function Index({ overview, categories = [], customCategories }: P
 
                         <PrimaryButton onClick={() => openSetBudgetModal()} className="flex-1 sm:flex-none justify-center">
                             <Plus className="h-4 w-4 mr-1" />
-                            <span>Set Target</span>
+                            <span>Set Budget</span>
                         </PrimaryButton>
 
                         <button
@@ -503,14 +503,14 @@ export default function Index({ overview, categories = [], customCategories }: P
                     defaultView="list"
                 />
 
-                {/* Set / Edit Budget Target Modal */}
+                {/* Set / Edit Category Budget Modal */}
                 <Modal show={isModalOpen} onClose={closeModal} maxWidth="md">
                     <form onSubmit={submit} className="p-8 space-y-6 bg-white font-sans">
                         <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                             <div>
-                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">SPENDING TARGET</span>
+                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">BUDGET ALLOCATION</span>
                                 <h3 className="font-serif text-2xl font-bold text-slate-900">
-                                    {selectedCategory ? `Budget: ${selectedCategory.category_name}` : 'Set Category Budget'}
+                                    {selectedCategory ? `Edit Budget: ${selectedCategory.category_name}` : 'Set Category Budget'}
                                 </h3>
                             </div>
                             <button
@@ -555,7 +555,7 @@ export default function Index({ overview, categories = [], customCategories }: P
                             </div>
 
                             <div>
-                                <InputLabel htmlFor="budget_amount" value={`Monthly Target Limit (${overview.month_label})`} />
+                                <InputLabel htmlFor="budget_amount" value={`Monthly Budget Limit (${overview.month_label})`} />
                                 <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                     <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
@@ -597,7 +597,7 @@ export default function Index({ overview, categories = [], customCategories }: P
                                 type="submit"
                                 disabled={form.processing}
                             >
-                                Save Budget Target
+                                Save Budget
                             </PrimaryButton>
                         </div>
                     </form>
