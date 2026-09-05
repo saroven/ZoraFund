@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 interface DatePickerProps {
@@ -7,6 +8,7 @@ interface DatePickerProps {
     placeholder?: string;
     className?: string;
     align?: 'left' | 'right' | 'auto';
+    direction?: 'auto' | 'top' | 'bottom';
 }
 
 const MONTH_NAMES = [
@@ -21,15 +23,93 @@ export default function DatePicker({
     onChange,
     placeholder = 'Select Date',
     className = '',
-    align = 'left',
+    align = 'auto',
+    direction = 'auto',
 }: DatePickerProps) {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
+    const popoverRef = useRef<HTMLDivElement>(null);
+    const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
 
     // Initial calendar view date (defaults to value date or current date)
     const initialDate = value ? new Date(value + 'T00:00:00') : new Date();
     const [viewYear, setViewYear] = useState(initialDate.getFullYear());
     const [viewMonth, setViewMonth] = useState(initialDate.getMonth());
+
+    const updatePosition = () => {
+        if (!containerRef.current) return;
+        const rect = containerRef.current.getBoundingClientRect();
+
+        // Measure or use realistic dimensions for popover (~340px height, ~320px width)
+        const popoverHeight = popoverRef.current ? popoverRef.current.offsetHeight : 340;
+        const popoverWidth = popoverRef.current ? popoverRef.current.offsetWidth : 320;
+
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+
+        // Vertical collision detection: flip to top if space below is insufficient and more space above
+        let top: number;
+        if (direction === 'top') {
+            top = rect.top - popoverHeight - 6;
+        } else if (direction === 'bottom') {
+            top = rect.bottom + 6;
+        } else {
+            const hasSpaceBelow = spaceBelow >= popoverHeight;
+            const hasMoreSpaceAbove = spaceAbove > spaceBelow;
+            if (!hasSpaceBelow && hasMoreSpaceAbove) {
+                top = rect.top - popoverHeight - 6;
+            } else {
+                top = rect.bottom + 6;
+            }
+        }
+
+        // Clamp top within viewport bounds
+        top = Math.max(8, Math.min(top, window.innerHeight - popoverHeight - 8));
+
+        // Horizontal collision detection & alignment
+        let left: number;
+        if (align === 'right') {
+            left = rect.right - popoverWidth;
+        } else if (align === 'left') {
+            left = rect.left;
+        } else {
+            // 'auto': align left unless it would overflow the right edge of viewport
+            if (rect.left + popoverWidth > window.innerWidth - 12 && rect.right >= popoverWidth) {
+                left = rect.right - popoverWidth;
+            } else {
+                left = rect.left;
+            }
+        }
+
+        // Clamp left within viewport bounds
+        left = Math.max(8, Math.min(left, window.innerWidth - popoverWidth - 8));
+
+        setCoords({ top, left });
+    };
+
+    const handleToggle = () => {
+        if (!isOpen) {
+            updatePosition();
+        }
+        setIsOpen(!isOpen);
+    };
+
+    useEffect(() => {
+        if (isOpen) {
+            updatePosition();
+            const raf = requestAnimationFrame(() => {
+                updatePosition();
+            });
+
+            window.addEventListener('resize', updatePosition);
+            window.addEventListener('scroll', updatePosition, true);
+            return () => {
+                cancelAnimationFrame(raf);
+                window.removeEventListener('resize', updatePosition);
+                window.removeEventListener('scroll', updatePosition, true);
+            };
+        }
+    }, [isOpen, direction, align, viewMonth, viewYear]);
 
     useEffect(() => {
         if (value) {
@@ -52,15 +132,21 @@ export default function DatePicker({
         return list;
     }, [viewYear]);
 
+    // Click outside handler spanning trigger and portal popover
     useEffect(() => {
+        if (!isOpen) return;
         const handleClickOutside = (e: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+            const target = e.target as Node;
+            if (
+                containerRef.current && !containerRef.current.contains(target) &&
+                popoverRef.current && !popoverRef.current.contains(target)
+            ) {
                 setIsOpen(false);
             }
         };
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
+    }, [isOpen]);
 
     // Format display string e.g. "03 Sep 2026"
     const formatDisplayDate = (val: string) => {
@@ -174,19 +260,17 @@ export default function DatePicker({
         );
     };
 
-    const popoverAlignClass = align === 'right' ? 'right-0' : 'left-0';
-
     return (
         <div ref={containerRef} className={`relative ${className.includes('w-full') ? 'block' : 'inline-block'} ${className}`}>
             {/* Input Trigger */}
             <div
                 role="combobox"
                 tabIndex={0}
-                onClick={() => setIsOpen(!isOpen)}
+                onClick={handleToggle}
                 onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        setIsOpen(!isOpen);
+                        handleToggle();
                     } else if (e.key === 'Escape') {
                         setIsOpen(false);
                     }
@@ -217,13 +301,25 @@ export default function DatePicker({
                 ) : null}
             </div>
 
-            {/* Flatpickr-Style Editorial Calendar Popover */}
-            {isOpen && (
+            {/* Flatpickr-Style Editorial Calendar Popover rendered via React Portal */}
+            {isOpen && typeof document !== 'undefined' && createPortal(
                 <div
+                    ref={popoverRef}
                     role="dialog"
                     aria-modal="true"
                     aria-label="Date picker calendar"
-                    className={`absolute ${popoverAlignClass} top-full mt-1 z-50 w-72 sm:w-80 max-w-[calc(100vw-2rem)] border-2 border-slate-900 bg-white p-4 sm:p-5 shadow-2xl font-mono text-xs text-slate-900 space-y-3`}
+                    style={{
+                        position: 'fixed',
+                        top: `${coords.top}px`,
+                        left: `${coords.left}px`,
+                        zIndex: 99999,
+                    }}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                            setIsOpen(false);
+                        }
+                    }}
+                    className="w-72 sm:w-80 max-w-[calc(100vw-1rem)] border-2 border-slate-900 bg-white p-4 sm:p-5 shadow-2xl font-mono text-xs text-slate-900 space-y-3 select-none animate-in fade-in zoom-in-95 duration-100"
                 >
                     {/* Month & Year Navigation Bar */}
                     <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
@@ -342,7 +438,8 @@ export default function DatePicker({
                             Today
                         </button>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </div>
     );

@@ -832,7 +832,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                             onChange={(val) => setData('transaction_date', val)}
                                             placeholder="Select Transfer Date"
                                             className="w-full mt-1"
-                                            align="left"
+                                            align="auto"
                                         />
                                         <InputError message={errors.transaction_date} className="mt-1.5" />
                                     </div>
@@ -866,7 +866,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                             onChange={(val) => setData('transaction_date', val)}
                                             placeholder="Select Transaction Date"
                                             className="w-full mt-1"
-                                            align="left"
+                                            align="auto"
                                         />
                                         <InputError message={errors.transaction_date} className="mt-1.5" />
                                     </div>

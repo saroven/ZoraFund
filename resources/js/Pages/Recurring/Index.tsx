@@ -1076,7 +1076,7 @@ export default function Index({
                                     onChange={(val) => form.setData('next_due_date', val)}
                                     placeholder="Select Due Date"
                                     className="w-full mt-1"
-                                    align="left"
+                                    align="auto"
                                 />
                                 <InputError message={form.errors.next_due_date} className="mt-1.5" />
                             </div>
@@ -1215,7 +1215,7 @@ export default function Index({
                                     onChange={(val) => settleForm.setData('settle_date', val)}
                                     placeholder="Select Settlement Date"
                                     className="w-full mt-1"
-                                    align="left"
+                                    align="auto"
                                 />
                                 <InputError message={settleForm.errors.settle_date} className="mt-1.5" />
                             </div>
