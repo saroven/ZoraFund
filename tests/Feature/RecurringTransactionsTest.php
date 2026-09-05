@@ -543,4 +543,75 @@ class RecurringTransactionsTest extends TestCase
         $this->assertEquals(30000, $savings->balance);
         $this->assertEquals(3, Transaction::where('is_recurring', true)->count());
     }
+
+    public function test_user_can_view_settlement_history_for_recurring_schedule(): void
+    {
+        $account = Account::create([
+            'user_id'  => $this->user->id,
+            'name'     => 'Checking Account',
+            'type'     => 'bank',
+            'balance'  => 50000,
+            'currency' => 'BDT',
+        ]);
+
+        $recurring = $this->createRecurring([
+            'account_id' => $account->id,
+            'name'       => 'Internet Bill',
+            'amount'     => 1500,
+            'frequency'  => 'monthly',
+        ]);
+
+        // Settle the commitment
+        $this->actingAs($this->user)->post(route('recurring.settle', $recurring->id), [
+            'settle_date'        => '2026-09-05',
+            'account_id'         => $account->id,
+            'record_transaction' => true,
+        ]);
+
+        // Fetch settlement history
+        $response = $this->actingAs($this->user)->getJson(route('recurring.history', $recurring->id));
+
+        $response->assertStatus(200);
+        $response->assertJsonStructure([
+            'schedule' => [
+                'id',
+                'name',
+                'type',
+                'amount',
+                'frequency',
+                'cycles_completed',
+                'total_cycles',
+                'last_paid_date',
+                'next_due_date',
+                'status',
+            ],
+            'transactions' => [
+                '*' => [
+                    'id',
+                    'type',
+                    'amount',
+                    'transaction_date',
+                    'reference',
+                ],
+            ],
+        ]);
+
+        $this->assertCount(1, $response->json('transactions'));
+        $this->assertEquals(1, $response->json('schedule.cycles_completed'));
+        $this->assertEquals('2026-09-05', $response->json('schedule.last_paid_date'));
+        $this->assertEquals(1500, (float) $response->json('transactions.0.amount'));
+    }
+
+    public function test_user_cannot_view_other_users_settlement_history(): void
+    {
+        $otherUser = User::factory()->create();
+        $otherRecurring = $this->createRecurring([
+            'user_id' => $otherUser->id,
+            'name'    => 'Other Person Rent',
+            'amount'  => 25000,
+        ]);
+
+        $response = $this->actingAs($this->user)->getJson(route('recurring.history', $otherRecurring->id));
+        $response->assertStatus(404);
+    }
 }

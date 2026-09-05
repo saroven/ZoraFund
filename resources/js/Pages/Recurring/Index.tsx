@@ -12,7 +12,8 @@ import {
     Zap,
     Check,
     Pause,
-    Play
+    Play,
+    Clock
 } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import Modal from '@/Components/Modal';
@@ -26,6 +27,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import CategoryModal from '@/Components/CategoryModal';
 import SettleRecurringModal from '@/Components/SettleRecurringModal';
+import SettlementHistoryModal from '@/Components/SettlementHistoryModal';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 
 interface Account {
@@ -131,6 +133,15 @@ export default function Index({
     // Settle Modal State
     const [isSettleModalOpen, setIsSettleModalOpen] = useState(false);
     const [settleItem, setSettleItem] = useState<RecurringItem | null>(null);
+
+    // History Modal State
+    const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+    const [historyItem, setHistoryItem] = useState<RecurringItem | null>(null);
+
+    const openHistoryModal = (item: RecurringItem) => {
+        setHistoryItem(item);
+        setIsHistoryModalOpen(true);
+    };
 
     const form = useForm({
         type: 'expense' as 'expense' | 'income' | 'transfer',
@@ -434,6 +445,15 @@ export default function Index({
                             <span className="hidden xl:inline">Settle</span>
                         </button>
                     )}
+                    <button
+                        type="button"
+                        onClick={() => openHistoryModal(item)}
+                        className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                        title="Settlement History"
+                        aria-label={`Settlement history for ${item.name}`}
+                    >
+                        <Clock className="h-3.5 w-3.5" />
+                    </button>
                     {item.status !== 'completed' && item.status !== 'cancelled' && (
                         <button
                             type="button"
@@ -541,6 +561,15 @@ export default function Index({
                         <span>Settle</span>
                     </button>
                 )}
+                <button
+                    type="button"
+                    onClick={() => openHistoryModal(item)}
+                    className="px-2.5 py-1 text-slate-700 hover:text-slate-900 border border-slate-300 hover:border-slate-900 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                    title="Settlement History"
+                >
+                    <Clock className="h-3 w-3" />
+                    <span>History</span>
+                </button>
                 <button
                     type="button"
                     onClick={() => openEditModal(item)}
@@ -1139,6 +1168,16 @@ export default function Index({
                     onClose={closeSettleModal}
                     item={settleItem}
                     accounts={accounts}
+                />
+
+                <SettlementHistoryModal
+                    isOpen={isHistoryModalOpen}
+                    onClose={() => setIsHistoryModalOpen(false)}
+                    schedule={historyItem}
+                    onSettleRequested={(item) => {
+                        setIsHistoryModalOpen(false);
+                        openSettleModal(item);
+                    }}
                 />
 
                 {/* Category Modal - Unrestricted for all recurring types */}
