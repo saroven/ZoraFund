@@ -4,11 +4,12 @@ import {
     ArrowUpRight,
     ArrowDownLeft,
     RefreshCw,
-    Plus
+    Plus,
+    Check
 } from 'lucide-react';
 import SettleRecurringModal, { SettleRecurringItem, SettleAccountOption } from '@/Components/SettleRecurringModal';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
-import { WidgetShell, WidgetRow, WidgetEmpty } from '@/Components/Dashboard/WidgetParts';
+import { WidgetShell, WidgetEmpty } from '@/Components/Dashboard/WidgetParts';
 
 export interface RecurringItem extends SettleRecurringItem {
     days_until_due: number;
@@ -107,46 +108,58 @@ export default function UpcomingRecurringWidget({
                                 : 'text-slate-900';
 
                         return (
-                            <WidgetRow
+                            <div
                                 key={item.id}
-                                icon={IconComponent}
-                                iconTone={tone}
-                                label={
-                                    <div className="flex items-center gap-2">
-                                        <span className="font-bold text-slate-900 truncate">
-                                            {item.name}
-                                        </span>
-                                        {item.category && (
-                                            <span className="text-[10px] font-mono border border-slate-300 px-1.5 py-0.2 bg-white text-slate-700 shrink-0">
-                                                {item.category.name}
+                                className="p-3.5 border border-slate-200 bg-background flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors hover:border-slate-300"
+                            >
+                                {/* Left: Type Icon + Name + Badges + Account Meta */}
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
+                                        <IconComponent className={`h-4 w-4 ${tone}`} />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <span className="font-bold text-slate-900 text-xs truncate">
+                                                {item.name}
                                             </span>
-                                        )}
+                                            <span className={`px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider border ${badgeClass} shrink-0`}>
+                                                {badgeLabel}
+                                            </span>
+                                            {item.category && (
+                                                <span className="text-[10px] font-mono border border-slate-300 px-1.5 py-0.5 bg-white text-slate-700 shrink-0">
+                                                    {item.category.name}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <p className="text-[10px] font-mono text-slate-500 mt-0.5 truncate">
+                                            {item.account?.name || 'Account'} • <span className="capitalize">{item.frequency}</span>
+                                        </p>
                                     </div>
-                                }
-                                meta={
-                                    <span>
-                                        {item.account?.name || 'Account'} • <span className="capitalize">{item.frequency}</span>
-                                    </span>
-                                }
-                                value={`${item.type === 'income' ? '+' : '-'}${formatCurrency(item.amount)}`}
-                                valueTone={tone}
-                                sub={`Due: ${formatDisplayDate(item.next_due_date)}`}
-                                badge={
-                                    <div className="flex items-center gap-2 shrink-0">
-                                        <span className={`px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider border ${badgeClass}`}>
-                                            {badgeLabel}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            onClick={() => openSettleModal(item)}
-                                            className="px-2 py-1 text-[10px] font-mono font-bold uppercase border border-slate-900 bg-white hover:bg-slate-900 hover:text-white transition-colors cursor-pointer"
-                                            title={`Settle ${item.name}`}
-                                        >
-                                            Settle
-                                        </button>
+                                </div>
+
+                                {/* Right: Amount & Due Date + Settle CTA Button */}
+                                <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
+                                    <div className="text-left sm:text-right">
+                                        <p className={`text-xs font-mono font-bold tabular-nums ${tone}`}>
+                                            {item.type === 'income' ? '+' : '-'}{formatCurrency(item.amount)}
+                                        </p>
+                                        <p className="text-[10px] font-mono text-slate-500 mt-0.5">
+                                            Due: {formatDisplayDate(item.next_due_date)}
+                                        </p>
                                     </div>
-                                }
-                            />
+
+                                    <button
+                                        type="button"
+                                        onClick={() => openSettleModal(item)}
+                                        className="px-3 py-1.5 bg-slate-900 text-white hover:bg-slate-800 font-mono text-xs font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0 border border-slate-900"
+                                        title={`Settle ${item.name}`}
+                                        aria-label={`Settle ${item.name}`}
+                                    >
+                                        <Check className="h-3.5 w-3.5" />
+                                        <span>Settle</span>
+                                    </button>
+                                </div>
+                            </div>
                         );
                     })}
                 </div>

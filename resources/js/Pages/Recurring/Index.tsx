@@ -438,7 +438,7 @@ export default function Index({
                         <button
                             type="button"
                             onClick={() => openSettleModal(item)}
-                            className="p-1.5 text-slate-900 hover:text-white hover:bg-slate-900 border border-slate-900 transition-colors cursor-pointer"
+                            className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                             title="Settle Commitment"
                             aria-label={`Settle ${item.name}`}
                         >
