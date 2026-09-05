@@ -1,5 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     Plus,
     Download,
@@ -464,10 +464,10 @@ export default function Index({ transactions, accounts = [], categories = [], re
                         <button
                             onClick={() => setIsRecurringModalOpen(true)}
                             className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
-                            title="Scheduled Bills & Recurring Rules"
+                            title="Automated transaction posting rules"
                         >
                             <Clock className="h-4 w-4 text-amber-700" />
-                            <span className="hidden sm:inline ml-1.5">Recurring ({recurringRules.length})</span>
+                            <span className="hidden sm:inline ml-1.5">Automation ({recurringRules.length})</span>
                         </button>
                         <button
                             onClick={() => setIsCategoryModalOpen(true)}
@@ -939,15 +939,15 @@ export default function Index({ transactions, accounts = [], categories = [], re
                         </div>
                     </form>
                 </Modal>
-                {/* Recurring Rules Manager Modal */}
+                {/* Automated Transaction Rules Modal */}
                 <Modal show={isRecurringModalOpen} onClose={() => setIsRecurringModalOpen(false)} maxWidth="2xl">
                     <div className="p-8 space-y-6 bg-white font-sans">
                         <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                             <div>
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">AUTOMATION SCHEDULES</span>
-                                <h3 className="font-serif text-2xl font-bold text-slate-900">Scheduled Bills & Recurring Rules</h3>
+                                <h3 className="font-serif text-2xl font-bold text-slate-900">Automated Transaction Rules</h3>
                             </div>
-                            <button type="button" onClick={() => setIsRecurringModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Close recurring rules modal">
+                            <button type="button" onClick={() => setIsRecurringModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Close automation rules modal">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -962,8 +962,8 @@ export default function Index({ transactions, accounts = [], categories = [], re
                                 {recurringRules.length === 0 ? (
                                     <div className="text-center py-6 text-slate-400 space-y-1">
                                         <Clock className="h-6 w-6 mx-auto text-slate-300" />
-                                        <p>No recurring schedule rules created yet.</p>
-                                        <p className="text-[11px] text-slate-400 font-sans">Add recurring bills, subscriptions, or salaries below to automate postings.</p>
+                                        <p>No automated transaction rules created yet.</p>
+                                        <p className="text-[11px] text-slate-400 font-sans">Add salaries or repeating transfers below to automate postings. For bills & subscriptions, use <Link href={route('subscriptions.index')} className="underline font-bold text-slate-600 hover:text-slate-900">Subscriptions & Bills</Link>.</p>
                                     </div>
                                 ) : (
                                     recurringRules.map((rule) => (
