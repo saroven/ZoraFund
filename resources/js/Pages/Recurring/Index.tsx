@@ -438,11 +438,11 @@ export default function Index({
                         <button
                             type="button"
                             onClick={() => openSettleModal(item)}
-                            className="p-1.5 text-slate-900 hover:text-white hover:bg-slate-900 border border-slate-900 transition-colors cursor-pointer text-xs font-bold px-2 inline-flex items-center gap-1"
+                            className="p-1.5 text-slate-900 hover:text-white hover:bg-slate-900 border border-slate-900 transition-colors cursor-pointer"
                             title="Settle Commitment"
+                            aria-label={`Settle ${item.name}`}
                         >
-                            <Check className="h-3 w-3" />
-                            <span className="hidden xl:inline">Settle</span>
+                            <Check className="h-3.5 w-3.5" />
                         </button>
                     )}
                     <button
@@ -493,10 +493,10 @@ export default function Index({
 
     // Card Renderer for Grid Mode
     const renderCard = (item: RecurringItem) => (
-        <div className="border-2 border-slate-900 bg-white p-6 space-y-4 flex flex-col justify-between h-full">
+        <div className="border-2 border-slate-900 bg-white p-5 space-y-4 flex flex-col justify-between h-full font-sans">
             <div className="space-y-3">
-                <div className="flex items-start justify-between border-b border-slate-200 pb-3">
-                    <div className="flex items-center gap-3">
+                <div className="flex items-start justify-between border-b border-slate-200 pb-3 gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
                         <div className="h-8 w-8 border border-slate-300 bg-background flex items-center justify-center shrink-0">
                             {item.type === 'income' ? (
                                 <ArrowDownLeft className="h-4 w-4 text-emerald-800" />
@@ -506,9 +506,9 @@ export default function Index({
                                 <ArrowUpRight className="h-4 w-4 text-slate-900" />
                             )}
                         </div>
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <p className="text-xs font-bold text-slate-900 line-clamp-1">
+                        <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                                <p className="text-xs font-bold text-slate-900 truncate">
                                     {item.type === 'transfer'
                                         ? `Transfer to ${item.to_account?.name || 'External Account'}`
                                         : item.name}
@@ -516,6 +516,11 @@ export default function Index({
                                 <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-slate-300 text-slate-800 bg-slate-100 shrink-0">
                                     {frequencyLabels[item.frequency] || item.frequency}
                                 </span>
+                                {item.status === 'paused' && (
+                                    <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-amber-300 bg-amber-50 text-amber-800 shrink-0">
+                                        PAUSED
+                                    </span>
+                                )}
                                 {item.auto_record && (
                                     <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-slate-900 bg-slate-900 text-white shrink-0 inline-flex items-center gap-0.5">
                                         <Zap className="h-2.5 w-2.5" />
@@ -523,16 +528,57 @@ export default function Index({
                                     </span>
                                 )}
                             </div>
-                            <p className="text-[10px] font-mono text-slate-500 mt-0.5">
+                            <p className="text-[10px] font-mono text-slate-500 mt-0.5 truncate">
                                 {item.type === 'transfer'
                                     ? `${item.account?.name || 'Source'} → ${item.to_account?.name || 'Destination'}`
                                     : item.account?.name || 'Unlinked Account'}
                             </p>
                         </div>
                     </div>
-                    <span className="text-[10px] font-mono font-bold border border-slate-300 px-2 py-0.5 bg-background">
-                        {item.category?.name || (item.type === 'transfer' ? 'Transfer' : 'General')}
-                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => openHistoryModal(item)}
+                            className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                            title="Settlement History Audit"
+                            aria-label={`Settlement history for ${item.name}`}
+                        >
+                            <Clock className="h-3.5 w-3.5" />
+                        </button>
+                        {item.status !== 'completed' && item.status !== 'cancelled' && (
+                            <button
+                                type="button"
+                                onClick={() => handleToggleStatus(item)}
+                                className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                                title={item.status === 'active' ? 'Pause Schedule' : 'Resume Schedule'}
+                                aria-label={item.status === 'active' ? `Pause ${item.name}` : `Resume ${item.name}`}
+                            >
+                                {item.status === 'active' ? (
+                                    <Pause className="h-3.5 w-3.5" />
+                                ) : (
+                                    <Play className="h-3.5 w-3.5" />
+                                )}
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => openEditModal(item)}
+                            className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                            title="Edit Schedule"
+                            aria-label={`Edit ${item.name}`}
+                        >
+                            <Edit2 className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => handleDelete(item)}
+                            className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
+                            title="Delete Schedule"
+                            aria-label={`Delete ${item.name}`}
+                        >
+                            <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                    </div>
                 </div>
 
                 <div className="flex items-center justify-between font-mono text-xs pt-1">
@@ -550,42 +596,36 @@ export default function Index({
                 </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2 font-mono text-xs">
-                {item.status === 'active' && (
+            <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2 font-mono text-xs">
+                <span className="text-[10px] font-mono font-bold border border-slate-300 px-2 py-0.5 bg-background text-slate-700 uppercase truncate max-w-[140px]">
+                    {item.category?.name || (item.type === 'transfer' ? 'Transfer' : 'General')}
+                </span>
+
+                {item.status === 'active' ? (
                     <button
                         type="button"
                         onClick={() => openSettleModal(item)}
-                        className="px-3 py-1 text-slate-900 hover:text-white hover:bg-slate-900 border border-slate-900 transition-colors inline-flex items-center gap-1 cursor-pointer font-bold"
+                        className="px-3 py-1 bg-slate-900 text-white font-mono text-xs font-bold uppercase hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
                     >
-                        <Check className="h-3 w-3" />
+                        <Check className="h-3.5 w-3.5" />
                         <span>Settle</span>
                     </button>
+                ) : item.status === 'paused' ? (
+                    <button
+                        type="button"
+                        onClick={() => handleToggleStatus(item)}
+                        className="px-3 py-1 bg-white text-slate-900 border border-slate-900 hover:bg-slate-900 hover:text-white font-mono text-xs font-bold uppercase transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0"
+                        title="Resume Schedule"
+                        aria-label={`Resume ${item.name}`}
+                    >
+                        <Play className="h-3.5 w-3.5" />
+                        <span>Resume</span>
+                    </button>
+                ) : (
+                    <span className="text-[10px] font-mono uppercase text-slate-400 font-bold">
+                        {item.status}
+                    </span>
                 )}
-                <button
-                    type="button"
-                    onClick={() => openHistoryModal(item)}
-                    className="px-2.5 py-1 text-slate-700 hover:text-slate-900 border border-slate-300 hover:border-slate-900 transition-colors inline-flex items-center gap-1 cursor-pointer"
-                    title="Settlement History"
-                >
-                    <Clock className="h-3 w-3" />
-                    <span>History</span>
-                </button>
-                <button
-                    type="button"
-                    onClick={() => openEditModal(item)}
-                    className="px-3 py-1 text-slate-700 hover:text-slate-900 border border-slate-300 hover:border-slate-900 transition-colors inline-flex items-center gap-1 cursor-pointer"
-                >
-                    <Edit2 className="h-3 w-3" />
-                    <span>Edit</span>
-                </button>
-                <button
-                    type="button"
-                    onClick={() => handleDelete(item)}
-                    className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-300 hover:border-rose-700 transition-colors cursor-pointer"
-                    title="Delete Schedule"
-                >
-                    <Trash2 className="h-3.5 w-3.5" />
-                </button>
             </div>
         </div>
     );
