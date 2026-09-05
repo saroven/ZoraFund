@@ -12,12 +12,21 @@ class InsightController extends Controller
 {
     public function index(): Response
     {
+        $insights = Insight::active()
+            ->orderBy('is_read')
+            ->orderBy('severity', 'desc')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
         return Inertia::render('Insights/Index', [
-            'insights' => Insight::active()
-                ->orderBy('is_read')
-                ->orderBy('severity', 'desc')
-                ->orderBy('created_at', 'desc')
-                ->get(),
+            'insights' => $insights,
+            'summary' => [
+                'total' => $insights->count(),
+                'unread' => $insights->where('is_read', false)->count(),
+                'critical' => $insights->where('severity', 'critical')->count(),
+                'warning' => $insights->where('severity', 'warning')->count(),
+                'info' => $insights->where('severity', 'info')->count(),
+            ],
         ]);
     }
 
@@ -27,6 +36,16 @@ class InsightController extends Controller
 
         $insight->markAsRead();
         return back()->with('success', 'Insight marked as read.');
+    }
+
+    public function markAllAsRead(): RedirectResponse
+    {
+        Insight::where('user_id', auth()->id())
+            ->active()
+            ->unread()
+            ->update(['is_read' => true]);
+
+        return back()->with('success', 'All notifications marked as read.');
     }
 
     public function destroy(Insight $insight): RedirectResponse

@@ -149,6 +149,18 @@ class TenantIsolationTest extends TestCase
         $this->actingAs($this->attacker)->delete(route('insights.destroy', $insight->id))->assertNotFound();
     }
 
+    public function test_cross_user_mark_all_read_does_not_affect_victims_insights(): void
+    {
+        $insight = new Insight(['type' => 'low_balance', 'title' => 'Owner insight', 'description' => 'Private', 'severity' => 'warning', 'is_read' => false]);
+        $insight->user_id = $this->owner->id;
+        $insight->save();
+
+        $this->actingAs($this->attacker)->post(route('insights.mark-all-read'))->assertRedirect();
+
+        // Victim's insight must remain unread
+        $this->assertFalse($insight->fresh()->is_read);
+    }
+
     public function test_unverified_user_cannot_reach_verified_app_routes(): void
     {
         $unverified = User::factory()->unverified()->create();

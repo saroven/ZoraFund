@@ -1,15 +1,17 @@
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, router } from '@inertiajs/react';
-import { 
-    AlertTriangle, 
-    AlertCircle, 
-    Info, 
-    CheckCircle2, 
-    ArrowRight, 
+import {
+    AlertTriangle,
+    AlertCircle,
+    Info,
+    CheckCircle2,
+    ArrowRight,
     Trash2,
-    Eye
+    Eye,
+    CheckCheck
 } from 'lucide-react';
 import { useState, useMemo } from 'react';
+import DataView, { Column } from '@/Components/DataView';
 import { formatDisplayDateTime } from '@/lib/formatters';
 
 interface Insight {
@@ -25,12 +27,30 @@ interface Insight {
     created_at: string;
 }
 
-interface Props {
-    insights: Insight[];
+interface InsightSummary {
+    total: number;
+    unread: number;
+    critical: number;
+    warning: number;
+    info: number;
 }
 
-export default function Index({ insights = [] }: Props) {
+interface Props {
+    insights: Insight[];
+    summary?: InsightSummary;
+}
+
+export default function Index({ insights = [], summary }: Props) {
     const [selectedTab, setSelectedTab] = useState<'all' | 'unread' | 'critical' | 'warning' | 'info'>('all');
+    const [searchQuery, setSearchQuery] = useState('');
+
+    const counts = useMemo(() => ({
+        all: summary?.total ?? insights.length,
+        unread: summary?.unread ?? insights.filter((i) => !i.is_read).length,
+        critical: summary?.critical ?? insights.filter((i) => i.severity === 'critical').length,
+        warning: summary?.warning ?? insights.filter((i) => i.severity === 'warning').length,
+        info: summary?.info ?? insights.filter((i) => i.severity === 'info').length,
+    }), [insights, summary]);
 
     const getSeverityBadge = (severity: string) => {
         switch (severity) {
@@ -59,175 +79,326 @@ export default function Index({ insights = [] }: Props) {
         router.patch(route('insights.read', id), {}, { preserveScroll: true });
     };
 
+    const markAllAsRead = () => {
+        router.post(route('insights.mark-all-read'), {}, { preserveScroll: true });
+    };
+
     const dismiss = (id: string) => {
         router.delete(route('insights.destroy', id), { preserveScroll: true });
     };
 
-    const formatDate = (dateString: string) => {
-        return formatDisplayDateTime(dateString);
-    };
-
     const filteredInsights = useMemo(() => {
-        return insights.filter((item) => {
-            if (selectedTab === 'unread') return !item.is_read;
-            if (selectedTab === 'critical') return item.severity === 'critical';
-            if (selectedTab === 'warning') return item.severity === 'warning';
-            if (selectedTab === 'info') return item.severity === 'info';
-            return true;
-        });
-    }, [insights, selectedTab]);
+        let list = insights;
+        if (selectedTab === 'unread') list = list.filter((item) => !item.is_read);
+        else if (selectedTab === 'critical') list = list.filter((item) => item.severity === 'critical');
+        else if (selectedTab === 'warning') list = list.filter((item) => item.severity === 'warning');
+        else if (selectedTab === 'info') list = list.filter((item) => item.severity === 'info');
 
-    const unreadCount = useMemo(() => {
-        return insights.filter(i => !i.is_read).length;
-    }, [insights]);
+        if (searchQuery.trim()) {
+            const q = searchQuery.toLowerCase();
+            list = list.filter((item) =>
+                item.title.toLowerCase().includes(q) ||
+                item.description.toLowerCase().includes(q) ||
+                item.type.toLowerCase().includes(q)
+            );
+        }
+        return list;
+    }, [insights, selectedTab, searchQuery]);
+
+    // DataView List Mode Columns
+    const columns: Column<Insight>[] = [
+        {
+            key: 'severity',
+            header: 'Severity',
+            render: (item) => {
+                const badge = getSeverityBadge(item.severity);
+                return (
+                    <div className="flex items-center gap-2">
+                        {badge.icon}
+                        <span className={`text-[10px] font-mono font-bold border px-1.5 py-0.5 uppercase ${badge.bg}`}>
+                            {badge.label}
+                        </span>
+                    </div>
+                );
+            }
+        },
+        {
+            key: 'title',
+            header: 'Insight & Details',
+            render: (item) => (
+                <div className="space-y-0.5 max-w-xl">
+                    <div className="flex items-center gap-2">
+                        <span className={`text-xs font-serif font-bold ${item.is_read ? 'text-slate-600' : 'text-slate-900'}`}>
+                            {item.title}
+                        </span>
+                        {!item.is_read && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 shrink-0" title="Unread" />
+                        )}
+                    </div>
+                    <p className="text-[11px] font-sans text-slate-500 line-clamp-1">
+                        {item.description}
+                    </p>
+                </div>
+            )
+        },
+        {
+            key: 'date',
+            header: 'Timestamp',
+            render: (item) => (
+                <span className="text-xs font-mono text-slate-500 whitespace-nowrap">
+                    {formatDisplayDateTime(item.created_at)}
+                </span>
+            )
+        },
+        {
+            key: 'status',
+            header: 'Status',
+            render: (item) => (
+                <span className={`text-[10px] font-mono font-bold border px-2 py-0.5 uppercase ${
+                    item.is_read
+                        ? 'border-slate-200 text-slate-400 bg-slate-50'
+                        : 'border-emerald-300 text-emerald-800 bg-emerald-50'
+                }`}>
+                    {item.is_read ? 'READ' : 'UNREAD'}
+                </span>
+            )
+        },
+        {
+            key: 'actions',
+            header: 'Actions',
+            align: 'right',
+            render: (item) => (
+                <div className="flex items-center justify-end gap-1 font-mono text-xs">
+                    {item.is_actionable && item.action_url && (
+                        <button
+                            type="button"
+                            onClick={() => router.visit(item.action_url!)}
+                            className="p-1.5 text-slate-900 hover:text-slate-900 border border-slate-300 hover:border-slate-900 transition-colors inline-flex items-center gap-1 cursor-pointer bg-white"
+                            title="Take Action"
+                        >
+                            <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                    )}
+                    {!item.is_read && (
+                        <button
+                            type="button"
+                            onClick={() => markAsRead(item.id)}
+                            className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer bg-white"
+                            title="Mark as read"
+                            aria-label={`Mark as read: ${item.title}`}
+                        >
+                            <Eye className="h-3.5 w-3.5" />
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        onClick={() => dismiss(item.id)}
+                        className="p-1.5 text-slate-400 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer bg-white"
+                        title="Dismiss Alert"
+                        aria-label={`Dismiss ${item.title}`}
+                    >
+                        <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                </div>
+            )
+        }
+    ];
+
+    // DataView Card Mode Renderer
+    const renderInsightCard = (item: Insight) => {
+        const badge = getSeverityBadge(item.severity);
+        return (
+            <div
+                className={`border-2 border-slate-900 p-6 space-y-4 flex flex-col justify-between h-full transition-colors ${
+                    item.is_read ? 'bg-slate-50 border-slate-300' : 'bg-white'
+                }`}
+            >
+                <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-3">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 border border-slate-300 bg-white">
+                                {badge.icon}
+                            </div>
+                            <div>
+                                <div className="flex items-center gap-2">
+                                    <h4 className={`font-serif font-bold text-base line-clamp-1 ${item.is_read ? 'text-slate-700' : 'text-slate-900'}`}>
+                                        {item.title}
+                                    </h4>
+                                    {!item.is_read && (
+                                        <span className="h-2 w-2 rounded-full bg-emerald-600 shrink-0" title="Unread" />
+                                    )}
+                                </div>
+                                <span className={`text-[10px] font-mono font-bold border px-1.5 py-0.2 uppercase block mt-1 w-fit ${badge.bg}`}>
+                                    {badge.label}
+                                </span>
+                            </div>
+                        </div>
+                        <span className="text-[10px] font-mono text-slate-500 shrink-0">
+                            {formatDisplayDateTime(item.created_at)}
+                        </span>
+                    </div>
+
+                    <p className="text-xs font-sans text-slate-700 leading-relaxed">
+                        {item.description}
+                    </p>
+                </div>
+
+                <div className="pt-3 border-t border-slate-200 flex items-center justify-between font-mono text-xs">
+                    <div className="flex items-center gap-3">
+                        {item.is_actionable && item.action_url && (
+                            <button
+                                type="button"
+                                onClick={() => router.visit(item.action_url!)}
+                                className="font-bold text-slate-900 hover:underline flex items-center gap-1 cursor-pointer"
+                            >
+                                <span>Take Action</span>
+                                <ArrowRight className="h-3.5 w-3.5" />
+                            </button>
+                        )}
+                        {!item.is_read && (
+                            <button
+                                type="button"
+                                onClick={() => markAsRead(item.id)}
+                                className="text-slate-500 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
+                            >
+                                <Eye className="h-3.5 w-3.5" />
+                                <span>Mark read</span>
+                            </button>
+                        )}
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => dismiss(item.id)}
+                        className="p-1.5 text-slate-400 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer bg-white"
+                        title="Dismiss Alert"
+                        aria-label={`Dismiss notification: ${item.title}`}
+                    >
+                        <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                </div>
+            </div>
+        );
+    };
 
     return (
         <AppLayout header="Notifications & Insights">
             <Head title="Notifications & Insights" />
 
             <div className="space-y-6">
-                {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+                {/* Header Title Bar */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
                     <div>
-                        <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">AUDITED INTELLIGENCE</span>
+                        <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">AUDITED INTELLIGENCE</span>
                         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Notifications & Insights</h2>
+                    </div>
+
+                    {counts.unread > 0 && (
+                        <div className="flex items-center gap-2 font-mono text-xs w-full sm:w-auto">
+                            <button
+                                type="button"
+                                onClick={markAllAsRead}
+                                className="px-4 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer w-full sm:w-auto"
+                                title="Mark all notifications as read"
+                            >
+                                <CheckCheck className="h-4 w-4 text-emerald-700" />
+                                <span>Mark All Read ({counts.unread})</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
+
+                {/* Standard 4-KPI Grid */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            TOTAL INTELLIGENCE
+                        </span>
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            {counts.all}
+                        </p>
+                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                            Active Signals Tracked
+                        </span>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            UNREAD ALERTS
+                        </span>
+                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${counts.unread > 0 ? 'text-emerald-800' : 'text-slate-900'}`}>
+                            {counts.unread}
+                        </p>
+                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                            Pending User Review
+                        </span>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            CRITICAL ATTENTION
+                        </span>
+                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${counts.critical > 0 ? 'text-rose-700' : 'text-slate-900'}`}>
+                            {counts.critical}
+                        </p>
+                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                            Immediate Risks
+                        </span>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            SYSTEM WARNINGS
+                        </span>
+                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${counts.warning > 0 ? 'text-amber-700' : 'text-slate-900'}`}>
+                            {counts.warning}
+                        </p>
+                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                            Budget & Target Deviations
+                        </span>
                     </div>
                 </div>
 
-                {/* Filter Toolbar */}
-                <div className="flex items-center border border-slate-900 text-xs font-mono overflow-x-auto no-scrollbar">
-                    <button
-                        onClick={() => setSelectedTab('all')}
-                        aria-pressed={selectedTab === 'all'}
-                        className={`px-4 py-2.5 uppercase font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                            selectedTab === 'all' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
-                        }`}
-                    >
-                        All ({insights.length})
-                    </button>
-                    <button
-                        onClick={() => setSelectedTab('unread')}
-                        aria-pressed={selectedTab === 'unread'}
-                        className={`px-4 py-2.5 uppercase font-bold transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
-                            selectedTab === 'unread' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
-                        }`}
-                    >
-                        <span>Unread</span>
-                        {unreadCount > 0 && (
-                            <span className="px-1.5 py-0.5 bg-emerald-500 text-white text-[10px]">
-                                {unreadCount}
-                            </span>
-                        )}
-                    </button>
-                    <button
-                        onClick={() => setSelectedTab('critical')}
-                        aria-pressed={selectedTab === 'critical'}
-                        className={`px-4 py-2.5 uppercase font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                            selectedTab === 'critical' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
-                        }`}
-                    >
-                        Critical
-                    </button>
-                    <button
-                        onClick={() => setSelectedTab('warning')}
-                        aria-pressed={selectedTab === 'warning'}
-                        className={`px-4 py-2.5 uppercase font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                            selectedTab === 'warning' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
-                        }`}
-                    >
-                        Warnings
-                    </button>
-                    <button
-                        onClick={() => setSelectedTab('info')}
-                        aria-pressed={selectedTab === 'info'}
-                        className={`px-4 py-2.5 uppercase font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                            selectedTab === 'info' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
-                        }`}
-                    >
-                        Info
-                    </button>
+                {/* Detached Status / Type Filter Tabs Bar */}
+                <div className="border-b border-slate-200 pb-3">
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
+                        {[
+                            { key: 'all', label: `All (${counts.all})` },
+                            { key: 'unread', label: `Unread (${counts.unread})` },
+                            { key: 'critical', label: `Critical (${counts.critical})` },
+                            { key: 'warning', label: `Warnings (${counts.warning})` },
+                            { key: 'info', label: `Info (${counts.info})` },
+                        ].map((tab) => (
+                            <button
+                                key={tab.key}
+                                type="button"
+                                onClick={() => setSelectedTab(tab.key as any)}
+                                aria-pressed={selectedTab === tab.key}
+                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                    selectedTab === tab.key
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
-                {/* Notifications Cards Container */}
-                <div className="space-y-4">
-                    {filteredInsights.length === 0 ? (
-                        <div className="border-2 border-slate-900 bg-white p-16 text-center space-y-3 font-mono">
-                            <div className="h-12 w-12 border border-slate-900 bg-background text-slate-900 mx-auto flex items-center justify-center">
-                                <CheckCircle2 className="h-6 w-6" />
-                            </div>
-                            <h3 className="font-serif text-xl font-bold text-slate-900">All clear! No alerts matching criteria.</h3>
-                            <p className="text-xs text-slate-600 max-w-sm mx-auto font-sans">
-                                You are up to date. New automated portfolio alerts and spending insights will appear here.
-                            </p>
-                        </div>
-                    ) : (
-                        filteredInsights.map((insight) => {
-                            const badge = getSeverityBadge(insight.severity);
-
-                            return (
-                                <div 
-                                    key={insight.id} 
-                                    className={`border-2 border-slate-900 p-6 space-y-4 transition-colors ${
-                                        insight.is_read ? 'bg-background border-slate-300' : 'bg-white'
-                                    }`}
-                                >
-                                    <div className="flex items-start justify-between gap-4">
-                                        <div className="flex items-center gap-3">
-                                            {badge.icon}
-                                            <div>
-                                                <h4 className="font-serif font-bold text-slate-900 text-base">
-                                                    {insight.title}
-                                                </h4>
-                                                <span className="text-[10px] font-mono font-bold border border-slate-300 px-2 py-0.5 uppercase bg-white block mt-1 w-fit">
-                                                    {badge.label}
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <span className="text-xs font-mono text-slate-500 shrink-0">
-                                            {formatDate(insight.created_at)}
-                                        </span>
-                                    </div>
-
-                                    <p className="text-xs font-sans text-slate-700 leading-relaxed">
-                                        {insight.description}
-                                    </p>
-                                    
-                                    <div className="pt-3 border-t border-slate-200 flex items-center justify-between font-mono text-xs">
-                                        <div className="flex items-center gap-4">
-                                            {insight.is_actionable && insight.action_url && (
-                                                <button 
-                                                    onClick={() => router.visit(insight.action_url!)}
-                                                    className="font-bold text-slate-900 hover:underline flex items-center gap-1 cursor-pointer"
-                                                >
-                                                    <span>Take Action</span>
-                                                    <ArrowRight className="h-3.5 w-3.5" />
-                                                </button>
-                                            )}
-                                            {!insight.is_read && (
-                                                <button 
-                                                    onClick={() => markAsRead(insight.id)}
-                                                    className="text-slate-500 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
-                                                >
-                                                    <Eye className="h-3.5 w-3.5" />
-                                                    <span>Mark as read</span>
-                                                </button>
-                                            )}
-                                        </div>
-
-                                        <button 
-                                            onClick={() => dismiss(insight.id)}
-                                            className="p-1 text-slate-400 hover:text-rose-700 cursor-pointer"
-                                            title="Dismiss Notification"
-                                            aria-label={`Dismiss notification: ${insight.title}`}
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })
-                    )}
-                </div>
+                {/* DataView Component (List & Card View Modes) */}
+                <DataView<Insight>
+                    data={filteredInsights}
+                    columns={columns}
+                    cardRenderer={renderInsightCard}
+                    keyExtractor={(item) => item.id}
+                    searchable={true}
+                    searchValue={searchQuery}
+                    onSearchChange={setSearchQuery}
+                    searchPlaceholder="Search alerts and intelligence..."
+                    emptyMessage="All clear! No alerts matching criteria."
+                    defaultView="list"
+                />
             </div>
         </AppLayout>
     );
