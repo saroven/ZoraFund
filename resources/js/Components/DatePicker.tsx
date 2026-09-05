@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 interface DatePickerProps {
@@ -27,19 +27,30 @@ export default function DatePicker({
     const containerRef = useRef<HTMLDivElement>(null);
 
     // Initial calendar view date (defaults to value date or current date)
-    const initialDate = value ? new Date(value) : new Date();
+    const initialDate = value ? new Date(value + 'T00:00:00') : new Date();
     const [viewYear, setViewYear] = useState(initialDate.getFullYear());
     const [viewMonth, setViewMonth] = useState(initialDate.getMonth());
 
     useEffect(() => {
         if (value) {
-            const d = new Date(value);
+            const d = new Date(value + 'T00:00:00');
             if (!isNaN(d.getTime())) {
                 setViewYear(d.getFullYear());
                 setViewMonth(d.getMonth());
             }
         }
     }, [value]);
+
+    const years = useMemo(() => {
+        const currYear = new Date().getFullYear();
+        const minYear = Math.min(viewYear - 10, currYear - 20, 2000);
+        const maxYear = Math.max(viewYear + 10, currYear + 20, 2045);
+        const list: number[] = [];
+        for (let y = minYear; y <= maxYear; y++) {
+            list.push(y);
+        }
+        return list;
+    }, [viewYear]);
 
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
@@ -219,21 +230,47 @@ export default function DatePicker({
                         <button
                             type="button"
                             onClick={handlePrevMonth}
-                            className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-slate-900"
+                            className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer border border-transparent hover:border-slate-300"
                             title="Previous Month"
                             aria-label="Previous Month"
                         >
                             <ChevronLeft className="h-4 w-4" />
                         </button>
 
-                        <div className="font-bold text-slate-900 text-xs" aria-live="polite">
-                            {MONTH_NAMES[viewMonth]} {viewYear}
+                        <div className="flex items-center gap-1.5 font-mono">
+                            {/* Month Dropdown */}
+                            <select
+                                value={viewMonth}
+                                onChange={(e) => setViewMonth(Number(e.target.value))}
+                                className="h-7 border border-slate-300 bg-white hover:border-slate-900 px-2 py-0 text-xs font-mono font-bold text-slate-900 outline-none cursor-pointer transition-colors focus:border-slate-900"
+                                aria-label="Select Month"
+                            >
+                                {MONTH_NAMES.map((name, idx) => (
+                                    <option key={name} value={idx}>
+                                        {name}
+                                    </option>
+                                ))}
+                            </select>
+
+                            {/* Year Dropdown */}
+                            <select
+                                value={viewYear}
+                                onChange={(e) => setViewYear(Number(e.target.value))}
+                                className="h-7 border border-slate-300 bg-white hover:border-slate-900 px-2 py-0 text-xs font-mono font-bold text-slate-900 outline-none cursor-pointer transition-colors focus:border-slate-900"
+                                aria-label="Select Year"
+                            >
+                                {years.map((y) => (
+                                    <option key={y} value={y}>
+                                        {y}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
 
                         <button
                             type="button"
                             onClick={handleNextMonth}
-                            className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-slate-900"
+                            className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer border border-transparent hover:border-slate-300"
                             title="Next Month"
                             aria-label="Next Month"
                         >
