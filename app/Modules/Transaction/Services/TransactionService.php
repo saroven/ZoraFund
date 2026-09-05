@@ -62,7 +62,92 @@ class TransactionService
             $query->where('amount', '<=', $filters['max_amount']);
         }
 
+        if (isset($filters['is_recurring']) && $filters['is_recurring'] !== '') {
+            $query->where('is_recurring', filter_var($filters['is_recurring'], FILTER_VALIDATE_BOOLEAN));
+        }
+
         return $query->paginate($perPage);
+    }
+
+    /**
+     * Get transaction summary for KPIs and tab counts.
+     */
+    public function getTransactionSummary(array $filters = []): array
+    {
+        $hasCustomDate = !empty($filters['date_from']) || !empty($filters['date_to']);
+
+        // Base query for cashflow totals
+        $baseQuery = Transaction::query();
+
+        if (isset($filters['account_id']) && !empty($filters['account_id'])) {
+            $baseQuery->forAccount($filters['account_id']);
+        }
+        if (isset($filters['category_id']) && !empty($filters['category_id'])) {
+            $baseQuery->forCategory($filters['category_id']);
+        }
+        if (!empty($filters['date_from'])) {
+            $baseQuery->where('transaction_date', '>=', $filters['date_from']);
+        }
+        if (!empty($filters['date_to'])) {
+            $baseQuery->where('transaction_date', '<=', $filters['date_to']);
+        }
+        if (!$hasCustomDate) {
+            // Default cashflow metrics to current month if no custom date filter is set
+            $baseQuery->whereYear('transaction_date', now()->year)
+                      ->whereMonth('transaction_date', now()->month);
+        }
+
+        $typeTotals = (clone $baseQuery)
+            ->selectRaw('type, SUM(amount) as total')
+            ->groupBy('type')
+            ->pluck('total', 'type')
+            ->toArray();
+
+        $inflow = (float) ($typeTotals['credit'] ?? 0);
+        $outflow = (float) ($typeTotals['debit'] ?? 0);
+        $net = $inflow - $outflow;
+
+        // Base query for tab counts
+        $countQuery = Transaction::query();
+        if (isset($filters['account_id']) && !empty($filters['account_id'])) {
+            $countQuery->forAccount($filters['account_id']);
+        }
+        if (isset($filters['category_id']) && !empty($filters['category_id'])) {
+            $countQuery->forCategory($filters['category_id']);
+        }
+        if (!empty($filters['date_from'])) {
+            $countQuery->where('transaction_date', '>=', $filters['date_from']);
+        }
+        if (!empty($filters['date_to'])) {
+            $countQuery->where('transaction_date', '<=', $filters['date_to']);
+        }
+
+        $countsByType = (clone $countQuery)
+            ->selectRaw('type, COUNT(*) as count')
+            ->groupBy('type')
+            ->pluck('count', 'type')
+            ->toArray();
+
+        $recurringCount = (clone $countQuery)
+            ->where('is_recurring', true)
+            ->count();
+
+        $totalCount = (clone $countQuery)->count();
+
+        return [
+            'inflow' => $inflow,
+            'outflow' => $outflow,
+            'net' => $net,
+            'total_count' => $totalCount,
+            'period_label' => $hasCustomDate ? 'Filtered' : now()->format('M Y'),
+            'counts' => [
+                'all' => $totalCount,
+                'debit' => (int) ($countsByType['debit'] ?? 0),
+                'credit' => (int) ($countsByType['credit'] ?? 0),
+                'transfer' => (int) ($countsByType['transfer'] ?? 0),
+                'recurring' => $recurringCount,
+            ],
+        ];
     }
 
     /**

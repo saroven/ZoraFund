@@ -29,7 +29,7 @@ class TransactionController extends Controller
         $filters = $request->only([
             'type', 'account_id', 'category_id',
             'date_from', 'date_to', 'search',
-            'min_amount', 'max_amount',
+            'min_amount', 'max_amount', 'is_recurring',
         ]);
 
         return Inertia::render('Transactions/Index', [
@@ -37,6 +37,7 @@ class TransactionController extends Controller
             'accounts' => Account::active()->get(['id', 'name', 'type']),
             'categories' => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color', 'is_system']),
             'customCategories' => Category::custom(auth()->id())->get(['id', 'name', 'type', 'color']),
+            'summary' => $this->transactionService->getTransactionSummary($filters),
             'filters' => $filters,
         ]);
     }

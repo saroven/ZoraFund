@@ -160,6 +160,53 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
         return accounts.reduce((sum, a) => sum + (Number(a.balance) || 0), 0);
     }, [accounts]);
 
+    const bankSummary = useMemo(() => summary.find((s) => s.type === 'bank'), [summary]);
+    const walletSummary = useMemo(() => summary.find((s) => s.type === 'wallet'), [summary]);
+    const otherSummary = useMemo(() => {
+        const others = summary.filter((s) => s.type !== 'bank' && s.type !== 'wallet');
+        return {
+            count: others.reduce((sum, s) => sum + s.count, 0),
+            total_balance: others.reduce((sum, s) => sum + Number(s.total_balance), 0),
+        };
+    }, [summary]);
+
+    const typeCounts = useMemo(() => {
+        const counts: Record<string, number> = {
+            all: accounts.length,
+            bank: 0,
+            wallet: 0,
+            credit_card: 0,
+            cash: 0,
+        };
+        accounts.forEach((acc) => {
+            if (counts[acc.type] !== undefined) {
+                counts[acc.type]++;
+            } else {
+                counts[acc.type] = (counts[acc.type] || 0) + 1;
+            }
+        });
+        return counts;
+    }, [accounts]);
+
+    const typeTabs = useMemo(() => {
+        const standardTabs = [
+            { key: 'all', label: `All (${typeCounts.all})` },
+            { key: 'bank', label: `Bank Accounts (${typeCounts.bank || 0})` },
+            { key: 'wallet', label: `Digital Wallets (${typeCounts.wallet || 0})` },
+            { key: 'credit_card', label: `Credit Cards (${typeCounts.credit_card || 0})` },
+            { key: 'cash', label: `Cash Reserves (${typeCounts.cash || 0})` },
+        ];
+        Object.keys(typeCounts).forEach((k) => {
+            if (!['all', 'bank', 'wallet', 'credit_card', 'cash'].includes(k) && typeCounts[k] > 0) {
+                standardTabs.push({
+                    key: k,
+                    label: `${k.replace('_', ' ')} (${typeCounts[k]})`,
+                });
+            }
+        });
+        return standardTabs;
+    }, [typeCounts]);
+
     // DataView List Mode Columns
     const columns: Column<AccountItem>[] = [
         {
@@ -311,11 +358,11 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
         <AppLayout header="Accounts Portfolio">
             <Head title="Accounts Portfolio" />
 
-            <div className="space-y-8">
+            <div className="space-y-6 font-sans">
                 {/* Header Title & Add Account CTA */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>
-                        <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">ASSET ARCHITECTURE</span>
+                        <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">ASSET ARCHITECTURE</span>
                         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Accounts Portfolio</h2>
                     </div>
                     <PrimaryButton
@@ -327,30 +374,75 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                     </PrimaryButton>
                 </div>
 
-                {/* Consolidated Balance Sheet Hero Banner */}
-                <div className="border-2 border-slate-900 bg-white p-4 sm:p-8 space-y-4 sm:space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-8 items-center">
-                        <div className="md:col-span-6 space-y-1.5 sm:space-y-2">
-                            <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">
-                                CONSOLIDATED LIQUID POSITION
-                            </span>
-                            <div className="text-2xl sm:text-4xl font-mono font-bold text-slate-900 tabular-nums">
-                                {formatCurrency(netWorth || totalLiquidAssets)}
-                            </div>
-                            <p className="text-xs font-sans text-slate-600">
-                                Total consolidated funds across <strong className="text-slate-900">{accounts.length} linked accounts</strong>.
-                            </p>
-                        </div>
+                {/* Standard 4-KPI Summary Grid */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            CONSOLIDATED POSITION
+                        </span>
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            {formatCurrency(netWorth || totalLiquidAssets)}
+                        </p>
+                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                            Across {accounts.length} Active Accounts
+                        </span>
+                    </div>
 
-                        <div className="md:col-span-6 grid grid-cols-2 gap-2 sm:gap-3 border-t md:border-t-0 md:border-l-2 border-slate-200 pt-3 md:pt-0 md:pl-8 text-xs font-mono">
-                            {summary.map((item) => (
-                                <div key={item.type} className="p-2 sm:p-3 border border-slate-200 bg-background">
-                                    <span className="text-[10px] sm:text-xs text-slate-500 uppercase block">{item.type}s</span>
-                                    <span className="text-xs sm:text-sm font-bold text-slate-900 tabular-nums block mt-0.5">{formatCurrency(item.total_balance)}</span>
-                                    <span className="text-[10px] sm:text-xs text-slate-500">{item.count} Active</span>
-                                </div>
-                            ))}
-                        </div>
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            BANK ACCOUNTS
+                        </span>
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            {formatCurrency(bankSummary?.total_balance || 0)}
+                        </p>
+                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                            {bankSummary?.count || 0} Institutional Accounts
+                        </span>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            DIGITAL WALLETS
+                        </span>
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            {formatCurrency(walletSummary?.total_balance || 0)}
+                        </p>
+                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                            {walletSummary?.count || 0} Connected MFS Wallets
+                        </span>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            CREDIT & RESERVES
+                        </span>
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            {formatCurrency(otherSummary.total_balance)}
+                        </p>
+                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                            {otherSummary.count} Cards & Cash Reserves
+                        </span>
+                    </div>
+                </div>
+
+                {/* Detached Status / Type Filter Tabs Bar */}
+                <div className="border-b border-slate-200 pb-3">
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
+                        {typeTabs.map((tab) => (
+                            <button
+                                key={tab.key}
+                                type="button"
+                                onClick={() => setSelectedType(tab.key)}
+                                aria-pressed={selectedType === tab.key}
+                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                    selectedType === tab.key
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
                     </div>
                 </div>
 
@@ -367,26 +459,7 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                     onSearchChange={setSearchQuery}
                     searchPlaceholder="Search account name, provider..."
                     emptyMessage="No records found matching your criteria."
-                    defaultView="card"
-                    headerActions={
-                        <div className="flex items-center border border-slate-900 text-xs font-mono w-full sm:w-auto overflow-x-auto">
-                            {['all', 'bank', 'wallet', 'credit_card', 'cash'].map((type) => (
-                                <button
-                                    key={type}
-                                    type="button"
-                                    onClick={() => setSelectedType(type)}
-                                    aria-pressed={selectedType === type}
-                                    className={`px-3 py-2 uppercase font-bold transition-colors shrink-0 cursor-pointer ${
-                                        selectedType === type
-                                            ? 'bg-slate-900 text-white'
-                                            : 'bg-white text-slate-700 hover:bg-slate-50'
-                                    }`}
-                                >
-                                    {type === 'all' ? `All (${accounts.length})` : type.replace('_', ' ')}
-                                </button>
-                            ))}
-                        </div>
-                    }
+                    defaultView="list"
                 />
 
                 {/* Add/Edit Account Modal */}

@@ -59,6 +59,21 @@ interface Transaction {
     category: Category | null;
 }
 
+interface TransactionSummary {
+    inflow: number;
+    outflow: number;
+    net: number;
+    total_count: number;
+    period_label: string;
+    counts: {
+        all: number;
+        debit: number;
+        credit: number;
+        transfer: number;
+        recurring: number;
+    };
+}
+
 interface Props {
     transactions: {
         data: Transaction[];
@@ -69,10 +84,11 @@ interface Props {
     accounts: Account[];
     categories: Category[];
     customCategories?: Category[];
+    summary?: TransactionSummary;
     filters: any;
 }
 
-export default function Index({ transactions, accounts = [], categories = [], customCategories: propCustomCategories, filters }: Props) {
+export default function Index({ transactions, accounts = [], categories = [], customCategories: propCustomCategories, summary, filters }: Props) {
     const pageProps = usePage().props as any;
     const customCategories: Category[] = propCustomCategories || pageProps.customCategories || [];
     const [search, setSearch] = useState(filters.search || '');
@@ -80,6 +96,26 @@ export default function Index({ transactions, accounts = [], categories = [], cu
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+
+    const activeTab = filters.is_recurring ? 'recurring' : (filters.type || 'all');
+
+    const handleTabClick = (tabKey: string) => {
+        const nextFilters = { ...filters };
+        delete nextFilters.page;
+
+        if (tabKey === 'all') {
+            delete nextFilters.type;
+            delete nextFilters.is_recurring;
+        } else if (tabKey === 'recurring') {
+            delete nextFilters.type;
+            nextFilters.is_recurring = '1';
+        } else {
+            delete nextFilters.is_recurring;
+            nextFilters.type = tabKey;
+        }
+
+        router.get(route('transactions.index'), nextFilters, { preserveState: true, replace: true });
+    };
 
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
@@ -133,11 +169,43 @@ export default function Index({ transactions, accounts = [], categories = [], cu
         });
     };
 
-    const openCreateModal = () => {
+    const handleTypeChange = (newType: 'debit' | 'credit' | 'transfer') => {
+        setData((prev) => {
+            const updated = { ...prev, type: newType };
+            if (newType === 'transfer') {
+                updated.category_id = '';
+                updated.payee = '';
+                if (!updated.to_account_id || updated.to_account_id === updated.account_id) {
+                    const destination = accounts.find((a) => a.id !== updated.account_id);
+                    if (destination) updated.to_account_id = destination.id;
+                }
+            } else {
+                updated.to_account_id = '';
+            }
+            return updated;
+        });
+    };
+
+    const openCreateModal = (initialType?: 'debit' | 'credit' | 'transfer' | React.MouseEvent) => {
         reset();
-        if (accounts.length > 0) setData('account_id', accounts[0].id);
         clearErrors();
         setEditingTransaction(null);
+        const resolvedType: 'debit' | 'credit' | 'transfer' = (initialType === 'credit' || initialType === 'transfer') ? initialType : 'debit';
+        const sourceAcc = accounts.length > 0 ? accounts[0].id : '';
+        const destAcc = accounts.length > 1 ? accounts[1].id : '';
+        setData({
+            account_id: sourceAcc,
+            to_account_id: resolvedType === 'transfer' ? destAcc : '',
+            category_id: '',
+            type: resolvedType,
+            amount: '',
+            description: '',
+            payee: '',
+            transaction_date: new Date().toISOString().split('T')[0],
+            reference: '',
+            notes: '',
+            is_recurring: false,
+        });
         setIsModalOpen(true);
     };
 
@@ -408,6 +476,84 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                     </div>
                 </div>
 
+                {/* Top 4-KPI Cashflow Grid */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            TOTAL CASH INFLOW
+                        </span>
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-emerald-800 tabular-nums truncate">
+                            +{formatCurrency(summary?.inflow || 0)}
+                        </p>
+                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                            {summary?.period_label || 'Current Period'} Credits
+                        </span>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            TOTAL CASH OUTFLOW
+                        </span>
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            -{formatCurrency(summary?.outflow || 0)}
+                        </p>
+                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                            {summary?.period_label || 'Current Period'} Debits
+                        </span>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            NET CASHFLOW
+                        </span>
+                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${(summary?.net || 0) >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
+                            {(summary?.net || 0) >= 0 ? '+' : ''}{formatCurrency(summary?.net || 0)}
+                        </p>
+                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                            Net Cash Position
+                        </span>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            AUDITED ENTRIES
+                        </span>
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            {summary?.total_count ?? transactions.data.length}
+                        </p>
+                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                            Recorded Ledger Entries
+                        </span>
+                    </div>
+                </div>
+
+                {/* Detached Status / Type Filter Tabs Bar */}
+                <div className="border-b border-slate-200 pb-3">
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
+                        {[
+                            { key: 'all', label: `All (${summary?.counts?.all ?? transactions.data.length})` },
+                            { key: 'debit', label: `Expenses (${summary?.counts?.debit ?? 0})` },
+                            { key: 'credit', label: `Income (${summary?.counts?.credit ?? 0})` },
+                            { key: 'transfer', label: `Transfers (${summary?.counts?.transfer ?? 0})` },
+                            { key: 'recurring', label: `Recurring (${summary?.counts?.recurring ?? 0})` },
+                        ].map((tab) => (
+                            <button
+                                key={tab.key}
+                                type="button"
+                                onClick={() => handleTabClick(tab.key)}
+                                aria-pressed={activeTab === tab.key}
+                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                    activeTab === tab.key
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
                 {/* DataView Table & Grid Component */}
                 <DataView<Transaction>
                     data={transactions.data}
@@ -429,17 +575,6 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                     defaultView="list"
                     headerActions={
                         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                            <select
-                                className="h-9 border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
-                                value={filters.type || ''}
-                                onChange={(e) => router.get(route('transactions.index'), { ...filters, type: e.target.value }, { preserveState: true })}
-                            >
-                                <option value="">All Types</option>
-                                <option value="credit">Income</option>
-                                <option value="debit">Expense</option>
-                                <option value="transfer">Transfer</option>
-                            </select>
-
                             <select
                                 className="h-9 border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                 value={filters.account_id || ''}
@@ -467,7 +602,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                     align="right"
                                     className="w-[155px] sm:w-[170px] shrink-0"
                                 />
-                                {(filters.date_from || filters.date_to || filters.type || filters.account_id) && (
+                                {(filters.date_from || filters.date_to || filters.type || filters.account_id || filters.is_recurring) && (
                                     <button
                                         type="button"
                                         onClick={() => router.get(route('transactions.index'), {}, { preserveState: true })}
@@ -502,7 +637,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                         <div className="flex border border-slate-900 text-xs font-mono">
                             <button
                                 type="button"
-                                onClick={() => setData('type', 'debit')}
+                                onClick={() => handleTypeChange('debit')}
                                 aria-pressed={data.type === 'debit'}
                                 className={`flex-1 py-2 font-bold uppercase transition-colors cursor-pointer ${
                                     data.type === 'debit' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
@@ -512,7 +647,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setData('type', 'credit')}
+                                onClick={() => handleTypeChange('credit')}
                                 aria-pressed={data.type === 'credit'}
                                 className={`flex-1 py-2 font-bold uppercase transition-colors cursor-pointer ${
                                     data.type === 'credit' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
@@ -522,7 +657,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setData('type', 'transfer')}
+                                onClick={() => handleTypeChange('transfer')}
                                 aria-pressed={data.type === 'transfer'}
                                 className={`flex-1 py-2 font-bold uppercase transition-colors cursor-pointer ${
                                     data.type === 'transfer' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
@@ -533,6 +668,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            {/* Amount (BDT) */}
                             <div className="md:col-span-2">
                                 <InputLabel htmlFor="amount" value="Amount (BDT)" />
                                 <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
@@ -551,108 +687,197 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 <InputError message={errors.amount} className="mt-1.5" />
                             </div>
 
-                            <div>
-                                <InputLabel htmlFor="account_id" value={data.type === 'transfer' ? 'From Account' : 'Account'} />
-                                <select
-                                    id="account_id"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
-                                    value={data.account_id}
-                                    onChange={(e) => setData('account_id', e.target.value)}
-                                    required
-                                >
-                                    <option value="">Select Account</option>
-                                    {accounts.map(acc => (
-                                        <option key={acc.id} value={acc.id}>{acc.name}</option>
-                                    ))}
-                                </select>
-                                <InputError message={errors.account_id} className="mt-1.5" />
-                            </div>
-
+                            {/* Account Routing Row */}
                             {data.type === 'transfer' ? (
-                                <div>
-                                    <InputLabel htmlFor="to_account_id" value="To Account" />
-                                    <select
-                                        id="to_account_id"
-                                        className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
-                                        value={data.to_account_id}
-                                        onChange={(e) => setData('to_account_id', e.target.value)}
-                                        required
-                                    >
-                                        <option value="">Select Destination</option>
-                                        {accounts.filter(acc => acc.id !== data.account_id).map(acc => (
-                                            <option key={acc.id} value={acc.id}>{acc.name}</option>
-                                        ))}
-                                    </select>
-                                    <InputError message={errors.to_account_id} className="mt-1.5" />
-                                </div>
-                            ) : (
-                                <div>
-                                    <div className="flex items-center justify-between">
-                                        <InputLabel htmlFor="category_id" value="Category" />
-                                        <button
-                                            type="button"
-                                            onClick={() => setIsCategoryModalOpen(true)}
-                                            className="text-[11px] font-mono font-bold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                <>
+                                    <div>
+                                        <InputLabel htmlFor="account_id" value="From Account (Source)" />
+                                        <select
+                                            id="account_id"
+                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            value={data.account_id}
+                                            onChange={(e) => {
+                                                const newFrom = e.target.value;
+                                                setData((prev) => ({
+                                                    ...prev,
+                                                    account_id: newFrom,
+                                                    to_account_id: prev.to_account_id === newFrom
+                                                        ? (accounts.find((a) => a.id !== newFrom)?.id || '')
+                                                        : prev.to_account_id,
+                                                }));
+                                            }}
+                                            required
                                         >
-                                            <Plus className="h-3 w-3" />
-                                            <span>New Category</span>
-                                        </button>
+                                            <option value="">Select Source Account</option>
+                                            {accounts.map(acc => (
+                                                <option key={acc.id} value={acc.id}>{acc.name} ({acc.type})</option>
+                                            ))}
+                                        </select>
+                                        <InputError message={errors.account_id} className="mt-1.5" />
                                     </div>
-                                    <select
-                                        id="category_id"
-                                        className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
-                                        value={data.category_id}
-                                        onChange={(e) => setData('category_id', e.target.value)}
-                                    >
-                                        <option value="">Select Category</option>
-                                        {categories.filter(c => matchCategoryType(c.type, data.type)).map(cat => (
-                                            <option key={cat.id} value={cat.id}>{cat.name}</option>
-                                        ))}
-                                    </select>
-                                    <InputError message={errors.category_id} className="mt-1.5" />
-                                </div>
+
+                                    <div>
+                                        <InputLabel htmlFor="to_account_id" value="To Account (Destination)" />
+                                        <select
+                                            id="to_account_id"
+                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            value={data.to_account_id}
+                                            onChange={(e) => setData('to_account_id', e.target.value)}
+                                            required
+                                        >
+                                            <option value="">Select Destination Account</option>
+                                            {accounts.filter(acc => acc.id !== data.account_id).map(acc => (
+                                                <option key={acc.id} value={acc.id}>{acc.name} ({acc.type})</option>
+                                            ))}
+                                        </select>
+                                        <InputError message={errors.to_account_id} className="mt-1.5" />
+                                    </div>
+                                </>
+                            ) : (
+                                <>
+                                    <div>
+                                        <InputLabel
+                                            htmlFor="account_id"
+                                            value={data.type === 'credit' ? 'Deposit To Account' : 'Payment Source Account'}
+                                        />
+                                        <select
+                                            id="account_id"
+                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            value={data.account_id}
+                                            onChange={(e) => setData('account_id', e.target.value)}
+                                            required
+                                        >
+                                            <option value="">Select Account</option>
+                                            {accounts.map(acc => (
+                                                <option key={acc.id} value={acc.id}>{acc.name} ({acc.type})</option>
+                                            ))}
+                                        </select>
+                                        <InputError message={errors.account_id} className="mt-1.5" />
+                                    </div>
+
+                                    <div>
+                                        <div className="flex items-center justify-between">
+                                            <InputLabel
+                                                htmlFor="category_id"
+                                                value={data.type === 'credit' ? 'Income Category' : 'Expense Category'}
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setIsCategoryModalOpen(true)}
+                                                className="text-[11px] font-mono font-bold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                            >
+                                                <Plus className="h-3 w-3" />
+                                                <span>New Category</span>
+                                            </button>
+                                        </div>
+                                        <select
+                                            id="category_id"
+                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            value={data.category_id}
+                                            onChange={(e) => setData('category_id', e.target.value)}
+                                        >
+                                            <option value="">Select Category</option>
+                                            {categories.filter(c => matchCategoryType(c.type, data.type)).map(cat => (
+                                                <option key={cat.id} value={cat.id}>{cat.name}</option>
+                                            ))}
+                                        </select>
+                                        <InputError message={errors.category_id} className="mt-1.5" />
+                                    </div>
+                                </>
                             )}
 
+                            {/* Description (Contextual Placeholder) */}
                             <div className="md:col-span-2">
-                                <InputLabel htmlFor="description" value="Description" />
+                                <InputLabel
+                                    htmlFor="description"
+                                    value={data.type === 'transfer' ? 'Transfer Description / Note' : 'Description'}
+                                />
                                 <TextInput
                                     id="description"
                                     type="text"
                                     className="w-full mt-1"
                                     value={data.description}
                                     onChange={(e) => setData('description', e.target.value)}
-                                    placeholder="What was this transaction for?"
+                                    placeholder={
+                                        data.type === 'transfer'
+                                            ? 'e.g. ATM withdrawal, Monthly savings allocation, Wallet cash-in'
+                                            : data.type === 'credit'
+                                            ? 'Source of earnings (e.g. Monthly salary, Freelance milestone, Dividend)'
+                                            : 'What was this expense for? (e.g. Team dinner, Office supplies, Rent)'
+                                    }
                                 />
                                 <InputError message={errors.description} className="mt-1.5" />
                             </div>
 
-                            <div>
-                                <InputLabel htmlFor="payee" value="Payee / Payer" />
-                                <TextInput
-                                    id="payee"
-                                    type="text"
-                                    className="w-full mt-1"
-                                    value={data.payee}
-                                    onChange={(e) => setData('payee', e.target.value)}
-                                    placeholder="Entity paid or received from"
-                                />
-                                <InputError message={errors.payee} className="mt-1.5" />
-                            </div>
+                            {/* Details Row: Payee / Ref & Date */}
+                            {data.type === 'transfer' ? (
+                                <>
+                                    <div>
+                                        <InputLabel htmlFor="reference" value="Transfer TrxID / Ref # (Optional)" />
+                                        <TextInput
+                                            id="reference"
+                                            type="text"
+                                            className="w-full mt-1"
+                                            value={data.reference}
+                                            onChange={(e) => setData('reference', e.target.value)}
+                                            placeholder="e.g. Bank TrxID, Deposit Slip #"
+                                        />
+                                        <InputError message={errors.reference} className="mt-1.5" />
+                                    </div>
 
-                            <div>
-                                <InputLabel htmlFor="transaction_date" value="Transaction Date" />
-                                <TextInput
-                                    id="transaction_date"
-                                    type="date"
-                                    className="w-full mt-1 cursor-pointer"
-                                    value={data.transaction_date}
-                                    onChange={(e) => setData('transaction_date', e.target.value)}
-                                    onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
-                                    required
-                                />
-                                <InputError message={errors.transaction_date} className="mt-1.5" />
-                            </div>
+                                    <div>
+                                        <InputLabel htmlFor="transaction_date" value="Transfer Date" />
+                                        <TextInput
+                                            id="transaction_date"
+                                            type="date"
+                                            className="w-full mt-1 cursor-pointer"
+                                            value={data.transaction_date}
+                                            onChange={(e) => setData('transaction_date', e.target.value)}
+                                            onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
+                                            required
+                                        />
+                                        <InputError message={errors.transaction_date} className="mt-1.5" />
+                                    </div>
+                                </>
+                            ) : (
+                                <>
+                                    <div>
+                                        <InputLabel
+                                            htmlFor="payee"
+                                            value={data.type === 'credit' ? 'Payer / Source Entity' : 'Payee / Merchant'}
+                                        />
+                                        <TextInput
+                                            id="payee"
+                                            type="text"
+                                            className="w-full mt-1"
+                                            value={data.payee}
+                                            onChange={(e) => setData('payee', e.target.value)}
+                                            placeholder={
+                                                data.type === 'credit'
+                                                    ? 'Entity or client paying (e.g. Acme Corp, Upwork, Client X)'
+                                                    : 'Merchant or person paid (e.g. Aarong, Netflix, Landlord)'
+                                            }
+                                        />
+                                        <InputError message={errors.payee} className="mt-1.5" />
+                                    </div>
 
+                                    <div>
+                                        <InputLabel htmlFor="transaction_date" value="Transaction Date" />
+                                        <TextInput
+                                            id="transaction_date"
+                                            type="date"
+                                            className="w-full mt-1 cursor-pointer"
+                                            value={data.transaction_date}
+                                            onChange={(e) => setData('transaction_date', e.target.value)}
+                                            onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
+                                            required
+                                        />
+                                        <InputError message={errors.transaction_date} className="mt-1.5" />
+                                    </div>
+                                </>
+                            )}
+
+                            {/* Recurring Checkbox */}
                             <div className="md:col-span-2 pt-2 border-t border-slate-100 flex items-center gap-2">
                                 <input
                                     id="is_recurring"
@@ -662,7 +887,11 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                     className="h-4 w-4 text-slate-900 border-slate-300 rounded-none focus:ring-slate-900 cursor-pointer"
                                 />
                                 <label htmlFor="is_recurring" className="text-xs font-mono font-bold text-slate-700 cursor-pointer select-none">
-                                    Flag as Recurring Transaction Entry
+                                    {data.type === 'transfer'
+                                        ? 'Flag as Recurring Transfer (e.g. automated standing order to savings)'
+                                        : data.type === 'credit'
+                                        ? 'Flag as Recurring Income (e.g. monthly retainer)'
+                                        : 'Flag as Recurring Expense (e.g. subscription or recurring bill)'}
                                 </label>
                             </div>
                         </div>
@@ -678,7 +907,13 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 type="submit"
                                 disabled={processing}
                             >
-                                {editingTransaction ? 'Save Changes' : 'Record Transaction'}
+                                {editingTransaction
+                                    ? 'Save Changes'
+                                    : data.type === 'transfer'
+                                    ? 'Execute Transfer'
+                                    : data.type === 'credit'
+                                    ? 'Record Income'
+                                    : 'Record Expense'}
                             </PrimaryButton>
                         </div>
                     </form>
