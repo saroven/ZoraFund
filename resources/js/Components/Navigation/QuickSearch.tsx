@@ -14,6 +14,7 @@ import {
     Wallet,
     BarChart3,
     Sparkles,
+    CornerDownLeft,
 } from 'lucide-react';
 import {
     formatCurrency,
@@ -88,7 +89,6 @@ export default function QuickSearch() {
     const [isLoading, setIsLoading] = useState(false);
     const [activeIndex, setActiveIndex] = useState(0);
 
-    const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
     const clearResults = () => {
@@ -102,18 +102,44 @@ export default function QuickSearch() {
         });
     };
 
+    // Global keyboard shortcut (Cmd+K / Ctrl+K) to toggle search modal
     useEffect(() => {
         const handleGlobalKeyDown = (e: KeyboardEvent) => {
             if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
                 e.preventDefault();
-                inputRef.current?.focus();
-                setIsOpen(true);
+                setIsOpen((prev) => !prev);
             }
         };
         window.addEventListener('keydown', handleGlobalKeyDown);
         return () => window.removeEventListener('keydown', handleGlobalKeyDown);
     }, []);
 
+    // Focus input whenever modal opens
+    useEffect(() => {
+        if (isOpen) {
+            setTimeout(() => {
+                inputRef.current?.focus();
+            }, 50);
+        } else {
+            setQuery('');
+            clearResults();
+            setActiveIndex(0);
+        }
+    }, [isOpen]);
+
+    // Lock body scroll when modal is open
+    useEffect(() => {
+        if (isOpen) {
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+        }
+        return () => {
+            document.body.style.overflow = '';
+        };
+    }, [isOpen]);
+
+    // Debounced search query with request cancellation
     useEffect(() => {
         const trimmed = query.trim();
         if (!trimmed) {
@@ -148,6 +174,7 @@ export default function QuickSearch() {
                     setActiveIndex(0);
                 }
             } catch (err: any) {
+                // Ignore aborts
             } finally {
                 if (!controller.signal.aborted) {
                     setIsLoading(false);
@@ -161,20 +188,7 @@ export default function QuickSearch() {
         };
     }, [query]);
 
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-                setIsOpen(false);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
-
     const handleSelect = (url: string) => {
-        setQuery('');
-        clearResults();
         setIsOpen(false);
         router.visit(url);
     };
@@ -187,6 +201,7 @@ export default function QuickSearch() {
         results.recurring.length > 0 ||
         results.budgets.length > 0;
 
+    // Fast-jump navigation items shown on initial focus (when query is empty)
     const quickNavItems = useMemo(
         () => [
             {
@@ -249,6 +264,7 @@ export default function QuickSearch() {
         []
     );
 
+    // Flattened items for intuitive Arrow Up / Arrow Down / Enter navigation
     const flatItems = useMemo(() => {
         const items: Array<{ id: string; url: string }> = [];
 
@@ -257,20 +273,50 @@ export default function QuickSearch() {
             return items;
         }
 
-        results.accounts.forEach((acc) => items.push({ id: `acc-${acc.id}`, url: route('accounts.index', { search: acc.name }) }));
-        results.recurring.forEach((rec) => items.push({ id: `rec-${rec.id}`, url: route('recurring.index', { search: rec.name }) }));
-        results.budgets.forEach((b) => items.push({ id: `b-${b.id}`, url: route('budgets.index', { search: b.category?.name || query }) }));
-        results.goals.forEach((g) => items.push({ id: `goal-${g.id}`, url: route('goals.index', { search: g.name }) }));
-        results.debts.forEach((d) => items.push({ id: `debt-${d.id}`, url: route('debts.index', { search: d.name }) }));
-        results.transactions.forEach((tx) => items.push({ id: `tx-${tx.id}`, url: route('transactions.index', { search: tx.description || tx.payee || query }) }));
+        results.accounts.forEach((acc) =>
+            items.push({
+                id: `acc-${acc.id}`,
+                url: route('accounts.index', { search: acc.name }),
+            })
+        );
+        results.recurring.forEach((rec) =>
+            items.push({
+                id: `rec-${rec.id}`,
+                url: route('recurring.index', { search: rec.name }),
+            })
+        );
+        results.budgets.forEach((b) =>
+            items.push({
+                id: `b-${b.id}`,
+                url: route('budgets.index', { search: b.category?.name || query }),
+            })
+        );
+        results.goals.forEach((g) =>
+            items.push({
+                id: `goal-${g.id}`,
+                url: route('goals.index', { search: g.name }),
+            })
+        );
+        results.debts.forEach((d) =>
+            items.push({
+                id: `debt-${d.id}`,
+                url: route('debts.index', { search: d.name }),
+            })
+        );
+        results.transactions.forEach((tx) =>
+            items.push({
+                id: `tx-${tx.id}`,
+                url: route('transactions.index', { search: tx.description || tx.payee || query }),
+            })
+        );
 
         return items;
     }, [query, results, quickNavItems]);
 
+    // Keyboard navigation (ArrowDown, ArrowUp, Enter, Escape)
     const handleKeyDown = (e: React.KeyboardEvent) => {
         if (e.key === 'Escape') {
             setIsOpen(false);
-            inputRef.current?.blur();
             return;
         }
 
@@ -300,6 +346,7 @@ export default function QuickSearch() {
         }
     };
 
+    // Scroll active item into view seamlessly
     useEffect(() => {
         if (activeIndex >= 0 && flatItems[activeIndex]) {
             const el = document.getElementById(flatItems[activeIndex].id);
@@ -309,183 +356,141 @@ export default function QuickSearch() {
         }
     }, [activeIndex, flatItems]);
 
+    // Counter during render for exact 1-to-1 flatItems indexing
     let itemCounter = 0;
 
     return (
-        <div ref={containerRef} className="relative block">
-            <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
-                <input
-                    ref={inputRef}
-                    type="text"
-                    placeholder="Search records, debts, recurring..."
-                    aria-label="Search records, debts, recurring..."
-                    value={query}
-                    onChange={(e) => {
-                        setQuery(e.target.value);
-                        setIsOpen(true);
-                    }}
-                    onFocus={() => {
-                        setIsOpen(true);
-                    }}
-                    onKeyDown={handleKeyDown}
-                    className="h-9 w-48 sm:w-72 lg:w-80 border border-slate-200 bg-background pl-9 pr-14 text-xs font-mono focus:bg-white focus:border-slate-900 transition-colors placeholder:text-slate-400 placeholder:font-sans outline-none"
-                />
-                {isLoading ? (
-                    <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 animate-spin pointer-events-none" />
-                ) : query ? (
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setQuery('');
-                            clearResults();
-                            setActiveIndex(0);
-                        }}
-                        aria-label="Clear search"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-900 cursor-pointer"
-                    >
-                        <X className="h-3 w-3" />
-                    </button>
-                ) : (
-                    <div className="absolute right-2.5 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-0.5 pointer-events-none">
-                        <kbd className="px-1.5 py-0.5 text-[9px] font-mono font-bold text-slate-400 border border-slate-200 bg-slate-50 uppercase">
-                            Ctrl K
-                        </kbd>
-                    </div>
-                )}
-            </div>
+        <>
+            {/* Desktop Topbar Trigger */}
+            <button
+                type="button"
+                onClick={() => setIsOpen(true)}
+                className="hidden sm:flex h-9 w-44 md:w-56 lg:w-72 px-3 border border-slate-200 bg-background hover:bg-white hover:border-slate-400 text-xs font-mono text-slate-400 items-center justify-between transition-colors cursor-pointer text-left shrink-0"
+                aria-label="Open search dialog"
+            >
+                <span className="flex items-center gap-2 truncate">
+                    <Search className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                    <span className="truncate">Search records...</span>
+                </span>
+                <kbd className="px-1.5 py-0.5 text-[9px] font-mono font-bold text-slate-500 border border-slate-200 bg-slate-50 uppercase shrink-0">
+                    Ctrl K
+                </kbd>
+            </button>
 
+            {/* Mobile Topbar Trigger (Icon Button) */}
+            <button
+                type="button"
+                onClick={() => setIsOpen(true)}
+                className="sm:hidden p-2 text-slate-700 hover:text-slate-900 border border-slate-300 bg-white cursor-pointer transition-colors flex items-center justify-center shrink-0"
+                aria-label="Open search"
+            >
+                <Search className="h-4 w-4 text-slate-700" />
+            </button>
+
+            {/* Spotlight Command Palette Modal */}
             {isOpen && (
-                <div className="absolute top-full right-0 sm:left-0 sm:right-auto mt-2 w-[340px] sm:w-[460px] md:w-[500px] max-h-[75vh] overflow-y-auto bg-white border-2 border-slate-900 shadow-[6px_6px_0px_0px_rgba(15,23,42,1)] z-50 font-sans divide-y divide-slate-100">
-                    {!query.trim() && (
-                        <div className="p-3">
-                            <div className="px-1 py-1 text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400 flex items-center gap-1.5">
-                                <Sparkles className="h-3 w-3 text-slate-700" /> Quick Navigation
-                            </div>
-                            <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                                {quickNavItems.map((item, idx) => {
-                                    const Icon = item.icon;
-                                    const isSelected = activeIndex === idx;
-                                    return (
-                                        <button
-                                            id={item.id}
-                                            key={item.id}
-                                            type="button"
-                                            onMouseEnter={() => setActiveIndex(idx)}
-                                            onClick={() => handleSelect(item.href)}
-                                            className={`flex items-center gap-2.5 px-3 py-2 text-left border transition-all text-xs cursor-pointer ${
-                                                isSelected
-                                                    ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
-                                                    : 'border-slate-200 bg-slate-50/50 hover:bg-white hover:border-slate-400 text-slate-800'
-                                            }`}
-                                        >
-                                            <Icon className={`h-4 w-4 shrink-0 ${isSelected ? 'text-white' : 'text-slate-500'}`} />
-                                            <div className="min-w-0">
-                                                <p className="font-bold truncate leading-tight">{item.name}</p>
-                                                <p className={`text-[10px] truncate ${isSelected ? 'text-slate-300' : 'text-slate-400'}`}>
-                                                    {item.description}
-                                                </p>
-                                            </div>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
+                <div className="fixed inset-0 z-[60] flex items-start justify-center pt-8 sm:pt-16 md:pt-20 px-3 sm:px-4">
+                    {/* Dark Backdrop Overlay */}
+                    <div
+                        className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-150"
+                        onClick={() => setIsOpen(false)}
+                    />
 
-                    {query.trim() && isLoading && !hasResults && (
-                        <div className="p-6 text-center font-mono text-xs text-slate-500 flex items-center justify-center gap-2">
-                            <Loader2 className="h-4 w-4 animate-spin text-slate-900" />
-                            <span>Searching records & finances...</span>
-                        </div>
-                    )}
-
-                    {query.trim() && !isLoading && !hasResults && (
-                        <div className="p-6 text-center space-y-3">
-                            <p className="text-xs font-mono text-slate-500">
-                                No direct matches found for <span className="font-bold text-slate-900">"{query}"</span>
-                            </p>
+                    {/* Modal Dialog Container */}
+                    <div className="relative w-full max-w-2xl bg-white border-2 border-slate-900 shadow-[8px_8px_0px_0px_rgba(15,23,42,1)] overflow-hidden flex flex-col font-sans max-h-[82vh] z-10 animate-in fade-in zoom-in-95 duration-150">
+                        {/* Search Input Bar */}
+                        <div className="flex items-center px-4 py-3.5 border-b-2 border-slate-900 bg-white gap-3 shrink-0">
+                            <Search className="h-4 w-4 sm:h-5 sm:w-5 text-slate-400 shrink-0" />
+                            <input
+                                ref={inputRef}
+                                type="text"
+                                placeholder="Search accounts, debts, recurring, budgets, ledger..."
+                                aria-label="Search records, debts, recurring, budgets"
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                className="w-full text-xs sm:text-sm font-mono border-none outline-none focus:ring-0 p-0 text-slate-900 placeholder:text-slate-400 placeholder:font-sans bg-transparent"
+                            />
+                            {isLoading ? (
+                                <Loader2 className="h-4 w-4 text-slate-400 animate-spin shrink-0" />
+                            ) : query ? (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setQuery('');
+                                        clearResults();
+                                        setActiveIndex(0);
+                                        inputRef.current?.focus();
+                                    }}
+                                    className="p-1 text-slate-400 hover:text-slate-900 cursor-pointer transition-colors shrink-0"
+                                    aria-label="Clear query"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            ) : (
+                                <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono font-bold text-slate-400 border border-slate-200 bg-slate-50 uppercase shrink-0">
+                                    ESC
+                                </kbd>
+                            )}
                             <button
                                 type="button"
-                                onClick={() => handleSelect(route('transactions.index', { search: query.trim() }))}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-mono font-bold uppercase bg-slate-900 text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                                onClick={() => setIsOpen(false)}
+                                className="sm:hidden p-1 text-slate-500 hover:text-slate-900 cursor-pointer shrink-0"
+                                aria-label="Close search"
                             >
-                                <ArrowRight className="h-3.5 w-3.5" />
-                                <span>Search Entire Ledger for "{query}"</span>
+                                <X className="h-4 w-4" />
                             </button>
                         </div>
-                    )}
 
-                    {query.trim() && hasResults && (
-                        <>
-                            {results.accounts.length > 0 && (
-                                <div className="p-2.5">
-                                    <span className="px-2 py-1 text-[9px] font-mono font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
-                                        <Landmark className="h-3 w-3" /> Accounts ({results.accounts.length})
-                                    </span>
-                                    <div className="mt-1 space-y-0.5">
-                                        {results.accounts.map((acc) => {
-                                            const itemIndex = itemCounter++;
-                                            const isSelected = activeIndex === itemIndex;
-                                            return (
-                                                <button
-                                                    id={`acc-${acc.id}`}
-                                                    key={acc.id}
-                                                    type="button"
-                                                    onMouseEnter={() => setActiveIndex(itemIndex)}
-                                                    onClick={() => handleSelect(route('accounts.index', { search: acc.name }))}
-                                                    className={`w-full text-left px-3 py-2 flex items-center justify-between transition-colors cursor-pointer group ${
-                                                        isSelected ? 'bg-slate-100 border-l-4 border-slate-900 pl-2' : 'hover:bg-slate-50 border-l-4 border-transparent'
-                                                    }`}
-                                                >
-                                                    <div className="min-w-0 pr-2">
-                                                        <p className="text-xs font-bold text-slate-900 group-hover:text-blue-700 truncate">{acc.name}</p>
-                                                        <p className="text-[10px] text-slate-500 font-mono truncate">{acc.provider || acc.type}</p>
-                                                    </div>
-                                                    <span className="text-xs font-mono font-bold text-slate-900 shrink-0">{formatCurrency(acc.balance)}</span>
-                                                </button>
-                                            );
-                                        })}
+                        {/* Modal Body (Scrollable) */}
+                        <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+                            {/* Empty Query: Single-Column Quick Navigation */}
+                            {!query.trim() && (
+                                <div className="p-3">
+                                    <div className="px-3 py-1.5 text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400 flex items-center gap-1.5">
+                                        <Sparkles className="h-3 w-3 text-slate-600" /> Quick Navigation
                                     </div>
-                                </div>
-                            )}
-
-                            {results.recurring.length > 0 && (
-                                <div className="p-2.5">
-                                    <span className="px-2 py-1 text-[9px] font-mono font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
-                                        <RefreshCw className="h-3 w-3" /> Recurring Schedules ({results.recurring.length})
-                                    </span>
                                     <div className="mt-1 space-y-0.5">
-                                        {results.recurring.map((item) => {
-                                            const itemIndex = itemCounter++;
-                                            const isSelected = activeIndex === itemIndex;
+                                        {quickNavItems.map((item, idx) => {
+                                            const Icon = item.icon;
+                                            const isSelected = activeIndex === idx;
                                             return (
                                                 <button
-                                                    id={`rec-${item.id}`}
+                                                    id={item.id}
                                                     key={item.id}
                                                     type="button"
-                                                    onMouseEnter={() => setActiveIndex(itemIndex)}
-                                                    onClick={() => handleSelect(route('recurring.index', { search: item.name }))}
-                                                    className={`w-full text-left px-3 py-2 flex items-center justify-between transition-colors cursor-pointer group ${
-                                                        isSelected ? 'bg-slate-100 border-l-4 border-slate-900 pl-2' : 'hover:bg-slate-50 border-l-4 border-transparent'
+                                                    onMouseEnter={() => setActiveIndex(idx)}
+                                                    onClick={() => handleSelect(item.href)}
+                                                    className={`w-full text-left px-3 py-2.5 flex items-center justify-between border-l-4 transition-colors cursor-pointer group ${
+                                                        isSelected
+                                                            ? 'bg-slate-100 border-slate-900'
+                                                            : 'hover:bg-slate-50 border-transparent'
                                                     }`}
                                                 >
-                                                    <div className="min-w-0 pr-2">
-                                                        <p className="text-xs font-bold text-slate-900 group-hover:text-blue-700 truncate">{item.name}</p>
-                                                        <p className="text-[10px] text-slate-500 font-mono truncate">
-                                                            <span className="uppercase">{item.frequency}</span>
-                                                            {item.next_due_date ? ` • Next: ${formatDisplayDate(item.next_due_date)}` : ''}
-                                                            {item.account?.name ? ` • ${item.account.name}` : ''}
-                                                        </p>
+                                                    <div className="flex items-center gap-3 min-w-0 pr-2">
+                                                        <div
+                                                            className={`p-1.5 border transition-colors shrink-0 ${
+                                                                isSelected
+                                                                    ? 'border-slate-900 bg-slate-900 text-white'
+                                                                    : 'border-slate-200 bg-slate-50 text-slate-600'
+                                                            }`}
+                                                        >
+                                                            <Icon className="h-3.5 w-3.5" />
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <p className="text-xs font-bold text-slate-900 truncate">
+                                                                {item.name}
+                                                            </p>
+                                                            <p className="text-[10px] text-slate-500 font-mono truncate">
+                                                                {item.description}
+                                                            </p>
+                                                        </div>
                                                     </div>
-                                                    <div className="text-right shrink-0">
-                                                        <span className={`text-xs font-mono font-bold block ${item.type === 'income' ? 'text-emerald-700' : 'text-slate-900'}`}>
-                                                            {item.type === 'income' ? '+' : '-'}{formatCurrency(item.amount)}
-                                                        </span>
-                                                        <span className={`text-[9px] uppercase font-mono ${item.status === 'paused' ? 'text-amber-700 font-bold' : 'text-slate-400'}`}>
-                                                            {item.status}
-                                                        </span>
-                                                    </div>
+                                                    <CornerDownLeft
+                                                        className={`h-3.5 w-3.5 shrink-0 transition-opacity ${
+                                                            isSelected ? 'text-slate-900 opacity-100' : 'opacity-0'
+                                                        }`}
+                                                    />
                                                 </button>
                                             );
                                         })}
@@ -493,175 +498,414 @@ export default function QuickSearch() {
                                 </div>
                             )}
 
-                            {results.budgets.length > 0 && (
-                                <div className="p-2.5">
-                                    <span className="px-2 py-1 text-[9px] font-mono font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
-                                        <PieChart className="h-3 w-3" /> Budgets ({results.budgets.length})
-                                    </span>
-                                    <div className="mt-1 space-y-0.5">
-                                        {results.budgets.map((budget) => {
-                                            const itemIndex = itemCounter++;
-                                            const isSelected = activeIndex === itemIndex;
-                                            return (
-                                                <button
-                                                    id={`b-${budget.id}`}
-                                                    key={budget.id}
-                                                    type="button"
-                                                    onMouseEnter={() => setActiveIndex(itemIndex)}
-                                                    onClick={() => handleSelect(route('budgets.index', { search: budget.category?.name || query }))}
-                                                    className={`w-full text-left px-3 py-2 flex items-center justify-between transition-colors cursor-pointer group ${
-                                                        isSelected ? 'bg-slate-100 border-l-4 border-slate-900 pl-2' : 'hover:bg-slate-50 border-l-4 border-transparent'
-                                                    }`}
-                                                >
-                                                    <div className="min-w-0 pr-2">
-                                                        <p className="text-xs font-bold text-slate-900 group-hover:text-blue-700 truncate">{budget.category?.name || 'Category Budget'}</p>
-                                                        <p className="text-[10px] text-slate-500 font-mono truncate">{formatDisplayMonth(budget.month)}{budget.notes ? ` • ${budget.notes}` : ''}</p>
-                                                    </div>
-                                                    <span className="text-xs font-mono font-bold text-slate-900 shrink-0">{formatCurrency(budget.amount)}</span>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
+                            {/* Query Active: Loading State */}
+                            {query.trim() && isLoading && !hasResults && (
+                                <div className="p-8 text-center font-mono text-xs text-slate-500 flex items-center justify-center gap-2">
+                                    <Loader2 className="h-4 w-4 animate-spin text-slate-900" />
+                                    <span>Searching records across all modules...</span>
                                 </div>
                             )}
 
-                            {results.goals.length > 0 && (
-                                <div className="p-2.5">
-                                    <span className="px-2 py-1 text-[9px] font-mono font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
-                                        <Target className="h-3 w-3" /> Goals ({results.goals.length})
-                                    </span>
-                                    <div className="mt-1 space-y-0.5">
-                                        {results.goals.map((goal) => {
-                                            const itemIndex = itemCounter++;
-                                            const isSelected = activeIndex === itemIndex;
-                                            const pct = goal.target_amount > 0 ? Math.min(100, Math.round((goal.current_amount / goal.target_amount) * 100)) : 0;
-                                            return (
-                                                <button
-                                                    id={`goal-${goal.id}`}
-                                                    key={goal.id}
-                                                    type="button"
-                                                    onMouseEnter={() => setActiveIndex(itemIndex)}
-                                                    onClick={() => handleSelect(route('goals.index', { search: goal.name }))}
-                                                    className={`w-full text-left px-3 py-2 flex items-center justify-between transition-colors cursor-pointer group ${
-                                                        isSelected ? 'bg-slate-100 border-l-4 border-slate-900 pl-2' : 'hover:bg-slate-50 border-l-4 border-transparent'
-                                                    }`}
-                                                >
-                                                    <div className="min-w-0 pr-2">
-                                                        <p className="text-xs font-bold text-slate-900 group-hover:text-blue-700 truncate">{goal.name}</p>
-                                                        <p className="text-[10px] text-slate-500 font-mono">{pct}% funded • {goal.status}</p>
-                                                    </div>
-                                                    <span className="text-xs font-mono font-bold text-slate-700 shrink-0">{formatCurrency(goal.current_amount)} / {formatCurrency(goal.target_amount)}</span>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
+                            {/* Query Active: No Results State */}
+                            {query.trim() && !isLoading && !hasResults && (
+                                <div className="p-8 text-center space-y-3">
+                                    <p className="text-xs font-mono text-slate-500">
+                                        No matching records found for{' '}
+                                        <span className="font-bold text-slate-900">"{query}"</span>
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            handleSelect(route('transactions.index', { search: query.trim() }))
+                                        }
+                                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-mono font-bold uppercase bg-slate-900 text-white hover:bg-slate-800 transition-colors cursor-pointer"
+                                    >
+                                        <ArrowRight className="h-3.5 w-3.5" />
+                                        <span>Search Entire Ledger for "{query}"</span>
+                                    </button>
                                 </div>
                             )}
 
-                            {results.debts.length > 0 && (
-                                <div className="p-2.5">
-                                    <span className="px-2 py-1 text-[9px] font-mono font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
-                                        <CreditCard className="h-3 w-3" /> Liabilities ({results.debts.length})
-                                    </span>
-                                    <div className="mt-1 space-y-0.5">
-                                        {results.debts.map((debt) => {
-                                            const itemIndex = itemCounter++;
-                                            const isSelected = activeIndex === itemIndex;
-                                            return (
-                                                <button
-                                                    id={`debt-${debt.id}`}
-                                                    key={debt.id}
-                                                    type="button"
-                                                    onMouseEnter={() => setActiveIndex(itemIndex)}
-                                                    onClick={() => handleSelect(route('debts.index', { search: debt.name }))}
-                                                    className={`w-full text-left px-3 py-2 flex items-center justify-between transition-colors cursor-pointer group ${
-                                                        isSelected ? 'bg-slate-100 border-l-4 border-slate-900 pl-2' : 'hover:bg-slate-50 border-l-4 border-transparent'
-                                                    }`}
-                                                >
-                                                    <div className="min-w-0 pr-2">
-                                                        <p className="text-xs font-bold text-slate-900 group-hover:text-blue-700 truncate">{debt.name}</p>
-                                                        <p className="text-[10px] text-slate-500 font-mono truncate">{debt.lender_name || debt.type || 'Liability'}</p>
-                                                    </div>
-                                                    <div className="text-right shrink-0">
-                                                        <span className="text-xs font-mono font-bold text-rose-700 block">{formatCurrency(debt.current_balance)}</span>
-                                                        <span className="text-[9px] uppercase font-mono text-slate-400">{debt.status}</span>
-                                                    </div>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            )}
+                            {/* Query Active: Results Lists */}
+                            {query.trim() && hasResults && (
+                                <>
+                                    {/* Accounts */}
+                                    {results.accounts.length > 0 && (
+                                        <div className="p-2.5">
+                                            <span className="px-3 py-1 text-[9px] font-mono font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
+                                                <Landmark className="h-3 w-3" /> Accounts ({results.accounts.length})
+                                            </span>
+                                            <div className="mt-1 space-y-0.5">
+                                                {results.accounts.map((acc) => {
+                                                    const itemIndex = itemCounter++;
+                                                    const isSelected = activeIndex === itemIndex;
+                                                    return (
+                                                        <button
+                                                            id={`acc-${acc.id}`}
+                                                            key={acc.id}
+                                                            type="button"
+                                                            onMouseEnter={() => setActiveIndex(itemIndex)}
+                                                            onClick={() =>
+                                                                handleSelect(
+                                                                    route('accounts.index', { search: acc.name })
+                                                                )
+                                                            }
+                                                            className={`w-full text-left px-3.5 py-2 flex items-center justify-between border-l-4 transition-colors cursor-pointer group ${
+                                                                isSelected
+                                                                    ? 'bg-slate-100 border-slate-900'
+                                                                    : 'hover:bg-slate-50 border-transparent'
+                                                            }`}
+                                                        >
+                                                            <div className="min-w-0 pr-2">
+                                                                <p className="text-xs font-bold text-slate-900 truncate">
+                                                                    {acc.name}
+                                                                </p>
+                                                                <p className="text-[10px] text-slate-500 font-mono truncate">
+                                                                    {acc.provider || acc.type}
+                                                                </p>
+                                                            </div>
+                                                            <span className="text-xs font-mono font-bold text-slate-900 shrink-0">
+                                                                {formatCurrency(acc.balance)}
+                                                            </span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    )}
 
-                            {results.transactions.length > 0 && (
-                                <div className="p-2.5">
-                                    <span className="px-2 py-1 text-[9px] font-mono font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
-                                        <ArrowRight className="h-3 w-3" /> Transactions ({results.transactions.length})
-                                    </span>
-                                    <div className="mt-1 space-y-0.5">
-                                        {results.transactions.map((tx) => {
-                                            const itemIndex = itemCounter++;
-                                            const isSelected = activeIndex === itemIndex;
-                                            const isIncome = tx.type === 'credit' || tx.type === 'income';
-                                            return (
-                                                <button
-                                                    id={`tx-${tx.id}`}
-                                                    key={tx.id}
-                                                    type="button"
-                                                    onMouseEnter={() => setActiveIndex(itemIndex)}
-                                                    onClick={() => handleSelect(route('transactions.index', { search: tx.description || tx.payee || query }))}
-                                                    className={`w-full text-left px-3 py-2 flex items-center justify-between transition-colors cursor-pointer group ${
-                                                        isSelected ? 'bg-slate-100 border-l-4 border-slate-900 pl-2' : 'hover:bg-slate-50 border-l-4 border-transparent'
-                                                    }`}
-                                                >
-                                                    <div className="min-w-0 pr-2">
-                                                        <p className="text-xs font-bold text-slate-900 group-hover:text-blue-700 truncate">{tx.description || tx.payee || 'Transaction'}</p>
-                                                        <p className="text-[10px] text-slate-500 font-mono truncate">{formatDisplayDate(tx.transaction_date)}{tx.account?.name ? ` • ${tx.account.name}` : ''}</p>
-                                                    </div>
-                                                    <span className={`text-xs font-mono font-bold tabular-nums shrink-0 ${isIncome ? 'text-emerald-700' : 'text-slate-900'}`}>
-                                                        {isIncome ? '+' : '-'}{formatCurrency(tx.amount)}
-                                                    </span>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-                            )}
-                        </>
-                    )}
+                                    {/* Recurring Schedules */}
+                                    {results.recurring.length > 0 && (
+                                        <div className="p-2.5">
+                                            <span className="px-3 py-1 text-[9px] font-mono font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
+                                                <RefreshCw className="h-3 w-3" /> Recurring Schedules (
+                                                {results.recurring.length})
+                                            </span>
+                                            <div className="mt-1 space-y-0.5">
+                                                {results.recurring.map((item) => {
+                                                    const itemIndex = itemCounter++;
+                                                    const isSelected = activeIndex === itemIndex;
+                                                    return (
+                                                        <button
+                                                            id={`rec-${item.id}`}
+                                                            key={item.id}
+                                                            type="button"
+                                                            onMouseEnter={() => setActiveIndex(itemIndex)}
+                                                            onClick={() =>
+                                                                handleSelect(
+                                                                    route('recurring.index', { search: item.name })
+                                                                )
+                                                            }
+                                                            className={`w-full text-left px-3.5 py-2 flex items-center justify-between border-l-4 transition-colors cursor-pointer group ${
+                                                                isSelected
+                                                                    ? 'bg-slate-100 border-slate-900'
+                                                                    : 'hover:bg-slate-50 border-transparent'
+                                                            }`}
+                                                        >
+                                                            <div className="min-w-0 pr-2">
+                                                                <p className="text-xs font-bold text-slate-900 truncate">
+                                                                    {item.name}
+                                                                </p>
+                                                                <p className="text-[10px] text-slate-500 font-mono truncate">
+                                                                    <span className="uppercase">{item.frequency}</span>
+                                                                    {item.next_due_date
+                                                                        ? ` • Next: ${formatDisplayDate(
+                                                                              item.next_due_date
+                                                                          )}`
+                                                                        : ''}
+                                                                    {item.account?.name
+                                                                        ? ` • ${item.account.name}`
+                                                                        : ''}
+                                                                    {item.category?.name
+                                                                        ? ` • ${item.category.name}`
+                                                                        : ''}
+                                                                </p>
+                                                            </div>
+                                                            <div className="text-right shrink-0">
+                                                                <span
+                                                                    className={`text-xs font-mono font-bold block ${
+                                                                        item.type === 'income'
+                                                                            ? 'text-emerald-700'
+                                                                            : 'text-slate-900'
+                                                                    }`}
+                                                                >
+                                                                    {item.type === 'income' ? '+' : '-'}
+                                                                    {formatCurrency(item.amount)}
+                                                                </span>
+                                                                <span
+                                                                    className={`text-[9px] uppercase font-mono ${
+                                                                        item.status === 'paused'
+                                                                            ? 'text-amber-700 font-bold'
+                                                                            : 'text-slate-400'
+                                                                    }`}
+                                                                >
+                                                                    {item.status}
+                                                                </span>
+                                                            </div>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    )}
 
-                    {query.trim() && (
-                        <div className="p-2 bg-slate-50">
-                            <button
-                                type="button"
-                                onClick={() => handleSelect(route('transactions.index', { search: query.trim() }))}
-                                className="w-full py-1.5 px-3 text-center text-xs font-mono font-bold text-slate-700 hover:text-slate-900 hover:bg-white border border-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                            >
-                                <span>View all matching in Transactions</span>
-                                <ArrowRight className="h-3 w-3" />
-                            </button>
+                                    {/* Budgets */}
+                                    {results.budgets.length > 0 && (
+                                        <div className="p-2.5">
+                                            <span className="px-3 py-1 text-[9px] font-mono font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
+                                                <PieChart className="h-3 w-3" /> Budgets ({results.budgets.length})
+                                            </span>
+                                            <div className="mt-1 space-y-0.5">
+                                                {results.budgets.map((budget) => {
+                                                    const itemIndex = itemCounter++;
+                                                    const isSelected = activeIndex === itemIndex;
+                                                    return (
+                                                        <button
+                                                            id={`b-${budget.id}`}
+                                                            key={budget.id}
+                                                            type="button"
+                                                            onMouseEnter={() => setActiveIndex(itemIndex)}
+                                                            onClick={() =>
+                                                                handleSelect(
+                                                                    route('budgets.index', {
+                                                                        search: budget.category?.name || query,
+                                                                    })
+                                                                )
+                                                            }
+                                                            className={`w-full text-left px-3.5 py-2 flex items-center justify-between border-l-4 transition-colors cursor-pointer group ${
+                                                                isSelected
+                                                                    ? 'bg-slate-100 border-slate-900'
+                                                                    : 'hover:bg-slate-50 border-transparent'
+                                                            }`}
+                                                        >
+                                                            <div className="min-w-0 pr-2">
+                                                                <p className="text-xs font-bold text-slate-900 truncate">
+                                                                    {budget.category?.name || 'Category Budget'}
+                                                                </p>
+                                                                <p className="text-[10px] text-slate-500 font-mono truncate">
+                                                                    {formatDisplayMonth(budget.month)}
+                                                                    {budget.notes ? ` • ${budget.notes}` : ''}
+                                                                </p>
+                                                            </div>
+                                                            <span className="text-xs font-mono font-bold text-slate-900 shrink-0">
+                                                                {formatCurrency(budget.amount)}
+                                                            </span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Goals */}
+                                    {results.goals.length > 0 && (
+                                        <div className="p-2.5">
+                                            <span className="px-3 py-1 text-[9px] font-mono font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
+                                                <Target className="h-3 w-3" /> Goals ({results.goals.length})
+                                            </span>
+                                            <div className="mt-1 space-y-0.5">
+                                                {results.goals.map((goal) => {
+                                                    const itemIndex = itemCounter++;
+                                                    const isSelected = activeIndex === itemIndex;
+                                                    const pct =
+                                                        goal.target_amount > 0
+                                                            ? Math.min(
+                                                                  100,
+                                                                  Math.round(
+                                                                      (goal.current_amount / goal.target_amount) * 100
+                                                                  )
+                                                              )
+                                                            : 0;
+                                                    return (
+                                                        <button
+                                                            id={`goal-${goal.id}`}
+                                                            key={goal.id}
+                                                            type="button"
+                                                            onMouseEnter={() => setActiveIndex(itemIndex)}
+                                                            onClick={() =>
+                                                                handleSelect(
+                                                                    route('goals.index', { search: goal.name })
+                                                                )
+                                                            }
+                                                            className={`w-full text-left px-3.5 py-2 flex items-center justify-between border-l-4 transition-colors cursor-pointer group ${
+                                                                isSelected
+                                                                    ? 'bg-slate-100 border-slate-900'
+                                                                    : 'hover:bg-slate-50 border-transparent'
+                                                            }`}
+                                                        >
+                                                            <div className="min-w-0 pr-2">
+                                                                <p className="text-xs font-bold text-slate-900 truncate">
+                                                                    {goal.name}
+                                                                </p>
+                                                                <p className="text-[10px] text-slate-500 font-mono truncate">
+                                                                    {pct}% funded • {goal.status}
+                                                                </p>
+                                                            </div>
+                                                            <span className="text-xs font-mono font-bold text-slate-700 shrink-0">
+                                                                {formatCurrency(goal.current_amount)} /{' '}
+                                                                {formatCurrency(goal.target_amount)}
+                                                            </span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Debts / Liabilities */}
+                                    {results.debts.length > 0 && (
+                                        <div className="p-2.5">
+                                            <span className="px-3 py-1 text-[9px] font-mono font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
+                                                <CreditCard className="h-3 w-3" /> Liabilities ({results.debts.length})
+                                            </span>
+                                            <div className="mt-1 space-y-0.5">
+                                                {results.debts.map((debt) => {
+                                                    const itemIndex = itemCounter++;
+                                                    const isSelected = activeIndex === itemIndex;
+                                                    return (
+                                                        <button
+                                                            id={`debt-${debt.id}`}
+                                                            key={debt.id}
+                                                            type="button"
+                                                            onMouseEnter={() => setActiveIndex(itemIndex)}
+                                                            onClick={() =>
+                                                                handleSelect(
+                                                                    route('debts.index', { search: debt.name })
+                                                                )
+                                                            }
+                                                            className={`w-full text-left px-3.5 py-2 flex items-center justify-between border-l-4 transition-colors cursor-pointer group ${
+                                                                isSelected
+                                                                    ? 'bg-slate-100 border-slate-900'
+                                                                    : 'hover:bg-slate-50 border-transparent'
+                                                            }`}
+                                                        >
+                                                            <div className="min-w-0 pr-2">
+                                                                <p className="text-xs font-bold text-slate-900 truncate">
+                                                                    {debt.name}
+                                                                </p>
+                                                                <p className="text-[10px] text-slate-500 font-mono truncate">
+                                                                    {debt.lender_name || debt.type || 'Liability'}
+                                                                </p>
+                                                            </div>
+                                                            <div className="text-right shrink-0">
+                                                                <span className="text-xs font-mono font-bold text-rose-700 block">
+                                                                    {formatCurrency(debt.current_balance)}
+                                                                </span>
+                                                                <span className="text-[9px] uppercase font-mono text-slate-400">
+                                                                    {debt.status}
+                                                                </span>
+                                                            </div>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Transactions */}
+                                    {results.transactions.length > 0 && (
+                                        <div className="p-2.5">
+                                            <span className="px-3 py-1 text-[9px] font-mono font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1.5">
+                                                <ArrowRight className="h-3 w-3" /> Transactions (
+                                                {results.transactions.length})
+                                            </span>
+                                            <div className="mt-1 space-y-0.5">
+                                                {results.transactions.map((tx) => {
+                                                    const itemIndex = itemCounter++;
+                                                    const isSelected = activeIndex === itemIndex;
+                                                    const isIncome = tx.type === 'credit' || tx.type === 'income';
+                                                    return (
+                                                        <button
+                                                            id={`tx-${tx.id}`}
+                                                            key={tx.id}
+                                                            type="button"
+                                                            onMouseEnter={() => setActiveIndex(itemIndex)}
+                                                            onClick={() =>
+                                                                handleSelect(
+                                                                    route('transactions.index', {
+                                                                        search: tx.description || tx.payee || query,
+                                                                    })
+                                                                )
+                                                            }
+                                                            className={`w-full text-left px-3.5 py-2 flex items-center justify-between border-l-4 transition-colors cursor-pointer group ${
+                                                                isSelected
+                                                                    ? 'bg-slate-100 border-slate-900'
+                                                                    : 'hover:bg-slate-50 border-transparent'
+                                                            }`}
+                                                        >
+                                                            <div className="min-w-0 pr-2">
+                                                                <p className="text-xs font-bold text-slate-900 truncate">
+                                                                    {tx.description || tx.payee || 'Transaction'}
+                                                                </p>
+                                                                <p className="text-[10px] text-slate-500 font-mono truncate">
+                                                                    {formatDisplayDate(tx.transaction_date)}
+                                                                    {tx.account?.name ? ` • ${tx.account.name}` : ''}
+                                                                    {tx.category?.name ? ` • ${tx.category.name}` : ''}
+                                                                </p>
+                                                            </div>
+                                                            <span
+                                                                className={`text-xs font-mono font-bold tabular-nums shrink-0 ${
+                                                                    isIncome ? 'text-emerald-700' : 'text-slate-900'
+                                                                }`}
+                                                            >
+                                                                {isIncome ? '+' : '-'}
+                                                                {formatCurrency(tx.amount)}
+                                                            </span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    )}
+                                </>
+                            )}
                         </div>
-                    )}
 
-                    <div className="px-3 py-1.5 bg-slate-100/70 border-t border-slate-200 flex items-center justify-between text-[10px] font-mono text-slate-500 select-none">
-                        <div className="flex items-center gap-2">
-                            <span className="flex items-center gap-1">
-                                <kbd className="px-1 py-0.2 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">↑</kbd>
-                                <kbd className="px-1 py-0.2 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">↓</kbd>
-                                <span className="ml-0.5">navigate</span>
-                            </span>
-                            <span className="flex items-center gap-1">
-                                <kbd className="px-1 py-0.2 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">↵</kbd>
-                                <span className="ml-0.5">select</span>
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                            <kbd className="px-1 py-0.2 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">ESC</kbd>
-                            <span className="ml-0.5">close</span>
+                        {/* Footer: View All in Transactions */}
+                        {query.trim() && (
+                            <div className="p-2 bg-slate-50 border-t border-slate-200 shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        handleSelect(route('transactions.index', { search: query.trim() }))
+                                    }
+                                    className="w-full py-1.5 px-3 text-center text-xs font-mono font-bold text-slate-700 hover:text-slate-900 hover:bg-white border border-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                                >
+                                    <span>View all matching in Transactions</span>
+                                    <ArrowRight className="h-3 w-3" />
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Keyboard Shortcuts Legend Bar */}
+                        <div className="px-4 py-2 bg-slate-100 border-t border-slate-200 flex items-center justify-between text-[10px] font-mono text-slate-500 select-none shrink-0">
+                            <div className="flex items-center gap-2.5">
+                                <span className="flex items-center gap-1">
+                                    <kbd className="px-1 py-0.2 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">
+                                        ↑
+                                    </kbd>
+                                    <kbd className="px-1 py-0.2 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">
+                                        ↓
+                                    </kbd>
+                                    <span className="ml-0.5">navigate</span>
+                                </span>
+                                <span className="flex items-center gap-1">
+                                    <kbd className="px-1 py-0.2 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">
+                                        ↵
+                                    </kbd>
+                                    <span className="ml-0.5">select</span>
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                                <kbd className="px-1 py-0.2 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">
+                                    ESC
+                                </kbd>
+                                <span className="ml-0.5">close</span>
+                            </div>
                         </div>
                     </div>
                 </div>
             )}
-        </div>
+        </>
     );
 }
