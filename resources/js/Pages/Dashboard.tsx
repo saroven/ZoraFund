@@ -9,6 +9,7 @@ import WealthTargetsWidget from '@/Components/Dashboard/WealthTargetsWidget';
 import CategoryBreakdownWidget from '@/Components/Dashboard/CategoryBreakdownWidget';
 import PriorityInsightsWidget from '@/Components/Dashboard/PriorityInsightsWidget';
 import TransactionLedgerWidget from '@/Components/Dashboard/TransactionLedgerWidget';
+import UpcomingRecurringWidget from '@/Components/Dashboard/UpcomingRecurringWidget';
 import QuickActionModal, { QuickActionType } from '@/Components/QuickActionModal';
 
 interface Props {
@@ -28,6 +29,9 @@ interface Props {
     recentDebts?: any[];
     recentGoals?: any[];
     unreadInsights: any[];
+    upcomingRecurring?: any[];
+    recurringSummary?: any;
+    accounts?: any[];
 }
 
 export default function Dashboard({
@@ -43,6 +47,9 @@ export default function Dashboard({
     recentDebts = [],
     recentGoals = [],
     unreadInsights,
+    upcomingRecurring = [],
+    recurringSummary,
+    accounts = [],
 }: Props) {
     const [quickActionModalOpen, setQuickActionModalOpen] = useState(false);
     const [quickActionType, setQuickActionType] = useState<QuickActionType>('transfer');
@@ -128,6 +135,15 @@ export default function Dashboard({
                             debtSummary={debtSummary}
                             recentDebts={recentDebts}
                             recentGoals={recentGoals}
+                        />
+                    </div>
+
+                    {/* Third Row: Upcoming Due Commitments & Recurring Velocity */}
+                    <div className="lg:col-span-12 flex flex-col">
+                        <UpcomingRecurringWidget
+                            upcoming={upcomingRecurring}
+                            summary={recurringSummary}
+                            accounts={accounts}
                         />
                     </div>
                 </div>

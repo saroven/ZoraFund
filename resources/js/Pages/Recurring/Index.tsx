@@ -25,6 +25,7 @@ import DatePicker from '@/Components/DatePicker';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import CategoryModal from '@/Components/CategoryModal';
+import SettleRecurringModal from '@/Components/SettleRecurringModal';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 
 interface Account {
@@ -148,12 +149,7 @@ export default function Index({
         to_account_id: '',
     });
 
-    const settleForm = useForm({
-        settle_date: new Date().toISOString().split('T')[0],
-        account_id: '',
-        to_account_id: '',
-        record_transaction: true,
-    });
+
 
     const openCreateModal = (initialType: 'expense' | 'income' | 'transfer' = 'expense') => {
         setEditingItem(null);
@@ -246,32 +242,12 @@ export default function Index({
 
     const openSettleModal = (item: RecurringItem) => {
         setSettleItem(item);
-        const defaultAccount = item.account_id || (accounts.length > 0 ? accounts[0].id : '');
-        const defaultToAccount = item.to_account_id || (accounts.length > 1 ? accounts[1].id : '');
-        settleForm.setData({
-            settle_date: new Date().toISOString().split('T')[0],
-            account_id: defaultAccount,
-            to_account_id: defaultToAccount,
-            record_transaction: accounts.length > 0,
-        });
-        settleForm.clearErrors();
         setIsSettleModalOpen(true);
     };
 
     const closeSettleModal = () => {
         setIsSettleModalOpen(false);
         setSettleItem(null);
-        settleForm.reset();
-        settleForm.clearErrors();
-    };
-
-    const handleSettleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!settleItem) return;
-
-        settleForm.post(route('recurring.settle', settleItem.id), {
-            onSuccess: () => closeSettleModal(),
-        });
     };
 
     const handleToggleStatus = (item: RecurringItem) => {
@@ -1157,145 +1133,13 @@ export default function Index({
                     </form>
                 </Modal>
 
-                {/* Settle Commitment Modal matching Transaction Stream */}
-                <Modal show={isSettleModalOpen} onClose={closeSettleModal} maxWidth="md">
-                    <form onSubmit={handleSettleSubmit} className="p-8 space-y-6 bg-white font-mono">
-                        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-                            <div>
-                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">
-                                    SETTLEMENT ENTRY
-                                </span>
-                                <h3 className="font-serif text-2xl font-bold text-slate-900">
-                                    Settle Commitment
-                                </h3>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={closeSettleModal}
-                                aria-label="Close modal"
-                                className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
-                            >
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
-
-                        {settleItem && (
-                            <div className="border border-slate-300 bg-background p-4 space-y-2 font-mono text-xs">
-                                <div className="flex items-start justify-between gap-2">
-                                    <div>
-                                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                                            SCHEDULE NAME
-                                        </span>
-                                        <p className="font-bold text-slate-900 text-sm">{settleItem.name}</p>
-                                    </div>
-                                    <div className="text-right">
-                                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                                            AMOUNT
-                                        </span>
-                                        <span
-                                            className={`font-bold text-sm tabular-nums ${
-                                                settleItem.type === 'income'
-                                                    ? 'text-emerald-800'
-                                                    : 'text-slate-900'
-                                            }`}
-                                        >
-                                            {settleItem.type === 'income' ? '+' : '-'}
-                                            {formatCurrency(settleItem.amount)}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        <div className="space-y-4 text-xs font-mono">
-                            <div>
-                                <InputLabel value="Settlement Date" />
-                                <DatePicker
-                                    value={settleForm.data.settle_date}
-                                    onChange={(val) => settleForm.setData('settle_date', val)}
-                                    placeholder="Select Settlement Date"
-                                    className="w-full mt-1"
-                                    align="auto"
-                                />
-                                <InputError message={settleForm.errors.settle_date} className="mt-1.5" />
-                            </div>
-
-                            <div>
-                                <InputLabel
-                                    htmlFor="settle_account_id"
-                                    value={
-                                        settleItem?.type === 'income'
-                                            ? 'Deposit To Account'
-                                            : settleItem?.type === 'transfer'
-                                            ? 'From Account (Source)'
-                                            : 'Payment Source Account'
-                                    }
-                                />
-                                <select
-                                    id="settle_account_id"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
-                                    value={settleForm.data.account_id}
-                                    onChange={(e) => settleForm.setData('account_id', e.target.value)}
-                                >
-                                    <option value="">Select Account</option>
-                                    {accounts.map((acc) => (
-                                        <option key={acc.id} value={acc.id}>
-                                            {acc.name} ({acc.type})
-                                        </option>
-                                    ))}
-                                </select>
-                                <InputError message={settleForm.errors.account_id} className="mt-1.5" />
-                            </div>
-
-                            {settleItem?.type === 'transfer' && (
-                                <div>
-                                    <InputLabel htmlFor="settle_to_account_id" value="To Account (Destination)" />
-                                    <select
-                                        id="settle_to_account_id"
-                                        className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
-                                        value={settleForm.data.to_account_id}
-                                        onChange={(e) => settleForm.setData('to_account_id', e.target.value)}
-                                    >
-                                        <option value="">Select Destination Account</option>
-                                        {accounts
-                                            .filter((acc) => acc.id !== settleForm.data.account_id)
-                                            .map((acc) => (
-                                                <option key={acc.id} value={acc.id}>
-                                                    {acc.name} ({acc.type})
-                                                </option>
-                                            ))}
-                                    </select>
-                                    <InputError message={settleForm.errors.to_account_id} className="mt-1.5" />
-                                </div>
-                            )}
-
-                            <div className="flex items-center gap-2 pt-2">
-                                <Checkbox
-                                    id="record_transaction"
-                                    checked={settleForm.data.record_transaction}
-                                    onChange={(e) =>
-                                        settleForm.setData('record_transaction', e.target.checked)
-                                    }
-                                />
-                                <label
-                                    htmlFor="record_transaction"
-                                    className="text-slate-700 text-xs font-mono cursor-pointer"
-                                >
-                                    Post transaction in ledger & adjust account balance
-                                </label>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center justify-end gap-3 pt-6 border-t border-slate-200 font-mono text-xs">
-                            <SecondaryButton type="button" onClick={closeSettleModal}>
-                                Cancel
-                            </SecondaryButton>
-                            <PrimaryButton disabled={settleForm.processing}>
-                                Confirm & Settle
-                            </PrimaryButton>
-                        </div>
-                    </form>
-                </Modal>
+                {/* Unified Settle Commitment Modal */}
+                <SettleRecurringModal
+                    isOpen={isSettleModalOpen}
+                    onClose={closeSettleModal}
+                    item={settleItem}
+                    accounts={accounts}
+                />
 
                 {/* Category Modal - Unrestricted for all recurring types */}
                 <CategoryModal

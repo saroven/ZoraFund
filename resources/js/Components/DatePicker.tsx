@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { parseDateParts, formatDisplayDate } from '@/lib/formatters';
 
 interface DatePickerProps {
     value?: string; // Format: YYYY-MM-DD
@@ -18,6 +19,8 @@ const MONTH_NAMES = [
 
 const DAY_NAMES = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 
+
+
 export default function DatePicker({
     value = '',
     onChange,
@@ -31,10 +34,11 @@ export default function DatePicker({
     const popoverRef = useRef<HTMLDivElement>(null);
     const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
 
-    // Initial calendar view date (defaults to value date or current date)
-    const initialDate = value ? new Date(value + 'T00:00:00') : new Date();
-    const [viewYear, setViewYear] = useState(initialDate.getFullYear());
-    const [viewMonth, setViewMonth] = useState(initialDate.getMonth());
+    // Initial calendar view date (safely parsed from ISO or YYYY-MM-DD)
+    const initialParsed = parseDateParts(value);
+    const now = new Date();
+    const [viewYear, setViewYear] = useState(initialParsed ? initialParsed.year : now.getFullYear());
+    const [viewMonth, setViewMonth] = useState(initialParsed ? initialParsed.month : now.getMonth());
 
     const updatePosition = () => {
         if (!containerRef.current) return;
@@ -113,18 +117,19 @@ export default function DatePicker({
 
     useEffect(() => {
         if (value) {
-            const d = new Date(value + 'T00:00:00');
-            if (!isNaN(d.getTime())) {
-                setViewYear(d.getFullYear());
-                setViewMonth(d.getMonth());
+            const parsed = parseDateParts(value);
+            if (parsed) {
+                setViewYear(parsed.year);
+                setViewMonth(parsed.month);
             }
         }
     }, [value]);
 
     const years = useMemo(() => {
         const currYear = new Date().getFullYear();
-        const minYear = Math.min(viewYear - 10, currYear - 20, 2000);
-        const maxYear = Math.max(viewYear + 10, currYear + 20, 2045);
+        const safeYear = isNaN(viewYear) ? currYear : viewYear;
+        const minYear = Math.min(safeYear - 10, currYear - 20, 2000);
+        const maxYear = Math.max(safeYear + 10, currYear + 20, 2045);
         const list: number[] = [];
         for (let y = minYear; y <= maxYear; y++) {
             list.push(y);
@@ -148,26 +153,13 @@ export default function DatePicker({
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, [isOpen]);
 
-    // Format display string e.g. "03 Sep 2026"
-    const formatDisplayDate = (val: string) => {
-        if (!val) return '';
-        try {
-            const d = new Date(val + 'T00:00:00');
-            if (isNaN(d.getTime())) return val;
-            return d.toLocaleDateString('en-GB', {
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric',
-            });
-        } catch {
-            return val;
-        }
-    };
 
-    // Calendar math
-    const firstDayIndex = new Date(viewYear, viewMonth, 1).getDay();
-    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-    const prevMonthLastDate = new Date(viewYear, viewMonth, 0).getDate();
+    // Calendar math with safety guards against NaN
+    const safeYear = isNaN(viewYear) ? new Date().getFullYear() : viewYear;
+    const safeMonth = isNaN(viewMonth) ? new Date().getMonth() : viewMonth;
+    const firstDayIndex = new Date(safeYear, safeMonth, 1).getDay();
+    const daysInMonth = new Date(safeYear, safeMonth + 1, 0).getDate();
+    const prevMonthLastDate = new Date(safeYear, safeMonth, 0).getDate();
 
     const handlePrevMonth = () => {
         if (viewMonth === 0) {
@@ -246,8 +238,9 @@ export default function DatePicker({
     // Check if a day is currently selected
     const isDaySelected = (day: number) => {
         if (!value) return false;
-        const [y, m, d] = value.split('-').map(Number);
-        return y === viewYear && m === viewMonth + 1 && d === day;
+        const parsed = parseDateParts(value);
+        if (!parsed) return false;
+        return parsed.year === viewYear && parsed.month === viewMonth && parsed.day === day;
     };
 
     // Check if day is today

@@ -19,6 +19,16 @@ class RecurringTransactionService
             ->get();
     }
 
+    public function getUpcoming(int $limit = 5): Collection
+    {
+        return RecurringTransaction::where('user_id', auth()->id())
+            ->with(['account', 'toAccount', 'category'])
+            ->where('status', 'active')
+            ->orderBy('next_due_date', 'asc')
+            ->limit($limit)
+            ->get();
+    }
+
     public function getSummary(): array
     {
         $all = RecurringTransaction::where('user_id', auth()->id())->get();
