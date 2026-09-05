@@ -877,23 +877,6 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 </>
                             )}
 
-                            {/* Recurring Checkbox */}
-                            <div className="md:col-span-2 pt-2 border-t border-slate-100 flex items-center gap-2">
-                                <input
-                                    id="is_recurring"
-                                    type="checkbox"
-                                    checked={data.is_recurring}
-                                    onChange={(e) => setData('is_recurring', e.target.checked)}
-                                    className="h-4 w-4 text-slate-900 border-slate-300 rounded-none focus:ring-slate-900 cursor-pointer"
-                                />
-                                <label htmlFor="is_recurring" className="text-xs font-mono font-bold text-slate-700 cursor-pointer select-none">
-                                    {data.type === 'transfer'
-                                        ? 'Flag as Recurring Transfer (e.g. automated standing order to savings)'
-                                        : data.type === 'credit'
-                                        ? 'Flag as Recurring Income (e.g. monthly retainer)'
-                                        : 'Flag as Recurring Expense (e.g. subscription or recurring bill)'}
-                                </label>
-                            </div>
                         </div>
 
                         <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
