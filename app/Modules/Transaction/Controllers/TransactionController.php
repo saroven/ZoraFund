@@ -35,7 +35,8 @@ class TransactionController extends Controller
         return Inertia::render('Transactions/Index', [
             'transactions' => $this->transactionService->getPaginated(20, $filters),
             'accounts' => Account::active()->get(['id', 'name', 'type']),
-            'categories' => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color']),
+            'categories' => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color', 'is_system']),
+            'customCategories' => Category::custom(auth()->id())->get(['id', 'name', 'type', 'color']),
             'filters' => $filters,
         ]);
     }
@@ -106,14 +107,25 @@ class TransactionController extends Controller
         return back()->with('success', 'Category created successfully.');
     }
 
-    public function destroyCategory(Category $category): RedirectResponse
+    public function destroyCategory(string $category): RedirectResponse
     {
-        if ($category->user_id === auth()->id()) {
-            $category->delete();
-            return back()->with('success', 'Category deleted successfully.');
+        $cat = Category::withoutGlobalScopes()->find($category);
+
+        if (! $cat) {
+            return back()->with('error', 'Category not found.');
         }
 
-        return back()->with('error', 'Unauthorized category deletion.');
+        if ($cat->is_system) {
+            return back()->with('error', 'Default system categories cannot be deleted.');
+        }
+
+        if ($cat->user_id !== auth()->id()) {
+            return back()->with('error', 'Unauthorized category deletion.');
+        }
+
+        $cat->delete();
+
+        return back()->with('success', 'Category deleted successfully.');
     }
 
     public function import(Request $request): RedirectResponse

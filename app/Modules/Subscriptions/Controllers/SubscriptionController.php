@@ -25,7 +25,8 @@ class SubscriptionController extends Controller
             'subscriptions' => $this->subscriptionService->getAll(),
             'summary'       => $this->subscriptionService->getSummary(),
             'accounts'      => Account::where('user_id', auth()->id())->active()->select('id', 'name', 'type', 'balance')->get(),
-            'categories'    => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color']),
+            'categories'       => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color', 'is_system']),
+            'customCategories' => Category::custom(auth()->id())->get(['id', 'name', 'type', 'color']),
         ]);
     }
 

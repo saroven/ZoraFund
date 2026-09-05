@@ -4,12 +4,14 @@ import {
     ArrowUpRight, 
     ArrowDownLeft, 
     RefreshCw, 
-    X
+    X,
+    Plus
 } from 'lucide-react';
 import { useForm, usePage } from '@inertiajs/react';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
+import CategoryModal from '@/Components/CategoryModal';
 
 export type QuickActionType = 'expense' | 'income' | 'transfer' | 'topup' | 'transaction';
 
@@ -36,6 +38,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
     });
 
     const [activeTab, setActiveTab] = useState<QuickActionType>(initialTab);
+    const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
 
     const categoryOptions = (Array.isArray(categories) ? categories : []).filter((cat: any) => {
         if (activeTab === 'income' || activeTab === 'topup') {
@@ -199,7 +202,17 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                         </div>
                     ) : (
                         <div>
-                            <InputLabel htmlFor="quick_category" value="Category" />
+                            <div className="flex items-center justify-between">
+                                <InputLabel htmlFor="quick_category" value="Category" />
+                                <button
+                                    type="button"
+                                    onClick={() => setIsCategoryModalOpen(true)}
+                                    className="text-[11px] font-mono font-bold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                >
+                                    <Plus className="h-3 w-3" />
+                                    <span>New Category</span>
+                                </button>
+                            </div>
                             <select
                                 id="quick_category"
                                 className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
@@ -247,6 +260,12 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                     </button>
                 </div>
             </form>
+
+            <CategoryModal
+                isOpen={isCategoryModalOpen}
+                onClose={() => setIsCategoryModalOpen(false)}
+                defaultType={activeTab === 'income' || activeTab === 'topup' ? 'income' : 'expense'}
+            />
         </Modal>
     );
 }

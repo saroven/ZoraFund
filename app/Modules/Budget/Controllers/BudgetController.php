@@ -27,18 +27,24 @@ class BudgetController extends Controller
                 $q->where('type', 'expense')->orWhere('type', 'debit');
             })
             ->orderBy('name')
-            ->get(['id', 'name', 'color']);
+            ->get(['id', 'name', 'color', 'is_system']);
 
         return Inertia::render('Budgets/Index', [
             'overview' => $overview,
             'categories' => $categories,
+            'customCategories' => Category::custom(auth()->id())->get(['id', 'name', 'type', 'color']),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'category_id' => ['required', Rule::exists('categories', 'id')->where('user_id', auth()->id())],
+            'category_id' => [
+                'required',
+                Rule::exists('categories', 'id')->where(function ($q) {
+                    $q->where('user_id', auth()->id())->orWhere('is_system', true);
+                }),
+            ],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'month' => ['required', 'string', 'regex:/^\d{4}-\d{2}$/'],
             'notes' => ['nullable', 'string', 'max:500'],

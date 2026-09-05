@@ -1,0 +1,292 @@
+import { useForm, router, usePage } from '@inertiajs/react';
+import { useState, useMemo } from 'react';
+import { X, Trash2, Tag, Plus } from 'lucide-react';
+import Modal from '@/Components/Modal';
+import InputLabel from '@/Components/InputLabel';
+import TextInput from '@/Components/TextInput';
+import InputError from '@/Components/InputError';
+import PrimaryButton from '@/Components/PrimaryButton';
+
+export interface Category {
+    id: string;
+    name: string;
+    type: string;
+    color?: string | null;
+    is_system?: boolean;
+}
+
+interface CategoryModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    customCategories?: Category[];
+    defaultType?: 'expense' | 'income';
+    onCategoryCreated?: (categoryName: string) => void;
+}
+
+const COLOR_PRESETS = [
+    '#0f172a', // Slate (neutral)
+    '#e11d48', // Rose
+    '#d97706', // Amber
+    '#059669', // Emerald
+    '#2563eb', // Blue
+    '#7c3aed', // Purple
+    '#0891b2', // Cyan
+    '#db2777', // Pink
+];
+
+export default function CategoryModal({
+    isOpen,
+    onClose,
+    customCategories: propCustomCategories,
+    defaultType = 'expense',
+    onCategoryCreated,
+}: CategoryModalProps) {
+    const pageProps = usePage().props as any;
+    const customCategories: Category[] =
+        propCustomCategories || pageProps.customCategories || [];
+
+    const [typeFilter, setTypeFilter] = useState<'all' | 'expense' | 'income'>('all');
+
+    const form = useForm({
+        name: '',
+        type: defaultType,
+        color: '#0f172a',
+    });
+
+    const filteredCategories = useMemo(() => {
+        if (typeFilter === 'all') return customCategories;
+        return customCategories.filter((c) => {
+            const isIncome = c.type === 'income' || c.type === 'credit';
+            return typeFilter === 'income' ? isIncome : !isIncome;
+        });
+    }, [customCategories, typeFilter]);
+
+    const counts = useMemo(() => {
+        let expense = 0;
+        let income = 0;
+        customCategories.forEach((c) => {
+            if (c.type === 'income' || c.type === 'credit') {
+                income++;
+            } else {
+                expense++;
+            }
+        });
+        return { all: customCategories.length, expense, income };
+    }, [customCategories]);
+
+    const submitCategory = (e: React.FormEvent) => {
+        e.preventDefault();
+        const createdName = form.data.name;
+        form.post(route('categories.store'), {
+            onSuccess: () => {
+                form.reset();
+                form.setData('color', '#0f172a');
+                if (onCategoryCreated) {
+                    onCategoryCreated(createdName);
+                }
+            },
+        });
+    };
+
+    const deleteCategory = (id: string, name: string) => {
+        if (
+            confirm(
+                `Delete "${name}"? Existing transactions and records using it will become Uncategorized.`
+            )
+        ) {
+            router.delete(route('categories.destroy', id));
+        }
+    };
+
+    return (
+        <Modal show={isOpen} onClose={onClose} maxWidth="lg">
+            <div className="p-6 sm:p-8 space-y-6 bg-white font-sans">
+                {/* Header */}
+                <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+                    <div>
+                        <span className="text-[10px] sm:text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">
+                            TAXONOMY MANAGEMENT
+                        </span>
+                        <h3 className="font-serif text-2xl font-bold text-slate-900 flex items-center gap-2">
+                            <Tag className="h-5 w-5 text-slate-900" />
+                            <span>Custom Categories</span>
+                        </h3>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="p-1.5 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+                        aria-label="Close categories modal"
+                    >
+                        <X className="h-5 w-5" />
+                    </button>
+                </div>
+
+                {/* Custom Categories List with Type Tabs */}
+                <div className="space-y-3 font-mono text-xs">
+                    <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                            Your Custom Categories ({counts.all})
+                        </span>
+
+                        {/* Type Filter Buttons */}
+                        <div className="flex items-center gap-1 text-[10px]">
+                            <button
+                                type="button"
+                                onClick={() => setTypeFilter('all')}
+                                className={`px-2 py-0.5 border font-bold uppercase transition-colors cursor-pointer ${
+                                    typeFilter === 'all'
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                }`}
+                            >
+                                All ({counts.all})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTypeFilter('expense')}
+                                className={`px-2 py-0.5 border font-bold uppercase transition-colors cursor-pointer ${
+                                    typeFilter === 'expense'
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                }`}
+                            >
+                                Expense ({counts.expense})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTypeFilter('income')}
+                                className={`px-2 py-0.5 border font-bold uppercase transition-colors cursor-pointer ${
+                                    typeFilter === 'income'
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                }`}
+                            >
+                                Income ({counts.income})
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="max-h-48 overflow-y-auto space-y-1.5 border border-slate-200 p-2.5 bg-background">
+                        {filteredCategories.length === 0 ? (
+                            <p className="text-slate-400 text-center py-4 font-sans text-xs">
+                                {customCategories.length === 0
+                                    ? 'No custom categories created yet. Create one below.'
+                                    : `No ${typeFilter} categories found.`}
+                            </p>
+                        ) : (
+                            filteredCategories.map((cat) => {
+                                const isIncome = cat.type === 'income' || cat.type === 'credit';
+                                return (
+                                    <div
+                                        key={cat.id}
+                                        className="flex items-center justify-between p-2 bg-white border border-slate-200 hover:border-slate-400 transition-colors"
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            {cat.color && (
+                                                <span
+                                                    className="h-2.5 w-2.5 rounded-full inline-block shrink-0 border border-slate-300"
+                                                    style={{ backgroundColor: cat.color }}
+                                                />
+                                            )}
+                                            <span
+                                                className={`text-[9px] font-bold px-1.5 py-0.5 border ${
+                                                    isIncome
+                                                        ? 'border-emerald-300 text-emerald-800 bg-emerald-50'
+                                                        : 'border-slate-300 text-slate-700 bg-slate-50'
+                                                }`}
+                                            >
+                                                {isIncome ? 'INCOME' : 'EXPENSE'}
+                                            </span>
+                                            <span className="font-bold text-slate-900 text-xs">
+                                                {cat.name}
+                                            </span>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => deleteCategory(cat.id, cat.name)}
+                                            className="p-1 text-slate-400 hover:text-rose-700 transition-colors cursor-pointer"
+                                            title="Delete Category"
+                                            aria-label={`Delete category ${cat.name}`}
+                                        >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                        </button>
+                                    </div>
+                                );
+                            })
+                        )}
+                    </div>
+                </div>
+
+                {/* Add New Category Form */}
+                <form
+                    onSubmit={submitCategory}
+                    className="space-y-4 font-mono text-xs pt-4 border-t border-slate-200"
+                >
+                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                        Add New Category
+                    </span>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                        <div className="sm:col-span-7">
+                            <InputLabel htmlFor="modal_cat_name" value="Category Name" />
+                            <TextInput
+                                id="modal_cat_name"
+                                type="text"
+                                className="w-full mt-1 font-mono text-xs"
+                                value={form.data.name}
+                                onChange={(e) => form.setData('name', e.target.value)}
+                                placeholder="e.g. Freelance Income, Streaming, Utilities"
+                                required
+                            />
+                        </div>
+
+                        <div className="sm:col-span-5">
+                            <InputLabel htmlFor="modal_cat_type" value="Type" />
+                            <select
+                                id="modal_cat_type"
+                                className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none text-xs"
+                                value={form.data.type}
+                                onChange={(e) => form.setData('type', e.target.value as any)}
+                            >
+                                <option value="expense">Expense</option>
+                                <option value="income">Income</option>
+                            </select>
+                        </div>
+                    </div>
+                    <InputError message={form.errors.name} className="mt-1" />
+
+                    {/* Color Swatch Picker */}
+                    <div className="space-y-1.5 pt-1">
+                        <InputLabel value="Category Tag Color" />
+                        <div className="flex items-center gap-2">
+                            {COLOR_PRESETS.map((color) => (
+                                <button
+                                    key={color}
+                                    type="button"
+                                    onClick={() => form.setData('color', color)}
+                                    className={`h-6 w-6 rounded-full border transition-all cursor-pointer ${
+                                        form.data.color === color
+                                            ? 'ring-2 ring-slate-900 ring-offset-1 scale-110'
+                                            : 'border-slate-300 hover:scale-105'
+                                    }`}
+                                    style={{ backgroundColor: color }}
+                                    title={color}
+                                    aria-label={`Select color ${color}`}
+                                />
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="pt-2 flex items-center justify-end gap-3">
+                        <PrimaryButton type="submit" disabled={form.processing}>
+                            <Plus className="h-3.5 w-3.5 mr-1" />
+                            <span>Create Category</span>
+                        </PrimaryButton>
+                    </div>
+                </form>
+            </div>
+        </Modal>
+    );
+}

@@ -13,7 +13,8 @@ import {
     ChevronRight,
     TrendingUp,
     ShieldAlert,
-    Wallet
+    Wallet,
+    Tag
 } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import Modal from '@/Components/Modal';
@@ -25,6 +26,7 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import DataView, { Column } from '@/Components/DataView';
 import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
+import CategoryModal from '@/Components/CategoryModal';
 import { formatCurrency } from '@/lib/formatters';
 
 interface Category {
@@ -60,12 +62,14 @@ interface Overview {
 interface Props {
     overview: Overview;
     categories: Category[];
+    customCategories?: any[];
 }
 
-export default function Index({ overview, categories = [] }: Props) {
+export default function Index({ overview, categories = [], customCategories }: Props) {
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedStatus, setSelectedStatus] = useState<string>('all');
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState<CategoryBudget | null>(null);
 
     const form = useForm({
@@ -384,9 +388,9 @@ export default function Index({ overview, categories = [] }: Props) {
                         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Budgets & Allocation</h2>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-2.5 w-full sm:w-auto">
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs w-full sm:w-auto">
                         {/* Month Selector */}
-                        <div className="flex items-center border border-slate-300 bg-white font-mono text-xs w-full justify-between">
+                        <div className="flex items-center border border-slate-300 bg-white font-mono text-xs w-full sm:w-auto justify-between">
                             <button
                                 onClick={() => changeMonth(-1)}
                                 className="p-2 hover:bg-slate-100 border-r border-slate-300 text-slate-700 transition-colors cursor-pointer"
@@ -395,7 +399,7 @@ export default function Index({ overview, categories = [] }: Props) {
                             >
                                 <ChevronLeft className="h-4 w-4" />
                             </button>
-                            <span className="px-2 py-1.5 font-bold text-slate-900 text-center text-xs truncate flex-1">
+                            <span className="px-3 py-1.5 font-bold text-slate-900 text-center text-xs truncate flex-1 sm:flex-none">
                                 {overview.month_label}
                             </span>
                             <button
@@ -408,10 +412,20 @@ export default function Index({ overview, categories = [] }: Props) {
                             </button>
                         </div>
 
-                        <PrimaryButton onClick={() => openSetBudgetModal()} className="w-full justify-center">
+                        <PrimaryButton onClick={() => openSetBudgetModal()} className="flex-1 sm:flex-none justify-center">
                             <Plus className="h-4 w-4 mr-1" />
                             <span>Set Target</span>
                         </PrimaryButton>
+
+                        <button
+                            type="button"
+                            onClick={() => setIsCategoryModalOpen(true)}
+                            className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
+                            title="Manage Categories"
+                        >
+                            <Tag className="h-4 w-4 text-slate-700" />
+                            <span className="hidden sm:inline ml-1.5">+ Category</span>
+                        </button>
                     </div>
                 </div>
 
@@ -511,7 +525,19 @@ export default function Index({ overview, categories = [] }: Props) {
 
                         <div className="space-y-4 font-mono text-xs">
                             <div>
-                                <InputLabel htmlFor="budget_category" value="Category" />
+                                <div className="flex items-center justify-between">
+                                    <InputLabel htmlFor="budget_category" value="Category" />
+                                    {!selectedCategory && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsCategoryModalOpen(true)}
+                                            className="text-[11px] font-mono font-bold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                        >
+                                            <Plus className="h-3 w-3" />
+                                            <span>New Category</span>
+                                        </button>
+                                    )}
+                                </div>
                                 <select
                                     id="budget_category"
                                     className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
@@ -577,6 +603,14 @@ export default function Index({ overview, categories = [] }: Props) {
                     </form>
                 </Modal>
             </div>
+
+            {/* Manage & Add Custom Category Modal */}
+            <CategoryModal
+                isOpen={isCategoryModalOpen}
+                onClose={() => setIsCategoryModalOpen(false)}
+                customCategories={customCategories}
+                defaultType="expense"
+            />
         </AppLayout>
     );
 }

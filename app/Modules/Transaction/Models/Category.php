@@ -11,6 +11,25 @@ class Category extends Model
 {
     use HasUuid, BelongsToUser;
 
+    protected static function bootBelongsToUser(): void
+    {
+        static::creating(function ($model): void {
+            if (auth()->check() && empty($model->user_id) && ! $model->is_system) {
+                $model->user_id = auth()->id();
+            }
+        });
+
+        static::addGlobalScope('user', function (\Illuminate\Database\Eloquent\Builder $builder): void {
+            if (auth()->check()) {
+                $table = $builder->getModel()->getTable();
+                $builder->where(function ($query) use ($table) {
+                    $query->where($table . '.user_id', auth()->id())
+                          ->orWhere($table . '.is_system', true);
+                });
+            }
+        });
+    }
+
     // NOTE: user_id is intentionally NOT fillable (BelongsToUser trait covers web creates).
     protected $fillable = [
         'name',
@@ -39,15 +58,20 @@ class Category extends Model
 
     public function scopeSystem($query)
     {
-        return $query->where('is_system', true);
+        return $query->withoutGlobalScope('user')->where('is_system', true);
     }
 
     public function scopeUserCategories($query, string $userId)
     {
-        return $query->where(function ($q) use ($userId) {
+        return $query->withoutGlobalScope('user')->where(function ($q) use ($userId) {
             $q->where('is_system', true)
               ->orWhere('user_id', $userId);
         });
+    }
+
+    public function scopeCustom($query, ?string $userId = null)
+    {
+        return $query->where('is_system', false)->where('user_id', $userId ?? auth()->id());
     }
 
     public function scopeOfType($query, string $type)

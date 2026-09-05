@@ -91,6 +91,32 @@ class DemoDataSeeder extends Seeder
                 ])
             );
         }
+
+        // Custom user categories specific to this user
+        $userCategories = [
+            ['name' => 'Side Hustle', 'type' => 'income', 'color' => '#059669'],
+            ['name' => 'Gym & Fitness', 'type' => 'expense', 'color' => '#0284C7'],
+            ['name' => 'Hobbies & Tech', 'type' => 'expense', 'color' => '#7C3AED'],
+        ];
+
+        foreach ($userCategories as $catData) {
+            $cat = Category::withoutGlobalScopes()
+                ->where('user_id', $user->id)
+                ->where('name', $catData['name'])
+                ->first();
+
+            if (! $cat) {
+                $cat = new Category([
+                    'name' => $catData['name'],
+                    'type' => $catData['type'],
+                    'color' => $catData['color'],
+                    'is_system' => false,
+                ]);
+                $cat->id = Str::uuid()->toString();
+                $cat->user_id = $user->id;
+                $cat->save();
+            }
+        }
     }
 
     private function seedAccounts(User $user): void
@@ -100,41 +126,57 @@ class DemoDataSeeder extends Seeder
                 'name' => 'Dutch Bangla Bank',
                 'type' => 'bank',
                 'provider' => 'DBBL',
-                'initial_balance' => 125000.00,
-                'balance' => 125000.00,
+                'initial_balance' => 175000.00,
+                'balance' => 175000.00,
+            ],
+            [
+                'name' => 'BRAC Bank Savings',
+                'type' => 'bank',
+                'provider' => 'BRAC',
+                'initial_balance' => 120000.00,
+                'balance' => 120000.00,
             ],
             [
                 'name' => 'Cash Wallet',
                 'type' => 'cash',
                 'provider' => null,
-                'initial_balance' => 5000.00,
-                'balance' => 5000.00,
+                'initial_balance' => 8000.00,
+                'balance' => 8000.00,
             ],
             [
                 'name' => 'bKash',
                 'type' => 'wallet',
                 'provider' => 'bKash',
-                'initial_balance' => 8500.00,
-                'balance' => 8500.00,
+                'initial_balance' => 14500.00,
+                'balance' => 14500.00,
             ],
             [
                 'name' => 'Nagad',
                 'type' => 'wallet',
                 'provider' => 'Nagad',
-                'initial_balance' => 3200.00,
-                'balance' => 3200.00,
+                'initial_balance' => 5200.00,
+                'balance' => 5200.00,
             ],
         ];
 
         foreach ($accounts as $acc) {
-            Account::firstOrCreate(
-                ['user_id' => $user->id, 'name' => $acc['name']],
-                array_merge($acc, [
+            $existing = Account::withoutGlobalScopes()
+                ->where('user_id', $user->id)
+                ->where('name', $acc['name'])
+                ->first();
+
+            if ($existing) {
+                $existing->update([
+                    'initial_balance' => $acc['initial_balance'],
+                    'balance' => $acc['balance'],
+                ]);
+            } else {
+                Account::create(array_merge($acc, [
                     'id' => Str::uuid()->toString(),
                     'user_id' => $user->id,
                     'currency' => 'BDT',
-                ])
-            );
+                ]));
+            }
         }
     }
 
@@ -148,7 +190,7 @@ class DemoDataSeeder extends Seeder
                 'type' => 'credit_card',
                 'lender_name' => 'City Bank',
                 'total_amount' => 100000,
-                'current_balance' => 45000,
+                'current_balance' => 32000,
                 'interest_rate' => 18.50,
                 'minimum_payment' => 2500,
                 'status' => 'active',
@@ -158,7 +200,7 @@ class DemoDataSeeder extends Seeder
                 'type' => 'car_loan',
                 'lender_name' => 'Eastern Bank',
                 'total_amount' => 800000,
-                'current_balance' => 620000,
+                'current_balance' => 125000,
                 'interest_rate' => 9.50,
                 'minimum_payment' => 18000,
                 'due_day' => 10,
@@ -175,14 +217,20 @@ class DemoDataSeeder extends Seeder
         ];
 
         foreach ($debts as $debt) {
-            Debt::firstOrCreate(
-                ['user_id' => $user->id, 'name' => $debt['name']],
-                array_merge($debt, [
+            $existing = Debt::withoutGlobalScopes()
+                ->where('user_id', $user->id)
+                ->where('name', $debt['name'])
+                ->first();
+
+            if ($existing) {
+                $existing->update($debt);
+            } else {
+                Debt::create(array_merge($debt, [
                     'id' => Str::uuid()->toString(),
                     'user_id' => $user->id,
                     'linked_account_id' => $bank?->id,
-                ])
-            );
+                ]));
+            }
         }
     }
 
@@ -193,10 +241,16 @@ class DemoDataSeeder extends Seeder
             ['category' => 'Food & Dining', 'amount' => 15000],
             ['category' => 'Transport', 'amount' => 6000],
             ['category' => 'Shopping', 'amount' => 10000],
+            ['category' => 'Bills & Utilities', 'amount' => 6000],
+            ['category' => 'Healthcare', 'amount' => 4000],
+            ['category' => 'Entertainment', 'amount' => 3500],
+            ['category' => 'Personal Care', 'amount' => 2500],
+            ['category' => 'Gym & Fitness', 'amount' => 2000],
+            ['category' => 'Hobbies & Tech', 'amount' => 3000],
         ];
 
         foreach ($targets as $target) {
-            $category = Category::where('is_system', true)->where('name', $target['category'])->first();
+            $category = Category::userCategories($user->id)->where('name', $target['category'])->first();
             if (! $category) continue;
 
             Budget::firstOrCreate(
@@ -277,7 +331,7 @@ class DemoDataSeeder extends Seeder
     private function seedTransactions(User $user): void
     {
         $accounts = Account::withoutGlobalScopes()->where('user_id', $user->id)->get();
-        $categories = Category::where('is_system', true)->get();
+        $categories = Category::userCategories($user->id)->get();
         $incomeCategories = $categories->where('type', 'income');
         $expenseCategories = $categories->where('type', 'expense');
 
@@ -285,127 +339,294 @@ class DemoDataSeeder extends Seeder
         $cashAccount = $accounts->firstWhere('name', 'Cash Wallet');
         $bkashAccount = $accounts->firstWhere('name', 'bKash');
 
+        $catId = fn ($collection, string $name) => $collection->firstWhere('name', $name)?->id;
+
+        // Reset transactions for this user so re-seeding is clean and idempotent
+        Transaction::withoutGlobalScopes()->where('user_id', $user->id)->forceDelete();
+
         // Generate 6 months of transactions
         for ($month = 5; $month >= 0; $month--) {
             $date = now()->subMonths($month);
 
             // Monthly salary (credit)
-            Transaction::create([
-                'id' => Str::uuid()->toString(),
-                'user_id' => $user->id,
-                'account_id' => $bankAccount->id,
-                'category_id' => $incomeCategories->firstWhere('name', 'Salary')->id,
-                'type' => 'credit',
-                'amount' => rand(45000, 55000),
-                'description' => 'Monthly Salary',
-                'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(0, 5)),
-            ]);
-
-            // Freelance income (1-2 per month)
-            for ($i = 0; $i < rand(1, 2); $i++) {
-                Transaction::create([
-                    'id' => Str::uuid()->toString(),
-                    'user_id' => $user->id,
-                    'account_id' => $bkashAccount->id,
-                    'category_id' => $incomeCategories->firstWhere('name', 'Freelance')->id,
-                    'type' => 'credit',
-                    'amount' => rand(5000, 15000),
-                    'description' => 'Freelance project payment',
-                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(5, 25)),
-                ]);
-            }
-
-            // Rent (debit)
-            Transaction::create([
-                'id' => Str::uuid()->toString(),
-                'user_id' => $user->id,
-                'account_id' => $bankAccount->id,
-                'category_id' => $expenseCategories->firstWhere('name', 'Rent')->id,
-                'type' => 'debit',
-                'amount' => 12000,
-                'description' => 'Monthly Rent',
-                'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(0, 3)),
-            ]);
-
-            // Bills
-            Transaction::create([
-                'id' => Str::uuid()->toString(),
-                'user_id' => $user->id,
-                'account_id' => $bankAccount->id,
-                'category_id' => $expenseCategories->firstWhere('name', 'Bills & Utilities')->id,
-                'type' => 'debit',
-                'amount' => rand(2500, 4500),
-                'description' => 'Electricity + Internet + Gas',
-                'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(8, 15)),
-            ]);
-
-            // Food expenses (8-12 per month)
-            for ($i = 0; $i < rand(8, 12); $i++) {
-                Transaction::create([
-                    'id' => Str::uuid()->toString(),
-                    'user_id' => $user->id,
-                    'account_id' => collect([$cashAccount, $bkashAccount])->random()->id,
-                    'category_id' => $expenseCategories->firstWhere('name', 'Food & Dining')->id,
-                    'type' => 'debit',
-                    'amount' => rand(150, 1200),
-                    'description' => collect(['Lunch', 'Dinner', 'Groceries', 'Coffee', 'Snacks', 'Restaurant'])->random(),
-                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(0, 27)),
-                ]);
-            }
-
-            // Transport (5-8 per month)
-            for ($i = 0; $i < rand(5, 8); $i++) {
-                Transaction::create([
-                    'id' => Str::uuid()->toString(),
-                    'user_id' => $user->id,
-                    'account_id' => collect([$cashAccount, $bkashAccount])->random()->id,
-                    'category_id' => $expenseCategories->firstWhere('name', 'Transport')->id,
-                    'type' => 'debit',
-                    'amount' => rand(50, 500),
-                    'description' => collect(['Uber', 'Pathao', 'CNG', 'Bus fare', 'Fuel'])->random(),
-                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(0, 27)),
-                ]);
-            }
-
-            // Shopping (1-3 per month)
-            for ($i = 0; $i < rand(1, 3); $i++) {
+            if ($catId($incomeCategories, 'Salary')) {
                 Transaction::create([
                     'id' => Str::uuid()->toString(),
                     'user_id' => $user->id,
                     'account_id' => $bankAccount->id,
-                    'category_id' => $expenseCategories->firstWhere('name', 'Shopping')->id,
-                    'type' => 'debit',
-                    'amount' => rand(500, 5000),
-                    'description' => collect(['Clothing', 'Electronics', 'Books', 'Home supplies'])->random(),
-                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(0, 27)),
+                    'category_id' => $catId($incomeCategories, 'Salary'),
+                    'type' => 'credit',
+                    'amount' => rand(45000, 55000),
+                    'description' => 'Monthly Salary',
+                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(0, 5)),
                 ]);
             }
 
-            // Entertainment (1-2 per month)
-            for ($i = 0; $i < rand(1, 2); $i++) {
+            // Freelance income (1-2 per month)
+            if ($catId($incomeCategories, 'Freelance')) {
+                for ($i = 0; $i < rand(1, 2); $i++) {
+                    Transaction::create([
+                        'id' => Str::uuid()->toString(),
+                        'user_id' => $user->id,
+                        'account_id' => $bkashAccount->id,
+                        'category_id' => $catId($incomeCategories, 'Freelance'),
+                        'type' => 'credit',
+                        'amount' => rand(5000, 15000),
+                        'description' => 'Freelance project payment',
+                        'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(5, 25)),
+                    ]);
+                }
+            }
+
+            // Investment Returns (quarterly / bi-monthly)
+            if ($catId($incomeCategories, 'Investment Returns') && ($month % 2 === 0)) {
+                Transaction::create([
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'account_id' => $bankAccount->id,
+                    'category_id' => $catId($incomeCategories, 'Investment Returns'),
+                    'type' => 'credit',
+                    'amount' => rand(3000, 7500),
+                    'description' => 'Stock Dividend / Portfolio Return',
+                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(10, 20)),
+                ]);
+            }
+
+            // Gift income (occasional)
+            if ($catId($incomeCategories, 'Gift') && in_array($month, [1, 4])) {
                 Transaction::create([
                     'id' => Str::uuid()->toString(),
                     'user_id' => $user->id,
                     'account_id' => collect([$cashAccount, $bkashAccount])->random()->id,
-                    'category_id' => $expenseCategories->firstWhere('name', 'Entertainment')->id,
-                    'type' => 'debit',
-                    'amount' => rand(200, 2000),
-                    'description' => collect(['Movie ticket', 'Netflix', 'Spotify', 'Gaming'])->random(),
-                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(0, 27)),
+                    'category_id' => $catId($incomeCategories, 'Gift'),
+                    'type' => 'credit',
+                    'amount' => rand(1500, 5000),
+                    'description' => collect(['Birthday Gift', 'Eid Bonus / Gift', 'Family Gift'])->random(),
+                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(5, 25)),
                 ]);
             }
 
+            // Other income
+            if ($catId($incomeCategories, 'Other Income') && rand(0, 1) === 1) {
+                Transaction::create([
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'account_id' => $bkashAccount->id,
+                    'category_id' => $catId($incomeCategories, 'Other Income'),
+                    'type' => 'credit',
+                    'amount' => rand(500, 2000),
+                    'description' => collect(['Cashback Reward', 'Tax Refund', 'Sale of Old Items'])->random(),
+                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(8, 26)),
+                ]);
+            }
+
+            // Side Hustle (user custom category)
+            if ($catId($incomeCategories, 'Side Hustle') && rand(0, 1) === 1) {
+                Transaction::create([
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'account_id' => $bkashAccount->id,
+                    'category_id' => $catId($incomeCategories, 'Side Hustle'),
+                    'type' => 'credit',
+                    'amount' => rand(4000, 9000),
+                    'description' => 'Weekend Consulting / Side Hustle',
+                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(12, 24)),
+                ]);
+            }
+
+            // Rent (debit)
+            if ($catId($expenseCategories, 'Rent')) {
+                Transaction::create([
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'account_id' => $bankAccount->id,
+                    'category_id' => $catId($expenseCategories, 'Rent'),
+                    'type' => 'debit',
+                    'amount' => 12000,
+                    'description' => 'Monthly Rent',
+                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(0, 3)),
+                ]);
+            }
+
+            // Bills & Utilities
+            if ($catId($expenseCategories, 'Bills & Utilities')) {
+                Transaction::create([
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'account_id' => $bankAccount->id,
+                    'category_id' => $catId($expenseCategories, 'Bills & Utilities'),
+                    'type' => 'debit',
+                    'amount' => rand(2500, 4500),
+                    'description' => 'Electricity + Internet + Gas',
+                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(8, 15)),
+                ]);
+            }
+
+            // Food expenses (8-12 per month)
+            if ($catId($expenseCategories, 'Food & Dining')) {
+                for ($i = 0; $i < rand(8, 12); $i++) {
+                    Transaction::create([
+                        'id' => Str::uuid()->toString(),
+                        'user_id' => $user->id,
+                        'account_id' => collect([$cashAccount, $bkashAccount])->random()->id,
+                        'category_id' => $catId($expenseCategories, 'Food & Dining'),
+                        'type' => 'debit',
+                        'amount' => rand(150, 1200),
+                        'description' => collect(['Lunch', 'Dinner', 'Groceries', 'Coffee', 'Snacks', 'Restaurant'])->random(),
+                        'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(0, 27)),
+                    ]);
+                }
+            }
+
+            // Transport (5-8 per month)
+            if ($catId($expenseCategories, 'Transport')) {
+                for ($i = 0; $i < rand(5, 8); $i++) {
+                    Transaction::create([
+                        'id' => Str::uuid()->toString(),
+                        'user_id' => $user->id,
+                        'account_id' => collect([$cashAccount, $bkashAccount])->random()->id,
+                        'category_id' => $catId($expenseCategories, 'Transport'),
+                        'type' => 'debit',
+                        'amount' => rand(50, 500),
+                        'description' => collect(['Uber', 'Pathao', 'CNG', 'Bus fare', 'Fuel'])->random(),
+                        'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(0, 27)),
+                    ]);
+                }
+            }
+
+            // Shopping (1-3 per month)
+            if ($catId($expenseCategories, 'Shopping')) {
+                for ($i = 0; $i < rand(1, 3); $i++) {
+                    Transaction::create([
+                        'id' => Str::uuid()->toString(),
+                        'user_id' => $user->id,
+                        'account_id' => $bankAccount->id,
+                        'category_id' => $catId($expenseCategories, 'Shopping'),
+                        'type' => 'debit',
+                        'amount' => rand(500, 5000),
+                        'description' => collect(['Clothing', 'Electronics', 'Books', 'Home supplies'])->random(),
+                        'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(0, 27)),
+                    ]);
+                }
+            }
+
+            // Healthcare (1-2 per month)
+            if ($catId($expenseCategories, 'Healthcare')) {
+                for ($i = 0; $i < rand(1, 2); $i++) {
+                    Transaction::create([
+                        'id' => Str::uuid()->toString(),
+                        'user_id' => $user->id,
+                        'account_id' => collect([$cashAccount, $bkashAccount, $bankAccount])->random()->id,
+                        'category_id' => $catId($expenseCategories, 'Healthcare'),
+                        'type' => 'debit',
+                        'amount' => rand(350, 2500),
+                        'description' => collect(['Pharmacy - Prescriptions', 'Doctor Consultation', 'Dental Checkup', 'Diagnostic Lab Test'])->random(),
+                        'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(2, 26)),
+                    ]);
+                }
+            }
+
+            // Education (1 per month)
+            if ($catId($expenseCategories, 'Education')) {
+                Transaction::create([
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'account_id' => collect([$bkashAccount, $bankAccount])->random()->id,
+                    'category_id' => $catId($expenseCategories, 'Education'),
+                    'type' => 'debit',
+                    'amount' => rand(800, 3500),
+                    'description' => collect(['Udemy Course', 'Technical Books', 'Professional Certification', 'Online Workshop'])->random(),
+                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(3, 25)),
+                ]);
+            }
+
+            // Entertainment (1-2 per month)
+            if ($catId($expenseCategories, 'Entertainment')) {
+                for ($i = 0; $i < rand(1, 2); $i++) {
+                    Transaction::create([
+                        'id' => Str::uuid()->toString(),
+                        'user_id' => $user->id,
+                        'account_id' => collect([$cashAccount, $bkashAccount])->random()->id,
+                        'category_id' => $catId($expenseCategories, 'Entertainment'),
+                        'type' => 'debit',
+                        'amount' => rand(200, 2000),
+                        'description' => collect(['Movie ticket', 'Netflix', 'Spotify', 'Gaming'])->random(),
+                        'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(0, 27)),
+                    ]);
+                }
+            }
+
+            // Personal Care (1-2 per month)
+            if ($catId($expenseCategories, 'Personal Care')) {
+                for ($i = 0; $i < rand(1, 2); $i++) {
+                    Transaction::create([
+                        'id' => Str::uuid()->toString(),
+                        'user_id' => $user->id,
+                        'account_id' => collect([$cashAccount, $bkashAccount])->random()->id,
+                        'category_id' => $catId($expenseCategories, 'Personal Care'),
+                        'type' => 'debit',
+                        'amount' => rand(300, 1200),
+                        'description' => collect(['Haircut & Styling', 'Personal Grooming', 'Skincare Products'])->random(),
+                        'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(4, 26)),
+                    ]);
+                }
+            }
+
             // Subscriptions
-            Transaction::create([
-                'id' => Str::uuid()->toString(),
-                'user_id' => $user->id,
-                'account_id' => $bankAccount->id,
-                'category_id' => $expenseCategories->firstWhere('name', 'Subscriptions')->id,
-                'type' => 'debit',
-                'amount' => rand(500, 1500),
-                'description' => 'Monthly subscriptions',
-                'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(1, 5)),
-            ]);
+            if ($catId($expenseCategories, 'Subscriptions')) {
+                Transaction::create([
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'account_id' => $bankAccount->id,
+                    'category_id' => $catId($expenseCategories, 'Subscriptions'),
+                    'type' => 'debit',
+                    'amount' => rand(500, 1500),
+                    'description' => 'Monthly subscriptions',
+                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(1, 5)),
+                ]);
+            }
+
+            // Other Expense
+            if ($catId($expenseCategories, 'Other Expense')) {
+                Transaction::create([
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'account_id' => collect([$cashAccount, $bkashAccount])->random()->id,
+                    'category_id' => $catId($expenseCategories, 'Other Expense'),
+                    'type' => 'debit',
+                    'amount' => rand(250, 1500),
+                    'description' => collect(['Home Appliance Repair', 'Postal Courier Service', 'Donation / Charity', 'Hardware supplies'])->random(),
+                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(5, 27)),
+                ]);
+            }
+
+            // Gym & Fitness (user custom category)
+            if ($catId($expenseCategories, 'Gym & Fitness')) {
+                Transaction::create([
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'account_id' => collect([$bkashAccount, $bankAccount])->random()->id,
+                    'category_id' => $catId($expenseCategories, 'Gym & Fitness'),
+                    'type' => 'debit',
+                    'amount' => 2000,
+                    'description' => 'Monthly Gym Membership',
+                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(1, 7)),
+                ]);
+            }
+
+            // Hobbies & Tech (user custom category)
+            if ($catId($expenseCategories, 'Hobbies & Tech')) {
+                Transaction::create([
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'account_id' => collect([$bkashAccount, $bankAccount])->random()->id,
+                    'category_id' => $catId($expenseCategories, 'Hobbies & Tech'),
+                    'type' => 'debit',
+                    'amount' => rand(1200, 3500),
+                    'description' => collect(['Mechanical Keyboard Accessories', 'Cloud Server Hosting', 'Audio Headphones', 'Electronics Kit'])->random(),
+                    'transaction_date' => $date->copy()->startOfMonth()->addDays(rand(10, 26)),
+                ]);
+            }
         }
 
         // Recalculate account balances
@@ -488,6 +709,7 @@ class DemoDataSeeder extends Seeder
 
         for ($day = 180; $day >= 0; $day--) {
             $date = now()->subDays($day);
+            $dateStr = $date->toDateString();
 
             // Simulate gradual growth with some variance
             $growth = (180 - $day) * 250 + rand(-5000, 5000);
@@ -495,23 +717,26 @@ class DemoDataSeeder extends Seeder
             $income = rand(40000, 65000);
             $expense = rand(25000, 45000);
 
-            Snapshot::firstOrCreate(
-                [
-                    'user_id' => $user->id,
-                    'snapshot_date' => $date->toDateString(),
-                    'period_type' => 'daily',
-                ],
-                [
+            $existing = Snapshot::withoutGlobalScopes()
+                ->where('user_id', $user->id)
+                ->where('period_type', 'daily')
+                ->whereDate('snapshot_date', $dateStr)
+                ->first();
+
+            if (! $existing) {
+                Snapshot::create([
                     'id' => Str::uuid()->toString(),
                     'user_id' => $user->id,
+                    'snapshot_date' => $dateStr,
+                    'period_type' => 'daily',
                     'total_net_worth' => $netWorth,
                     'total_income' => $income,
                     'total_expense' => $expense,
                     'total_balance' => $netWorth,
                     'total_accounts' => 4,
                     'total_transactions' => 180 - $day,
-                ]
-            );
+                ]);
+            }
         }
     }
 

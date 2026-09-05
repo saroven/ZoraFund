@@ -17,7 +17,13 @@ class UpdateTransactionRequest extends FormRequest
         return [
             'account_id' => ['sometimes', 'required', 'uuid', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
             'to_account_id' => ['nullable', 'required_if:type,transfer', 'uuid', Rule::exists('accounts', 'id')->where('user_id', auth()->id()), 'different:account_id'],
-            'category_id' => ['nullable', 'uuid', Rule::exists('categories', 'id')->where('user_id', auth()->id())],
+            'category_id' => [
+                'nullable',
+                'uuid',
+                Rule::exists('categories', 'id')->where(function ($q) {
+                    $q->where('user_id', auth()->id())->orWhere('is_system', true);
+                }),
+            ],
             'type' => ['sometimes', 'required', 'in:credit,debit,transfer'],
             'amount' => ['sometimes', 'required', 'numeric', 'min:0.01', 'max:9999999999.99'],
             'description' => ['nullable', 'string', 'max:500'],

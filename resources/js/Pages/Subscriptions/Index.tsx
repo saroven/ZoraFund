@@ -1,5 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, useForm, router, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     Plus,
     RefreshCw,
@@ -12,7 +12,10 @@ import {
     Play,
     AlertCircle,
     Calendar,
-    CreditCard
+    CreditCard,
+    Tag,
+    Zap,
+    Check
 } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import Modal from '@/Components/Modal';
@@ -22,7 +25,9 @@ import InputError from '@/Components/InputError';
 import DatePicker from '@/Components/DatePicker';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
+import DataView, { Column } from '@/Components/DataView';
 import StatusPill from '@/Components/StatusPill';
+import CategoryModal from '@/Components/CategoryModal';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 
 interface Account {
@@ -36,6 +41,7 @@ interface Category {
     name: string;
     type: string;
     color?: string | null;
+    is_system?: boolean;
 }
 
 interface SubscriptionItem {
@@ -74,13 +80,24 @@ interface Props {
     summary: Summary;
     accounts: Account[];
     categories: Category[];
+    customCategories?: Category[];
 }
 
-export default function Index({ subscriptions = [], summary, accounts = [], categories = [] }: Props) {
+export default function Index({
+    subscriptions = [],
+    summary,
+    accounts = [],
+    categories = [],
+    customCategories: propCustomCategories
+}: Props) {
+    const pageProps = usePage().props as any;
     const { url } = usePage();
+    const customCategories: Category[] = propCustomCategories || pageProps.customCategories || [];
+
     const [searchQuery, setSearchQuery] = useState(() =>
-        typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : '',
+        typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : ''
     );
+
     // Re-sync when navigating to the same component (Inertia doesn't remount).
     useEffect(() => {
         try {
@@ -90,8 +107,9 @@ export default function Index({ subscriptions = [], summary, accounts = [], cate
             /* keep current */
         }
     }, [url]);
+
+    const [selectedTab, setSelectedTab] = useState<string>('all');
     const [selectedCategory, setSelectedCategory] = useState<string>('all');
-    const [selectedStatus, setSelectedStatus] = useState<string>('all');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
     const [editingSub, setEditingSub] = useState<SubscriptionItem | null>(null);
@@ -117,27 +135,6 @@ export default function Index({ subscriptions = [], summary, accounts = [], cate
         account_id: '',
     });
 
-    const categoryForm = useForm({
-        name: '',
-        type: 'expense',
-        color: '#0f172a',
-    });
-
-    const submitCategory = (e: React.FormEvent) => {
-        e.preventDefault();
-        categoryForm.post(route('categories.store'), {
-            onSuccess: () => {
-                categoryForm.reset();
-            },
-        });
-    };
-
-    const deleteCategory = (id: string) => {
-        if (confirm('Delete this category? Subscriptions using it will become Uncategorized.')) {
-            router.delete(route('categories.destroy', id));
-        }
-    };
-
     const openCreateModal = () => {
         setEditingSub(null);
         form.reset();
@@ -153,6 +150,7 @@ export default function Index({ subscriptions = [], summary, accounts = [], cate
             auto_record: false,
             account_id: accounts.length > 0 ? accounts[0].id : '',
         });
+        form.clearErrors();
         setIsModalOpen(true);
     };
 
@@ -170,6 +168,7 @@ export default function Index({ subscriptions = [], summary, accounts = [], cate
             auto_record: sub.auto_record,
             account_id: sub.account_id || '',
         });
+        form.clearErrors();
         setIsModalOpen(true);
     };
 
@@ -206,289 +205,604 @@ export default function Index({ subscriptions = [], summary, accounts = [], cate
         router.post(route('subscriptions.toggle-status', sub.id));
     };
 
-    const filteredSubscriptions = useMemo(() => {
-        return subscriptions.filter(sub => {
-            const matchesSearch = sub.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                (sub.description && sub.description.toLowerCase().includes(searchQuery.toLowerCase()));
-            const matchesCategory = selectedCategory === 'all' || (sub.category_id || '') === selectedCategory;
-            const matchesStatus = selectedStatus === 'all' || sub.status === selectedStatus;
-
-            return matchesSearch && matchesCategory && matchesStatus;
+    // Calculate filter tab counts
+    const tabCounts = useMemo(() => {
+        const counts = {
+            all: subscriptions.length,
+            active: 0,
+            due_soon: 0,
+            overdue: 0,
+            paused: 0,
+            cancelled: 0,
+        };
+        subscriptions.forEach((sub) => {
+            if (sub.status === 'active') counts.active++;
+            if (sub.status === 'active' && sub.is_due_soon) counts.due_soon++;
+            if (sub.status === 'active' && sub.is_overdue) counts.overdue++;
+            if (sub.status === 'paused') counts.paused++;
+            if (sub.status === 'cancelled') counts.cancelled++;
         });
-    }, [subscriptions, searchQuery, selectedCategory, selectedStatus]);
+        return counts;
+    }, [subscriptions]);
+
+    // Filtered subscriptions
+    const filteredSubscriptions = useMemo(() => {
+        return subscriptions.filter((sub) => {
+            const matchesSearch =
+                sub.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                (sub.description && sub.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
+                (sub.account && sub.account.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
+                (sub.category && sub.category.name.toLowerCase().includes(searchQuery.toLowerCase()));
+
+            const matchesCategory =
+                selectedCategory === 'all' ||
+                (selectedCategory === '' && !sub.category_id) ||
+                (sub.category_id || '') === selectedCategory;
+
+            let matchesTab = true;
+            if (selectedTab === 'active') matchesTab = sub.status === 'active';
+            else if (selectedTab === 'due_soon') matchesTab = sub.status === 'active' && sub.is_due_soon;
+            else if (selectedTab === 'overdue') matchesTab = sub.status === 'active' && sub.is_overdue;
+            else if (selectedTab === 'paused') matchesTab = sub.status === 'paused';
+            else if (selectedTab === 'cancelled') matchesTab = sub.status === 'cancelled';
+
+            return matchesSearch && matchesCategory && matchesTab;
+        });
+    }, [subscriptions, searchQuery, selectedCategory, selectedTab]);
+
+    const frequencyLabels: Record<string, string> = {
+        daily: 'Daily',
+        weekly: 'Weekly',
+        fortnightly: 'Fortnightly',
+        monthly: 'Monthly',
+        quarterly: 'Quarterly',
+        yearly: 'Yearly',
+    };
+
+    // DataView Columns Definition (List / Table Mode)
+    const columns: Column<SubscriptionItem>[] = [
+        {
+            key: 'name',
+            header: 'Subscription & Category',
+            render: (sub) => (
+                <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                        <h4 className="font-serif font-bold text-slate-900 text-sm">{sub.name}</h4>
+                        <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 border border-slate-300 bg-background text-slate-700 uppercase">
+                            {frequencyLabels[sub.frequency] || sub.frequency}
+                        </span>
+                        {sub.auto_record && (
+                            <span
+                                className="text-[9px] font-mono font-bold px-1.5 py-0.5 border border-slate-900 bg-slate-900 text-white uppercase inline-flex items-center gap-0.5"
+                                title="Auto-records expense in ledger on mark paid"
+                            >
+                                <Zap className="h-2.5 w-2.5" />
+                                <span>Auto</span>
+                            </span>
+                        )}
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-slate-500">
+                        {sub.category ? (
+                            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-600">
+                                {sub.category.color && (
+                                    <span
+                                        className="h-2 w-2 rounded-full inline-block shrink-0"
+                                        style={{ backgroundColor: sub.category.color }}
+                                    />
+                                )}
+                                <span>{sub.category.name}</span>
+                            </span>
+                        ) : (
+                            <span className="font-mono text-[11px] text-slate-400">Uncategorized</span>
+                        )}
+                        {sub.description && (
+                            <span className="truncate max-w-xs text-slate-400" title={sub.description}>
+                                • {sub.description}
+                            </span>
+                        )}
+                    </div>
+                </div>
+            ),
+        },
+        {
+            key: 'amount',
+            header: 'Billing Amount',
+            align: 'right',
+            render: (sub) => (
+                <div className="space-y-0.5 font-mono text-xs">
+                    <span className="font-bold text-slate-900 tabular-nums block text-sm">
+                        {formatCurrency(sub.amount)}
+                    </span>
+                    <span className="text-[10px] text-slate-500 uppercase block">
+                        /{sub.frequency}
+                        {sub.frequency !== 'monthly' && (
+                            <span className="text-slate-400 ml-1">
+                                (~{formatCurrency(sub.monthly_cost)}/mo)
+                            </span>
+                        )}
+                    </span>
+                </div>
+            ),
+        },
+        {
+            key: 'next_due',
+            header: 'Next Due & Schedule',
+            render: (sub) => (
+                <div className="space-y-1 font-mono text-xs">
+                    <div className="flex items-center gap-1.5 text-slate-900 font-bold">
+                        <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                        <span>{formatDisplayDate(sub.next_due_date)}</span>
+                    </div>
+                    <div>
+                        {sub.is_overdue ? (
+                            <StatusPill variant="danger" className="gap-1 text-[10px] py-0 px-1.5">
+                                <AlertCircle className="h-2.5 w-2.5" />
+                                <span>Overdue by {Math.abs(sub.days_until_due)}d</span>
+                            </StatusPill>
+                        ) : sub.is_due_soon ? (
+                            <StatusPill variant="warning" className="gap-1 text-[10px] py-0 px-1.5">
+                                <Clock className="h-2.5 w-2.5" />
+                                <span>Due in {sub.days_until_due}d</span>
+                            </StatusPill>
+                        ) : sub.status === 'active' ? (
+                            <StatusPill variant="neutral" className="text-[10px] py-0 px-1.5 text-slate-600">
+                                In {sub.days_until_due} days
+                            </StatusPill>
+                        ) : (
+                            <span className="text-[10px] text-slate-400">—</span>
+                        )}
+                    </div>
+                </div>
+            ),
+        },
+        {
+            key: 'payment_source',
+            header: 'Payment Source',
+            render: (sub) => (
+                <div className="font-mono text-xs">
+                    {sub.account ? (
+                        <div className="space-y-0.5">
+                            <span className="font-bold text-slate-900 block flex items-center gap-1">
+                                <CreditCard className="h-3 w-3 text-slate-400" />
+                                {sub.account.name}
+                            </span>
+                            <span className="text-[10px] text-slate-500 uppercase block">
+                                {sub.account.type}
+                            </span>
+                        </div>
+                    ) : (
+                        <span className="text-slate-400 text-xs">Unlinked</span>
+                    )}
+                </div>
+            ),
+        },
+        {
+            key: 'status',
+            header: 'Status',
+            render: (sub) => (
+                <StatusPill
+                    variant={
+                        sub.status === 'active'
+                            ? 'success'
+                            : sub.status === 'paused'
+                            ? 'warning'
+                            : 'neutral'
+                    }
+                >
+                    {sub.status.toUpperCase()}
+                </StatusPill>
+            ),
+        },
+        {
+            key: 'actions',
+            header: 'Actions',
+            align: 'right',
+            render: (sub) => (
+                <div className="flex items-center justify-end gap-1.5 font-mono text-xs">
+                    {sub.status === 'active' && (
+                        <button
+                            onClick={() => handleMarkPaid(sub)}
+                            className="px-2.5 py-1 bg-slate-900 text-white font-mono text-[10px] font-bold uppercase hover:bg-slate-800 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                            title="Mark paid & advance schedule"
+                            aria-label={`Mark ${sub.name} as paid`}
+                        >
+                            <Check className="h-3 w-3" />
+                            <span>Mark Paid</span>
+                        </button>
+                    )}
+
+                    {sub.status !== 'cancelled' && (
+                        <button
+                            onClick={() => handleToggleStatus(sub)}
+                            className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                            title={sub.status === 'active' ? 'Pause Subscription' : 'Resume Subscription'}
+                            aria-label={sub.status === 'active' ? `Pause ${sub.name}` : `Resume ${sub.name}`}
+                        >
+                            {sub.status === 'active' ? (
+                                <Pause className="h-3.5 w-3.5" />
+                            ) : (
+                                <Play className="h-3.5 w-3.5 text-emerald-600" />
+                            )}
+                        </button>
+                    )}
+
+                    <button
+                        onClick={() => openEditModal(sub)}
+                        className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                        title="Edit Subscription"
+                        aria-label={`Edit ${sub.name}`}
+                    >
+                        <Edit2 className="h-3.5 w-3.5" />
+                    </button>
+
+                    <button
+                        onClick={() => handleDelete(sub)}
+                        className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
+                        title="Delete Subscription"
+                        aria-label={`Delete ${sub.name}`}
+                    >
+                        <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                </div>
+            ),
+        },
+    ];
+
+    // DataView Card Mode Renderer (Grid View)
+    const renderSubscriptionCard = (sub: SubscriptionItem) => {
+        return (
+            <div
+                className={`border-2 bg-white p-5 space-y-4 flex flex-col justify-between h-full font-sans transition-all ${
+                    sub.is_overdue
+                        ? 'border-rose-600 shadow-xs'
+                        : sub.is_due_soon
+                        ? 'border-amber-500 shadow-xs'
+                        : 'border-slate-900'
+                }`}
+            >
+                <div>
+                    {/* Card Top Bar */}
+                    <div className="flex items-start justify-between border-b border-slate-200 pb-3 gap-2">
+                        <div>
+                            <div className="flex items-center gap-2">
+                                <h4 className="font-serif font-bold text-slate-900 text-lg">{sub.name}</h4>
+                                <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 border border-slate-300 bg-background text-slate-700 uppercase">
+                                    {frequencyLabels[sub.frequency] || sub.frequency}
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-2 mt-1">
+                                {sub.category ? (
+                                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-600">
+                                        {sub.category.color && (
+                                            <span
+                                                className="h-2 w-2 rounded-full inline-block shrink-0"
+                                                style={{ backgroundColor: sub.category.color }}
+                                            />
+                                        )}
+                                        <span>{sub.category.name}</span>
+                                    </span>
+                                ) : (
+                                    <span className="font-mono text-[11px] text-slate-400">Uncategorized</span>
+                                )}
+                                {sub.auto_record && (
+                                    <span
+                                        className="text-[9px] font-mono font-bold px-1.5 py-0.5 border border-slate-900 bg-slate-900 text-white uppercase inline-flex items-center gap-0.5"
+                                        title="Auto-records expense in ledger"
+                                    >
+                                        <Zap className="h-2.5 w-2.5" />
+                                        <span>Auto</span>
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                            {sub.status !== 'cancelled' && (
+                                <button
+                                    onClick={() => handleToggleStatus(sub)}
+                                    className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                                    title={sub.status === 'active' ? 'Pause' : 'Resume'}
+                                    aria-label={sub.status === 'active' ? `Pause ${sub.name}` : `Resume ${sub.name}`}
+                                >
+                                    {sub.status === 'active' ? (
+                                        <Pause className="h-3.5 w-3.5" />
+                                    ) : (
+                                        <Play className="h-3.5 w-3.5 text-emerald-600" />
+                                    )}
+                                </button>
+                            )}
+                            <button
+                                onClick={() => openEditModal(sub)}
+                                className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                                title="Edit Subscription"
+                                aria-label={`Edit ${sub.name}`}
+                            >
+                                <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                                onClick={() => handleDelete(sub)}
+                                className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
+                                title="Delete Subscription"
+                                aria-label={`Delete ${sub.name}`}
+                            >
+                                <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Amount & Due Date Details */}
+                    <div className="space-y-3 my-4 font-mono text-xs">
+                        <div className="flex items-baseline justify-between">
+                            <span className="text-slate-500 uppercase tracking-wider text-[11px]">Billing Amount</span>
+                            <div className="text-right">
+                                <span className="font-bold text-slate-900 text-lg tabular-nums">
+                                    {formatCurrency(sub.amount)}
+                                </span>
+                                <span className="text-[10px] text-slate-500 uppercase ml-1">
+                                    /{sub.frequency}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
+                            <span className="text-slate-500 flex items-center gap-1">
+                                <Calendar className="h-3 w-3" />
+                                <span>Next Due:</span>
+                            </span>
+                            <strong className="text-slate-900 font-bold">
+                                {formatDisplayDate(sub.next_due_date)}
+                            </strong>
+                        </div>
+
+                        <div className="flex items-center justify-between text-[11px]">
+                            <span className="text-slate-500">Countdown:</span>
+                            {sub.is_overdue ? (
+                                <StatusPill variant="danger" className="gap-1 text-[10px]">
+                                    <AlertCircle className="h-2.5 w-2.5" />
+                                    <span>Overdue by {Math.abs(sub.days_until_due)} days</span>
+                                </StatusPill>
+                            ) : sub.is_due_soon ? (
+                                <StatusPill variant="warning" className="gap-1 text-[10px]">
+                                    <Clock className="h-2.5 w-2.5" />
+                                    <span>Due in {sub.days_until_due} days</span>
+                                </StatusPill>
+                            ) : sub.status === 'paused' ? (
+                                <StatusPill variant="warning" className="text-[10px]">Paused</StatusPill>
+                            ) : sub.status === 'cancelled' ? (
+                                <StatusPill variant="neutral" className="text-[10px]">Cancelled</StatusPill>
+                            ) : (
+                                <StatusPill variant="success" className="text-[10px]">
+                                    Due in {sub.days_until_due} days
+                                </StatusPill>
+                            )}
+                        </div>
+
+                        {sub.account && (
+                            <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-100">
+                                <span className="flex items-center gap-1">
+                                    <CreditCard className="h-3 w-3" />
+                                    <span>Payment Source:</span>
+                                </span>
+                                <span className="font-bold text-slate-700">{sub.account.name}</span>
+                            </div>
+                        )}
+
+                        {sub.description && (
+                            <p className="text-[11px] text-slate-500 italic pt-1 border-t border-slate-100 line-clamp-2">
+                                {sub.description}
+                            </p>
+                        )}
+                    </div>
+                </div>
+
+                {/* Card Footer Actions */}
+                <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-2 text-xs font-mono">
+                    <StatusPill
+                        variant={
+                            sub.status === 'active'
+                                ? 'success'
+                                : sub.status === 'paused'
+                                ? 'warning'
+                                : 'neutral'
+                        }
+                    >
+                        {sub.status.toUpperCase()}
+                    </StatusPill>
+
+                    {sub.status === 'active' ? (
+                        <button
+                            onClick={() => handleMarkPaid(sub)}
+                            className="px-3 py-1.5 bg-slate-900 text-white font-mono text-xs font-bold uppercase hover:bg-slate-800 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                            aria-label={`Mark ${sub.name} as paid`}
+                        >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>Mark Paid</span>
+                        </button>
+                    ) : sub.status === 'paused' ? (
+                        <button
+                            onClick={() => handleToggleStatus(sub)}
+                            className="px-3 py-1.5 border border-slate-900 text-slate-900 font-mono text-xs font-bold uppercase hover:bg-slate-900 hover:text-white transition-colors inline-flex items-center gap-1 cursor-pointer"
+                        >
+                            <Play className="h-3.5 w-3.5" />
+                            <span>Resume</span>
+                        </button>
+                    ) : null}
+                </div>
+            </div>
+        );
+    };
 
     return (
         <AppLayout header="Subscriptions & Bills">
-            <Head title="Subscriptions & Bills" />
+            <Head title="Subscriptions & Scheduled Bills" />
 
-            <div className="space-y-6">
-                {/* Header & Primary Action */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+            <div className="space-y-6 font-sans">
+                {/* Header Title Bar matching Debts/Index */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>
-                        <h2 className="font-serif text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                            <RefreshCw className="h-6 w-6 text-slate-900" />
+                        <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">
+                            RECURRING COMMITMENTS
+                        </span>
+                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5">
+                            <RefreshCw className="h-7 w-7 text-slate-900 hidden sm:inline" />
                             <span>Subscriptions & Scheduled Bills</span>
                         </h2>
-                        <p className="text-xs font-mono text-slate-500 mt-1">
-                            Track recurring obligations, automated ledger postings, and due-date alerts.
-                        </p>
                     </div>
 
-                    <PrimaryButton onClick={openCreateModal}>
-                        <Plus className="h-4 w-4" />
-                        <span>Add Recurring Bill</span>
-                    </PrimaryButton>
-                </div>
-
-                {/* Summary Metrics */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-mono">
-                    <div className="border border-slate-900 bg-white p-4 space-y-1">
-                        <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Monthly Commitment</span>
-                        <div className="font-serif text-2xl font-bold text-slate-900">{formatCurrency(totals.total_monthly_cost)}</div>
-                        <span className="text-[10px] text-slate-400 block font-mono">~{formatCurrency(totals.total_yearly_cost)}/year</span>
-                    </div>
-
-                    <div className="border border-slate-900 bg-white p-4 space-y-1">
-                        <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Active Subscriptions</span>
-                        <div className="font-serif text-2xl font-bold text-slate-900">{totals.active_count}</div>
-                        <span className="text-[10px] text-slate-500 block">Total recurring contracts</span>
-                    </div>
-
-                    <div className={`border p-4 space-y-1 ${totals.overdue_count > 0 ? 'border-rose-600 bg-rose-50/30' : 'border-slate-900 bg-white'}`}>
-                        <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Overdue Payments</span>
-                        <div className={`font-serif text-2xl font-bold ${totals.overdue_count > 0 ? 'text-rose-600' : 'text-slate-900'}`}>
-                            {totals.overdue_count}
-                        </div>
-                        <span className="text-[10px] text-slate-500 block">Immediate action required</span>
-                    </div>
-
-                    <div className={`border p-4 space-y-1 ${totals.due_soon_count > 0 ? 'border-amber-500 bg-amber-50/30' : 'border-slate-900 bg-white'}`}>
-                        <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">Due Next 7 Days</span>
-                        <div className={`font-serif text-2xl font-bold ${totals.due_soon_count > 0 ? 'text-amber-700' : 'text-slate-900'}`}>
-                            {totals.due_soon_count}
-                        </div>
-                        <span className="text-[10px] text-slate-500 block">Upcoming schedule window</span>
-                    </div>
-                </div>
-
-                {/* Filter Controls */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 border border-slate-200 font-mono text-xs">
-                    <div className="flex-1 min-w-[200px]">
-                        <TextInput
-                            type="text"
-                            placeholder="Search subscription name or notes..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full text-xs"
-                        />
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <select
-                            value={selectedCategory}
-                            onChange={(e) => setSelectedCategory(e.target.value)}
-                            className="border border-slate-300 bg-white text-xs py-1.5 px-2 focus:ring-slate-900 focus:border-slate-900 font-mono"
-                        >
-                            <option value="all">All Categories</option>
-                            <option value="">Uncategorized</option>
-                            {categories.map((cat) => (
-                                <option key={cat.id} value={cat.id}>
-                                    {cat.name}
-                                </option>
-                            ))}
-                        </select>
-
+                    <div className="flex items-center gap-2 font-mono text-xs w-full sm:w-auto">
+                        <PrimaryButton onClick={openCreateModal} className="flex-1 sm:flex-none justify-center">
+                            <Plus className="h-4 w-4 mr-1" />
+                            <span>Add Recurring Bill</span>
+                        </PrimaryButton>
                         <button
                             type="button"
                             onClick={() => setIsCategoryModalOpen(true)}
-                            className="border border-slate-300 bg-white text-xs py-1.5 px-2 font-mono font-bold text-slate-700 hover:border-slate-900 hover:text-slate-900 transition-colors cursor-pointer whitespace-nowrap"
+                            className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
+                            title="Manage Categories"
                         >
-                            Manage
+                            <Tag className="h-4 w-4 text-slate-700" />
+                            <span className="hidden sm:inline ml-1.5">+ Category</span>
                         </button>
-
-                        <select
-                            value={selectedStatus}
-                            onChange={(e) => setSelectedStatus(e.target.value)}
-                            className="border border-slate-300 bg-white text-xs py-1.5 px-2 focus:ring-slate-900 focus:border-slate-900 font-mono"
-                        >
-                            <option value="all">All Statuses</option>
-                            <option value="active">Active Only</option>
-                            <option value="paused">Paused Only</option>
-                            <option value="cancelled">Cancelled</option>
-                        </select>
                     </div>
                 </div>
 
-                {/* Subscriptions Grid */}
-                {filteredSubscriptions.length === 0 ? (
-                    <div className="border border-slate-900 bg-white p-12 text-center space-y-3 font-mono">
-                        <RefreshCw className="h-10 w-10 text-slate-400 mx-auto" />
-                        <h3 className="font-serif text-lg font-bold text-slate-900">No records found matching your criteria.</h3>
-                        <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                            Get complete visibility into monthly bill obligations, Netflix/SaaS subscriptions, house rent, and utility commitments.
+                {/* Top Summary 4-KPI Grid (Matching Debts / Accounts Standards) */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            MONTHLY COMMITMENT
+                        </span>
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            {formatCurrency(totals.total_monthly_cost)}
                         </p>
-                        <button
-                            onClick={openCreateModal}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 bg-slate-900 text-white font-mono text-xs font-bold hover:bg-slate-800 transition-colors"
+                        <span className="text-[10px] text-slate-500 font-mono block truncate">
+                            ~{formatCurrency(totals.total_yearly_cost)}/yr projected
+                        </span>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            ACTIVE CONTRACTS
+                        </span>
+                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                            {totals.active_count}
+                        </p>
+                        <span className="text-[10px] text-slate-500 font-mono block truncate">
+                            Total recurring plans
+                        </span>
+                    </div>
+
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            DUE NEXT 7 DAYS
+                        </span>
+                        <p
+                            className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${
+                                totals.due_soon_count > 0 ? 'text-amber-700' : 'text-slate-900'
+                            }`}
                         >
-                            <Plus className="h-4 w-4" />
-                            <span>Add Your First Subscription</span>
-                        </button>
+                            {totals.due_soon_count}
+                        </p>
+                        <span className="text-[10px] text-slate-500 font-mono block truncate">
+                            Upcoming schedule window
+                        </span>
                     </div>
-                ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 font-mono">
-                        {filteredSubscriptions.map((sub) => {
-                            return (
-                                <div
-                                    key={sub.id}
-                                    className={`border bg-white p-4 space-y-3 flex flex-col justify-between transition-all ${
-                                        sub.is_overdue
-                                            ? 'border-rose-600 shadow-xs'
-                                            : sub.is_due_soon
-                                            ? 'border-amber-500 shadow-xs'
-                                            : 'border-slate-900'
-                                    }`}
-                                >
-                                    {/* Top Header */}
-                                    <div className="space-y-1">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <div className="space-y-0.5">
-                                                <StatusPill variant="neutral" className="gap-1.5">
-                                                    {sub.category?.color && (
-                                                        <span
-                                                            className="h-2 w-2 rounded-full inline-block"
-                                                            style={{ backgroundColor: sub.category.color }}
-                                                        />
-                                                    )}
-                                                    <span>{sub.category?.name || 'Uncategorized'}</span>
-                                                </StatusPill>
-                                                <h3 className="font-serif text-base font-bold text-slate-900 tracking-tight leading-tight">
-                                                    {sub.name}
-                                                </h3>
-                                            </div>
 
-                                            <div className="text-right">
-                                                <span className="font-serif text-lg font-bold text-slate-900 block">
-                                                    {formatCurrency(sub.amount)}
-                                                </span>
-                                                <span className="text-[10px] text-slate-500 block uppercase font-mono">
-                                                    /{sub.frequency}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        {sub.description && (
-                                            <p className="text-[11px] text-slate-500 line-clamp-2">{sub.description}</p>
-                                        )}
-                                    </div>
-
-                                    {/* Due Date Indicator */}
-                                    <div className="border-t border-b border-slate-100 py-2 space-y-1 text-[11px]">
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-slate-500 flex items-center gap-1">
-                                                <Calendar className="h-3 w-3" />
-                                                <span>Next Due:</span>
-                                            </span>
-                                            <strong className="text-slate-900 font-bold">
-                                                {formatDisplayDate(sub.next_due_date)}
-                                            </strong>
-                                        </div>
-
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-slate-500">Status & Schedule:</span>
-                                            {sub.is_overdue ? (
-                                                <StatusPill variant="danger" className="gap-1">
-                                                    <AlertCircle className="h-3 w-3" />
-                                                    <span>Overdue by {Math.abs(sub.days_until_due)} days</span>
-                                                </StatusPill>
-                                            ) : sub.is_due_soon ? (
-                                                <StatusPill variant="warning" className="gap-1">
-                                                    <Clock className="h-3 w-3" />
-                                                    <span>Due in {sub.days_until_due} days</span>
-                                                </StatusPill>
-                                            ) : sub.status === 'paused' ? (
-                                                <StatusPill variant="neutral">Paused</StatusPill>
-                                            ) : sub.status === 'cancelled' ? (
-                                                <StatusPill variant="neutral">Cancelled</StatusPill>
-                                            ) : (
-                                                <StatusPill variant="success" className="gap-1">
-                                                    <span>Due in {sub.days_until_due} days</span>
-                                                </StatusPill>
-                                            )}
-                                        </div>
-
-                                        {sub.account && (
-                                            <div className="flex items-center justify-between text-[10px] text-slate-500 pt-0.5">
-                                                <span className="flex items-center gap-1">
-                                                    <CreditCard className="h-3 w-3" />
-                                                    <span>Payment Source:</span>
-                                                </span>
-                                                <span className="font-bold text-slate-700">{sub.account.name}</span>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Action Bar */}
-                                    <div className="flex items-center justify-between gap-2 text-xs pt-1">
-                                        <button
-                                            onClick={() => handleMarkPaid(sub)}
-                                            disabled={sub.status !== 'active'}
-                                            aria-label={`Mark ${sub.name} as paid`}
-                                            className="flex-1 py-1.5 bg-slate-900 text-white hover:bg-slate-800 font-bold transition-colors inline-flex items-center justify-center gap-1 text-[11px] disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed"
-                                            title="Mark paid & advance next due date"
-                                        >
-                                            <CheckCircle2 className="h-3.5 w-3.5" />
-                                            <span>Mark Paid</span>
-                                        </button>
-
-                                        {sub.status !== 'cancelled' && (
-                                            <button
-                                                onClick={() => handleToggleStatus(sub)}
-                                                aria-label={sub.status === 'active' ? `Pause ${sub.name}` : `Resume ${sub.name}`}
-                                                className="px-2 py-1.5 border border-slate-300 hover:bg-slate-100 font-bold text-slate-700 transition-colors"
-                                                title={sub.status === 'active' ? 'Pause subscription' : 'Resume subscription'}
-                                            >
-                                                {sub.status === 'active' ? (
-                                                    <Pause className="h-3.5 w-3.5" />
-                                                ) : (
-                                                    <Play className="h-3.5 w-3.5 text-emerald-600" />
-                                                )}
-                                            </button>
-                                        )}
-
-                                        <button
-                                            onClick={() => openEditModal(sub)}
-                                            aria-label={`Edit ${sub.name}`}
-                                            className="px-2 py-1.5 border border-slate-300 hover:bg-slate-100 font-bold text-slate-700 transition-colors"
-                                        >
-                                            <Edit2 className="h-3.5 w-3.5" />
-                                        </button>
-
-                                        <button
-                                            onClick={() => handleDelete(sub)}
-                                            aria-label={`Delete ${sub.name}`}
-                                            className="px-2 py-1.5 border border-slate-300 hover:bg-rose-50 hover:text-rose-600 font-bold transition-colors"
-                                        >
-                                            <Trash2 className="h-3.5 w-3.5" />
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })}
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
+                            OVERDUE PAYMENTS
+                        </span>
+                        <p
+                            className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${
+                                totals.overdue_count > 0 ? 'text-rose-700' : 'text-slate-900'
+                            }`}
+                        >
+                            {totals.overdue_count}
+                        </p>
+                        <span className="text-[10px] text-slate-500 font-mono block truncate">
+                            {totals.overdue_count > 0 ? 'Immediate action required' : 'All accounts in good standing'}
+                        </span>
                     </div>
-                )}
+                </div>
+
+                {/* Status Filter Tabs Bar matching Debts/Index */}
+                <div className="border-b border-slate-200 pb-3">
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
+                        {[
+                            { key: 'all', label: `All (${tabCounts.all})` },
+                            { key: 'active', label: `Active (${tabCounts.active})` },
+                            { key: 'due_soon', label: `Due Soon (${tabCounts.due_soon})` },
+                            { key: 'overdue', label: `Overdue (${tabCounts.overdue})` },
+                            { key: 'paused', label: `Paused (${tabCounts.paused})` },
+                            { key: 'cancelled', label: `Cancelled (${tabCounts.cancelled})` },
+                        ].map((tab) => (
+                            <button
+                                key={tab.key}
+                                onClick={() => setSelectedTab(tab.key)}
+                                aria-pressed={selectedTab === tab.key}
+                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                    selectedTab === tab.key
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* DataView Reusable Table Component (defaultView="list") with Category Filter Header Action */}
+                <DataView<SubscriptionItem>
+                    data={filteredSubscriptions}
+                    columns={columns}
+                    cardRenderer={renderSubscriptionCard}
+                    keyExtractor={(sub) => sub.id}
+                    searchable={true}
+                    searchValue={searchQuery}
+                    onSearchChange={setSearchQuery}
+                    searchPlaceholder="Search subscription name, category, or account..."
+                    emptyMessage="No recurring subscriptions found matching your criteria."
+                    defaultView="list"
+                    headerActions={
+                        <div className="flex items-center gap-2 font-mono text-xs">
+                            <select
+                                value={selectedCategory}
+                                onChange={(e) => setSelectedCategory(e.target.value)}
+                                className="h-9 border border-slate-300 bg-white text-xs px-2.5 focus:ring-slate-900 focus:border-slate-900 font-mono uppercase font-bold text-slate-900 outline-none cursor-pointer"
+                                aria-label="Filter by Category"
+                            >
+                                <option value="all">All Categories</option>
+                                <option value="">Uncategorized</option>
+                                {categories.map((cat) => (
+                                    <option key={cat.id} value={cat.id}>
+                                        {cat.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    }
+                />
             </div>
 
-            {/* Create/Edit Subscription Modal (Matching Transaction LEDGER Modal design pattern) */}
+            {/* Create / Edit Subscription Modal */}
             <Modal show={isModalOpen} onClose={() => setIsModalOpen(false)} maxWidth="3xl">
                 <form onSubmit={handleSubmit} className="p-8 space-y-6 bg-white font-mono">
                     <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                         <div>
-                            <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">RECURRING OBLIGATION</span>
+                            <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">
+                                RECURRING OBLIGATION
+                            </span>
                             <h2 className="font-serif text-2xl font-bold text-slate-900">
                                 {editingSub ? 'Edit Subscription Record' : 'Register Recurring Subscription'}
                             </h2>
                         </div>
-                        <button type="button" onClick={() => setIsModalOpen(false)} aria-label="Close modal" className="p-1 text-slate-500 hover:text-slate-900">
+                        <button
+                            type="button"
+                            onClick={() => setIsModalOpen(false)}
+                            aria-label="Close modal"
+                            className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
+                        >
                             <X className="h-5 w-5" />
                         </button>
                     </div>
@@ -527,7 +841,17 @@ export default function Index({ subscriptions = [], summary, accounts = [], cate
                         </div>
 
                         <div>
-                            <InputLabel htmlFor="category_id" value="Category" />
+                            <div className="flex items-center justify-between">
+                                <InputLabel htmlFor="category_id" value="Category" />
+                                <button
+                                    type="button"
+                                    onClick={() => setIsCategoryModalOpen(true)}
+                                    className="text-[11px] font-mono font-bold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                >
+                                    <Plus className="h-3 w-3" />
+                                    <span>New Category</span>
+                                </button>
+                            </div>
                             <select
                                 id="category_id"
                                 value={form.data.category_id}
@@ -609,7 +933,7 @@ export default function Index({ subscriptions = [], summary, accounts = [], cate
                                 id="auto_record"
                                 checked={form.data.auto_record}
                                 onChange={(e) => form.setData('auto_record', e.target.checked)}
-                                className="border-slate-300 text-slate-900 focus:ring-slate-900"
+                                className="border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer"
                             />
                             <label htmlFor="auto_record" className="text-slate-700 text-xs cursor-pointer font-mono font-semibold">
                                 Auto-record expense transaction in ledger on Mark Paid
@@ -618,10 +942,7 @@ export default function Index({ subscriptions = [], summary, accounts = [], cate
                     </div>
 
                     <div className="flex items-center justify-end gap-3 pt-6 border-t border-slate-200 font-mono text-xs">
-                        <SecondaryButton
-                            type="button"
-                            onClick={() => setIsModalOpen(false)}
-                        >
+                        <SecondaryButton type="button" onClick={() => setIsModalOpen(false)}>
                             Cancel
                         </SecondaryButton>
                         <PrimaryButton disabled={form.processing}>
@@ -631,91 +952,13 @@ export default function Index({ subscriptions = [], summary, accounts = [], cate
                 </form>
             </Modal>
 
-            {/* Manage & Add Custom Category Modal (same pattern as Transactions) */}
-            <Modal show={isCategoryModalOpen} onClose={() => setIsCategoryModalOpen(false)} maxWidth="lg">
-                <div className="p-8 space-y-6 bg-white font-sans">
-                    <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-                        <div>
-                            <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">TAXONOMY MANAGEMENT</span>
-                            <h3 className="font-serif text-2xl font-bold text-slate-900">Custom Categories</h3>
-                        </div>
-                        <button type="button" onClick={() => setIsCategoryModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Close categories modal">
-                            <X className="h-5 w-5" />
-                        </button>
-                    </div>
-
-                    <div className="space-y-2 font-mono text-xs">
-                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Existing Categories</span>
-                        <div className="max-h-48 overflow-y-auto space-y-2 border border-slate-200 p-3 bg-background">
-                            {categories.length === 0 ? (
-                                <p className="text-slate-400 text-center py-3">No categories found.</p>
-                            ) : (
-                                categories.map((cat) => (
-                                    <div key={cat.id} className="flex items-center justify-between p-2 bg-white border border-slate-200">
-                                        <div className="flex items-center gap-2">
-                                            <span className={`text-[10px] font-bold px-1.5 py-0.5 border ${
-                                                cat.type === 'income' || cat.type === 'credit' ? 'border-emerald-300 text-emerald-800 bg-emerald-50' : 'border-slate-300 text-slate-700 bg-slate-50'
-                                            }`}>
-                                                {cat.type === 'income' || cat.type === 'credit' ? 'Income' : 'Expense'}
-                                            </span>
-                                            <span className="font-bold text-slate-900">{cat.name}</span>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => deleteCategory(cat.id)}
-                                            className="p-1 text-slate-400 hover:text-rose-700 transition-colors cursor-pointer"
-                                            title="Delete Category"
-                                            aria-label={`Delete category ${cat.name}`}
-                                        >
-                                            <Trash2 className="h-3.5 w-3.5" />
-                                        </button>
-                                    </div>
-                                ))
-                            )}
-                        </div>
-                    </div>
-
-                    <form onSubmit={submitCategory} className="space-y-4 font-mono text-xs pt-4 border-t border-slate-200">
-                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Add New Category</span>
-                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                            <div className="sm:col-span-7">
-                                <InputLabel htmlFor="cat_name" value="Category Name" />
-                                <TextInput
-                                    id="cat_name"
-                                    type="text"
-                                    className="w-full mt-1"
-                                    value={categoryForm.data.name}
-                                    onChange={(e) => categoryForm.setData('name', e.target.value)}
-                                    placeholder="e.g. Streaming, Utilities"
-                                    required
-                                />
-                            </div>
-                            <div className="sm:col-span-5">
-                                <InputLabel htmlFor="cat_type" value="Type" />
-                                <select
-                                    id="cat_type"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
-                                    value={categoryForm.data.type}
-                                    onChange={(e) => categoryForm.setData('type', e.target.value as any)}
-                                >
-                                    <option value="expense">Expense</option>
-                                    <option value="income">Income</option>
-                                </select>
-                            </div>
-                        </div>
-                        <InputError message={categoryForm.errors.name} className="mt-1" />
-
-                        <div className="pt-2 flex items-center justify-end gap-3">
-                            <PrimaryButton
-                                type="submit"
-                                disabled={categoryForm.processing}
-                            >
-                                Create Category
-                            </PrimaryButton>
-                        </div>
-                    </form>
-                </div>
-            </Modal>
+            {/* Manage & Add Custom Category Modal */}
+            <CategoryModal
+                isOpen={isCategoryModalOpen}
+                onClose={() => setIsCategoryModalOpen(false)}
+                customCategories={customCategories}
+                defaultType="expense"
+            />
         </AppLayout>
     );
 }

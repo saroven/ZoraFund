@@ -1,5 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     Plus,
     Download,
@@ -23,6 +23,7 @@ import DatePicker from '@/Components/DatePicker';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import DangerButton from '@/Components/DangerButton';
+import CategoryModal from '@/Components/CategoryModal';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 
 interface Category {
@@ -30,6 +31,7 @@ interface Category {
     name: string;
     type: 'credit' | 'debit' | 'income' | 'expense' | 'transfer';
     color: string | null;
+    is_system?: boolean;
 }
 
 interface Account {
@@ -66,10 +68,13 @@ interface Props {
     };
     accounts: Account[];
     categories: Category[];
+    customCategories?: Category[];
     filters: any;
 }
 
-export default function Index({ transactions, accounts = [], categories = [], filters }: Props) {
+export default function Index({ transactions, accounts = [], categories = [], customCategories: propCustomCategories, filters }: Props) {
+    const pageProps = usePage().props as any;
+    const customCategories: Category[] = propCustomCategories || pageProps.customCategories || [];
     const [search, setSearch] = useState(filters.search || '');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
@@ -113,12 +118,6 @@ export default function Index({ transactions, accounts = [], categories = [], fi
         is_recurring: false as boolean,
     });
 
-    const categoryForm = useForm({
-        name: '',
-        type: 'debit',
-        color: '#0f172a',
-    });
-
     const importForm = useForm({
         account_id: accounts.length > 0 ? accounts[0].id : '',
         csv_file: null as File | null,
@@ -132,12 +131,6 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                 setIsImportModalOpen(false);
             },
         });
-    };
-
-    const deleteCategory = (categoryId: string) => {
-        if (confirm('Are you sure you want to delete this custom category?')) {
-            router.delete(route('categories.destroy', categoryId));
-        }
     };
 
     const openCreateModal = () => {
@@ -190,16 +183,6 @@ export default function Index({ transactions, accounts = [], categories = [], fi
         if (confirm('Are you sure you want to delete this transaction? This will update your account balance.')) {
             destroy(route('transactions.destroy', id));
         }
-    };
-
-    const submitCategory = (e: React.FormEvent) => {
-        e.preventDefault();
-        categoryForm.post(route('categories.store'), {
-            onSuccess: () => {
-                categoryForm.reset();
-                setIsCategoryModalOpen(false);
-            },
-        });
     };
 
     const isImportedTx = (tx: Transaction) => {
@@ -398,6 +381,7 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                             <span>Record Txn</span>
                         </PrimaryButton>
                         <button
+                            type="button"
                             onClick={() => setIsCategoryModalOpen(true)}
                             className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
                             title="Manage Categories"
@@ -603,7 +587,17 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                                 </div>
                             ) : (
                                 <div>
-                                    <InputLabel htmlFor="category_id" value="Category" />
+                                    <div className="flex items-center justify-between">
+                                        <InputLabel htmlFor="category_id" value="Category" />
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsCategoryModalOpen(true)}
+                                            className="text-[11px] font-mono font-bold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                        >
+                                            <Plus className="h-3 w-3" />
+                                            <span>New Category</span>
+                                        </button>
+                                    </div>
                                     <select
                                         id="category_id"
                                         className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
@@ -691,92 +685,12 @@ export default function Index({ transactions, accounts = [], categories = [], fi
                 </Modal>
 
                 {/* Manage & Add Custom Category Modal */}
-                <Modal show={isCategoryModalOpen} onClose={() => setIsCategoryModalOpen(false)} maxWidth="lg">
-                    <div className="p-8 space-y-6 bg-white font-sans">
-                        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-                            <div>
-                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">TAXONOMY MANAGEMENT</span>
-                                <h3 className="font-serif text-2xl font-bold text-slate-900">Custom Categories</h3>
-                            </div>
-                            <button type="button" onClick={() => setIsCategoryModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Close categories modal">
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
-
-                        {/* Existing Categories Grid */}
-                        <div className="space-y-2 font-mono text-xs">
-                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Existing User Categories</span>
-                            <div className="max-h-48 overflow-y-auto space-y-2 border border-slate-200 p-3 bg-background">
-                                {categories.length === 0 ? (
-                                    <p className="text-slate-400 text-center py-3">No custom categories found.</p>
-                                ) : (
-                                    categories.map((cat) => (
-                                        <div key={cat.id} className="flex items-center justify-between p-2 bg-white border border-slate-200">
-                                            <div className="flex items-center gap-2">
-                                                <span className={`text-[10px] font-bold px-1.5 py-0.5 border ${
-                                                    cat.type === 'credit' ? 'border-emerald-300 text-emerald-800 bg-emerald-50' : 'border-slate-300 text-slate-700 bg-slate-50'
-                                                }`}>
-                                                    {cat.type === 'credit' ? 'Income' : 'Expense'}
-                                                </span>
-                                                <span className="font-bold text-slate-900">{cat.name}</span>
-                                            </div>
-                                            <button
-                                                type="button"
-                                                onClick={() => deleteCategory(cat.id)}
-                                                className="p-1 text-slate-400 hover:text-rose-700 transition-colors cursor-pointer"
-                                                title="Delete Category"
-                                                aria-label={`Delete category ${cat.name}`}
-                                            >
-                                                <Trash2 className="h-3.5 w-3.5" />
-                                            </button>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Create New Category Form */}
-                        <form onSubmit={submitCategory} className="space-y-4 font-mono text-xs pt-4 border-t border-slate-200">
-                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Add New Category</span>
-                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                                <div className="sm:col-span-7">
-                                    <InputLabel htmlFor="cat_name" value="Category Name" />
-                                    <TextInput
-                                        id="cat_name"
-                                        type="text"
-                                        className="w-full mt-1"
-                                        value={categoryForm.data.name}
-                                        onChange={(e) => categoryForm.setData('name', e.target.value)}
-                                        placeholder="e.g. Freelance Income, Subscriptions"
-                                        required
-                                    />
-                                </div>
-                                <div className="sm:col-span-5">
-                                    <InputLabel htmlFor="cat_type" value="Type" />
-                                    <select
-                                        id="cat_type"
-                                        className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
-                                        value={categoryForm.data.type}
-                                        onChange={(e) => categoryForm.setData('type', e.target.value as any)}
-                                    >
-                                        <option value="debit">Expense</option>
-                                        <option value="credit">Income</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <InputError message={categoryForm.errors.name} className="mt-1" />
-
-                            <div className="pt-2 flex items-center justify-end gap-3">
-                                <PrimaryButton
-                                    type="submit"
-                                    disabled={categoryForm.processing}
-                                >
-                                    Create Category
-                                </PrimaryButton>
-                            </div>
-                        </form>
-                    </div>
-                </Modal>
+                <CategoryModal
+                    isOpen={isCategoryModalOpen}
+                    onClose={() => setIsCategoryModalOpen(false)}
+                    customCategories={customCategories}
+                    defaultType={data.type === 'credit' ? 'income' : 'expense'}
+                />
 
                 {/* Import CSV Modal */}
                 <Modal show={isImportModalOpen} onClose={() => setIsImportModalOpen(false)} maxWidth="md">
