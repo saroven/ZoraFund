@@ -166,15 +166,24 @@ export default function DatePicker({
     const popoverAlignClass = align === 'right' ? 'right-0' : 'left-0';
 
     return (
-        <div ref={containerRef} className={`relative inline-block ${className}`}>
-            {/* Input Trigger Button */}
-            <button
-                type="button"
+        <div ref={containerRef} className={`relative ${className.includes('w-full') ? 'block' : 'inline-block'} ${className}`}>
+            {/* Input Trigger */}
+            <div
+                role="combobox"
+                tabIndex={0}
                 onClick={() => setIsOpen(!isOpen)}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setIsOpen(!isOpen);
+                    } else if (e.key === 'Escape') {
+                        setIsOpen(false);
+                    }
+                }}
                 aria-haspopup="dialog"
                 aria-expanded={isOpen}
                 aria-label={`Select date, current value: ${value ? formatDisplayDate(value) : 'none'}`}
-                className="w-full text-left h-9 border border-slate-300 bg-white px-3 flex items-center gap-2 cursor-pointer hover:border-slate-900 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 transition-colors font-mono text-xs select-none"
+                className="w-full text-left h-9 border border-slate-300 bg-white px-3 flex items-center gap-2 cursor-pointer hover:border-slate-900 focus:outline-none focus:border-slate-900 transition-colors font-mono text-xs select-none"
             >
                 <CalendarIcon className="h-3.5 w-3.5 text-slate-500 shrink-0" />
                 <span className={`flex-1 truncate ${value ? 'text-slate-900 font-bold' : 'text-slate-400'}`}>
@@ -195,7 +204,7 @@ export default function DatePicker({
                         <X className="h-3.5 w-3.5" />
                     </button>
                 ) : null}
-            </button>
+            </div>
 
             {/* Flatpickr-Style Editorial Calendar Popover */}
             {isOpen && (

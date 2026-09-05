@@ -88,4 +88,9 @@ class Category extends Model
     {
         return $query->where('type', 'expense');
     }
+
+    public function scopeTransfer($query)
+    {
+        return $query->where('type', 'transfer');
+    }
 }

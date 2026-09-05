@@ -19,6 +19,7 @@ import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
+import Checkbox from '@/Components/Checkbox';
 import DataView, { Column } from '@/Components/DataView';
 import DatePicker from '@/Components/DatePicker';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -261,6 +262,7 @@ export default function Index({
         setIsSettleModalOpen(false);
         setSettleItem(null);
         settleForm.reset();
+        settleForm.clearErrors();
     };
 
     const handleSettleSubmit = (e: React.FormEvent) => {
@@ -283,6 +285,16 @@ export default function Index({
         monthly: 'Monthly',
         quarterly: 'Quarterly',
         yearly: 'Yearly',
+    };
+
+    const matchCategoryType = (categoryType: string, recurringType: string) => {
+        if (recurringType === 'income') {
+            return categoryType === 'income' || categoryType === 'credit';
+        }
+        if (recurringType === 'expense') {
+            return categoryType === 'expense' || categoryType === 'debit';
+        }
+        return true;
     };
 
     // Filter items
@@ -319,7 +331,7 @@ export default function Index({
         });
     }, [recurringTransactions, search, selectedAccount, selectedCategory, selectedTab]);
 
-    // Columns Definition exactly like Transaction Stream
+    // Columns Definition
     const columns: Column<RecurringItem>[] = [
         {
             key: 'name',
@@ -483,7 +495,7 @@ export default function Index({
         },
     ];
 
-    // Card Renderer for Grid Mode exactly matching Transaction Stream
+    // Card Renderer for Grid Mode
     const renderCard = (item: RecurringItem) => (
         <div className="border-2 border-slate-900 bg-white p-6 space-y-4 flex flex-col justify-between h-full">
             <div className="space-y-3">
@@ -826,7 +838,7 @@ export default function Index({
                             </button>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 font-mono">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             {/* Amount (BDT) */}
                             <div className="md:col-span-2">
                                 <InputLabel htmlFor="amount" value="Amount (BDT)" />
@@ -853,7 +865,7 @@ export default function Index({
                                         <InputLabel htmlFor="account_id" value="From Account (Source)" />
                                         <select
                                             id="account_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                             value={form.data.account_id}
                                             onChange={(e) => {
                                                 const newFrom = e.target.value;
@@ -882,7 +894,7 @@ export default function Index({
                                         <InputLabel htmlFor="to_account_id" value="To Account (Destination)" />
                                         <select
                                             id="to_account_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                             value={form.data.to_account_id}
                                             onChange={(e) => form.setData('to_account_id', e.target.value)}
                                             required
@@ -898,114 +910,151 @@ export default function Index({
                                         </select>
                                         <InputError message={form.errors.to_account_id} className="mt-1.5" />
                                     </div>
+
+                                    <div>
+                                        <InputLabel htmlFor="name" value="Transfer Memo / Name" />
+                                        <TextInput
+                                            id="name"
+                                            type="text"
+                                            className="w-full mt-1"
+                                            value={form.data.name}
+                                            onChange={(e) => form.setData('name', e.target.value)}
+                                            placeholder="e.g. Monthly Savings, DPS Allocation"
+                                            required
+                                        />
+                                        <InputError message={form.errors.name} className="mt-1.5" />
+                                    </div>
+
+                                    <div>
+                                        <div className="flex items-center justify-between">
+                                            <InputLabel
+                                                htmlFor="category_id"
+                                                value="Transfer Category (Optional)"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setIsCategoryModalOpen(true)}
+                                                className="text-[11px] font-mono font-bold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                            >
+                                                <Plus className="h-3 w-3" />
+                                                <span>New Category</span>
+                                            </button>
+                                        </div>
+                                        <select
+                                            id="category_id"
+                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                            value={form.data.category_id}
+                                            onChange={(e) => form.setData('category_id', e.target.value)}
+                                        >
+                                            <option value="">Select Transfer Category</option>
+                                            {categories
+                                                .filter((c) => matchCategoryType(c.type, 'transfer'))
+                                                .map((cat) => (
+                                                    <option key={cat.id} value={cat.id}>
+                                                        {cat.name}
+                                                    </option>
+                                                ))}
+                                        </select>
+                                        <InputError message={form.errors.category_id} className="mt-1.5" />
+                                    </div>
                                 </>
                             ) : (
-                                <div>
-                                    <InputLabel
-                                        htmlFor="account_id"
-                                        value={
-                                            form.data.type === 'income'
-                                                ? 'Deposit To Account'
-                                                : 'Payment Source Account'
-                                        }
-                                    />
-                                    <select
-                                        id="account_id"
-                                        className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
-                                        value={form.data.account_id}
-                                        onChange={(e) => form.setData('account_id', e.target.value)}
-                                    >
-                                        <option value="">-- Optional: Select Account --</option>
-                                        {accounts.map((acc) => (
-                                            <option key={acc.id} value={acc.id}>
-                                                {acc.name} ({acc.type})
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <InputError message={form.errors.account_id} className="mt-1.5" />
-                                </div>
-                            )}
-
-                            {/* Category Row (Hidden for transfers) */}
-                            {form.data.type !== 'transfer' && (
-                                <div>
-                                    <div className="flex items-center justify-between">
+                                <>
+                                    <div>
                                         <InputLabel
-                                            htmlFor="category_id"
+                                            htmlFor="account_id"
                                             value={
                                                 form.data.type === 'income'
-                                                    ? 'Income Category'
-                                                    : 'Expense Category'
+                                                    ? 'Deposit To Account'
+                                                    : 'Payment Source Account'
                                             }
                                         />
-                                        <button
-                                            type="button"
-                                            onClick={() => setIsCategoryModalOpen(true)}
-                                            className="text-[11px] font-mono font-bold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                        <select
+                                            id="account_id"
+                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                            value={form.data.account_id}
+                                            onChange={(e) => form.setData('account_id', e.target.value)}
                                         >
-                                            <Plus className="h-3 w-3" />
-                                            <span>New Category</span>
-                                        </button>
-                                    </div>
-                                    <select
-                                        id="category_id"
-                                        className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
-                                        value={form.data.category_id}
-                                        onChange={(e) => form.setData('category_id', e.target.value)}
-                                    >
-                                        <option value="">Uncategorized</option>
-                                        {categories
-                                            .filter((cat) =>
-                                                form.data.type === 'income'
-                                                    ? cat.type === 'income' || cat.type === 'credit'
-                                                    : cat.type !== 'income' && cat.type !== 'credit'
-                                            )
-                                            .map((cat) => (
-                                                <option key={cat.id} value={cat.id}>
-                                                    {cat.name}
+                                            <option value="">Select Account</option>
+                                            {accounts.map((acc) => (
+                                                <option key={acc.id} value={acc.id}>
+                                                    {acc.name} ({acc.type})
                                                 </option>
                                             ))}
-                                    </select>
-                                    <InputError message={form.errors.category_id} className="mt-1.5" />
-                                </div>
+                                        </select>
+                                        <InputError message={form.errors.account_id} className="mt-1.5" />
+                                    </div>
+
+                                    <div>
+                                        <div className="flex items-center justify-between">
+                                            <InputLabel
+                                                htmlFor="category_id"
+                                                value={
+                                                    form.data.type === 'income'
+                                                        ? 'Income Category'
+                                                        : 'Expense Category'
+                                                }
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setIsCategoryModalOpen(true)}
+                                                className="text-[11px] font-mono font-bold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                            >
+                                                <Plus className="h-3 w-3" />
+                                                <span>New Category</span>
+                                            </button>
+                                        </div>
+                                        <select
+                                            id="category_id"
+                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                            value={form.data.category_id}
+                                            onChange={(e) => form.setData('category_id', e.target.value)}
+                                        >
+                                            <option value="">Select Category</option>
+                                            {categories
+                                                .filter((c) => matchCategoryType(c.type, form.data.type))
+                                                .map((cat) => (
+                                                    <option key={cat.id} value={cat.id}>
+                                                        {cat.name}
+                                                    </option>
+                                                ))}
+                                        </select>
+                                        <InputError message={form.errors.category_id} className="mt-1.5" />
+                                    </div>
+
+                                    <div>
+                                        <InputLabel
+                                            htmlFor="name"
+                                            value={
+                                                form.data.type === 'expense'
+                                                    ? 'Expense / Bill Name'
+                                                    : 'Payer / Source Entity'
+                                            }
+                                        />
+                                        <TextInput
+                                            id="name"
+                                            type="text"
+                                            className="w-full mt-1"
+                                            value={form.data.name}
+                                            onChange={(e) => form.setData('name', e.target.value)}
+                                            placeholder={
+                                                form.data.type === 'expense'
+                                                    ? 'e.g. Netflix, House Rent, Fiber Internet'
+                                                    : 'e.g. Acme Corp, Monthly Salary, Retainer'
+                                            }
+                                            required
+                                        />
+                                        <InputError message={form.errors.name} className="mt-1.5" />
+                                    </div>
+                                </>
                             )}
 
-                            {/* Schedule Name */}
-                            <div className={form.data.type === 'transfer' ? 'md:col-span-2' : ''}>
-                                <InputLabel
-                                    htmlFor="name"
-                                    value={
-                                        form.data.type === 'expense'
-                                            ? 'Expense / Bill Name'
-                                            : form.data.type === 'income'
-                                            ? 'Payer / Income Stream'
-                                            : 'Transfer Memo'
-                                    }
-                                />
-                                <TextInput
-                                    id="name"
-                                    type="text"
-                                    className="w-full mt-1 bg-background border-slate-300 text-xs font-mono font-semibold"
-                                    value={form.data.name}
-                                    onChange={(e) => form.setData('name', e.target.value)}
-                                    placeholder={
-                                        form.data.type === 'expense'
-                                            ? 'e.g. Netflix, House Rent, Fiber Internet'
-                                            : form.data.type === 'income'
-                                            ? 'e.g. Acme Corp, Monthly Salary, Retainer'
-                                            : 'e.g. Monthly Savings, DPS Allocation'
-                                    }
-                                    required
-                                />
-                                <InputError message={form.errors.name} className="mt-1.5" />
-                            </div>
-
-                            {/* Frequency Cadence */}
+                            {/* Recurrence Cadence */}
                             <div>
                                 <InputLabel htmlFor="frequency" value="Recurrence Cadence" />
                                 <select
                                     id="frequency"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                     value={form.data.frequency}
                                     onChange={(e) => form.setData('frequency', e.target.value as any)}
                                 >
@@ -1019,13 +1068,15 @@ export default function Index({
                                 <InputError message={form.errors.frequency} className="mt-1.5" />
                             </div>
 
-                            {/* Next Due Date */}
+                            {/* First / Next Due Date using our own DatePicker */}
                             <div>
-                                <InputLabel htmlFor="next_due_date" value="First / Next Due Date" />
+                                <InputLabel value="First / Next Due Date" />
                                 <DatePicker
                                     value={form.data.next_due_date}
-                                    onChange={(date) => form.setData('next_due_date', date)}
-                                    className="mt-1 block w-full bg-background"
+                                    onChange={(val) => form.setData('next_due_date', val)}
+                                    placeholder="Select Due Date"
+                                    className="w-full mt-1"
+                                    align="left"
                                 />
                                 <InputError message={form.errors.next_due_date} className="mt-1.5" />
                             </div>
@@ -1037,12 +1088,12 @@ export default function Index({
                                     id="total_cycles"
                                     type="number"
                                     min="1"
-                                    className="w-full mt-1 bg-background border-slate-300 text-xs font-mono font-semibold"
+                                    className="w-full mt-1"
                                     value={form.data.total_cycles}
                                     onChange={(e) => form.setData('total_cycles', e.target.value)}
                                     placeholder="Leave blank for ongoing"
                                 />
-                                <span className="text-[10px] text-slate-500 mt-1 block">
+                                <span className="text-[10px] font-mono text-slate-500 mt-1 block">
                                     e.g. 12 or 24 for EMIs / fixed lease
                                 </span>
                                 <InputError message={form.errors.total_cycles} className="mt-1.5" />
@@ -1050,26 +1101,37 @@ export default function Index({
 
                             {/* Description / Notes */}
                             <div className="md:col-span-2">
-                                <InputLabel htmlFor="description" value="Description / Notes" />
+                                <InputLabel
+                                    htmlFor="description"
+                                    value={
+                                        form.data.type === 'transfer'
+                                            ? 'Transfer Description / Note'
+                                            : 'Description / Contract Notes'
+                                    }
+                                />
                                 <TextInput
                                     id="description"
                                     type="text"
-                                    className="w-full mt-1 bg-background border-slate-300 text-xs font-mono font-semibold"
+                                    className="w-full mt-1"
                                     value={form.data.description}
                                     onChange={(e) => form.setData('description', e.target.value)}
-                                    placeholder="Contract terms, account reference, or renewal notes..."
+                                    placeholder={
+                                        form.data.type === 'transfer'
+                                            ? 'e.g. Monthly savings allocation, Wallet cash-in'
+                                            : form.data.type === 'income'
+                                            ? 'Contract terms, client agreement, or salary notes...'
+                                            : 'Contract terms, account reference, or renewal notes...'
+                                    }
                                 />
                                 <InputError message={form.errors.description} className="mt-1.5" />
                             </div>
 
                             {/* Auto Record Checkbox */}
                             <div className="md:col-span-2 flex items-center gap-2 pt-2 border-t border-slate-100">
-                                <input
-                                    type="checkbox"
+                                <Checkbox
                                     id="auto_record"
                                     checked={form.data.auto_record}
                                     onChange={(e) => form.setData('auto_record', e.target.checked)}
-                                    className="border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer"
                                 />
                                 <label
                                     htmlFor="auto_record"
@@ -1147,11 +1209,13 @@ export default function Index({
 
                         <div className="space-y-4 text-xs font-mono">
                             <div>
-                                <InputLabel htmlFor="settle_date" value="Settlement Date" />
+                                <InputLabel value="Settlement Date" />
                                 <DatePicker
                                     value={settleForm.data.settle_date}
-                                    onChange={(date) => settleForm.setData('settle_date', date)}
-                                    className="mt-1 block w-full bg-background"
+                                    onChange={(val) => settleForm.setData('settle_date', val)}
+                                    placeholder="Select Settlement Date"
+                                    className="w-full mt-1"
+                                    align="left"
                                 />
                                 <InputError message={settleForm.errors.settle_date} className="mt-1.5" />
                             </div>
@@ -1169,7 +1233,7 @@ export default function Index({
                                 />
                                 <select
                                     id="settle_account_id"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                     value={settleForm.data.account_id}
                                     onChange={(e) => settleForm.setData('account_id', e.target.value)}
                                 >
@@ -1188,7 +1252,7 @@ export default function Index({
                                     <InputLabel htmlFor="settle_to_account_id" value="To Account (Destination)" />
                                     <select
                                         id="settle_to_account_id"
-                                        className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                        className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
                                         value={settleForm.data.to_account_id}
                                         onChange={(e) => settleForm.setData('to_account_id', e.target.value)}
                                     >
@@ -1206,14 +1270,12 @@ export default function Index({
                             )}
 
                             <div className="flex items-center gap-2 pt-2">
-                                <input
-                                    type="checkbox"
+                                <Checkbox
                                     id="record_transaction"
                                     checked={settleForm.data.record_transaction}
                                     onChange={(e) =>
                                         settleForm.setData('record_transaction', e.target.checked)
                                     }
-                                    className="border-slate-300 text-slate-900 focus:ring-slate-900 cursor-pointer"
                                 />
                                 <label
                                     htmlFor="record_transaction"
@@ -1235,16 +1297,21 @@ export default function Index({
                     </form>
                 </Modal>
 
-                {/* Category Modal */}
+                {/* Category Modal - Unrestricted for all recurring types */}
                 <CategoryModal
                     isOpen={isCategoryModalOpen}
                     onClose={() => setIsCategoryModalOpen(false)}
                     customCategories={customCategories}
-                    defaultType={form.data.type === 'income' ? 'income' : 'expense'}
-                    restrictType={form.data.type === 'income' ? 'income' : 'expense'}
-                    onCategoryCreated={(categoryName) => {
-                        const newCat = categories.find((c) => c.name === categoryName);
-                        if (newCat) form.setData('category_id', newCat.id);
+                    defaultType={form.data.type}
+                    onCategoryCreated={(categoryName, categoryObj) => {
+                        if (categoryObj) {
+                            form.setData('category_id', categoryObj.id);
+                        } else {
+                            const newCat = categories.find(
+                                (c) => c.name.toLowerCase() === categoryName.trim().toLowerCase()
+                            );
+                            if (newCat) form.setData('category_id', newCat.id);
+                        }
                     }}
                 />
             </div>

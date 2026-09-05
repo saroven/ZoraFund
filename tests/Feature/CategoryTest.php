@@ -234,4 +234,49 @@ class CategoryTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('error', 'Category not found.');
     }
+
+    public function test_user_can_create_custom_category_for_all_types(): void
+    {
+        // 1. Expense
+        $res1 = $this->actingAs($this->user)->post(route('categories.store'), [
+            'name'  => 'Coffee & Snacks',
+            'type'  => 'expense',
+            'color' => '#e11d48',
+        ]);
+        $res1->assertRedirect();
+        $this->assertDatabaseHas('categories', [
+            'user_id' => $this->user->id,
+            'name'    => 'Coffee & Snacks',
+            'type'    => 'expense',
+            'color'   => '#e11d48',
+        ]);
+
+        // 2. Income
+        $res2 = $this->actingAs($this->user)->post(route('categories.store'), [
+            'name'  => 'Side Hustle',
+            'type'  => 'income',
+            'color' => '#059669',
+        ]);
+        $res2->assertRedirect();
+        $this->assertDatabaseHas('categories', [
+            'user_id' => $this->user->id,
+            'name'    => 'Side Hustle',
+            'type'    => 'income',
+            'color'   => '#059669',
+        ]);
+
+        // 3. Transfer
+        $res3 = $this->actingAs($this->user)->post(route('categories.store'), [
+            'name'  => 'DPS Savings Allocation',
+            'type'  => 'transfer',
+            'color' => '#2563eb',
+        ]);
+        $res3->assertRedirect();
+        $this->assertDatabaseHas('categories', [
+            'user_id' => $this->user->id,
+            'name'    => 'DPS Savings Allocation',
+            'type'    => 'transfer',
+            'color'   => '#2563eb',
+        ]);
+    }
 }

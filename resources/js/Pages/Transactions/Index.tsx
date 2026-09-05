@@ -826,15 +826,13 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                     </div>
 
                                     <div>
-                                        <InputLabel htmlFor="transaction_date" value="Transfer Date" />
-                                        <TextInput
-                                            id="transaction_date"
-                                            type="date"
-                                            className="w-full mt-1 cursor-pointer"
+                                        <InputLabel value="Transfer Date" />
+                                        <DatePicker
                                             value={data.transaction_date}
-                                            onChange={(e) => setData('transaction_date', e.target.value)}
-                                            onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
-                                            required
+                                            onChange={(val) => setData('transaction_date', val)}
+                                            placeholder="Select Transfer Date"
+                                            className="w-full mt-1"
+                                            align="left"
                                         />
                                         <InputError message={errors.transaction_date} className="mt-1.5" />
                                     </div>
@@ -862,15 +860,13 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                     </div>
 
                                     <div>
-                                        <InputLabel htmlFor="transaction_date" value="Transaction Date" />
-                                        <TextInput
-                                            id="transaction_date"
-                                            type="date"
-                                            className="w-full mt-1 cursor-pointer"
+                                        <InputLabel value="Transaction Date" />
+                                        <DatePicker
                                             value={data.transaction_date}
-                                            onChange={(e) => setData('transaction_date', e.target.value)}
-                                            onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
-                                            required
+                                            onChange={(val) => setData('transaction_date', val)}
+                                            placeholder="Select Transaction Date"
+                                            className="w-full mt-1"
+                                            align="left"
                                         />
                                         <InputError message={errors.transaction_date} className="mt-1.5" />
                                     </div>
@@ -908,6 +904,16 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                     onClose={() => setIsCategoryModalOpen(false)}
                     customCategories={customCategories}
                     defaultType={data.type === 'credit' ? 'income' : 'expense'}
+                    onCategoryCreated={(categoryName, categoryObj) => {
+                        if (categoryObj) {
+                            setData('category_id', categoryObj.id);
+                        } else {
+                            const found = categories.find(
+                                (c) => c.name.toLowerCase() === categoryName.trim().toLowerCase()
+                            );
+                            if (found) setData('category_id', found.id);
+                        }
+                    }}
                 />
 
                 {/* Import CSV Modal */}

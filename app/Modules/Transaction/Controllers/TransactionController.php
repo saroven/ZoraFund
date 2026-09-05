@@ -89,16 +89,17 @@ class TransactionController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:credit,debit,income,expense'],
+            'type' => ['required', 'in:credit,debit,income,expense,transfer'],
             'color' => ['nullable', 'string', 'max:50'],
         ]);
 
-        // Normalize credit -> income, debit -> expense to match the DB enum
+        // Normalize credit -> income, debit -> expense, transfer -> transfer to match the DB enum
         $typeMap = [
-            'credit' => 'income',
-            'income' => 'income',
-            'debit' => 'expense',
-            'expense' => 'expense',
+            'credit'   => 'income',
+            'income'   => 'income',
+            'debit'    => 'expense',
+            'expense'  => 'expense',
+            'transfer' => 'transfer',
         ];
         $validated['type'] = $typeMap[$validated['type']] ?? 'expense';
 
