@@ -1,21 +1,24 @@
 <?php
 
-namespace App\Modules\Subscriptions\Models;
+namespace App\Modules\Recurring\Models;
 
 use App\Modules\Account\Models\Account;
+use App\Modules\Transaction\Models\Category;
 use App\Traits\HasUuid;
 use App\Traits\BelongsToUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class Subscription extends Model
+class RecurringTransaction extends Model
 {
     use HasUuid, BelongsToUser, SoftDeletes;
 
     // NOTE: user_id is intentionally NOT fillable (BelongsToUser trait covers web creates).
     protected $fillable = [
+        'type',
         'account_id',
+        'to_account_id',
         'category_id',
         'name',
         'description',
@@ -24,6 +27,9 @@ class Subscription extends Model
         'billing_day',
         'next_due_date',
         'last_paid_date',
+        'end_date',
+        'total_cycles',
+        'cycles_completed',
         'status',
         'auto_record',
         'reminder_days',
@@ -34,20 +40,23 @@ class Subscription extends Model
         'days_until_due',
         'is_overdue',
         'is_due_soon',
-        'monthly_cost',
-        'yearly_cost',
+        'monthly_amount',
+        'yearly_amount',
     ];
 
     protected function casts(): array
     {
         return [
-            'amount'         => 'decimal:2',
-            'next_due_date'  => 'date',
-            'last_paid_date' => 'date',
-            'auto_record'    => 'boolean',
-            'billing_day'    => 'integer',
-            'reminder_days'  => 'integer',
-            'metadata'       => 'array',
+            'amount'           => 'decimal:2',
+            'next_due_date'    => 'date',
+            'last_paid_date'   => 'date',
+            'end_date'         => 'date',
+            'total_cycles'     => 'integer',
+            'cycles_completed' => 'integer',
+            'auto_record'      => 'boolean',
+            'billing_day'      => 'integer',
+            'reminder_days'    => 'integer',
+            'metadata'         => 'array',
         ];
     }
 
@@ -55,12 +64,34 @@ class Subscription extends Model
 
     public function account(): BelongsTo
     {
-        return $this->belongsTo(Account::class);
+        return $this->belongsTo(Account::class, 'account_id');
+    }
+
+    public function toAccount(): BelongsTo
+    {
+        return $this->belongsTo(Account::class, 'to_account_id');
     }
 
     public function category(): BelongsTo
     {
-        return $this->belongsTo(\App\Modules\Transaction\Models\Category::class);
+        return $this->belongsTo(Category::class, 'category_id');
+    }
+
+    // ─── Helpers ────────────────────────────────────────────
+
+    public function isExpense(): bool
+    {
+        return $this->type === 'expense';
+    }
+
+    public function isIncome(): bool
+    {
+        return $this->type === 'income';
+    }
+
+    public function isTransfer(): bool
+    {
+        return $this->type === 'transfer';
     }
 
     // ─── Scopes ─────────────────────────────────────────────
@@ -70,19 +101,32 @@ class Subscription extends Model
         return $query->where('status', 'active');
     }
 
+    public function scopeExpenses($query)
+    {
+        return $query->where('type', 'expense');
+    }
+
+    public function scopeIncomes($query)
+    {
+        return $query->where('type', 'income');
+    }
+
+    public function scopeTransfers($query)
+    {
+        return $query->where('type', 'transfer');
+    }
+
     public function scopeOverdue($query)
     {
         return $query->where('status', 'active')
-                     ->where('next_due_date', '<', now()->toDateString());
+                     ->whereDate('next_due_date', '<', now()->toDateString());
     }
 
     public function scopeDueSoon($query, int $days = 7)
     {
         return $query->where('status', 'active')
-                     ->whereBetween('next_due_date', [
-                         now()->toDateString(),
-                         now()->addDays($days)->toDateString(),
-                     ]);
+                     ->whereDate('next_due_date', '>=', now()->toDateString())
+                     ->whereDate('next_due_date', '<=', now()->addDays($days)->toDateString());
     }
 
     // ─── Accessors ───────────────────────────────────────────
@@ -103,7 +147,7 @@ class Subscription extends Model
         return $this->status === 'active' && $this->days_until_due <= $this->reminder_days;
     }
 
-    public function getMonthlyCostAttribute(): float
+    public function getMonthlyAmountAttribute(): float
     {
         return match ($this->frequency) {
             'daily'       => round((float) $this->amount * 30, 2),
@@ -116,15 +160,23 @@ class Subscription extends Model
         };
     }
 
-    public function getYearlyCostAttribute(): float
+    public function getYearlyAmountAttribute(): float
     {
-        return round($this->monthly_cost * 12, 2);
+        return round($this->monthly_amount * 12, 2);
     }
 
-    // ─── Next Due Date Advancement ───────────────────────────
+    // ─── Schedule Lifecycle & Advancement ────────────────────
 
     public function advanceNextDueDate(): self
     {
+        $this->cycles_completed++;
+
+        // If target cycles reached, complete the commitment
+        if ($this->total_cycles !== null && $this->cycles_completed >= $this->total_cycles) {
+            $this->status = 'completed';
+        }
+
+        // Advance the calendar date
         $this->next_due_date = match ($this->frequency) {
             'daily'       => $this->next_due_date->addDay(),
             'weekly'      => $this->next_due_date->addWeek(),
@@ -134,6 +186,11 @@ class Subscription extends Model
             'yearly'      => $this->next_due_date->addYear(),
             default       => $this->next_due_date->addMonth(),
         };
+
+        // If end date exceeded, complete the commitment
+        if ($this->end_date !== null && $this->next_due_date->isAfter($this->end_date)) {
+            $this->status = 'completed';
+        }
 
         return $this;
     }

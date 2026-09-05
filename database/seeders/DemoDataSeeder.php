@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Modules\Account\Models\Account;
 use App\Modules\Budget\Models\Budget;
 use App\Modules\Debt\Models\Debt;
-use App\Modules\Subscriptions\Models\Subscription;
+use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Goal\Models\Goal;
@@ -51,7 +51,7 @@ class DemoDataSeeder extends Seeder
             $this->seedAccounts($user);
             $this->seedDebts($user);
             $this->seedBudgets($user);
-            $this->seedSubscriptions($user);
+            $this->seedRecurringTransactions($user);
             $this->seedTransactions($user);
             $this->seedGoals($user);
             $this->seedSnapshots($user);
@@ -265,63 +265,117 @@ class DemoDataSeeder extends Seeder
         }
     }
 
-    private function seedSubscriptions(User $user): void
+    private function seedRecurringTransactions(User $user): void
     {
         $bank = Account::withoutGlobalScopes()->where('user_id', $user->id)->where('name', 'Dutch Bangla Bank')->first();
+        $savings = Account::withoutGlobalScopes()->where('user_id', $user->id)->where('type', 'savings')->first()
+            ?? Account::withoutGlobalScopes()->where('user_id', $user->id)->where('id', '!=', $bank?->id)->first();
         $categoryId = fn (string $name) => Category::where('is_system', true)->where('name', $name)->first()?->id;
 
-        $subs = [
+        $items = [
             [
-                'name' => 'Netflix Premium',
-                'amount' => 1500,
-                'category' => 'Entertainment',
+                'name' => 'Monthly Tech Salary',
+                'type' => 'income',
+                'amount' => 85000,
+                'category' => 'Salary',
                 'frequency' => 'monthly',
-                'next_due_date' => now()->addDays(5)->toDateString(),
+                'next_due_date' => now()->addDays(20)->toDateString(),
                 'status' => 'active',
                 'auto_record' => true,
+                'account_id' => $bank?->id,
+                'to_account_id' => null,
+                'total_cycles' => null,
+                'cycles_completed' => 0,
             ],
             [
-                'name' => 'Fiber Internet',
-                'amount' => 2000,
-                'category' => 'Bills & Utilities',
+                'name' => 'Monthly DPS / Savings Deposit',
+                'type' => 'transfer',
+                'amount' => 10000,
+                'category' => null,
                 'frequency' => 'monthly',
-                'next_due_date' => now()->subDay()->toDateString(),
+                'next_due_date' => now()->addDays(8)->toDateString(),
                 'status' => 'active',
                 'auto_record' => false,
+                'account_id' => $bank?->id,
+                'to_account_id' => $savings?->id,
+                'total_cycles' => 24,
+                'cycles_completed' => 5,
             ],
             [
                 'name' => 'House Rent',
+                'type' => 'expense',
                 'amount' => 25000,
                 'category' => 'Rent',
                 'frequency' => 'monthly',
                 'next_due_date' => now()->addDays(2)->toDateString(),
                 'status' => 'active',
                 'auto_record' => false,
+                'account_id' => $bank?->id,
+                'to_account_id' => null,
+                'total_cycles' => null,
+                'cycles_completed' => 0,
+            ],
+            [
+                'name' => 'Fiber Internet',
+                'type' => 'expense',
+                'amount' => 2000,
+                'category' => 'Bills & Utilities',
+                'frequency' => 'monthly',
+                'next_due_date' => now()->subDay()->toDateString(),
+                'status' => 'active',
+                'auto_record' => false,
+                'account_id' => $bank?->id,
+                'to_account_id' => null,
+                'total_cycles' => null,
+                'cycles_completed' => 0,
+            ],
+            [
+                'name' => 'Netflix Premium',
+                'type' => 'expense',
+                'amount' => 1500,
+                'category' => 'Entertainment',
+                'frequency' => 'monthly',
+                'next_due_date' => now()->addDays(5)->toDateString(),
+                'status' => 'active',
+                'auto_record' => true,
+                'account_id' => $bank?->id,
+                'to_account_id' => null,
+                'total_cycles' => null,
+                'cycles_completed' => 0,
             ],
             [
                 'name' => 'Antivirus Yearly',
+                'type' => 'expense',
                 'amount' => 3600,
                 'category' => 'Subscriptions',
                 'frequency' => 'yearly',
                 'next_due_date' => now()->addMonths(4)->toDateString(),
                 'status' => 'paused',
                 'auto_record' => false,
+                'account_id' => $bank?->id,
+                'to_account_id' => null,
+                'total_cycles' => null,
+                'cycles_completed' => 0,
             ],
         ];
 
-        foreach ($subs as $sub) {
-            Subscription::firstOrCreate(
-                ['user_id' => $user->id, 'name' => $sub['name']],
+        foreach ($items as $item) {
+            RecurringTransaction::firstOrCreate(
+                ['user_id' => $user->id, 'name' => $item['name']],
                 [
                     'id' => Str::uuid()->toString(),
                     'user_id' => $user->id,
-                    'account_id' => $bank?->id,
-                    'category_id' => $categoryId($sub['category']),
-                    'amount' => $sub['amount'],
-                    'frequency' => $sub['frequency'],
-                    'next_due_date' => $sub['next_due_date'],
-                    'status' => $sub['status'],
-                    'auto_record' => $sub['auto_record'],
+                    'type' => $item['type'],
+                    'account_id' => $item['account_id'],
+                    'to_account_id' => $item['to_account_id'],
+                    'category_id' => $item['category'] ? $categoryId($item['category']) : null,
+                    'amount' => $item['amount'],
+                    'frequency' => $item['frequency'],
+                    'next_due_date' => $item['next_due_date'],
+                    'status' => $item['status'],
+                    'auto_record' => $item['auto_record'],
+                    'total_cycles' => $item['total_cycles'],
+                    'cycles_completed' => $item['cycles_completed'],
                     'reminder_days' => 3,
                 ]
             );

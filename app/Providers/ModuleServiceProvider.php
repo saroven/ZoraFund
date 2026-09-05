@@ -20,7 +20,7 @@ class ModuleServiceProvider extends ServiceProvider
         'Snapshot',
         'Budget',
         'Debt',
-        'Subscriptions',
+        'Recurring',
     ];
 
     /**

@@ -77,10 +77,10 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
             active: isRouteActive('debts.*', '/debts')
         },
         {
-            name: 'Subscriptions & Bills',
-            href: route('subscriptions.index'),
+            name: 'Recurring',
+            href: route('recurring.index'),
             icon: RefreshCw,
-            active: isRouteActive('subscriptions.*', '/subscriptions')
+            active: isRouteActive('recurring.*', '/recurring')
         },
         {
             name: 'Reports',
