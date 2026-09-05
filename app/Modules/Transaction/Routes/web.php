@@ -1,7 +1,6 @@
 <?php
 
 use App\Modules\Transaction\Controllers\TransactionController;
-use App\Modules\Transaction\Controllers\RecurringRuleController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -11,10 +10,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('transactions', TransactionController::class);
     Route::post('categories', [TransactionController::class, 'storeCategory'])->name('categories.store');
     Route::delete('categories/{category}', [TransactionController::class, 'destroyCategory'])->name('categories.destroy');
-
-    // Recurring Rules Manager
-    Route::post('recurring-rules', [RecurringRuleController::class, 'store'])->name('recurring-rules.store');
-    Route::patch('recurring-rules/{recurringRule}/toggle', [RecurringRuleController::class, 'toggle'])->name('recurring-rules.toggle');
-    Route::post('recurring-rules/{recurringRule}/post-now', [RecurringRuleController::class, 'postNow'])->name('recurring-rules.post-now');
-    Route::delete('recurring-rules/{recurringRule}', [RecurringRuleController::class, 'destroy'])->name('recurring-rules.destroy');
 });

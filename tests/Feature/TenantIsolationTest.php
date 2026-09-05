@@ -9,7 +9,6 @@ use App\Modules\Debt\Models\Debt;
 use App\Modules\Goal\Models\Goal;
 use App\Modules\Insight\Models\Insight;
 use App\Modules\Transaction\Models\Category;
-use App\Modules\Transaction\Models\RecurringRule;
 use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -97,26 +96,6 @@ class TenantIsolationTest extends TestCase
 
         $this->actingAs($this->attacker)->put(route('transactions.update', $transaction->id), ['description' => 'Hijacked'])->assertNotFound();
         $this->actingAs($this->attacker)->delete(route('transactions.destroy', $transaction->id))->assertNotFound();
-    }
-
-    public function test_cross_user_recurring_rule_actions_are_not_found(): void
-    {
-        $rule = new RecurringRule([
-            'account_id' => $this->ownerAccount()->id,
-            'type' => 'debit',
-            'amount' => 2000,
-            'title' => 'Owner Rule',
-            'frequency' => 'monthly',
-            'status' => 'active',
-            'start_date' => now()->toDateString(),
-            'next_due_date' => now()->toDateString(),
-        ]);
-        $rule->user_id = $this->owner->id;
-        $rule->save();
-
-        $this->actingAs($this->attacker)->patch(route('recurring-rules.toggle', $rule->id))->assertNotFound();
-        $this->actingAs($this->attacker)->post(route('recurring-rules.post-now', $rule->id))->assertNotFound();
-        $this->actingAs($this->attacker)->delete(route('recurring-rules.destroy', $rule->id))->assertNotFound();
     }
 
     public function test_budget_cannot_target_victims_category(): void

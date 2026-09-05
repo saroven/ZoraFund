@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { Link } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
@@ -5,26 +6,89 @@ import { formatCurrency } from '@/lib/formatters';
 import { WidgetBadge, WidgetRow } from '@/Components/Dashboard/WidgetParts';
 
 interface CategoryItem {
-    category_id: string;
-    category_name: string;
+    category_id: string | null;
+    category_name: string | null;
     total: number;
-    category_color?: string;
+    category_color?: string | null;
 }
 
 interface Props {
     categoryBreakdown: CategoryItem[];
 }
 
+interface MergedSlice {
+    key: string;
+    name: string;
+    total: number;
+    color: string;
+}
+
 const DEFAULT_COLORS = ['#0f172a', '#059669', '#d97706', '#e11d48', '#475569', '#94a3b8'];
 
-export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
+// Backend default for rows without a resolvable category.
+const FALLBACK_GRAY = '#6b7280';
 
-    const totalExpenseSum = categoryBreakdown.reduce((sum, item) => sum + (Number(item.total) || 0), 0);
-    const topCategories = categoryBreakdown.slice(0, 5);
-    const overflowCount = Math.max(0, categoryBreakdown.length - topCategories.length);
+const displayName = (item: CategoryItem): string => item.category_name?.trim() || 'Uncategorized';
 
-    const colorFor = (entry: CategoryItem, index: number) =>
-        entry.category_color || DEFAULT_COLORS[index % DEFAULT_COLORS.length];
+export default function CategoryBreakdownWidget({ categoryBreakdown = [] }: Props) {
+    // Defensive aggregation: rows that resolve to the same display name
+    // (e.g. several category_ids whose category is missing/deleted and all
+    // render as "Uncategorized") are merged into one slice. Without this the
+    // widget shows N identical gray rows.
+    // Colors are assigned deterministically: a row keeps its category color
+    // only when it is real (not the backend gray fallback) and not already
+    // used by an earlier slice — otherwise it takes the categorical palette.
+    // This guarantees distinguishable slices/bars in every data shape.
+    const slices: MergedSlice[] = useMemo(() => {
+        const totals = new Map<string, { name: string; total: number; color: string | null; order: number }>();
+
+        categoryBreakdown.forEach((item, i) => {
+            const name = displayName(item);
+            const key = item.category_id ? `${item.category_id}|${name}` : `__uncategorized|${name}`;
+            const existing = totals.get(key);
+            if (existing) {
+                existing.total += Number(item.total) || 0;
+            } else {
+                totals.set(key, {
+                    name,
+                    total: Number(item.total) || 0,
+                    color: item.category_color || null,
+                    order: i,
+                });
+            }
+        });
+
+        // Merge same-name buckets that only differ by dead ids (all-gray orphans).
+        const byName = new Map<string, { total: number; color: string | null; order: number }>();
+        totals.forEach((bucket) => {
+            const isOrphan = !bucket.color || bucket.color.toLowerCase() === FALLBACK_GRAY;
+            const mergeKey = isOrphan ? `orphan|${bucket.name}` : `kept|${bucket.name}|${bucket.color}`;
+            const existing = byName.get(mergeKey);
+            if (existing) {
+                existing.total += bucket.total;
+            } else {
+                byName.set(mergeKey, { total: bucket.total, color: bucket.color, order: bucket.order });
+            }
+        });
+
+        const sorted = [...byName.entries()]
+            .map(([key, b]) => ({ key, name: key.split('|')[1] ?? b, ...b }))
+            .map((row) => ({ key: row.key, name: typeof row.name === 'string' ? row.name : 'Uncategorized', total: row.total, color: row.color, order: row.order }))
+            .sort((a, b) => b.total - a.total || a.order - b.order);
+
+        const used = new Set<string>();
+        return sorted.map((row, index) => {
+            const raw = (row.color || '').toLowerCase();
+            const keep = raw && raw !== FALLBACK_GRAY && !used.has(raw) ? row.color as string : null;
+            const color = keep || DEFAULT_COLORS[index % DEFAULT_COLORS.length];
+            used.add(color.toLowerCase());
+            return { key: row.key, name: row.name, total: row.total, color };
+        });
+    }, [categoryBreakdown]);
+
+    const totalExpenseSum = slices.reduce((sum, s) => sum + s.total, 0);
+    const topSlices = slices.slice(0, 5);
+    const overflowCount = Math.max(0, slices.length - topSlices.length);
 
     return (
         <div className="border-2 border-slate-900 bg-white p-6 space-y-4 h-full flex flex-col justify-between">
@@ -53,33 +117,24 @@ export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
                         <ResponsiveContainer width="100%" height="100%">
                             <RechartsPieChart>
                                 <Pie
-                                    data={categoryBreakdown}
+                                    data={slices}
                                     cx="50%"
                                     cy="50%"
                                     innerRadius={68}
                                     outerRadius={96}
                                     paddingAngle={3}
                                     dataKey="total"
+                                    nameKey="name"
                                 >
-                                    {categoryBreakdown.map((entry, index) => (
+                                    {slices.map((slice) => (
                                         <Cell
-                                            key={`cell-${index}`}
-                                            fill={colorFor(entry, index)}
+                                            key={`cell-${slice.key}`}
+                                            fill={slice.color}
                                             stroke="none"
                                         />
                                     ))}
                                 </Pie>
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: '#0f172a',
-                                        border: 'none',
-                                        color: '#ffffff',
-                                        borderRadius: '0px',
-                                        padding: '8px 12px',
-                                        fontFamily: 'monospace',
-                                    }}
-                                    formatter={(value: any) => [formatCurrency(Number(value) || 0), 'Amount']}
-                                />
+                                <Tooltip content={<BreakdownTooltip total={totalExpenseSum} />} />
                             </RechartsPieChart>
                         </ResponsiveContainer>
 
@@ -94,20 +149,19 @@ export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
 
                     {/* Right Column: Ranked Category List with Slice Mapping */}
                     <div className="md:col-span-7 space-y-2">
-                        {topCategories.map((item, idx) => {
-                            const amount = Number(item.total) || 0;
-                            const percent = totalExpenseSum > 0 ? Math.round((amount / totalExpenseSum) * 100) : 0;
+                        {topSlices.map((slice) => {
+                            const percent = totalExpenseSum > 0 ? Math.round((slice.total / totalExpenseSum) * 100) : 0;
 
                             return (
                                 <WidgetRow
-                                    key={item.category_id || idx}
-                                    swatch={colorFor(item, idx)}
-                                    label={item.category_name}
+                                    key={slice.key}
+                                    swatch={slice.color}
+                                    label={slice.name}
                                     meta="Share of outflow"
-                                    value={formatCurrency(amount)}
+                                    value={formatCurrency(slice.total)}
                                     badge={<WidgetBadge>{percent}%</WidgetBadge>}
-                                    bar={{ pct: percent, colorStyle: colorFor(item, idx) }}
-                                    barLabel={`${item.category_name} share of outflow`}
+                                    bar={{ pct: percent, colorStyle: slice.color }}
+                                    barLabel={`${slice.name} share of outflow`}
                                 />
                             );
                         })}
@@ -122,6 +176,27 @@ export default function CategoryBreakdownWidget({ categoryBreakdown }: Props) {
                     </div>
                 </div>
             )}
+        </div>
+    );
+}
+
+/* Design-system tooltip: white card, swatch + name + amount + share.
+   (Replaces the illegible default dark box that clipped at chart edges.) */
+function BreakdownTooltip({ active, payload, total }: any) {
+    if (!active || !payload?.length) return null;
+    const slice = payload[0]?.payload as MergedSlice | undefined;
+    if (!slice) return null;
+    const percent = total > 0 ? Math.round((slice.total / total) * 100) : 0;
+
+    return (
+        <div className="bg-white border-2 border-slate-900 px-3 py-2 shadow-xl font-mono">
+            <p className="text-[10px] font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 inline-block border border-slate-900/20" style={{ backgroundColor: slice.color }} />
+                <span className="max-w-[180px] truncate">{slice.name}</span>
+            </p>
+            <p className="text-xs font-bold text-slate-900 tabular-nums mt-1">
+                {formatCurrency(slice.total)} <span className="text-slate-500 font-normal">({percent}%)</span>
+            </p>
         </div>
     );
 }

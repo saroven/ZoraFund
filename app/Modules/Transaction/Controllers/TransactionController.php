@@ -7,7 +7,6 @@ use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Services\TransactionService;
 use App\Modules\Transaction\Services\CsvImportService;
-use App\Modules\Transaction\Services\RecurringRuleService;
 use App\Modules\Transaction\Requests\StoreTransactionRequest;
 use App\Modules\Transaction\Requests\UpdateTransactionRequest;
 use App\Modules\Account\Models\Account;
@@ -22,8 +21,7 @@ class TransactionController extends Controller
 {
     public function __construct(
         private TransactionService $transactionService,
-        private CsvImportService $csvImportService,
-        private RecurringRuleService $recurringRuleService
+        private CsvImportService $csvImportService
     ) {}
 
     public function index(Request $request): Response
@@ -38,7 +36,6 @@ class TransactionController extends Controller
             'transactions' => $this->transactionService->getPaginated(20, $filters),
             'accounts' => Account::active()->get(['id', 'name', 'type']),
             'categories' => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color', 'icon']),
-            'recurringRules' => $this->recurringRuleService->getAllForUser(auth()->id()),
             'filters' => $filters,
         ]);
     }

@@ -1,5 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import {
     Plus,
     Download,
@@ -11,11 +11,7 @@ import {
     X,
     RefreshCw,
     Tag,
-    FileText,
-    Clock,
-    Play,
-    Pause,
-    Zap
+    FileText
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import Modal from '@/Components/Modal';
@@ -62,25 +58,6 @@ interface Transaction {
     category: Category | null;
 }
 
-interface RecurringRule {
-    id: string;
-    account_id: string;
-    to_account_id: string | null;
-    category_id: string | null;
-    type: 'credit' | 'debit' | 'transfer';
-    amount: number;
-    title: string;
-    payee: string | null;
-    frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
-    status: 'active' | 'paused';
-    start_date: string;
-    next_due_date: string;
-    last_posted_at: string | null;
-    account: Account;
-    to_account: Account | null;
-    category: Category | null;
-}
-
 interface Props {
     transactions: {
         data: Transaction[];
@@ -90,16 +67,14 @@ interface Props {
     };
     accounts: Account[];
     categories: Category[];
-    recurringRules?: RecurringRule[];
     filters: any;
 }
 
-export default function Index({ transactions, accounts = [], categories = [], recurringRules = [], filters }: Props) {
+export default function Index({ transactions, accounts = [], categories = [], filters }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
-    const [isRecurringModalOpen, setIsRecurringModalOpen] = useState(false);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
 
     useEffect(() => {
@@ -144,44 +119,6 @@ export default function Index({ transactions, accounts = [], categories = [], re
         type: 'debit',
         color: '#0f172a',
     });
-
-    const ruleForm = useForm({
-        account_id: accounts.length > 0 ? accounts[0].id : '',
-        to_account_id: '',
-        category_id: '',
-        type: 'debit',
-        amount: '',
-        title: '',
-        payee: '',
-        frequency: 'monthly',
-        status: 'active',
-        start_date: new Date().toISOString().split('T')[0],
-    });
-
-    const submitRule = (e: React.FormEvent) => {
-        e.preventDefault();
-        ruleForm.post(route('recurring-rules.store'), {
-            onSuccess: () => {
-                ruleForm.reset();
-            },
-        });
-    };
-
-    const toggleRule = (ruleId: string) => {
-        router.patch(route('recurring-rules.toggle', ruleId));
-    };
-
-    const postRuleNow = (ruleId: string) => {
-        if (confirm('Post a transaction entry from this recurring schedule now?')) {
-            router.post(route('recurring-rules.post-now', ruleId));
-        }
-    };
-
-    const deleteRule = (ruleId: string) => {
-        if (confirm('Delete this recurring schedule rule?')) {
-            router.delete(route('recurring-rules.destroy', ruleId));
-        }
-    };
 
     const importForm = useForm({
         account_id: accounts.length > 0 ? accounts[0].id : '',
@@ -461,14 +398,6 @@ export default function Index({ transactions, accounts = [], categories = [], re
                             <Plus className="h-4 w-4" />
                             <span>Record Txn</span>
                         </PrimaryButton>
-                        <button
-                            onClick={() => setIsRecurringModalOpen(true)}
-                            className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
-                            title="Automated transaction posting rules"
-                        >
-                            <Clock className="h-4 w-4 text-amber-700" />
-                            <span className="hidden sm:inline ml-1.5">Automation ({recurringRules.length})</span>
-                        </button>
                         <button
                             onClick={() => setIsCategoryModalOpen(true)}
                             className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
@@ -938,260 +867,6 @@ export default function Index({ transactions, accounts = [], categories = [], re
                             </PrimaryButton>
                         </div>
                     </form>
-                </Modal>
-                {/* Automated Transaction Rules Modal */}
-                <Modal show={isRecurringModalOpen} onClose={() => setIsRecurringModalOpen(false)} maxWidth="2xl">
-                    <div className="p-8 space-y-6 bg-white font-sans">
-                        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-                            <div>
-                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">AUTOMATION SCHEDULES</span>
-                                <h3 className="font-serif text-2xl font-bold text-slate-900">Automated Transaction Rules</h3>
-                            </div>
-                            <button type="button" onClick={() => setIsRecurringModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Close automation rules modal">
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
-
-                        {/* Existing Recurring Rules List */}
-                        <div className="space-y-3 font-mono text-xs">
-                            <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Active & Paused Schedules ({recurringRules.length})</span>
-                            </div>
-
-                            <div className="max-h-64 overflow-y-auto space-y-2 border border-slate-200 p-3 bg-background">
-                                {recurringRules.length === 0 ? (
-                                    <div className="text-center py-6 text-slate-400 space-y-1">
-                                        <Clock className="h-6 w-6 mx-auto text-slate-300" />
-                                        <p>No automated transaction rules created yet.</p>
-                                        <p className="text-[11px] text-slate-400 font-sans">Add salaries or repeating transfers below to automate postings. For bills & subscriptions, use <Link href={route('subscriptions.index')} className="underline font-bold text-slate-600 hover:text-slate-900">Subscriptions & Bills</Link>.</p>
-                                    </div>
-                                ) : (
-                                    recurringRules.map((rule) => (
-                                        <div key={rule.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-white border border-slate-200 gap-3">
-                                            <div className="space-y-1">
-                                                <div className="flex items-center gap-2">
-                                                    <span className={`text-[9px] font-bold px-1.5 py-0.5 uppercase tracking-wider border ${
-                                                        rule.status === 'paused'
-                                                            ? 'border-slate-300 text-slate-500 bg-slate-100'
-                                                            : 'border-amber-300 text-amber-900 bg-amber-50'
-                                                    }`}>
-                                                        {rule.status === 'paused' ? 'PAUSED' : rule.frequency.toUpperCase()}
-                                                    </span>
-                                                    <span className="font-bold text-slate-900 text-sm font-sans">{rule.title}</span>
-                                                </div>
-                                                <div className="text-[11px] text-slate-500 flex items-center gap-3">
-                                                    <span>Account: <strong className="text-slate-700">{rule.account?.name}</strong></span>
-                                                    {rule.category && <span>Category: <strong className="text-slate-700">{rule.category.name}</strong></span>}
-                                                    <span>Next Due: <strong className="text-slate-900">{new Date(rule.next_due_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</strong></span>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-center gap-3 shrink-0 justify-between sm:justify-end">
-                                                <span className={`font-bold text-sm tabular-nums ${rule.type === 'credit' ? 'text-emerald-800' : 'text-slate-900'}`}>
-                                                    {rule.type === 'credit' ? '+' : '-'}{formatCurrency(rule.amount)}
-                                                </span>
-
-                                                <div className="flex items-center gap-1.5">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => toggleRule(rule.id)}
-                                                        className={`px-2 py-1 border text-[10px] uppercase font-bold transition-colors cursor-pointer inline-flex items-center gap-1 ${
-                                                            rule.status === 'paused'
-                                                                ? 'border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100'
-                                                                : 'border-amber-300 text-amber-900 bg-amber-50 hover:bg-amber-100'
-                                                        }`}
-                                                        title={rule.status === 'paused' ? 'Resume Auto-Posting' : 'Pause Auto-Posting'}
-                                                        aria-label={rule.status === 'paused' ? `Resume auto-posting for ${rule.title}` : `Pause auto-posting for ${rule.title}`}
-                                                    >
-                                                        {rule.status === 'paused' ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-                                                        <span>{rule.status === 'paused' ? 'Resume' : 'Pause'}</span>
-                                                    </button>
-
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => postRuleNow(rule.id)}
-                                                        className="px-2 py-1 border border-slate-900 bg-slate-900 text-white text-[10px] uppercase font-bold hover:bg-slate-800 transition-colors cursor-pointer inline-flex items-center gap-1"
-                                                        title="Post Entry Now"
-                                                        aria-label={`Post entry now for ${rule.title}`}
-                                                    >
-                                                        <Zap className="h-3 w-3" />
-                                                        <span>Post Now</span>
-                                                    </button>
-
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => deleteRule(rule.id)}
-                                                        className="p-1 text-slate-400 hover:text-rose-700 transition-colors cursor-pointer"
-                                                        title="Delete Schedule Rule"
-                                                        aria-label={`Delete schedule rule ${rule.title}`}
-                                                    >
-                                                        <Trash2 className="h-3.5 w-3.5" />
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Create New Recurring Rule Form */}
-                        <form onSubmit={submitRule} className="space-y-4 font-mono text-xs pt-4 border-t border-slate-200">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Add New Scheduled Rule</span>
-
-                                {/* Type Selector Tabs */}
-                                <div className="flex border border-slate-900 text-xs font-mono w-full sm:w-auto">
-                                    <button
-                                        type="button"
-                                        onClick={() => ruleForm.setData('type', 'debit')}
-                                        aria-pressed={ruleForm.data.type === 'debit'}
-                                        className={`px-3 py-1 font-bold uppercase transition-colors cursor-pointer ${
-                                            ruleForm.data.type === 'debit' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
-                                        }`}
-                                    >
-                                        Expense
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => ruleForm.setData('type', 'credit')}
-                                        aria-pressed={ruleForm.data.type === 'credit'}
-                                        className={`px-3 py-1 font-bold uppercase transition-colors cursor-pointer ${
-                                            ruleForm.data.type === 'credit' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
-                                        }`}
-                                    >
-                                        Income
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => ruleForm.setData('type', 'transfer')}
-                                        aria-pressed={ruleForm.data.type === 'transfer'}
-                                        className={`px-3 py-1 font-bold uppercase transition-colors cursor-pointer ${
-                                            ruleForm.data.type === 'transfer' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
-                                        }`}
-                                    >
-                                        Transfer
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <InputLabel htmlFor="rule_title" value="Schedule Title" />
-                                    <TextInput
-                                        id="rule_title"
-                                        type="text"
-                                        className="w-full mt-1"
-                                        value={ruleForm.data.title}
-                                        onChange={(e) => ruleForm.setData('title', e.target.value)}
-                                        placeholder="e.g. Netflix Subscription, Office Rent"
-                                        required
-                                    />
-                                </div>
-
-                                <div>
-                                    <InputLabel htmlFor="rule_amount" value="Amount (BDT)" />
-                                    <TextInput
-                                        id="rule_amount"
-                                        type="number"
-                                        step="0.01"
-                                        className="w-full mt-1"
-                                        value={ruleForm.data.amount}
-                                        onChange={(e) => ruleForm.setData('amount', e.target.value)}
-                                        placeholder="0.00"
-                                        required
-                                    />
-                                </div>
-
-                                <div>
-                                    <InputLabel htmlFor="rule_account" value={ruleForm.data.type === 'transfer' ? 'From Account' : 'Account'} />
-                                    <select
-                                        id="rule_account"
-                                        className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
-                                        value={ruleForm.data.account_id}
-                                        onChange={(e) => ruleForm.setData('account_id', e.target.value)}
-                                        required
-                                    >
-                                        {accounts.map((acc) => (
-                                            <option key={acc.id} value={acc.id}>{acc.name}</option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {ruleForm.data.type === 'transfer' ? (
-                                    <div>
-                                        <InputLabel htmlFor="rule_to_account" value="To Account" />
-                                        <select
-                                            id="rule_to_account"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
-                                            value={ruleForm.data.to_account_id}
-                                            onChange={(e) => ruleForm.setData('to_account_id', e.target.value)}
-                                            required
-                                        >
-                                            <option value="">Select Destination</option>
-                                            {accounts.filter(acc => acc.id !== ruleForm.data.account_id).map((acc) => (
-                                                <option key={acc.id} value={acc.id}>{acc.name}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                ) : (
-                                    <div>
-                                        <InputLabel htmlFor="rule_category" value="Category" />
-                                        <select
-                                            id="rule_category"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
-                                            value={ruleForm.data.category_id}
-                                            onChange={(e) => ruleForm.setData('category_id', e.target.value)}
-                                        >
-                                            <option value="">Select Category</option>
-                                            {categories.filter(c => matchCategoryType(c.type, ruleForm.data.type)).map((cat) => (
-                                                <option key={cat.id} value={cat.id}>{cat.name}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                )}
-
-                                <div>
-                                    <InputLabel htmlFor="rule_frequency" value="Recurrence Frequency" />
-                                    <select
-                                        id="rule_frequency"
-                                        className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
-                                        value={ruleForm.data.frequency}
-                                        onChange={(e) => ruleForm.setData('frequency', e.target.value as any)}
-                                    >
-                                        <option value="daily">Daily Interval</option>
-                                        <option value="weekly">Weekly Interval</option>
-                                        <option value="monthly">Monthly Interval</option>
-                                        <option value="yearly">Yearly Interval</option>
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <InputLabel htmlFor="rule_start_date" value="First Payment Date" />
-                                    <TextInput
-                                        id="rule_start_date"
-                                        type="date"
-                                        className="w-full mt-1 cursor-pointer"
-                                        value={ruleForm.data.start_date}
-                                        onChange={(e) => ruleForm.setData('start_date', e.target.value)}
-                                        onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
-                                        required
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="pt-2 flex items-center justify-end gap-3">
-                                <PrimaryButton
-                                    type="submit"
-                                    disabled={ruleForm.processing}
-                                    className="inline-flex items-center gap-1.5"
-                                >
-                                    <Plus className="h-3.5 w-3.5" />
-                                    <span>Create Schedule Rule</span>
-                                </PrimaryButton>
-                            </div>
-                        </form>
-                    </div>
                 </Modal>
             </div>
         </AppLayout>

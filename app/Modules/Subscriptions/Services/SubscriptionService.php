@@ -77,13 +77,16 @@ class SubscriptionService
                     'A payment for this date has already been recorded.'
                 );
 
-                $account = Account::where('user_id', auth()->id())
+                // Owner comes from the subscription itself (not auth()) so this
+                // stays correct inside queue/console contexts where auth is null.
+                $ownerId = $subscription->user_id;
+                $account = Account::where('user_id', $ownerId)
                     ->lockForUpdate()
                     ->findOrFail($subscription->account_id);
 
                 $account->decrement('balance', (float) $subscription->amount);
 
-                Transaction::create([
+                $transaction = new Transaction([
                     'account_id'       => $account->id,
                     'type'             => 'debit',
                     'amount'           => $subscription->amount,
@@ -94,6 +97,8 @@ class SubscriptionService
                     'reference'        => $reference,
                     'metadata'         => ['subscription_id' => $subscription->id],
                 ]);
+                $transaction->user_id = $ownerId;
+                $transaction->save();
             }
 
             // Advance the next due date

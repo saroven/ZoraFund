@@ -7,7 +7,6 @@ use App\Modules\Account\Models\Account;
 use App\Modules\Budget\Models\Budget;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Subscriptions\Models\Subscription;
-use App\Modules\Transaction\Models\RecurringRule;
 use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Goal\Models\Goal;
@@ -53,7 +52,6 @@ class DemoDataSeeder extends Seeder
             $this->seedDebts($user);
             $this->seedBudgets($user);
             $this->seedSubscriptions($user);
-            $this->seedRecurringRules($user);
             $this->seedTransactions($user);
             $this->seedGoals($user);
             $this->seedSnapshots($user);
@@ -272,42 +270,6 @@ class DemoDataSeeder extends Seeder
                     'auto_record' => $sub['auto_record'],
                     'reminder_days' => 3,
                 ]
-            );
-        }
-    }
-
-    private function seedRecurringRules(User $user): void
-    {
-        $bank = Account::withoutGlobalScopes()->where('user_id', $user->id)->where('name', 'Dutch Bangla Bank')->first();
-        if (! $bank) return;
-
-        $rules = [
-            [
-                'title' => 'Monthly Salary',
-                'type' => 'credit',
-                'amount' => 85000,
-                'frequency' => 'monthly',
-                'status' => 'active',
-            ],
-            [
-                'title' => 'House Rent Auto',
-                'type' => 'debit',
-                'amount' => 25000,
-                'frequency' => 'monthly',
-                'status' => 'active',
-            ],
-        ];
-
-        foreach ($rules as $rule) {
-            RecurringRule::firstOrCreate(
-                ['user_id' => $user->id, 'title' => $rule['title']],
-                array_merge($rule, [
-                    'id' => Str::uuid()->toString(),
-                    'user_id' => $user->id,
-                    'account_id' => $bank->id,
-                    'start_date' => now()->subMonth()->toDateString(),
-                    'next_due_date' => now()->toDateString(),
-                ])
             );
         }
     }
