@@ -83,9 +83,9 @@ class RecurringTransactionService
         abort_if($recurringTransaction->status !== 'active', 422, 'Only active recurring schedules can be settled.');
 
         $settleDate = $data['settle_date'] ?? now()->toDateString();
-        $recordTxn = isset($data['record_transaction'])
+        $recordTxn = array_key_exists('record_transaction', $data)
             ? (bool) $data['record_transaction']
-            : ($recurringTransaction->auto_record && $recurringTransaction->account_id);
+            : (bool) ($data['account_id'] ?? $recurringTransaction->account_id);
 
         $accountId = $data['account_id'] ?? $recurringTransaction->account_id;
         $toAccountId = $data['to_account_id'] ?? $recurringTransaction->to_account_id;

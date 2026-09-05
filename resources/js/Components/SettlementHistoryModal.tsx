@@ -215,12 +215,28 @@ export default function SettlementHistoryModal({
                             </button>
                         </div>
                     ) : transactions.length === 0 ? (
-                        <div className="p-8 border border-dashed border-slate-300 text-center space-y-2 bg-slate-50">
+                        <div className="p-6 sm:p-8 border border-dashed border-slate-300 text-center space-y-3 bg-slate-50">
                             <Clock className="h-6 w-6 text-slate-400 mx-auto" />
-                            <p className="font-bold text-sm text-slate-900">No settlements recorded yet</p>
-                            <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                                When you settle this schedule and post to the ledger, every transaction with its date, account, and audit reference will appear here.
-                            </p>
+                            {schedule && schedule.cycles_completed > 0 ? (
+                                <>
+                                    <p className="font-bold text-sm text-slate-900">
+                                        Off-Ledger Settlement Recorded
+                                    </p>
+                                    <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+                                        This schedule completed <strong>{schedule.cycles_completed} cycle(s)</strong> (last settled on {formatDisplayDate(schedule.last_paid_date)}), but no linked transaction was posted to your financial ledger account.
+                                    </p>
+                                    <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
+                                        Future settlements will automatically record debit/credit transactions with audit references here.
+                                    </p>
+                                </>
+                            ) : (
+                                <>
+                                    <p className="font-bold text-sm text-slate-900">No settlements recorded yet</p>
+                                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                                        When you settle this schedule and post to the ledger, every transaction with its date, account, and audit reference will appear here.
+                                    </p>
+                                </>
+                            )}
                             {schedule?.status === 'active' && onSettleRequested && (
                                 <button
                                     type="button"
@@ -231,7 +247,7 @@ export default function SettlementHistoryModal({
                                     className="mt-3 px-3 py-1.5 text-xs font-mono font-bold uppercase border border-slate-900 bg-white hover:bg-slate-900 hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5"
                                 >
                                     <Check className="h-3.5 w-3.5" />
-                                    <span>Settle First Cycle Now</span>
+                                    <span>Settle Next Cycle Now</span>
                                 </button>
                             )}
                         </div>
