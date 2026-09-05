@@ -6,7 +6,7 @@ import PrintStyles from '@/Components/Reports/PrintStyles';
 
 interface CategoryBudget {
     id?: string;
-    category_id: number;
+    category_id: string;
     category_name: string;
     category_color?: string;
     budget_amount: number;

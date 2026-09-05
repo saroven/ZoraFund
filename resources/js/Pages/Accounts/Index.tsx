@@ -1,5 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     Plus,
     Wallet,
@@ -11,7 +11,7 @@ import {
     Trash2,
     X
 } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
@@ -49,7 +49,19 @@ interface Props {
 }
 
 export default function Index({ accounts = [], summary = [], netWorth = 0 }: Props) {
-    const [searchQuery, setSearchQuery] = useState('');
+    const { url } = usePage();
+    const [searchQuery, setSearchQuery] = useState(() =>
+        typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : '',
+    );
+    // Re-sync when navigating to the same component (Inertia doesn't remount).
+    useEffect(() => {
+        try {
+            const param = new URL(url as string, window.location.origin).searchParams.get('search') || '';
+            setSearchQuery(param);
+        } catch {
+            /* keep current */
+        }
+    }, [url]);
     const [selectedType, setSelectedType] = useState<string>('all');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingAccount, setEditingAccount] = useState<AccountItem | null>(null);
@@ -114,7 +126,9 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
     const handleSubmitAccount = (e: React.FormEvent) => {
         e.preventDefault();
         if (editingAccount) {
-            put(route('accounts.update', editingAccount.id), {
+            // initial_balance is create-only: never send on update (server strips it too)
+            const { initial_balance: _ib, ...editPayload } = data as any;
+            router.put(route('accounts.update', editingAccount.id), editPayload, {
                 onSuccess: () => closeModal(),
             });
         } else {
@@ -439,21 +453,28 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                             </div>
 
                             <div>
-                                <InputLabel htmlFor="initial_balance" value="Initial / Current Balance (BDT)" />
-                                <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
+                                <InputLabel htmlFor="initial_balance" value={editingAccount ? "Current Balance (read-only, BDT)" : "Initial Balance (BDT)"} />
+                                <div className={`flex items-center border border-slate-300 ${editingAccount ? 'bg-slate-100 opacity-80 cursor-not-allowed' : 'bg-background'} px-4 py-2 mt-1`}>
                                     <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
                                         id="initial_balance"
                                         type="number"
                                         step="0.01"
-                                        className="w-full bg-transparent text-xl font-mono font-bold tabular-nums text-slate-900 border-none outline-none p-0 focus:ring-0"
-                                        value={data.initial_balance}
+                                        disabled={!!editingAccount}
+                                        className={`w-full bg-transparent text-xl font-mono font-bold tabular-nums text-slate-900 border-none outline-none p-0 focus:ring-0 ${editingAccount ? 'cursor-not-allowed text-slate-500' : ''}`}
+                                        value={editingAccount ? String(editingAccount.balance ?? '') : data.initial_balance}
                                         onChange={(e) => setData('initial_balance', e.target.value)}
                                         placeholder="0.00"
-                                        required
+                                        required={!editingAccount}
                                     />
                                 </div>
-                                <InputError message={errors.initial_balance} className="mt-1.5" />
+                                {editingAccount ? (
+                                    <p className="mt-1 text-[11px] text-slate-500 font-sans">
+                                        Account balance is managed via transactions. Record an adjustment or transfer to change balance.
+                                    </p>
+                                ) : (
+                                    <InputError message={errors.initial_balance} className="mt-1.5" />
+                                )}
                             </div>
 
                             <div>

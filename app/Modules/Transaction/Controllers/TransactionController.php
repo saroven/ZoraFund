@@ -90,10 +90,19 @@ class TransactionController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:credit,debit'],
+            'type' => ['required', 'in:credit,debit,income,expense'],
             'color' => ['nullable', 'string', 'max:50'],
             'icon' => ['nullable', 'string', 'max:50'],
         ]);
+
+        // Normalize credit -> income, debit -> expense to match the DB enum
+        $typeMap = [
+            'credit' => 'income',
+            'income' => 'income',
+            'debit' => 'expense',
+            'expense' => 'expense',
+        ];
+        $validated['type'] = $typeMap[$validated['type']] ?? 'expense';
 
         // Owner comes from the BelongsToUser trait (web context only).
         Category::create($validated);
@@ -137,33 +146,53 @@ class TransactionController extends Controller
 
     public function export(Request $request)
     {
-        $transactions = Transaction::with(['account', 'toAccount', 'category'])
-            ->orderBy('transaction_date', 'desc')
-            ->get();
+        $maxRecords = (int) $request->get('limit', 10000);
+        $maxRecords = max(1, min(10000, $maxRecords));
 
         $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="pwms_transactions_' . date('Y-m-d') . '.csv"',
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="zorafund_transactions_' . date('Y-m-d') . '.csv"',
         ];
 
-        $callback = function () use ($transactions) {
+        $callback = function () use ($maxRecords) {
             $file = fopen('php://output', 'w');
+
+            // Prepend UTF-8 BOM so Excel on Windows properly recognizes encoding
+            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
+
             fputcsv($file, ['ID', 'Date', 'Type', 'Account', 'Destination Account', 'Category', 'Payee', 'Description', 'Amount (BDT)', 'Reference']);
 
-            foreach ($transactions as $tx) {
-                fputcsv($file, [
-                    $tx->id,
-                    $tx->transaction_date,
-                    $tx->type,
-                    $tx->account->name ?? '',
-                    $tx->toAccount->name ?? '',
-                    $tx->category->name ?? 'Uncategorized',
-                    $tx->payee ?? '',
-                    $tx->description ?? '',
-                    $tx->amount,
-                    $tx->reference ?? '',
-                ]);
-            }
+            // chunk() resets any take()/limit(), so enforce the cap with a counter.
+            $exported = 0;
+            Transaction::where('user_id', auth()->id())
+                ->with(['account', 'toAccount', 'category'])
+                ->orderBy('transaction_date', 'desc')
+                ->orderBy('id')
+                ->chunkById(250, function ($transactions) use ($file, $maxRecords, &$exported) {
+                    foreach ($transactions as $tx) {
+                        if ($exported >= $maxRecords) {
+                            return false;
+                        }
+                        $formattedDate = $tx->transaction_date
+                            ? \Illuminate\Support\Carbon::parse($tx->transaction_date)->toDateString()
+                            : '';
+
+                        fputcsv($file, [
+                            $tx->id,
+                            $formattedDate,
+                            $tx->type,
+                            $tx->account->name ?? '',
+                            $tx->toAccount->name ?? '',
+                            $tx->category->name ?? 'Uncategorized',
+                            $tx->payee ?? '',
+                            $tx->description ?? '',
+                            $tx->amount,
+                            $tx->reference ?? '',
+                        ]);
+                        $exported++;
+                    }
+                });
+
             fclose($file);
         };
 

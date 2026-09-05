@@ -56,7 +56,8 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
 
     const handleTimeframeChange = (tf: string) => {
         setTimeframe(tf);
-        router.get(route('reports.index'), { ...filters, timeframe: tf }, { preserveState: true });
+        // timeframe is the single source of truth; don't carry stale date_from/date_to
+        router.get(route('reports.index'), { timeframe: tf }, { preserveState: true, replace: true });
     };
 
     return (
@@ -72,8 +73,8 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                     </div>
 
                     <div className="flex items-center gap-3 font-mono text-xs w-full sm:w-auto">
-                        <div className="grid grid-cols-3 sm:flex sm:items-center border border-slate-900 w-full sm:w-auto text-center">
-                            {['3m', '6m', '1y'].map((tf) => (
+                        <div className="grid grid-cols-4 sm:flex sm:items-center border border-slate-900 w-full sm:w-auto text-center">
+                            {['1m', '3m', '6m', '1y'].map((tf) => (
                                 <button
                                     key={tf}
                                     onClick={() => handleTimeframeChange(tf)}
@@ -82,7 +83,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                         timeframe === tf ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                                     }`}
                                 >
-                                    {tf === '3m' ? '3 Mos' : tf === '6m' ? '6 Mos' : '1 Year'}
+                                    {tf === '1m' ? '1 Mo' : tf === '3m' ? '3 Mos' : tf === '6m' ? '6 Mos' : '1 Year'}
                                 </button>
                             ))}
                         </div>

@@ -70,6 +70,13 @@ class DebtTest extends TestCase
 
     public function test_user_can_make_a_payment_to_reduce_debt_balance(): void
     {
+        $account = \App\Modules\Account\Models\Account::create([
+            'user_id' => $this->user->id,
+            'name' => 'Salary Account',
+            'type' => 'bank',
+            'balance' => 50000,
+        ]);
+
         $debt = Debt::create([
             'user_id' => $this->user->id,
             'name' => 'Personal Loan',
@@ -81,6 +88,7 @@ class DebtTest extends TestCase
 
         $response = $this->actingAs($this->user)->post(route('debts.payment', $debt->id), [
             'amount' => 5000,
+            'account_id' => $account->id,
         ]);
 
         $response->assertRedirect();
@@ -89,10 +97,27 @@ class DebtTest extends TestCase
             'current_balance' => 15000,
             'status' => 'active',
         ]);
+        $this->assertDatabaseHas('accounts', [
+            'id' => $account->id,
+            'balance' => 45000,
+        ]);
+        $this->assertDatabaseHas('transactions', [
+            'user_id' => $this->user->id,
+            'debt_id' => $debt->id,
+            'account_id' => $account->id,
+            'amount' => 5000,
+        ]);
     }
 
     public function test_debt_auto_marks_paid_off_when_balance_reaches_zero(): void
     {
+        $account = \App\Modules\Account\Models\Account::create([
+            'user_id' => $this->user->id,
+            'name' => 'Checking Account',
+            'type' => 'bank',
+            'balance' => 10000,
+        ]);
+
         $debt = Debt::create([
             'user_id' => $this->user->id,
             'name' => 'Student Credit Card',
@@ -104,6 +129,7 @@ class DebtTest extends TestCase
 
         $response = $this->actingAs($this->user)->post(route('debts.payment', $debt->id), [
             'amount' => 3500,
+            'account_id' => $account->id,
         ]);
 
         $response->assertRedirect();
@@ -111,6 +137,17 @@ class DebtTest extends TestCase
             'id' => $debt->id,
             'current_balance' => 0,
             'status' => 'paid_off',
+        ]);
+        // Capped at remaining 3000
+        $this->assertDatabaseHas('accounts', [
+            'id' => $account->id,
+            'balance' => 7000,
+        ]);
+        $this->assertDatabaseHas('transactions', [
+            'user_id' => $this->user->id,
+            'debt_id' => $debt->id,
+            'account_id' => $account->id,
+            'amount' => 3000,
         ]);
     }
 
@@ -253,6 +290,48 @@ class DebtTest extends TestCase
             'account_id' => $account->id,
             'amount' => 40000,
             'description' => 'Liability Deleted / Reversal: Half Paid Loan',
+        ]);
+    }
+
+    public function test_updating_debt_parameters_does_not_modify_current_balance(): void
+    {
+        $debt = Debt::create([
+            'user_id' => $this->user->id,
+            'name' => 'Fixed Mortgage',
+            'type' => 'mortgage',
+            'total_amount' => 5000000,
+            'current_balance' => 4800000,
+            'interest_rate' => 8.5,
+            'status' => 'active',
+        ]);
+
+        // Direct balance writes are rejected: use Record Payment flow instead.
+        $response = $this->actingAs($this->user)->put(route('debts.update', $debt->id), [
+            'name' => 'Renamed Mortgage',
+            'current_balance' => 100,
+            'interest_rate' => 7.9,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('current_balance');
+        $this->assertDatabaseHas('debts', [
+            'id' => $debt->id,
+            'name' => 'Fixed Mortgage', // Untouched — request rejected
+            'current_balance' => 4800000, // Untouched
+        ]);
+
+        // Clean edit without balance succeeds.
+        $response = $this->actingAs($this->user)->put(route('debts.update', $debt->id), [
+            'name' => 'Renamed Mortgage',
+            'interest_rate' => 7.9,
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('debts', [
+            'id' => $debt->id,
+            'name' => 'Renamed Mortgage',
+            'current_balance' => 4800000, // Untouched
+            'interest_rate' => 7.9,
         ]);
     }
 }

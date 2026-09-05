@@ -6,7 +6,7 @@ import { WidgetEmpty, WidgetRow } from '@/Components/Dashboard/WidgetParts';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 
 interface TransactionItem {
-    id: number | string;
+    id: string;
     description?: string;
     payee?: string;
     transaction_date: string;

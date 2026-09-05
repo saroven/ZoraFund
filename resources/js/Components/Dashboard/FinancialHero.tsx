@@ -115,13 +115,13 @@ export default function FinancialHero({ netWorth, monthlyTotals, onQuickAction }
                 </button>
 
                 <button
-                    onClick={() => onQuickAction('request')}
+                    onClick={() => onQuickAction('income')}
                     className="p-4 border border-slate-300 hover:border-slate-900 bg-white hover:bg-slate-50 text-slate-900 transition-colors flex items-center gap-3 cursor-pointer"
                 >
                     <ArrowDownLeft className="h-4 w-4 text-blue-700 shrink-0" />
                     <div className="text-left">
-                        <span className="text-xs font-mono font-bold uppercase tracking-wider block">Request</span>
-                        <span className="text-[10px] text-slate-500">Inward funds</span>
+                        <span className="text-xs font-mono font-bold uppercase tracking-wider block">Record Income</span>
+                        <span className="text-[10px] text-slate-500">Log earnings</span>
                     </div>
                 </button>
 

@@ -1,7 +1,7 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { Plus, Clock, Edit2, Trash2, X, DollarSign, Target, CheckCircle2 } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
@@ -24,8 +24,6 @@ interface Goal {
     target_date: string | null;
     status: 'active' | 'completed' | 'paused' | 'cancelled';
     priority: 'low' | 'medium' | 'high';
-    color: string | null;
-    icon: string | null;
     progress_percentage: number;
     remaining_amount: number;
     days_remaining: number | null;
@@ -48,7 +46,19 @@ interface Props {
 }
 
 export default function Index({ goals = [], summary }: Props) {
-    const [searchQuery, setSearchQuery] = useState('');
+    const { url } = usePage();
+    const [searchQuery, setSearchQuery] = useState(() =>
+        typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : '',
+    );
+    // Re-sync when navigating to the same component (Inertia doesn't remount).
+    useEffect(() => {
+        try {
+            const param = new URL(url as string, window.location.origin).searchParams.get('search') || '';
+            setSearchQuery(param);
+        } catch {
+            /* keep current */
+        }
+    }, [url]);
     const [selectedStatus, setSelectedStatus] = useState<string>('all');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
@@ -68,7 +78,6 @@ export default function Index({ goals = [], summary }: Props) {
         target_date: '',
         priority: 'medium',
         status: 'active',
-        color: '#0f172a',
     });
 
     const openCreateModal = () => {
@@ -88,7 +97,6 @@ export default function Index({ goals = [], summary }: Props) {
             target_date: goal.target_date ? goal.target_date.split('T')[0] : '',
             priority: goal.priority || 'medium',
             status: goal.status || 'active',
-            color: goal.color || '#0f172a',
         });
         clearErrors();
         setIsModalOpen(true);

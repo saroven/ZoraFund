@@ -18,16 +18,52 @@ class ReportController extends Controller
 
     public function index(Request $request): Response
     {
-        $dateFrom = $request->get('date_from', now()->startOfMonth()->toDateString());
-        $dateTo = $request->get('date_to', now()->endOfMonth()->toDateString());
+        // GET index must never 422/redirect-loop on bad query: whitelist manually.
+        $rawTimeframe = (string) $request->get('timeframe', '6m');
+        $timeframe = in_array($rawTimeframe, ['1m', '3m', '6m', '1y'], true) ? $rawTimeframe : '6m';
+
+        $months = match ($timeframe) {
+            '1m' => 1,
+            '3m' => 3,
+            '6m' => 6,
+            '1y' => 12,
+            default => 6,
+        };
+
+        // Single source of truth: timeframe drives ALL widgets.
+        // Explicit date_from/date_to only win when timeframe is absent and both parse.
+        $dateFrom = null;
+        $dateTo = null;
+        if (! $request->has('timeframe')) {
+            try {
+                $from = $request->get('date_from');
+                $to = $request->get('date_to');
+                if ($from && $to) {
+                    $fromCarbon = \Illuminate\Support\Carbon::parse($from);
+                    $toCarbon = \Illuminate\Support\Carbon::parse($to);
+                    if ($toCarbon->gte($fromCarbon)) {
+                        $dateFrom = $fromCarbon->toDateString();
+                        $dateTo = $toCarbon->toDateString();
+                    }
+                }
+            } catch (\Throwable $e) {
+                $dateFrom = null;
+                $dateTo = null;
+            }
+        }
+        if ($dateFrom === null || $dateTo === null) {
+            $dateTo = now()->endOfMonth()->toDateString();
+            $dateFrom = now()->subMonths($months - 1)->startOfMonth()->toDateString();
+        }
 
         return Inertia::render('Reports/Index', [
             'categoryBreakdown' => $this->transactionService->getCategoryBreakdown($dateFrom, $dateTo),
-            'monthlyTrend' => $this->transactionService->getMonthlyTrend(12),
-            'growthTrend' => $this->snapshotService->getGrowthTrend(12),
+            'monthlyTrend' => $this->transactionService->getMonthlyTrend($months),
+            'growthTrend' => $this->snapshotService->getGrowthTrend($months),
             'filters' => [
                 'date_from' => $dateFrom,
                 'date_to' => $dateTo,
+                'timeframe' => $timeframe,
             ],
         ]);
     }

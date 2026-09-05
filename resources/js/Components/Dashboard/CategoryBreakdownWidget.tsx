@@ -5,7 +5,7 @@ import { formatCurrency } from '@/lib/formatters';
 import { WidgetBadge, WidgetRow } from '@/Components/Dashboard/WidgetParts';
 
 interface CategoryItem {
-    category_id: number | string;
+    category_id: string;
     category_name: string;
     total: number;
     category_color?: string;

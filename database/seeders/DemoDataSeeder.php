@@ -301,8 +301,6 @@ class DemoDataSeeder extends Seeder
                 'current_amount' => 85000,
                 'target_date' => now()->addMonths(8),
                 'priority' => 'high',
-                'color' => '#EF4444',
-                'icon' => '🛡️',
             ],
             [
                 'name' => 'New Laptop',
@@ -311,8 +309,6 @@ class DemoDataSeeder extends Seeder
                 'current_amount' => 45000,
                 'target_date' => now()->addMonths(6),
                 'priority' => 'medium',
-                'color' => '#3B82F6',
-                'icon' => '💻',
             ],
             [
                 'name' => 'Vacation Fund',
@@ -321,8 +317,6 @@ class DemoDataSeeder extends Seeder
                 'current_amount' => 32000,
                 'target_date' => now()->addMonths(3),
                 'priority' => 'low',
-                'color' => '#10B981',
-                'icon' => '✈️',
             ],
             [
                 'name' => 'Investment Portfolio',
@@ -331,8 +325,6 @@ class DemoDataSeeder extends Seeder
                 'current_amount' => 125000,
                 'target_date' => now()->addYears(2),
                 'priority' => 'high',
-                'color' => '#8B5CF6',
-                'icon' => '📊',
             ],
             [
                 'name' => 'Wedding Fund',
@@ -341,8 +333,6 @@ class DemoDataSeeder extends Seeder
                 'current_amount' => 75000,
                 'target_date' => now()->addYear(),
                 'priority' => 'medium',
-                'color' => '#EC4899',
-                'icon' => '💍',
             ],
         ];
 

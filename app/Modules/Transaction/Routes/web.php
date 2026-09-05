@@ -14,7 +14,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Recurring Rules Manager
     Route::post('recurring-rules', [RecurringRuleController::class, 'store'])->name('recurring-rules.store');
-    Route::put('recurring-rules/{recurringRule}', [RecurringRuleController::class, 'update'])->name('recurring-rules.update');
     Route::patch('recurring-rules/{recurringRule}/toggle', [RecurringRuleController::class, 'toggle'])->name('recurring-rules.toggle');
     Route::post('recurring-rules/{recurringRule}/post-now', [RecurringRuleController::class, 'postNow'])->name('recurring-rules.post-now');
     Route::delete('recurring-rules/{recurringRule}', [RecurringRuleController::class, 'destroy'])->name('recurring-rules.destroy');

@@ -63,13 +63,9 @@ class DebtService
 
     public function update(Debt $debt, array $data): Debt
     {
-        // Keep status truthful: zero balance is always paid_off, and a
-        // paid_off debt that regains a balance returns to active.
-        if (isset($data['current_balance'])) {
-            $data['status'] = (float) $data['current_balance'] <= 0
-                ? 'paid_off'
-                : ($debt->status === 'paid_off' ? 'active' : ($data['status'] ?? $debt->status));
-        }
+        // current_balance is ledger-owned (recordPayment only). Strip defensively
+        // in case a caller bypasses controller validation.
+        unset($data['current_balance'], $data['account_id'], $data['linked_account_id']);
 
         $debt->update($data);
         return $debt->fresh();
@@ -100,7 +96,7 @@ class DebtService
         });
     }
 
-    public function recordPayment(Debt $debt, float $paymentAmount, ?string $accountId = null): Debt
+    public function recordPayment(Debt $debt, float $paymentAmount, string $accountId): Debt
     {
         return DB::transaction(function () use ($debt, $paymentAmount, $accountId) {
             // Never deduct more than is owed: clamp first, deduct the applied amount.
@@ -113,23 +109,21 @@ class DebtService
                 'status' => $status,
             ]);
 
-            if ($accountId && $appliedAmount > 0) {
-                $account = Account::where('user_id', auth()->id())->lockForUpdate()->find($accountId);
-                if ($account) {
-                    $account->decrement('balance', $appliedAmount);
+            if ($appliedAmount > 0) {
+                $account = Account::where('user_id', auth()->id())->lockForUpdate()->findOrFail($accountId);
+                $account->decrement('balance', $appliedAmount);
 
-                    Transaction::create([
-                        'account_id' => $account->id,
-                        'debt_id' => $debt->id,
-                        'type' => 'expense',
-                        'amount' => $appliedAmount,
-                        'description' => "Debt Pay-Down: {$debt->name}",
-                        'transaction_date' => now()->toDateString(),
-                    ]);
-                }
+                Transaction::create([
+                    'account_id' => $account->id,
+                    'debt_id' => $debt->id,
+                    'type' => 'expense',
+                    'amount' => $appliedAmount,
+                    'description' => "Debt Pay-Down: {$debt->name}",
+                    'transaction_date' => now()->toDateString(),
+                ]);
             }
 
-            return $debt->fresh(['payments']);
+            return $debt->fresh(['payments.account']);
         });
     }
 

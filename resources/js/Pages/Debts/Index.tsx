@@ -1,7 +1,7 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Plus, CreditCard, Edit2, Trash2, X, DollarSign, AlertCircle, Percent, Clock, Calendar, Landmark } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
@@ -31,7 +31,7 @@ interface Debt {
     is_paid_off: boolean;
     estimated_monthly_interest: number;
     payments?: any[];
-    account_id?: string | null;
+    linked_account_id?: string | null;
 }
 
 interface Summary {
@@ -52,8 +52,20 @@ interface Props {
 
 export default function Index({ debts = [], summary, accounts: propAccounts }: Props) {
     const pageProps = usePage().props as any;
+    const { url } = usePage();
     const accounts = propAccounts || pageProps.accounts || [];
-    const [searchQuery, setSearchQuery] = useState('');
+    const [searchQuery, setSearchQuery] = useState(() =>
+        typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : '',
+    );
+    // Re-sync when navigating to the same component (Inertia doesn't remount).
+    useEffect(() => {
+        try {
+            const param = new URL(url as string, window.location.origin).searchParams.get('search') || '';
+            setSearchQuery(param);
+        } catch {
+            /* keep current */
+        }
+    }, [url]);
     const [selectedTab, setSelectedTab] = useState<string>('all');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingDebt, setEditingDebt] = useState<Debt | null>(null);
@@ -118,7 +130,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
             due_day: debt.due_day !== null ? debt.due_day.toString() : '',
             status: debt.status || 'active',
             notes: debt.notes || '',
-            account_id: debt.account_id ? debt.account_id.toString() : '',
+            account_id: debt.linked_account_id ? debt.linked_account_id.toString() : '',
         });
         clearErrors();
         setIsModalOpen(true);
@@ -132,7 +144,11 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
     const openPaymentModal = (debt: Debt) => {
         setPaymentDebt(debt);
-        paymentForm.setData('amount', debt.minimum_payment ? debt.minimum_payment.toString() : '');
+        const defaultAccount = debt.linked_account_id || (accounts.length > 0 ? accounts[0].id : '');
+        paymentForm.setData({
+            amount: debt.minimum_payment ? debt.minimum_payment.toString() : '',
+            account_id: defaultAccount,
+        });
         paymentForm.clearErrors();
         setIsPaymentModalOpen(true);
     };
@@ -165,7 +181,9 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (editingDebt) {
-            put(route('debts.update', editingDebt.id), {
+            // current_balance + account_id are create-only / ledger-owned: never send on update
+            const { current_balance: _cb, account_id: _aid, ...editPayload } = data as any;
+            router.put(route('debts.update', editingDebt.id), editPayload, {
                 onSuccess: () => closeModal(),
             });
         } else {
@@ -554,21 +572,29 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         </div>
 
                         <div>
-                            <InputLabel htmlFor="payment_account_id" value="Deduct Payment From Account (Optional)" />
+                            <InputLabel htmlFor="payment_account_id" value="Pay From Account" />
                             <select
                                 id="payment_account_id"
-                                className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                required
+                                disabled={accounts.length === 0}
+                                className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
                                 value={paymentForm.data.account_id}
                                 onChange={(e) => paymentForm.setData('account_id', e.target.value)}
                             >
-                                <option value="">Do Not Deduct From Account (Adjust Debt Only)</option>
+                                <option value="" disabled>Select account</option>
                                 {accounts.map((acc: any) => (
                                     <option key={acc.id} value={acc.id}>
                                         {acc.name} ({formatCurrency(acc.balance)})
                                     </option>
                                 ))}
                             </select>
-                            <InputError message={paymentForm.errors.account_id} className="mt-1.5" />
+                            {accounts.length === 0 ? (
+                                <p className="mt-1 text-[11px] text-amber-700 font-sans">
+                                    No active accounts found. Please <Link href={route('accounts.index')} className="underline font-bold">create an account</Link> first to record payments.
+                                </p>
+                            ) : (
+                                <InputError message={paymentForm.errors.account_id} className="mt-1.5" />
+                            )}
                         </div>
 
                         {paymentDebt && parseFloat(paymentForm.data.amount || '0') > paymentDebt.current_balance && paymentDebt.current_balance > 0 && (
@@ -590,7 +616,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             </SecondaryButton>
                             <PrimaryButton
                                 type="submit"
-                                disabled={paymentForm.processing}
+                                disabled={paymentForm.processing || accounts.length === 0}
                             >
                                 Submit Payment
                             </PrimaryButton>
@@ -691,19 +717,26 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                             <div>
                                 <InputLabel htmlFor="current_balance" value="Current Balance Owed (BDT)" />
-                                <div className="flex items-center border border-slate-300 bg-background px-3.5 py-2 mt-1">
+                                <div className={`flex items-center border border-slate-300 ${editingDebt ? 'bg-slate-100 opacity-80 cursor-not-allowed' : 'bg-background'} px-3.5 py-2 mt-1`}>
                                     <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
                                         id="current_balance"
                                         type="number"
                                         step="0.01"
-                                        className="w-full bg-transparent text-xs font-mono font-semibold tabular-nums text-slate-900 placeholder:text-slate-400 placeholder:font-normal border-none outline-none focus:ring-0 p-0"
+                                        disabled={!!editingDebt}
+                                        className={`w-full bg-transparent text-xs font-mono font-semibold tabular-nums text-slate-900 placeholder:text-slate-400 placeholder:font-normal border-none outline-none focus:ring-0 p-0 ${editingDebt ? 'cursor-not-allowed text-slate-500' : ''}`}
                                         value={data.current_balance}
                                         onChange={(e) => setData('current_balance', e.target.value)}
                                         placeholder="0.00"
                                     />
                                 </div>
-                                <InputError message={errors.current_balance} className="mt-1.5" />
+                                {editingDebt ? (
+                                    <p className="mt-1 text-[11px] text-slate-500 font-sans">
+                                        Use the "Record Payment" button to reduce or settle this liability balance.
+                                    </p>
+                                ) : (
+                                    <InputError message={errors.current_balance} className="mt-1.5" />
+                                )}
                             </div>
 
                             <div>
@@ -758,7 +791,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             {/* Credit Loan To Account — only when creating */}
                             {!editingDebt && (
                             <div className="col-span-2">
-                                <InputLabel htmlFor="account_id" value="Credit Loan Amount To Account (Optional)" />
+                                <InputLabel htmlFor="account_id" value="Deposit Loan Amount To Account" />
                                 <select
                                     id="account_id"
                                     className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"

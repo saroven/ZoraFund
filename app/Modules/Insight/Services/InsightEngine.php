@@ -53,6 +53,7 @@ class InsightEngine
                     [
                         'user_id' => $userId,
                         'type' => 'high_spending',
+                        'data->category_id' => $spending->category_id,
                         'is_read' => false,
                     ],
                     [

@@ -33,8 +33,6 @@ class GoalController extends Controller
             'current_amount' => ['nullable', 'numeric', 'min:0'],
             'target_date' => ['nullable', 'date', 'after:today'],
             'priority' => ['nullable', 'in:low,medium,high'],
-            'color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'icon' => ['nullable', 'string', 'max:50'],
         ]);
 
         $this->goalService->create($validated);
@@ -55,8 +53,6 @@ class GoalController extends Controller
             'target_date' => ['nullable', 'date'],
             'status' => ['nullable', 'in:active,completed,paused,cancelled'],
             'priority' => ['nullable', 'in:low,medium,high'],
-            'color' => ['nullable', 'string'],
-            'icon' => ['nullable', 'string'],
         ]);
 
         $this->goalService->update($goal, $validated);

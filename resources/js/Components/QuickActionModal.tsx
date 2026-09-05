@@ -11,7 +11,7 @@ import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 
-export type QuickActionType = 'expense' | 'income' | 'transfer' | 'topup' | 'request' | 'transaction';
+export type QuickActionType = 'expense' | 'income' | 'transfer' | 'topup' | 'transaction';
 
 interface Props {
     isOpen: boolean;

@@ -55,22 +55,31 @@ class DebtController extends Controller
     {
         abort_if($debt->user_id !== auth()->id(), 403);
 
+        // Balance is ledger-owned: edits cannot set current_balance directly.
+        // Use makePayment to reduce/settle. Reject explicitly so API misuse surfaces.
+        if ($request->has('current_balance')) {
+            return redirect()->back()->withErrors([
+                'current_balance' => 'Balance is managed via payments. Use "Record Payment" to reduce or settle this liability.',
+            ]);
+        }
+
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'type' => ['sometimes', 'in:credit_card,personal_loan,mortgage,car_loan,student_loan,other'],
             'lender_name' => ['nullable', 'string', 'max:255'],
             'total_amount' => ['sometimes', 'numeric', 'min:0.01'],
-            'current_balance' => ['sometimes', 'numeric', 'min:0'],
             'interest_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'minimum_payment' => ['nullable', 'numeric', 'min:0'],
             'due_day' => ['nullable', 'integer', 'min:1', 'max:31'],
             'status' => ['nullable', 'in:active,paid_off,paused'],
             'notes' => ['nullable', 'string', 'max:1000'],
-            'account_id' => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
         ]);
 
-        // account_id is only used during creation, not edits
-        unset($validated['account_id']);
+        if (($validated['status'] ?? null) === 'paid_off' && (float) $debt->current_balance > 0) {
+            return redirect()->back()->withErrors([
+                'status' => 'A liability with an outstanding balance cannot be manually marked as paid off. Record payments to settle the balance.',
+            ]);
+        }
 
         $this->debtService->update($debt, $validated);
 
@@ -94,7 +103,7 @@ class DebtController extends Controller
 
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01'],
-            'account_id' => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
+            'account_id' => ['required', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
         ]);
 
         $requested = (float) $validated['amount'];
@@ -103,7 +112,7 @@ class DebtController extends Controller
         $this->debtService->recordPayment(
             $debt,
             $requested,
-            $validated['account_id'] ?? null
+            (string) $validated['account_id']
         );
 
         $message = $applied < $requested

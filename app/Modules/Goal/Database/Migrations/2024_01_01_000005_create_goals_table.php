@@ -19,8 +19,6 @@ return new class extends Migration
             $table->date('target_date')->nullable();
             $table->enum('status', ['active', 'completed', 'paused', 'cancelled'])->default('active');
             $table->enum('priority', ['low', 'medium', 'high'])->default('medium');
-            $table->string('color', 7)->nullable();
-            $table->string('icon')->nullable();
             $table->json('metadata')->nullable();
             $table->timestamps();
             $table->softDeletes();

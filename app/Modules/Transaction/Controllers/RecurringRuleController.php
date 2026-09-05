@@ -36,29 +36,6 @@ class RecurringRuleController extends Controller
             ->with('success', 'Recurring schedule rule created successfully.');
     }
 
-    public function update(Request $request, RecurringRule $recurringRule): RedirectResponse
-    {
-        abort_if($recurringRule->user_id !== auth()->id(), 403);
-
-        $validated = $request->validate([
-            'account_id' => ['required', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
-            'to_account_id' => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
-            'category_id' => ['nullable', Rule::exists('categories', 'id')->where('user_id', auth()->id())],
-            'type' => ['required', 'in:credit,debit,transfer'],
-            'amount' => ['required', 'numeric', 'min:0.01'],
-            'title' => ['required', 'string', 'max:255'],
-            'payee' => ['nullable', 'string', 'max:255'],
-            'frequency' => ['required', 'in:daily,weekly,monthly,yearly'],
-            'status' => ['required', 'in:active,paused'],
-            'start_date' => ['required', 'date'],
-        ]);
-
-        $this->ruleService->update($recurringRule, $validated);
-
-        return redirect()->back()
-            ->with('success', 'Recurring schedule rule updated successfully.');
-    }
-
     public function toggle(RecurringRule $recurringRule): RedirectResponse
     {
         abort_if($recurringRule->user_id !== auth()->id(), 403);

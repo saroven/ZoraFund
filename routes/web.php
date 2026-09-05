@@ -17,6 +17,9 @@ Route::get('/', function () {
 // Dashboard route is registered via Report module routes
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/quick-search', [\App\Http\Controllers\QuickSearchController::class, 'search'])
+        ->middleware('throttle:30,1')
+        ->name('quick-search');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

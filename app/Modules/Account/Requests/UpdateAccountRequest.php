@@ -18,7 +18,6 @@ class UpdateAccountRequest extends FormRequest
             'type' => ['sometimes', 'required', 'in:cash,bank,wallet,credit_card,investment,other'],
             'provider' => ['nullable', 'string', 'max:255'],
             'account_number' => ['nullable', 'string', 'max:255'],
-            'initial_balance' => ['sometimes', 'numeric', 'min:0', 'max:9999999999.99'],
             'currency' => ['nullable', 'string', 'size:3'],
             'is_active' => ['boolean'],
             'include_in_net_worth' => ['boolean'],

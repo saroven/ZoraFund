@@ -5,7 +5,7 @@ import PrintFooter from '@/Components/Reports/PrintFooter';
 import PrintStyles from '@/Components/Reports/PrintStyles';
 
 interface Transaction {
-    id: number;
+    id: string;
     transaction_date: string;
     type: string;
     amount: number;

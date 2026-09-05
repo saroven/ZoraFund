@@ -50,16 +50,54 @@ class CsvImportService
             ];
         }
 
+        // Resolve column indices dynamically from the header row
+        $cleanHeader = array_map(fn($col) => strtolower(trim((string) $col)), $header);
+
+        $dateIdx = null;
+        $descIdx = null;
+        $amountIdx = null;
+        $typeIdx = null;
+
+        foreach ($cleanHeader as $idx => $col) {
+            if ($dateIdx === null && str_contains($col, 'date')) {
+                $dateIdx = $idx;
+            } elseif ($descIdx === null && (str_contains($col, 'desc') || str_contains($col, 'payee') || str_contains($col, 'particular') || str_contains($col, 'narrat') || str_contains($col, 'title'))) {
+                $descIdx = $idx;
+            } elseif ($amountIdx === null && (str_contains($col, 'amount') || str_contains($col, 'total'))) {
+                $amountIdx = $idx;
+            } elseif ($typeIdx === null && str_contains($col, 'type')) {
+                $typeIdx = $idx;
+            }
+        }
+
+        if ($dateIdx === null || $descIdx === null || $amountIdx === null) {
+            fclose($handle);
+            return [
+                'success' => false,
+                'message' => 'Invalid CSV header format. Required columns: Date, Description, and Amount.',
+            ];
+        }
+
+        // Validate account ownership
+        $account = \App\Modules\Account\Models\Account::where('user_id', auth()->id())->find($accountId);
+        if (!$account) {
+            fclose($handle);
+            return [
+                'success' => false,
+                'message' => 'Unauthorized or invalid account specified for import.',
+            ];
+        }
+
         $importedCount = 0;
 
-        DB::transaction(function () use ($handle, $accountId, &$importedCount) {
+        DB::transaction(function () use ($handle, $accountId, $dateIdx, $descIdx, $amountIdx, $typeIdx, &$importedCount) {
             while (($row = fgetcsv($handle)) !== false) {
                 if (empty($row) || count($row) < 3) continue;
 
-                $dateRaw = trim($row[0] ?? '');
-                $description = trim($row[1] ?? 'Imported Transaction');
-                $amountRaw = trim($row[2] ?? '0');
-                $typeRaw = trim(strtolower($row[3] ?? 'debit'));
+                $dateRaw = trim($row[$dateIdx] ?? '');
+                $description = trim($row[$descIdx] ?? 'Imported Transaction');
+                $amountRaw = trim($row[$amountIdx] ?? '0');
+                $typeRaw = $typeIdx !== null ? trim(strtolower($row[$typeIdx] ?? 'debit')) : 'debit';
 
                 $timestamp = strtotime($dateRaw);
                 $date = $timestamp ? date('Y-m-d', $timestamp) : date('Y-m-d');

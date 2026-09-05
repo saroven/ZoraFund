@@ -5,7 +5,7 @@ import PrintFooter from '@/Components/Reports/PrintFooter';
 import PrintStyles from '@/Components/Reports/PrintStyles';
 
 interface Debt {
-    id: number;
+    id: string;
     name: string;
     type: string;
     lender_name: string;

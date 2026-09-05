@@ -21,8 +21,6 @@ class Goal extends Model
         'target_date',
         'status',
         'priority',
-        'color',
-        'icon',
         'metadata',
     ];
 

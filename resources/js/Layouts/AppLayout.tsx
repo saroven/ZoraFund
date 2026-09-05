@@ -7,6 +7,7 @@ import QuickActionModal, { QuickActionType } from '@/Components/QuickActionModal
 import NotificationDrawer from '@/Components/Navigation/NotificationDrawer';
 import ToastContainer from '@/Components/ToastContainer';
 import ApplicationLogo from '@/Components/ApplicationLogo';
+import QuickSearch from '@/Components/Navigation/QuickSearch';
 
 interface AppLayoutProps {
     header?: ReactNode;
@@ -21,6 +22,7 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
     const [quickActionTab, setQuickActionTab] = useState<QuickActionType>('expense');
     const [isNotificationDrawerOpen, setIsNotificationDrawerOpen] = useState(false);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
 
     const handleOpenQuickAction = (type: QuickActionType = 'expense') => {
         setQuickActionTab(type);
@@ -61,10 +63,11 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                         )}
                     </div>
 
-                        {/* Right utilities: Quick Action button, Notifications, Profile */}
+                        {/* Right utilities: Search, Quick Action button, Notifications, Profile */}
                         <div className="flex items-center gap-3 sm:gap-4">
+                            <QuickSearch />
 
-                        <button
+                            <button
                             onClick={() => handleOpenQuickAction('expense')}
                             className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold uppercase tracking-wider transition-colors shadow-xs cursor-pointer"
                         >

@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 import { AlertCircle, AlertTriangle, Info, ArrowUpRight } from 'lucide-react';
 
 interface InsightItem {
-    id: number | string;
+    id: string;
     title: string;
     description: string;
     severity: 'critical' | 'warning' | 'info' | string;

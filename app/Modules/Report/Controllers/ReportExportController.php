@@ -179,8 +179,33 @@ class ReportExportController extends Controller
         $taxYear = $request->get('tax_year', (now()->year - 1) . '-' . now()->year);
         $accounts = $this->accountService->getAll();
         $debtSummary = $this->debtService->getSummary();
-        $totalIncome = Transaction::where('user_id', auth()->id())->credits()->thisYear()->sum('amount');
-        $totalExpense = Transaction::where('user_id', auth()->id())->debits()->thisYear()->sum('amount');
+
+        // Parse tax year range (supports '2024-2025' fiscal year or '2024' calendar year)
+        if (preg_match('/^(\d{4})-(\d{4})$/', (string) $taxYear, $matches)) {
+            $startYear = (int) $matches[1];
+            $endYear = (int) $matches[2];
+            $startDate = \Illuminate\Support\Carbon::createFromDate($startYear, 7, 1)->startOfDay();
+            $endDate = \Illuminate\Support\Carbon::createFromDate($endYear, 6, 30)->endOfDay();
+        } elseif (preg_match('/^\d{4}$/', (string) $taxYear)) {
+            $year = (int) $taxYear;
+            $startDate = \Illuminate\Support\Carbon::createFromDate($year, 1, 1)->startOfDay();
+            $endDate = \Illuminate\Support\Carbon::createFromDate($year, 12, 31)->endOfDay();
+        } else {
+            $taxYear = (now()->year - 1) . '-' . now()->year;
+            $startDate = \Illuminate\Support\Carbon::createFromDate(now()->year - 1, 7, 1)->startOfDay();
+            $endDate = \Illuminate\Support\Carbon::createFromDate(now()->year, 6, 30)->endOfDay();
+        }
+
+        $totalIncome = Transaction::where('user_id', auth()->id())
+            ->credits()
+            ->whereBetween('transaction_date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->sum('amount');
+
+        $totalExpense = Transaction::where('user_id', auth()->id())
+            ->debits()
+            ->whereBetween('transaction_date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->sum('amount');
+
         $liquidAssets = collect($accounts)->sum('balance');
         $totalLiabilities = $debtSummary['total_liabilities'] ?? 0;
         $netWorth = $this->accountService->getNetWorth();
