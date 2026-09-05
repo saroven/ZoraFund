@@ -64,11 +64,15 @@ class SubscriptionService
         abort_if($subscription->status !== 'active', 422, 'Only active subscriptions can record a payment.');
 
         $paidDate = $data['paid_date'] ?? now()->toDateString();
+        $recordTxn = isset($data['record_transaction'])
+            ? (bool) $data['record_transaction']
+            : ($subscription->auto_record && $subscription->account_id);
+        $accountId = $data['account_id'] ?? $subscription->account_id;
 
-        return DB::transaction(function () use ($subscription, $paidDate) {
-            // Optionally auto-record a debit transaction in the ledger.
+        return DB::transaction(function () use ($subscription, $paidDate, $recordTxn, $accountId) {
+            // Optionally record a debit transaction in the ledger.
             // Reference is deterministic per subscription+date so retries can't double-post.
-            if ($subscription->auto_record && $subscription->account_id) {
+            if ($recordTxn && $accountId) {
                 $reference = 'SUB-' . substr($subscription->id, 0, 8) . '-' . $paidDate;
 
                 abort_if(
@@ -82,7 +86,7 @@ class SubscriptionService
                 $ownerId = $subscription->user_id;
                 $account = Account::where('user_id', $ownerId)
                     ->lockForUpdate()
-                    ->findOrFail($subscription->account_id);
+                    ->findOrFail($accountId);
 
                 $account->decrement('balance', (float) $subscription->amount);
 

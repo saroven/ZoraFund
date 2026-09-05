@@ -20,6 +20,7 @@ interface CategoryModalProps {
     onClose: () => void;
     customCategories?: Category[];
     defaultType?: 'expense' | 'income';
+    restrictType?: 'expense' | 'income';
     onCategoryCreated?: (categoryName: string) => void;
 }
 
@@ -39,27 +40,35 @@ export default function CategoryModal({
     onClose,
     customCategories: propCustomCategories,
     defaultType = 'expense',
+    restrictType,
     onCategoryCreated,
 }: CategoryModalProps) {
     const pageProps = usePage().props as any;
     const customCategories: Category[] =
         propCustomCategories || pageProps.customCategories || [];
 
+    const effectiveType = restrictType || defaultType;
     const [typeFilter, setTypeFilter] = useState<'all' | 'expense' | 'income'>('all');
 
     const form = useForm({
         name: '',
-        type: defaultType,
+        type: effectiveType,
         color: '#0f172a',
     });
 
     const filteredCategories = useMemo(() => {
+        if (restrictType) {
+            return customCategories.filter((c) => {
+                const isIncome = c.type === 'income' || c.type === 'credit';
+                return restrictType === 'income' ? isIncome : !isIncome;
+            });
+        }
         if (typeFilter === 'all') return customCategories;
         return customCategories.filter((c) => {
             const isIncome = c.type === 'income' || c.type === 'credit';
             return typeFilter === 'income' ? isIncome : !isIncome;
         });
-    }, [customCategories, typeFilter]);
+    }, [customCategories, typeFilter, restrictType]);
 
     const counts = useMemo(() => {
         let expense = 0;
@@ -105,11 +114,21 @@ export default function CategoryModal({
                 <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                     <div>
                         <span className="text-[10px] sm:text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">
-                            TAXONOMY MANAGEMENT
+                            {restrictType === 'expense'
+                                ? 'EXPENSE TAXONOMY'
+                                : restrictType === 'income'
+                                ? 'INCOME TAXONOMY'
+                                : 'TAXONOMY MANAGEMENT'}
                         </span>
                         <h3 className="font-serif text-2xl font-bold text-slate-900 flex items-center gap-2">
                             <Tag className="h-5 w-5 text-slate-900" />
-                            <span>Custom Categories</span>
+                            <span>
+                                {restrictType === 'expense'
+                                    ? 'Custom Expense Categories'
+                                    : restrictType === 'income'
+                                    ? 'Custom Income Categories'
+                                    : 'Custom Categories'}
+                            </span>
                         </h3>
                     </div>
                     <button
@@ -126,45 +145,47 @@ export default function CategoryModal({
                 <div className="space-y-3 font-mono text-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                            Your Custom Categories ({counts.all})
+                            Your Custom Categories ({filteredCategories.length})
                         </span>
 
-                        {/* Type Filter Buttons */}
-                        <div className="flex items-center gap-1 text-[10px]">
-                            <button
-                                type="button"
-                                onClick={() => setTypeFilter('all')}
-                                className={`px-2 py-0.5 border font-bold uppercase transition-colors cursor-pointer ${
-                                    typeFilter === 'all'
-                                        ? 'border-slate-900 bg-slate-900 text-white'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
-                                }`}
-                            >
-                                All ({counts.all})
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setTypeFilter('expense')}
-                                className={`px-2 py-0.5 border font-bold uppercase transition-colors cursor-pointer ${
-                                    typeFilter === 'expense'
-                                        ? 'border-slate-900 bg-slate-900 text-white'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
-                                }`}
-                            >
-                                Expense ({counts.expense})
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setTypeFilter('income')}
-                                className={`px-2 py-0.5 border font-bold uppercase transition-colors cursor-pointer ${
-                                    typeFilter === 'income'
-                                        ? 'border-slate-900 bg-slate-900 text-white'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
-                                }`}
-                            >
-                                Income ({counts.income})
-                            </button>
-                        </div>
+                        {/* Type Filter Buttons - only visible when types are unrestricted */}
+                        {!restrictType && (
+                            <div className="flex items-center gap-1 text-[10px]">
+                                <button
+                                    type="button"
+                                    onClick={() => setTypeFilter('all')}
+                                    className={`px-2 py-0.5 border font-bold uppercase transition-colors cursor-pointer ${
+                                        typeFilter === 'all'
+                                            ? 'border-slate-900 bg-slate-900 text-white'
+                                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                    }`}
+                                >
+                                    All ({counts.all})
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setTypeFilter('expense')}
+                                    className={`px-2 py-0.5 border font-bold uppercase transition-colors cursor-pointer ${
+                                        typeFilter === 'expense'
+                                            ? 'border-slate-900 bg-slate-900 text-white'
+                                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                    }`}
+                                >
+                                    Expense ({counts.expense})
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setTypeFilter('income')}
+                                    className={`px-2 py-0.5 border font-bold uppercase transition-colors cursor-pointer ${
+                                        typeFilter === 'income'
+                                            ? 'border-slate-900 bg-slate-900 text-white'
+                                            : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                    }`}
+                                >
+                                    Income ({counts.income})
+                                </button>
+                            </div>
+                        )}
                     </div>
 
                     <div className="max-h-48 overflow-y-auto space-y-1.5 border border-slate-200 p-2.5 bg-background">
@@ -172,7 +193,7 @@ export default function CategoryModal({
                             <p className="text-slate-400 text-center py-4 font-sans text-xs">
                                 {customCategories.length === 0
                                     ? 'No custom categories created yet. Create one below.'
-                                    : `No ${typeFilter} categories found.`}
+                                    : `No ${restrictType || typeFilter} categories found.`}
                             </p>
                         ) : (
                             filteredCategories.map((cat) => {
@@ -229,7 +250,7 @@ export default function CategoryModal({
                     </span>
 
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                        <div className="sm:col-span-7">
+                        <div className={restrictType ? 'sm:col-span-12' : 'sm:col-span-7'}>
                             <InputLabel htmlFor="modal_cat_name" value="Category Name" />
                             <TextInput
                                 id="modal_cat_name"
@@ -237,23 +258,31 @@ export default function CategoryModal({
                                 className="w-full mt-1 font-mono text-xs"
                                 value={form.data.name}
                                 onChange={(e) => form.setData('name', e.target.value)}
-                                placeholder="e.g. Freelance Income, Streaming, Utilities"
+                                placeholder={
+                                    restrictType === 'expense'
+                                        ? 'e.g. Software, Utilities, Rent, Subscriptions'
+                                        : restrictType === 'income'
+                                        ? 'e.g. Freelance, Dividends, Salary'
+                                        : 'e.g. Freelance Income, Streaming, Utilities'
+                                }
                                 required
                             />
                         </div>
 
-                        <div className="sm:col-span-5">
-                            <InputLabel htmlFor="modal_cat_type" value="Type" />
-                            <select
-                                id="modal_cat_type"
-                                className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none text-xs"
-                                value={form.data.type}
-                                onChange={(e) => form.setData('type', e.target.value as any)}
-                            >
-                                <option value="expense">Expense</option>
-                                <option value="income">Income</option>
-                            </select>
-                        </div>
+                        {!restrictType && (
+                            <div className="sm:col-span-5">
+                                <InputLabel htmlFor="modal_cat_type" value="Type" />
+                                <select
+                                    id="modal_cat_type"
+                                    className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none text-xs"
+                                    value={form.data.type}
+                                    onChange={(e) => form.setData('type', e.target.value as any)}
+                                >
+                                    <option value="expense">Expense</option>
+                                    <option value="income">Income</option>
+                                </select>
+                            </div>
+                        )}
                     </div>
                     <InputError message={form.errors.name} className="mt-1" />
 

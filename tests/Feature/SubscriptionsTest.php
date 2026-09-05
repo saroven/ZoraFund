@@ -317,4 +317,77 @@ class SubscriptionsTest extends TestCase
             ->assertStatus(422);
         $this->assertEquals('cancelled', $sub->fresh()->status);
     }
+
+    public function test_user_can_mark_paid_with_explicit_account_and_date(): void
+    {
+        $account = Account::create([
+            'user_id'        => $this->user->id,
+            'name'           => 'Custom Bank',
+            'type'           => 'bank',
+            'balance'        => 20000,
+            'account_number' => '9988776655',
+        ]);
+
+        $sub = Subscription::create([
+            'user_id'       => $this->user->id,
+            'name'          => 'Internet Service',
+            'amount'        => 1500,
+            'frequency'     => 'monthly',
+            'next_due_date' => '2026-09-01',
+            'auto_record'   => false, // Was false initially
+            'status'        => 'active',
+        ]);
+
+        $response = $this->actingAs($this->user)->post(route('subscriptions.mark-paid', $sub->id), [
+            'paid_date'          => '2026-09-02',
+            'account_id'         => $account->id,
+            'record_transaction' => true,
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('transactions', [
+            'user_id'    => $this->user->id,
+            'account_id' => $account->id,
+            'type'       => 'debit',
+            'amount'     => 1500,
+            'payee'      => 'Internet Service',
+        ]);
+
+        $this->assertEquals(18500, $account->fresh()->balance);
+        $this->assertEquals('2026-10-01', $sub->fresh()->next_due_date->toDateString());
+        $this->assertEquals('2026-09-02', $sub->fresh()->last_paid_date->toDateString());
+    }
+
+    public function test_user_can_mark_paid_without_creating_transaction(): void
+    {
+        $account = Account::create([
+            'user_id'        => $this->user->id,
+            'name'           => 'Bank Account',
+            'type'           => 'bank',
+            'balance'        => 10000,
+            'account_number' => '1122334455',
+        ]);
+
+        $sub = Subscription::create([
+            'user_id'       => $this->user->id,
+            'account_id'    => $account->id,
+            'name'          => 'Software License',
+            'amount'        => 2000,
+            'frequency'     => 'monthly',
+            'next_due_date' => '2026-09-05',
+            'auto_record'   => true, // Was true, but explicitly opted out in markPaid
+            'status'        => 'active',
+        ]);
+
+        $response = $this->actingAs($this->user)->post(route('subscriptions.mark-paid', $sub->id), [
+            'paid_date'          => '2026-09-05',
+            'record_transaction' => false,
+        ]);
+
+        $response->assertRedirect();
+        // Balance remains unchanged
+        $this->assertEquals(10000, $account->fresh()->balance);
+        // Due date advances
+        $this->assertEquals('2026-10-05', $sub->fresh()->next_due_date->toDateString());
+    }
 }

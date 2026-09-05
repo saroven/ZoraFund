@@ -610,6 +610,7 @@ export default function Index({ overview, categories = [], customCategories }: P
                 onClose={() => setIsCategoryModalOpen(false)}
                 customCategories={customCategories}
                 defaultType="expense"
+                restrictType="expense"
             />
         </AppLayout>
     );

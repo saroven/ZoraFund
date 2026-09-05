@@ -104,7 +104,9 @@ class SubscriptionController extends Controller
         abort_if($subscription->user_id !== auth()->id(), 403);
 
         $validated = $request->validate([
-            'paid_date' => ['nullable', 'date'],
+            'paid_date'          => ['nullable', 'date'],
+            'account_id'         => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
+            'record_transaction' => ['nullable', 'boolean'],
         ]);
 
         $this->subscriptionService->markPaid($subscription, $validated);

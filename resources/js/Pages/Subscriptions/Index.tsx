@@ -25,6 +25,7 @@ import InputError from '@/Components/InputError';
 import DatePicker from '@/Components/DatePicker';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
+import Checkbox from '@/Components/Checkbox';
 import DataView, { Column } from '@/Components/DataView';
 import StatusPill from '@/Components/StatusPill';
 import CategoryModal from '@/Components/CategoryModal';
@@ -34,6 +35,7 @@ interface Account {
     id: string;
     name: string;
     type: string;
+    balance?: number;
 }
 
 interface Category {
@@ -197,8 +199,40 @@ export default function Index({
         }
     };
 
-    const handleMarkPaid = (sub: SubscriptionItem) => {
-        router.post(route('subscriptions.mark-paid', sub.id));
+    const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+    const [paymentSub, setPaymentSub] = useState<SubscriptionItem | null>(null);
+
+    const paymentForm = useForm({
+        paid_date: new Date().toISOString().split('T')[0],
+        account_id: '',
+        record_transaction: true,
+    });
+
+    const openPaymentModal = (sub: SubscriptionItem) => {
+        setPaymentSub(sub);
+        const defaultAccount = sub.account_id || (accounts.length > 0 ? accounts[0].id : '');
+        paymentForm.setData({
+            paid_date: new Date().toISOString().split('T')[0],
+            account_id: defaultAccount,
+            record_transaction: accounts.length > 0,
+        });
+        paymentForm.clearErrors();
+        setIsPaymentModalOpen(true);
+    };
+
+    const closePaymentModal = () => {
+        setIsPaymentModalOpen(false);
+        setPaymentSub(null);
+        paymentForm.reset();
+    };
+
+    const handlePaymentSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!paymentSub) return;
+
+        paymentForm.post(route('subscriptions.mark-paid', paymentSub.id), {
+            onSuccess: () => closePaymentModal(),
+        });
     };
 
     const handleToggleStatus = (sub: SubscriptionItem) => {
@@ -401,10 +435,10 @@ export default function Index({
                 <div className="flex items-center justify-end gap-1.5 font-mono text-xs">
                     {sub.status === 'active' && (
                         <button
-                            onClick={() => handleMarkPaid(sub)}
+                            onClick={() => openPaymentModal(sub)}
                             className="px-2.5 py-1 bg-slate-900 text-white font-mono text-[10px] font-bold uppercase hover:bg-slate-800 transition-colors inline-flex items-center gap-1 cursor-pointer"
-                            title="Mark paid & advance schedule"
-                            aria-label={`Mark ${sub.name} as paid`}
+                            title="Record payment & advance schedule"
+                            aria-label={`Record payment for ${sub.name}`}
                         >
                             <Check className="h-3 w-3" />
                             <span>Mark Paid</span>
@@ -611,9 +645,9 @@ export default function Index({
 
                     {sub.status === 'active' ? (
                         <button
-                            onClick={() => handleMarkPaid(sub)}
+                            onClick={() => openPaymentModal(sub)}
                             className="px-3 py-1.5 bg-slate-900 text-white font-mono text-xs font-bold uppercase hover:bg-slate-800 transition-colors inline-flex items-center gap-1 cursor-pointer"
-                            aria-label={`Mark ${sub.name} as paid`}
+                            aria-label={`Record payment for ${sub.name}`}
                         >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             <span>Mark Paid</span>
@@ -859,11 +893,13 @@ export default function Index({
                                 className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
                             >
                                 <option value="">Uncategorized</option>
-                                {categories.map((cat) => (
-                                    <option key={cat.id} value={cat.id}>
-                                        {cat.name} ({cat.type === 'income' || cat.type === 'credit' ? 'Income' : 'Expense'})
-                                    </option>
-                                ))}
+                                {categories
+                                    .filter((cat) => cat.type !== 'income' && cat.type !== 'credit')
+                                    .map((cat) => (
+                                        <option key={cat.id} value={cat.id}>
+                                            {cat.name}
+                                        </option>
+                                    ))}
                             </select>
                             <InputError message={form.errors.category_id} className="mt-1.5" />
                         </div>
@@ -952,12 +988,130 @@ export default function Index({
                 </form>
             </Modal>
 
+            {/* Record Subscription Payment Modal */}
+            <Modal show={isPaymentModalOpen} onClose={closePaymentModal} maxWidth="md">
+                <form onSubmit={handlePaymentSubmit} className="p-6 sm:p-8 space-y-6 bg-white font-sans">
+                    <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+                        <div>
+                            <span className="text-[10px] sm:text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">
+                                RECURRING BILL SETTLEMENT
+                            </span>
+                            <h3 className="font-serif text-2xl font-bold text-slate-900">Record Payment</h3>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={closePaymentModal}
+                            aria-label="Close payment modal"
+                            className="p-1.5 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+                        >
+                            <X className="h-5 w-5" />
+                        </button>
+                    </div>
+
+                    {paymentSub && (
+                        <div className="border-2 border-slate-900 bg-white p-4 space-y-3 font-mono text-xs">
+                            <div className="flex items-start justify-between gap-2">
+                                <div>
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                                        SUBSCRIPTION / BILL
+                                    </span>
+                                    <p className="font-bold text-slate-900 text-sm">{paymentSub.name}</p>
+                                </div>
+                                <div className="text-right">
+                                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                                        SCHEDULED AMOUNT
+                                    </span>
+                                    <p className="font-bold text-slate-900 text-base tabular-nums">
+                                        {formatCurrency(paymentSub.amount)}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex items-center justify-between text-[11px] text-slate-600 pt-2 border-t border-slate-200">
+                                <span>Frequency: <strong className="uppercase">{paymentSub.frequency}</strong></span>
+                                <span>Due Date: <strong>{formatDisplayDate(paymentSub.next_due_date)}</strong></span>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="space-y-4 font-mono text-xs">
+                        {/* Payment Date */}
+                        <div>
+                            <InputLabel htmlFor="payment_paid_date" value="Payment Date" />
+                            <input
+                                id="payment_paid_date"
+                                type="date"
+                                required
+                                value={paymentForm.data.paid_date}
+                                onChange={(e) => paymentForm.setData('paid_date', e.target.value)}
+                                className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                            />
+                            <InputError message={paymentForm.errors.paid_date} className="mt-1.5" />
+                        </div>
+
+                        {/* Record Transaction Checkbox */}
+                        <div className="border border-slate-200 p-3 bg-slate-50 space-y-2">
+                            <label className="flex items-center gap-2 cursor-pointer select-none">
+                                <Checkbox
+                                    checked={paymentForm.data.record_transaction}
+                                    onChange={(e) => paymentForm.setData('record_transaction', e.target.checked)}
+                                />
+                                <span className="text-xs font-bold text-slate-900 uppercase">
+                                    Record debit transaction in ledger
+                                </span>
+                            </label>
+                            <p className="text-[11px] text-slate-500 font-sans pl-6">
+                                Deducts {paymentSub ? formatCurrency(paymentSub.amount) : 'the bill amount'} from your chosen account and logs an audited ledger transaction.
+                            </p>
+                        </div>
+
+                        {/* Pay From Account (Enabled if record_transaction is true) */}
+                        {paymentForm.data.record_transaction && (
+                            <div>
+                                <InputLabel htmlFor="payment_account_id" value="Pay From Account" />
+                                <select
+                                    id="payment_account_id"
+                                    required={paymentForm.data.record_transaction}
+                                    disabled={accounts.length === 0}
+                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
+                                    value={paymentForm.data.account_id}
+                                    onChange={(e) => paymentForm.setData('account_id', e.target.value)}
+                                >
+                                    <option value="" disabled>Select account</option>
+                                    {accounts.map((acc: Account) => (
+                                        <option key={acc.id} value={acc.id}>
+                                            {acc.name} {acc.balance !== undefined ? `(${formatCurrency(acc.balance)})` : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                                {accounts.length === 0 && (
+                                    <p className="mt-1 text-[11px] text-amber-700 font-sans">
+                                        No active accounts found. Uncheck ledger recording to advance schedule without account deduction.
+                                    </p>
+                                )}
+                                <InputError message={paymentForm.errors.account_id} className="mt-1.5" />
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
+                        <SecondaryButton type="button" onClick={closePaymentModal}>
+                            Cancel
+                        </SecondaryButton>
+                        <PrimaryButton disabled={paymentForm.processing}>
+                            <CheckCircle2 className="h-4 w-4 mr-1" />
+                            <span>Confirm Payment</span>
+                        </PrimaryButton>
+                    </div>
+                </form>
+            </Modal>
+
             {/* Manage & Add Custom Category Modal */}
             <CategoryModal
                 isOpen={isCategoryModalOpen}
                 onClose={() => setIsCategoryModalOpen(false)}
                 customCategories={customCategories}
                 defaultType="expense"
+                restrictType="expense"
             />
         </AppLayout>
     );
