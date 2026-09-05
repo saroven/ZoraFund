@@ -39,7 +39,6 @@ interface CategoryBudget {
     category_id: string;
     category_name: string;
     category_color: string | null;
-    category_icon: string | null;
     budget_amount: number;
     spent_amount: number;
     remaining: number;

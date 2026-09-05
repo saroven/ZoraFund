@@ -63,23 +63,23 @@ class DemoDataSeeder extends Seeder
     {
         $categories = [
             // Income
-            ['name' => 'Salary', 'type' => 'income', 'icon' => '💰', 'color' => '#10B981', 'is_system' => true],
-            ['name' => 'Freelance', 'type' => 'income', 'icon' => '💻', 'color' => '#3B82F6', 'is_system' => true],
-            ['name' => 'Investment Returns', 'type' => 'income', 'icon' => '📈', 'color' => '#8B5CF6', 'is_system' => true],
-            ['name' => 'Gift', 'type' => 'income', 'icon' => '🎁', 'color' => '#EC4899', 'is_system' => true],
-            ['name' => 'Other Income', 'type' => 'income', 'icon' => '💵', 'color' => '#6B7280', 'is_system' => true],
+            ['name' => 'Salary', 'type' => 'income', 'color' => '#10B981', 'is_system' => true],
+            ['name' => 'Freelance', 'type' => 'income', 'color' => '#3B82F6', 'is_system' => true],
+            ['name' => 'Investment Returns', 'type' => 'income', 'color' => '#8B5CF6', 'is_system' => true],
+            ['name' => 'Gift', 'type' => 'income', 'color' => '#EC4899', 'is_system' => true],
+            ['name' => 'Other Income', 'type' => 'income', 'color' => '#6B7280', 'is_system' => true],
             // Expense
-            ['name' => 'Food & Dining', 'type' => 'expense', 'icon' => '🍕', 'color' => '#EF4444', 'is_system' => true],
-            ['name' => 'Transport', 'type' => 'expense', 'icon' => '🚗', 'color' => '#F59E0B', 'is_system' => true],
-            ['name' => 'Shopping', 'type' => 'expense', 'icon' => '🛍️', 'color' => '#EC4899', 'is_system' => true],
-            ['name' => 'Bills & Utilities', 'type' => 'expense', 'icon' => '🔌', 'color' => '#6366F1', 'is_system' => true],
-            ['name' => 'Rent', 'type' => 'expense', 'icon' => '🏠', 'color' => '#14B8A6', 'is_system' => true],
-            ['name' => 'Healthcare', 'type' => 'expense', 'icon' => '🏥', 'color' => '#F97316', 'is_system' => true],
-            ['name' => 'Education', 'type' => 'expense', 'icon' => '📚', 'color' => '#0EA5E9', 'is_system' => true],
-            ['name' => 'Entertainment', 'type' => 'expense', 'icon' => '🎬', 'color' => '#A855F7', 'is_system' => true],
-            ['name' => 'Personal Care', 'type' => 'expense', 'icon' => '✨', 'color' => '#D946EF', 'is_system' => true],
-            ['name' => 'Subscriptions', 'type' => 'expense', 'icon' => '📱', 'color' => '#64748B', 'is_system' => true],
-            ['name' => 'Other Expense', 'type' => 'expense', 'icon' => '📝', 'color' => '#9CA3AF', 'is_system' => true],
+            ['name' => 'Food & Dining', 'type' => 'expense', 'color' => '#EF4444', 'is_system' => true],
+            ['name' => 'Transport', 'type' => 'expense', 'color' => '#F59E0B', 'is_system' => true],
+            ['name' => 'Shopping', 'type' => 'expense', 'color' => '#EC4899', 'is_system' => true],
+            ['name' => 'Bills & Utilities', 'type' => 'expense', 'color' => '#6366F1', 'is_system' => true],
+            ['name' => 'Rent', 'type' => 'expense', 'color' => '#14B8A6', 'is_system' => true],
+            ['name' => 'Healthcare', 'type' => 'expense', 'color' => '#F97316', 'is_system' => true],
+            ['name' => 'Education', 'type' => 'expense', 'color' => '#0EA5E9', 'is_system' => true],
+            ['name' => 'Entertainment', 'type' => 'expense', 'color' => '#A855F7', 'is_system' => true],
+            ['name' => 'Personal Care', 'type' => 'expense', 'color' => '#D946EF', 'is_system' => true],
+            ['name' => 'Subscriptions', 'type' => 'expense', 'color' => '#64748B', 'is_system' => true],
+            ['name' => 'Other Expense', 'type' => 'expense', 'color' => '#9CA3AF', 'is_system' => true],
         ];
 
         foreach ($categories as $cat) {

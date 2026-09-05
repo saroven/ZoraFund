@@ -27,7 +27,7 @@ class BudgetController extends Controller
                 $q->where('type', 'expense')->orWhere('type', 'debit');
             })
             ->orderBy('name')
-            ->get(['id', 'name', 'color', 'icon']);
+            ->get(['id', 'name', 'color']);
 
         return Inertia::render('Budgets/Index', [
             'overview' => $overview,

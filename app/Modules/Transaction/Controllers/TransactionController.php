@@ -35,7 +35,7 @@ class TransactionController extends Controller
         return Inertia::render('Transactions/Index', [
             'transactions' => $this->transactionService->getPaginated(20, $filters),
             'accounts' => Account::active()->get(['id', 'name', 'type']),
-            'categories' => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color', 'icon']),
+            'categories' => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color']),
             'filters' => $filters,
         ]);
     }
@@ -89,7 +89,6 @@ class TransactionController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:credit,debit,income,expense'],
             'color' => ['nullable', 'string', 'max:50'],
-            'icon' => ['nullable', 'string', 'max:50'],
         ]);
 
         // Normalize credit -> income, debit -> expense to match the DB enum

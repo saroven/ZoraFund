@@ -88,6 +88,7 @@ class SubscriptionService
 
                 $transaction = new Transaction([
                     'account_id'       => $account->id,
+                    'category_id'      => $subscription->category_id,
                     'type'             => 'debit',
                     'amount'           => $subscription->amount,
                     'description'      => $subscription->name . ' — recurring payment',

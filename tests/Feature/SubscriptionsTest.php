@@ -220,9 +220,12 @@ class SubscriptionsTest extends TestCase
             'account_number' => '1234567890',
         ]);
 
+        $category = $this->expenseCategory('Gym');
+
         $sub = Subscription::create([
             'user_id'       => $this->user->id,
             'account_id'    => $account->id,
+            'category_id'   => $category->id,
             'name'          => 'Gym Membership',
             'amount'        => 2000,
             'frequency'     => 'monthly',
@@ -235,11 +238,12 @@ class SubscriptionsTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('transactions', [
-            'user_id'    => $this->user->id,
-            'account_id' => $account->id,
-            'type'       => 'debit',
-            'amount'     => 2000,
-            'payee'      => 'Gym Membership',
+            'user_id'     => $this->user->id,
+            'account_id'  => $account->id,
+            'category_id' => $category->id,
+            'type'        => 'debit',
+            'amount'      => 2000,
+            'payee'       => 'Gym Membership',
         ]);
 
         $account->refresh();

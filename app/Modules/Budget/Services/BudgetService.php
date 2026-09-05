@@ -86,7 +86,6 @@ class BudgetService
                 'category_id' => $category->id,
                 'category_name' => $category->name,
                 'category_color' => $category->color,
-                'category_icon' => $category->icon,
                 'budget_amount' => $budgetAmount,
                 'spent_amount' => $spentAmount,
                 'remaining' => $remaining,

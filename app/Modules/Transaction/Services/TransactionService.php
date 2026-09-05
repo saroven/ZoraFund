@@ -187,7 +187,6 @@ class TransactionService
                     'category_id' => $item->category_id,
                     'category_name' => $item->category?->name ?? 'Uncategorized',
                     'category_color' => $item->category?->color ?? '#6B7280',
-                    'category_icon' => $item->category?->icon,
                     'total' => (float) $item->total,
                 ];
             });

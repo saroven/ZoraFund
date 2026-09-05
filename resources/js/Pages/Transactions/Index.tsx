@@ -30,7 +30,6 @@ interface Category {
     name: string;
     type: 'credit' | 'debit' | 'income' | 'expense' | 'transfer';
     color: string | null;
-    icon: string | null;
 }
 
 interface Account {
