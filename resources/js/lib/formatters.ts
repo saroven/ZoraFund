@@ -129,6 +129,23 @@ export function formatDisplayDate(
 }
 
 /**
+ * Formats a YYYY-MM month string (e.g. "2026-09") into display format: "Sep 2026".
+ */
+export function formatDisplayMonth(monthStr?: string | null, fallback: string = ''): string {
+    if (!monthStr) return fallback;
+    const parts = monthStr.split('-');
+    if (parts.length >= 2) {
+        const y = parseInt(parts[0], 10);
+        const m = parseInt(parts[1], 10) - 1;
+        if (!isNaN(y) && !isNaN(m) && m >= 0 && m <= 11) {
+            const d = new Date(y, m, 1);
+            return d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+        }
+    }
+    return monthStr;
+}
+
+/**
  * Formats a date and time into: "04 Sep 2026, 14:30".
  */
 export function formatDisplayDateTime(

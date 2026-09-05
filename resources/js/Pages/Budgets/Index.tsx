@@ -1,5 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     PieChart,
     Plus,
@@ -16,7 +16,7 @@ import {
     Wallet,
     Tag
 } from 'lucide-react';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
@@ -66,7 +66,20 @@ interface Props {
 }
 
 export default function Index({ overview, categories = [], customCategories }: Props) {
-    const [searchQuery, setSearchQuery] = useState('');
+    const { url } = usePage();
+    const [searchQuery, setSearchQuery] = useState(() =>
+        typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : '',
+    );
+    // Re-sync when navigating to the same component
+    useEffect(() => {
+        try {
+            const param = new URL(url as string, window.location.origin).searchParams.get('search') || '';
+            setSearchQuery(param);
+        } catch {
+            /* keep current */
+        }
+    }, [url]);
+
     const [selectedStatus, setSelectedStatus] = useState<string>('all');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
@@ -165,7 +178,10 @@ export default function Index({ overview, categories = [], customCategories }: P
     // Filter categories by search query, category dropdown, and status tab
     const filteredCategories = useMemo(() => {
         return overview.categories.filter((cat) => {
-            const matchesSearch = cat.category_name.toLowerCase().includes(searchQuery.toLowerCase());
+            const q = searchQuery.toLowerCase();
+            const matchesSearch =
+                cat.category_name.toLowerCase().includes(q) ||
+                Boolean(cat.notes && cat.notes.toLowerCase().includes(q));
             const matchesStatus = selectedStatus === 'all' || cat.status === selectedStatus;
             const matchesCategory = selectedCategoryFilter === 'all' || cat.category_id === selectedCategoryFilter;
             return matchesSearch && matchesStatus && matchesCategory;
