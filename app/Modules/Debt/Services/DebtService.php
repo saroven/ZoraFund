@@ -49,7 +49,7 @@ class DebtService
                     Transaction::create([
                         'account_id' => $account->id,
                         'debt_id' => $debt->id,
-                        'type' => 'income',
+                        'type' => 'credit',
                         'amount' => (float) $data['total_amount'],
                         'description' => "Loan Received: {$debt->name}",
                         'transaction_date' => now()->toDateString(),
@@ -84,7 +84,7 @@ class DebtService
                     Transaction::create([
                         'account_id' => $account->id,
                         'debt_id' => $debt->id,
-                        'type' => 'expense',
+                        'type' => 'debit',
                         'amount' => $reversalAmount,
                         'description' => "Liability Deleted / Reversal: {$debt->name}",
                         'transaction_date' => now()->toDateString(),
@@ -116,7 +116,7 @@ class DebtService
                 Transaction::create([
                     'account_id' => $account->id,
                     'debt_id' => $debt->id,
-                    'type' => 'expense',
+                    'type' => 'debit',
                     'amount' => $appliedAmount,
                     'description' => "Debt Pay-Down: {$debt->name}",
                     'transaction_date' => now()->toDateString(),

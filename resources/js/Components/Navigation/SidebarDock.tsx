@@ -11,6 +11,7 @@ import {
     LogOut,
     Plus,
     CreditCard,
+    RefreshCw,
     X
 } from 'lucide-react';
 import ApplicationLogo from '@/Components/ApplicationLogo';
@@ -74,6 +75,12 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
             href: route('debts.index'),
             icon: CreditCard,
             active: isRouteActive('debts.*', '/debts')
+        },
+        {
+            name: 'Subscriptions & Bills',
+            href: route('subscriptions.index'),
+            icon: RefreshCw,
+            active: isRouteActive('subscriptions.*', '/subscriptions')
         },
         {
             name: 'Reports',

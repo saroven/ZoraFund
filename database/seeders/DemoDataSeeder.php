@@ -4,6 +4,10 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use App\Modules\Account\Models\Account;
+use App\Modules\Budget\Models\Budget;
+use App\Modules\Debt\Models\Debt;
+use App\Modules\Subscriptions\Models\Subscription;
+use App\Modules\Transaction\Models\RecurringRule;
 use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Goal\Models\Goal;
@@ -46,6 +50,10 @@ class DemoDataSeeder extends Seeder
 
             $this->seedCategories($user);
             $this->seedAccounts($user);
+            $this->seedDebts($user);
+            $this->seedBudgets($user);
+            $this->seedSubscriptions($user);
+            $this->seedRecurringRules($user);
             $this->seedTransactions($user);
             $this->seedGoals($user);
             $this->seedSnapshots($user);
@@ -96,8 +104,6 @@ class DemoDataSeeder extends Seeder
                 'provider' => 'DBBL',
                 'initial_balance' => 125000.00,
                 'balance' => 125000.00,
-                'color' => '#1E40AF',
-                'icon' => '🏦',
             ],
             [
                 'name' => 'Cash Wallet',
@@ -105,8 +111,6 @@ class DemoDataSeeder extends Seeder
                 'provider' => null,
                 'initial_balance' => 5000.00,
                 'balance' => 5000.00,
-                'color' => '#059669',
-                'icon' => '💵',
             ],
             [
                 'name' => 'bKash',
@@ -114,8 +118,6 @@ class DemoDataSeeder extends Seeder
                 'provider' => 'bKash',
                 'initial_balance' => 8500.00,
                 'balance' => 8500.00,
-                'color' => '#E11D48',
-                'icon' => '📱',
             ],
             [
                 'name' => 'Nagad',
@@ -123,8 +125,6 @@ class DemoDataSeeder extends Seeder
                 'provider' => 'Nagad',
                 'initial_balance' => 3200.00,
                 'balance' => 3200.00,
-                'color' => '#F97316',
-                'icon' => '📲',
             ],
         ];
 
@@ -135,6 +135,178 @@ class DemoDataSeeder extends Seeder
                     'id' => Str::uuid()->toString(),
                     'user_id' => $user->id,
                     'currency' => 'BDT',
+                ])
+            );
+        }
+    }
+
+    private function seedDebts(User $user): void
+    {
+        $bank = Account::withoutGlobalScopes()->where('user_id', $user->id)->where('name', 'Dutch Bangla Bank')->first();
+
+        $debts = [
+            [
+                'name' => 'City Bank Visa',
+                'type' => 'credit_card',
+                'lender_name' => 'City Bank',
+                'total_amount' => 100000,
+                'current_balance' => 45000,
+                'interest_rate' => 18.50,
+                'minimum_payment' => 2500,
+                'status' => 'active',
+            ],
+            [
+                'name' => 'Car Loan',
+                'type' => 'car_loan',
+                'lender_name' => 'Eastern Bank',
+                'total_amount' => 800000,
+                'current_balance' => 620000,
+                'interest_rate' => 9.50,
+                'minimum_payment' => 18000,
+                'due_day' => 10,
+                'status' => 'active',
+            ],
+            [
+                'name' => 'Old Phone EMI',
+                'type' => 'other',
+                'lender_name' => 'Gadget Store',
+                'total_amount' => 30000,
+                'current_balance' => 0,
+                'status' => 'paid_off',
+            ],
+        ];
+
+        foreach ($debts as $debt) {
+            Debt::firstOrCreate(
+                ['user_id' => $user->id, 'name' => $debt['name']],
+                array_merge($debt, [
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'linked_account_id' => $bank?->id,
+                ])
+            );
+        }
+    }
+
+    private function seedBudgets(User $user): void
+    {
+        $month = now()->format('Y-m');
+        $targets = [
+            ['category' => 'Food & Dining', 'amount' => 15000],
+            ['category' => 'Transport', 'amount' => 6000],
+            ['category' => 'Shopping', 'amount' => 10000],
+        ];
+
+        foreach ($targets as $target) {
+            $category = Category::where('is_system', true)->where('name', $target['category'])->first();
+            if (! $category) continue;
+
+            Budget::firstOrCreate(
+                ['user_id' => $user->id, 'category_id' => $category->id, 'month' => $month],
+                [
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'amount' => $target['amount'],
+                    'notes' => 'Demo monthly target',
+                ]
+            );
+        }
+    }
+
+    private function seedSubscriptions(User $user): void
+    {
+        $bank = Account::withoutGlobalScopes()->where('user_id', $user->id)->where('name', 'Dutch Bangla Bank')->first();
+        $categoryId = fn (string $name) => Category::where('is_system', true)->where('name', $name)->first()?->id;
+
+        $subs = [
+            [
+                'name' => 'Netflix Premium',
+                'amount' => 1500,
+                'category' => 'Entertainment',
+                'frequency' => 'monthly',
+                'next_due_date' => now()->addDays(5)->toDateString(),
+                'status' => 'active',
+                'auto_record' => true,
+            ],
+            [
+                'name' => 'Fiber Internet',
+                'amount' => 2000,
+                'category' => 'Bills & Utilities',
+                'frequency' => 'monthly',
+                'next_due_date' => now()->subDay()->toDateString(),
+                'status' => 'active',
+                'auto_record' => false,
+            ],
+            [
+                'name' => 'House Rent',
+                'amount' => 25000,
+                'category' => 'Rent',
+                'frequency' => 'monthly',
+                'next_due_date' => now()->addDays(2)->toDateString(),
+                'status' => 'active',
+                'auto_record' => false,
+            ],
+            [
+                'name' => 'Antivirus Yearly',
+                'amount' => 3600,
+                'category' => 'Subscriptions',
+                'frequency' => 'yearly',
+                'next_due_date' => now()->addMonths(4)->toDateString(),
+                'status' => 'paused',
+                'auto_record' => false,
+            ],
+        ];
+
+        foreach ($subs as $sub) {
+            Subscription::firstOrCreate(
+                ['user_id' => $user->id, 'name' => $sub['name']],
+                [
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'account_id' => $bank?->id,
+                    'category_id' => $categoryId($sub['category']),
+                    'amount' => $sub['amount'],
+                    'frequency' => $sub['frequency'],
+                    'next_due_date' => $sub['next_due_date'],
+                    'status' => $sub['status'],
+                    'auto_record' => $sub['auto_record'],
+                    'reminder_days' => 3,
+                ]
+            );
+        }
+    }
+
+    private function seedRecurringRules(User $user): void
+    {
+        $bank = Account::withoutGlobalScopes()->where('user_id', $user->id)->where('name', 'Dutch Bangla Bank')->first();
+        if (! $bank) return;
+
+        $rules = [
+            [
+                'title' => 'Monthly Salary',
+                'type' => 'credit',
+                'amount' => 85000,
+                'frequency' => 'monthly',
+                'status' => 'active',
+            ],
+            [
+                'title' => 'House Rent Auto',
+                'type' => 'debit',
+                'amount' => 25000,
+                'frequency' => 'monthly',
+                'status' => 'active',
+            ],
+        ];
+
+        foreach ($rules as $rule) {
+            RecurringRule::firstOrCreate(
+                ['user_id' => $user->id, 'title' => $rule['title']],
+                array_merge($rule, [
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'account_id' => $bank->id,
+                    'start_date' => now()->subMonth()->toDateString(),
+                    'next_due_date' => now()->toDateString(),
                 ])
             );
         }

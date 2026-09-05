@@ -75,7 +75,7 @@ class QuickSearchTest extends TestCase
             'user_id' => $this->user->id,
             'account_id' => $account->id,
             'debt_id' => $debt->id,
-            'type' => 'expense',
+            'type' => 'debit',
             'amount' => 2000,
             'description' => 'Installment for Personal Loan',
             'transaction_date' => now()->toDateString(),
