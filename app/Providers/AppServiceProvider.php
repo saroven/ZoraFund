@@ -32,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(\App\Modules\Recurring\Models\RecurringTransaction::class, \App\Modules\Recurring\Policies\RecurringTransactionPolicy::class);
         Gate::policy(\App\Modules\Insight\Models\Insight::class, \App\Modules\Insight\Policies\InsightPolicy::class);
         Gate::policy(\App\Modules\Transaction\Models\Category::class, \App\Modules\Transaction\Policies\CategoryPolicy::class);
+        Gate::policy(\App\Modules\Investment\Models\Investment::class, \App\Modules\Investment\Policies\InvestmentPolicy::class);
 
         Event::listen(
             [

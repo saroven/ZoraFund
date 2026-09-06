@@ -17,6 +17,7 @@ import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
+import SelectInput from '@/Components/SelectInput';
 import Checkbox from '@/Components/Checkbox';
 import DataView, { Column } from '@/Components/DataView';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -558,19 +559,20 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <InputLabel htmlFor="type" value="Account Classification" />
-                                    <select
+                                    <SelectInput
                                         id="type"
-                                        className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-mono text-xs font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                        className="mt-1"
                                         value={data.type}
                                         onChange={(e) => setData('type', e.target.value)}
-                                    >
-                                        <option value="bank">Bank Account</option>
-                                        <option value="wallet">Digital Wallet (MFS)</option>
-                                        <option value="cash">Physical Cash</option>
-                                        <option value="credit_card">Credit Card</option>
-                                        <option value="investment">Investment Account</option>
-                                        <option value="other">Other</option>
-                                    </select>
+                                        options={[
+                                            { value: 'bank', label: 'Bank Account' },
+                                            { value: 'wallet', label: 'Digital Wallet (MFS)' },
+                                            { value: 'cash', label: 'Physical Cash' },
+                                            { value: 'credit_card', label: 'Credit Card' },
+                                            { value: 'investment', label: 'Investment Account' },
+                                            { value: 'other', label: 'Other' },
+                                        ]}
+                                    />
                                     <InputError message={errors.type} className="mt-1.5" />
                                 </div>
 

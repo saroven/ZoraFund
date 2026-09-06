@@ -21,6 +21,7 @@ class ModuleServiceProvider extends ServiceProvider
         'Budget',
         'Debt',
         'Recurring',
+        'Investment',
     ];
 
     /**

@@ -169,4 +169,32 @@ class LedgerService
 
         return $tx;
     }
+
+    /**
+     * Record an investment purchase by debiting the total purchase capital from the source liquid account.
+     */
+    public function recordInvestmentPurchase(Account $account, string $investmentName, float $appliedAmount, string $userId): Transaction
+    {
+        $lockedAccount = Account::where('user_id', $userId)
+            ->lockForUpdate()
+            ->findOrFail($account->id);
+
+        if ((float) $lockedAccount->balance < $appliedAmount) {
+            throw new \App\Exceptions\InsufficientBalanceException('Insufficient liquid account balance for this purchase.');
+        }
+
+        $lockedAccount->decrement('balance', $appliedAmount);
+
+        $tx = new Transaction([
+            'account_id' => $lockedAccount->id,
+            'type' => 'debit',
+            'amount' => $appliedAmount,
+            'description' => "Investment Purchase: {$investmentName}",
+            'transaction_date' => now()->toDateString(),
+        ]);
+        $tx->user_id = $userId;
+        $tx->save();
+
+        return $tx;
+    }
 }

@@ -18,6 +18,7 @@ import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
+import SelectInput from '@/Components/SelectInput';
 import DataView, { Column } from '@/Components/DataView';
 import DatePicker from '@/Components/DatePicker';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -770,17 +771,18 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                                 <span>New Category</span>
                                             </button>
                                         </div>
-                                        <select
+                                        <SelectInput
                                             id="category_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            className="mt-1"
                                             value={data.category_id}
                                             onChange={(e) => setData('category_id', e.target.value)}
-                                        >
-                                            <option value="">Select Category</option>
-                                            {categories.filter(c => matchCategoryType(c.type, data.type)).map(cat => (
-                                                <option key={cat.id} value={cat.id}>{cat.name}</option>
-                                            ))}
-                                        </select>
+                                            options={[
+                                                { value: '', label: 'Select Category' },
+                                                ...categories
+                                                    .filter((c) => matchCategoryType(c.type, data.type))
+                                                    .map((cat) => ({ value: cat.id, label: cat.name })),
+                                            ]}
+                                        />
                                         <InputError message={errors.category_id} className="mt-1.5" />
                                     </div>
                                 </>

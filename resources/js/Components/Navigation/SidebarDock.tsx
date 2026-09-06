@@ -12,6 +12,7 @@ import {
     Plus,
     CreditCard,
     RefreshCw,
+    TrendingUp,
     X
 } from 'lucide-react';
 import ApplicationLogo from '@/Components/ApplicationLogo';
@@ -57,6 +58,12 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
             href: route('transactions.index'),
             icon: ArrowLeftRight,
             active: isRouteActive('transactions.*', '/transactions')
+        },
+        {
+            name: 'Investments',
+            href: route('investments.index'),
+            icon: TrendingUp,
+            active: isRouteActive('investments.*', '/investments')
         },
         {
             name: 'Budgets',
