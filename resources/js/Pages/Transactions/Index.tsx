@@ -25,7 +25,8 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import DangerButton from '@/Components/DangerButton';
 import CategoryModal from '@/Components/CategoryModal';
-import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
+import { formatCurrency, formatDisplayDate, formatInputValue } from '@/lib/formatters';
+import { getCategorySelectOptions, getAccountSelectOptions } from '@/constants/selectOptions';
 
 interface Category {
     id: string;
@@ -39,6 +40,7 @@ interface Account {
     id: string;
     name: string;
     type: string;
+    balance?: number;
 }
 
 interface Transaction {
@@ -217,7 +219,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
             to_account_id: tx.to_account_id || '',
             category_id: tx.category_id || '',
             type: tx.type,
-            amount: tx.amount.toString(),
+            amount: formatInputValue(tx.amount),
             description: tx.description || '',
             payee: tx.payee || '',
             transaction_date: tx.transaction_date.split('T')[0],
@@ -693,44 +695,30 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 <>
                                     <div>
                                         <InputLabel htmlFor="account_id" value="From Account (Source)" />
-                                        <select
+                                        <SelectInput
                                             id="account_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            className="mt-1"
                                             value={data.account_id}
                                             onChange={(e) => {
-                                                const newFrom = e.target.value;
-                                                setData((prev) => ({
-                                                    ...prev,
-                                                    account_id: newFrom,
-                                                    to_account_id: prev.to_account_id === newFrom
-                                                        ? (accounts.find((a) => a.id !== newFrom)?.id || '')
-                                                        : prev.to_account_id,
-                                                }));
+                                                setData('account_id', e.target.value);
+                                                if (e.target.value === data.to_account_id) {
+                                                    setData('to_account_id', '');
+                                                }
                                             }}
-                                            required
-                                        >
-                                            <option value="">Select Source Account</option>
-                                            {accounts.map(acc => (
-                                                <option key={acc.id} value={acc.id}>{acc.name} ({acc.type})</option>
-                                            ))}
-                                        </select>
+                                            options={getAccountSelectOptions(accounts, 'Select Source Account', true)}
+                                        />
                                         <InputError message={errors.account_id} className="mt-1.5" />
                                     </div>
 
                                     <div>
                                         <InputLabel htmlFor="to_account_id" value="To Account (Destination)" />
-                                        <select
+                                        <SelectInput
                                             id="to_account_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            className="mt-1"
                                             value={data.to_account_id}
                                             onChange={(e) => setData('to_account_id', e.target.value)}
-                                            required
-                                        >
-                                            <option value="">Select Destination Account</option>
-                                            {accounts.filter(acc => acc.id !== data.account_id).map(acc => (
-                                                <option key={acc.id} value={acc.id}>{acc.name} ({acc.type})</option>
-                                            ))}
-                                        </select>
+                                            options={getAccountSelectOptions(accounts.filter(acc => acc.id !== data.account_id), 'Select Destination Account', true)}
+                                        />
                                         <InputError message={errors.to_account_id} className="mt-1.5" />
                                     </div>
                                 </>
@@ -741,18 +729,13 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                             htmlFor="account_id"
                                             value={data.type === 'credit' ? 'Deposit To Account' : 'Payment Source Account'}
                                         />
-                                        <select
+                                        <SelectInput
                                             id="account_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            className="mt-1"
                                             value={data.account_id}
                                             onChange={(e) => setData('account_id', e.target.value)}
-                                            required
-                                        >
-                                            <option value="">Select Account</option>
-                                            {accounts.map(acc => (
-                                                <option key={acc.id} value={acc.id}>{acc.name} ({acc.type})</option>
-                                            ))}
-                                        </select>
+                                            options={getAccountSelectOptions(accounts, 'Select Account', true)}
+                                        />
                                         <InputError message={errors.account_id} className="mt-1.5" />
                                     </div>
 
@@ -776,12 +759,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                             className="mt-1"
                                             value={data.category_id}
                                             onChange={(e) => setData('category_id', e.target.value)}
-                                            options={[
-                                                { value: '', label: 'Select Category' },
-                                                ...categories
-                                                    .filter((c) => matchCategoryType(c.type, data.type))
-                                                    .map((cat) => ({ value: cat.id, label: cat.name })),
-                                            ]}
+                                            options={getCategorySelectOptions(categories, data.type, 'Select Category')}
                                         />
                                         <InputError message={errors.category_id} className="mt-1.5" />
                                     </div>

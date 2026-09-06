@@ -9,9 +9,11 @@ import InputError from '@/Components/InputError';
 import DataView, { Column } from '@/Components/DataView';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
+import SelectInput from '@/Components/SelectInput';
 import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
-import { formatCurrency } from '@/lib/formatters';
+import { formatCurrency, formatInputValue } from '@/lib/formatters';
+import { DEBT_TYPE_OPTIONS, DEBT_STATUS_OPTIONS, getAccountSelectOptions } from '@/constants/selectOptions';
 
 interface Debt {
     id: string;
@@ -123,10 +125,10 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
             name: debt.name,
             type: debt.type || 'credit_card',
             lender_name: debt.lender_name || '',
-            total_amount: debt.total_amount.toString(),
-            current_balance: debt.current_balance ? debt.current_balance.toString() : debt.total_amount.toString(),
-            interest_rate: debt.interest_rate !== null ? debt.interest_rate.toString() : '',
-            minimum_payment: debt.minimum_payment !== null ? debt.minimum_payment.toString() : '',
+            total_amount: formatInputValue(debt.total_amount),
+            current_balance: formatInputValue(debt.current_balance ?? debt.total_amount),
+            interest_rate: debt.interest_rate !== null ? formatInputValue(debt.interest_rate) : '',
+            minimum_payment: debt.minimum_payment !== null ? formatInputValue(debt.minimum_payment) : '',
             due_day: debt.due_day !== null ? debt.due_day.toString() : '',
             status: debt.status || 'active',
             notes: debt.notes || '',
@@ -573,21 +575,14 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                         <div>
                             <InputLabel htmlFor="payment_account_id" value="Pay From Account" />
-                            <select
+                            <SelectInput
                                 id="payment_account_id"
-                                required
-                                disabled={accounts.length === 0}
-                                className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
+                                className="mt-1"
                                 value={paymentForm.data.account_id}
                                 onChange={(e) => paymentForm.setData('account_id', e.target.value)}
-                            >
-                                <option value="" disabled>Select account</option>
-                                {accounts.map((acc: any) => (
-                                    <option key={acc.id} value={acc.id}>
-                                        {acc.name} ({formatCurrency(acc.balance)})
-                                    </option>
-                                ))}
-                            </select>
+                                options={getAccountSelectOptions(accounts, 'Select Account', true)}
+                                disabled={accounts.length === 0}
+                            />
                             {accounts.length === 0 ? (
                                 <p className="mt-1 text-[11px] text-amber-700 font-sans">
                                     No active accounts found. Please <Link href={route('accounts.index')} className="underline font-bold">create an account</Link> first to record payments.
@@ -661,19 +656,13 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                             <div>
                                 <InputLabel htmlFor="type" value="Liability Type" />
-                                <select
+                                <SelectInput
                                     id="type"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="mt-1"
                                     value={data.type}
                                     onChange={(e) => setData('type', e.target.value as any)}
-                                >
-                                    <option value="credit_card">Credit Card</option>
-                                    <option value="personal_loan">Personal Loan</option>
-                                    <option value="mortgage">Mortgage</option>
-                                    <option value="car_loan">Car Loan</option>
-                                    <option value="student_loan">Student Loan</option>
-                                    <option value="other">Other Liability</option>
-                                </select>
+                                    options={DEBT_TYPE_OPTIONS}
+                                />
                                 <InputError message={errors.type} className="mt-1.5" />
                             </div>
 
@@ -775,16 +764,13 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                             <div>
                                 <InputLabel htmlFor="status" value="Status" />
-                                <select
+                                <SelectInput
                                     id="status"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="mt-1"
                                     value={data.status}
                                     onChange={(e) => setData('status', e.target.value as any)}
-                                >
-                                    <option value="active">Active Liability</option>
-                                    <option value="paid_off">Paid Off</option>
-                                    <option value="paused">Paused</option>
-                                </select>
+                                    options={DEBT_STATUS_OPTIONS}
+                                />
                                 <InputError message={errors.status} className="mt-1.5" />
                             </div>
 
@@ -792,19 +778,13 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             {!editingDebt && (
                             <div className="col-span-2">
                                 <InputLabel htmlFor="account_id" value="Deposit Loan Amount To Account" />
-                                <select
+                                <SelectInput
                                     id="account_id"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="mt-1"
                                     value={data.account_id}
                                     onChange={(e) => setData('account_id', e.target.value)}
-                                >
-                                    <option value="">Do Not Credit Any Account</option>
-                                    {accounts.map((acc: any) => (
-                                        <option key={acc.id} value={acc.id}>
-                                            {acc.name} ({formatCurrency(acc.balance)})
-                                        </option>
-                                    ))}
-                                </select>
+                                    options={getAccountSelectOptions(accounts, 'Do Not Credit Any Account', true)}
+                                />
                                 <InputError message={errors.account_id} className="mt-1.5" />
                             </div>
                             )}

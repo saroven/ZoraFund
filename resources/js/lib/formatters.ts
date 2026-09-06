@@ -10,6 +10,16 @@ export interface ParsedDateParts {
 }
 
 /**
+ * Cleanly formats a numeric value or string representation for form input fields,
+ * stripping trailing unneeded zero precision (e.g. "200000.00000000" -> "200000", "1.00000000" -> "1").
+ */
+export function formatInputValue(val: number | string | null | undefined): string {
+    const num = parseNumeric(val);
+    if (num === null) return '';
+    return String(num);
+}
+
+/**
  * Coerces numbers, numeric strings (e.g. from Laravel decimal:2 casts like "25000.00"),
  * or null/undefined into a valid numeric float, or null if invalid.
  */

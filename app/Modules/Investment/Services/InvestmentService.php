@@ -60,17 +60,64 @@ class InvestmentService
     public function update(Investment $investment, array $data): Investment
     {
         return DB::transaction(function () use ($investment, $data) {
-            // Immutability rule: if investment is linked to an account, capital fields cannot change.
-            if ($investment->account_id) {
-                unset($data['account_id'], $data['quantity'], $data['buy_price']);
+            $userId = auth()->id() ?? $investment->user_id;
+
+            $newQuantity = isset($data['quantity']) ? (float) $data['quantity'] : (float) $investment->quantity;
+            $newBuyPrice = isset($data['buy_price']) ? (float) $data['buy_price'] : (float) $investment->buy_price;
+            $newCurrentPrice = isset($data['current_price']) ? (float) $data['current_price'] : (float) $investment->current_price;
+
+            $oldTotalInvested = (float) $investment->total_invested;
+            $newTotalInvested = round($newQuantity * $newBuyPrice, 2);
+            $newCurrentValue = round($newQuantity * $newCurrentPrice, 2);
+
+            $data['quantity'] = $newQuantity;
+            $data['buy_price'] = $newBuyPrice;
+            $data['current_price'] = $newCurrentPrice;
+            $data['total_invested'] = $newTotalInvested;
+            $data['current_value'] = $newCurrentValue;
+            unset($data['account_id']);
+
+            // If linked to an account and purchase capital changed, adjust the account balance & post ledger transaction
+            if ($investment->account_id && abs($newTotalInvested - $oldTotalInvested) > 0.001) {
+                $account = Account::where('user_id', $userId)
+                    ->whereKey($investment->account_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($account) {
+                    $diff = round($newTotalInvested - $oldTotalInvested, 2);
+
+                    if ($diff > 0) {
+                        // Capital increased: check balance and debit extra
+                        if ((float) $account->balance < $diff) {
+                            throw new InsufficientBalanceException('Insufficient liquid account balance for capital adjustment.');
+                        }
+                        $account->decrement('balance', $diff);
+
+                        \App\Modules\Transaction\Models\Transaction::create([
+                            'user_id' => $userId,
+                            'account_id' => $account->id,
+                            'type' => 'debit',
+                            'amount' => $diff,
+                            'description' => "Investment Capital Adjustment (Increased): {$investment->name}",
+                            'transaction_date' => now()->toDateString(),
+                        ]);
+                    } else {
+                        // Capital decreased: refund difference back to liquid account
+                        $refund = abs($diff);
+                        $account->increment('balance', $refund);
+
+                        \App\Modules\Transaction\Models\Transaction::create([
+                            'user_id' => $userId,
+                            'account_id' => $account->id,
+                            'type' => 'credit',
+                            'amount' => $refund,
+                            'description' => "Investment Capital Adjustment (Refund): {$investment->name}",
+                            'transaction_date' => now()->toDateString(),
+                        ]);
+                    }
+                }
             }
-
-            $quantity = (float) ($data['quantity'] ?? $investment->quantity);
-            $buyPrice = (float) ($data['buy_price'] ?? $investment->buy_price);
-            $currentPrice = (float) ($data['current_price'] ?? $investment->current_price);
-
-            $data['total_invested'] = round($quantity * $buyPrice, 2);
-            $data['current_value'] = round($quantity * $currentPrice, 2);
 
             $investment->update($data);
 

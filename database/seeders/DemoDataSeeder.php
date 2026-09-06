@@ -10,6 +10,7 @@ use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Goal\Models\Goal;
+use App\Modules\Investment\Models\Investment;
 use App\Modules\Snapshot\Models\Snapshot;
 use App\Modules\Insight\Models\Insight;
 use Illuminate\Database\Seeder;
@@ -53,6 +54,7 @@ class DemoDataSeeder extends Seeder
             $this->seedBudgets($user);
             $this->seedRecurringTransactions($user);
             $this->seedTransactions($user);
+            $this->seedInvestments($user);
             $this->seedGoals($user);
             $this->seedSnapshots($user);
             $this->seedInsights($user);
@@ -831,6 +833,119 @@ class DemoDataSeeder extends Seeder
                     'expires_at' => now()->addDays(7),
                 ])
             );
+        }
+    }
+
+    private function seedInvestments(User $user): void
+    {
+        $accounts = Account::where('user_id', $user->id)->get();
+        $bankAccount = $accounts->firstWhere('type', 'bank');
+
+        $investments = [
+            [
+                'name' => 'Grameenphone Ltd. (GP)',
+                'type' => 'stock',
+                'symbol' => 'GP',
+                'quantity' => 150.00000000,
+                'buy_price' => 280.00000000,
+                'current_price' => 315.50000000,
+                'total_invested' => 42000.00,
+                'current_value' => 47325.00,
+                'purchase_date' => now()->subMonths(8),
+                'notes' => 'DSE Listed Blue Chip Telecom Equities',
+            ],
+            [
+                'name' => 'DBBL 1-Year Fixed Deposit',
+                'type' => 'fdr',
+                'symbol' => 'FDR-DBBL',
+                'quantity' => 1.00000000,
+                'buy_price' => 100000.00000000,
+                'current_price' => 108500.00000000,
+                'total_invested' => 100000.00,
+                'current_value' => 108500.00,
+                'purchase_date' => now()->subMonths(6),
+                'maturity_date' => now()->addMonths(6),
+                'expected_return_rate' => 8.50,
+                'notes' => 'High yield fixed deposit with Dutch Bangla Bank',
+            ],
+            [
+                'name' => 'Bitcoin Core Portfolio',
+                'type' => 'crypto',
+                'symbol' => 'BTC',
+                'quantity' => 0.02500000,
+                'buy_price' => 6800000.00000000,
+                'current_price' => 7450000.00000000,
+                'total_invested' => 170000.00,
+                'current_value' => 186250.00,
+                'purchase_date' => now()->subMonths(4),
+                'notes' => 'Self-custody cold storage holding',
+            ],
+            [
+                'name' => '5-Year Bangladesh Savings Certificate',
+                'type' => 'bond',
+                'symbol' => 'BD-SANCHAY',
+                'quantity' => 1.00000000,
+                'buy_price' => 200000.00000000,
+                'current_price' => 211200.00000000,
+                'total_invested' => 200000.00,
+                'current_value' => 211200.00,
+                'purchase_date' => now()->subYear(),
+                'maturity_date' => now()->addYears(4),
+                'expected_return_rate' => 11.20,
+                'notes' => 'Government-backed risk-free savings instrument',
+            ],
+            [
+                'name' => 'Square Pharmaceuticals PLC',
+                'type' => 'stock',
+                'symbol' => 'SQURPHARMA',
+                'quantity' => 200.00000000,
+                'buy_price' => 210.00000000,
+                'current_price' => 228.40000000,
+                'total_invested' => 42000.00,
+                'current_value' => 45680.00,
+                'purchase_date' => now()->subMonths(10),
+                'notes' => 'Leading pharma exporter stock',
+            ],
+            [
+                'name' => '22K Gold Sovereign Bar (1 Bhori)',
+                'type' => 'commodity',
+                'symbol' => 'GOLD-22K',
+                'quantity' => 1.00000000,
+                'buy_price' => 112000.00000000,
+                'current_price' => 126500.00000000,
+                'total_invested' => 112000.00,
+                'current_value' => 126500.00,
+                'purchase_date' => now()->subMonths(12),
+                'notes' => 'Physical bullion stored in secure vault',
+            ],
+        ];
+
+        foreach ($investments as $inv) {
+            $existing = Investment::withoutGlobalScopes()
+                ->where('user_id', $user->id)
+                ->where('name', $inv['name'])
+                ->first();
+
+            if (! $existing) {
+                $investment = new Investment();
+                $investment->id = Str::uuid()->toString();
+                $investment->user_id = $user->id;
+                $investment->account_id = $bankAccount?->id;
+                $investment->name = $inv['name'];
+                $investment->type = $inv['type'];
+                $investment->symbol = $inv['symbol'];
+                $investment->quantity = $inv['quantity'];
+                $investment->buy_price = $inv['buy_price'];
+                $investment->current_price = $inv['current_price'];
+                $investment->total_invested = $inv['total_invested'];
+                $investment->current_value = $inv['current_value'];
+                $investment->currency = 'BDT';
+                $investment->purchase_date = $inv['purchase_date'];
+                $investment->maturity_date = $inv['maturity_date'] ?? null;
+                $investment->expected_return_rate = $inv['expected_return_rate'] ?? null;
+                $investment->notes = $inv['notes'];
+                $investment->save();
+            }
         }
     }
 }

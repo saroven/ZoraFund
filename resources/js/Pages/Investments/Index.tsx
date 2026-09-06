@@ -23,10 +23,12 @@ import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 import SelectInput from '@/Components/SelectInput';
+import DatePicker from '@/Components/DatePicker';
 import DataView, { Column } from '@/Components/DataView';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
-import { formatCurrency } from '@/lib/formatters';
+import { formatCurrency, formatInputValue } from '@/lib/formatters';
+import { INVESTMENT_TYPE_OPTIONS, getAccountSelectOptions } from '@/constants/selectOptions';
 
 interface InvestmentItem {
     id: string;
@@ -152,14 +154,14 @@ export default function Index({ investments = [], trashedInvestments = [], summa
             name: inv.name,
             type: inv.type,
             symbol: inv.symbol || '',
-            quantity: String(inv.quantity),
-            buy_price: String(inv.buy_price),
-            current_price: String(inv.current_price),
+            quantity: formatInputValue(inv.quantity),
+            buy_price: formatInputValue(inv.buy_price),
+            current_price: formatInputValue(inv.current_price),
             currency: inv.currency || 'BDT',
             account_id: inv.account_id || '',
             purchase_date: inv.purchase_date || '',
             maturity_date: inv.maturity_date || '',
-            expected_return_rate: inv.expected_return_rate ? String(inv.expected_return_rate) : '',
+            expected_return_rate: inv.expected_return_rate ? formatInputValue(inv.expected_return_rate) : '',
             notes: inv.notes || '',
         });
         clearErrors();
@@ -197,6 +199,32 @@ export default function Index({ investments = [], trashedInvestments = [], summa
         }
     };
 
+    const handleRecreatePosition = (inv: InvestmentItem) => {
+        if (confirm(`Re-creating will delete "${inv.name}" and open a fresh form with pre-filled details so you can correct your quantity or buy price. Continue?`)) {
+            destroy(route('investments.destroy', inv.id), {
+                onSuccess: () => {
+                    setEditingInvestment(null);
+                    setData({
+                        name: inv.name,
+                        type: inv.type,
+                        symbol: inv.symbol || '',
+                        quantity: formatInputValue(inv.quantity),
+                        buy_price: formatInputValue(inv.buy_price),
+                        current_price: formatInputValue(inv.current_price),
+                        currency: inv.currency || 'BDT',
+                        account_id: '',
+                        purchase_date: inv.purchase_date || '',
+                        maturity_date: inv.maturity_date || '',
+                        expected_return_rate: inv.expected_return_rate ? formatInputValue(inv.expected_return_rate) : '',
+                        notes: inv.notes || '',
+                    });
+                    clearErrors();
+                    setIsModalOpen(true);
+                }
+            });
+        }
+    };
+
     const filteredInvestments = useMemo(() => {
         const sourceList = selectedType === 'trashed' ? trashedInvestments : investments;
         return sourceList.filter((inv) => {
@@ -231,13 +259,10 @@ export default function Index({ investments = [], trashedInvestments = [], summa
         return tabs;
     }, [typeCounts, trashedInvestments]);
 
-    const accountOptions = useMemo(() => [
-        { value: '', label: '-- No Account Deduction (Track Only) --' },
-        ...accounts.map((acc) => ({
-            value: acc.id,
-            label: `${acc.name} (${formatCurrency(acc.balance)})`,
-        })),
-    ], [accounts]);
+    const accountOptions = useMemo(
+        () => getAccountSelectOptions(accounts, '-- No Account Deduction (Track Only) --', true),
+        [accounts]
+    );
 
     const columns: Column<InvestmentItem>[] = [
         {
@@ -593,8 +618,8 @@ export default function Index({ investments = [], trashedInvestments = [], summa
 
                         {editingInvestment && editingInvestment.account_id && (
                             <div className="p-3 bg-slate-100 border border-slate-300 font-mono text-xs text-slate-700 flex items-center gap-2">
-                                <Lock className="h-4 w-4 shrink-0 text-slate-500" />
-                                <span>Capital-affecting fields (Quantity, Buy Price, Account) are locked on linked positions to guarantee ledger audit integrity.</span>
+                                <RotateCcw className="h-4 w-4 shrink-0 text-slate-600" />
+                                <span>Automatic Ledger Sync Active: Editing Quantity or Buy Price will automatically adjust your linked account balance for the difference.</span>
                             </div>
                         )}
 
@@ -621,16 +646,7 @@ export default function Index({ investments = [], trashedInvestments = [], summa
                                         className="mt-1"
                                         value={data.type}
                                         onChange={(e) => setData('type', e.target.value)}
-                                        options={[
-                                            { value: 'stock', label: 'Stock / Equity' },
-                                            { value: 'fdr', label: 'Fixed Deposit (FDR/DPS)' },
-                                            { value: 'mutual_fund', label: 'Mutual Fund' },
-                                            { value: 'real_estate', label: 'Real Estate' },
-                                            { value: 'crypto', label: 'Cryptocurrency' },
-                                            { value: 'commodity', label: 'Commodity (Gold/Silver)' },
-                                            { value: 'bond', label: 'Bond / Treasury' },
-                                            { value: 'other', label: 'Other Asset' },
-                                        ]}
+                                        options={INVESTMENT_TYPE_OPTIONS}
                                     />
                                     <InputError message={errors.type} className="mt-1.5" />
                                 </div>
@@ -656,8 +672,7 @@ export default function Index({ investments = [], trashedInvestments = [], summa
                                         id="quantity"
                                         type="number"
                                         step="any"
-                                        disabled={!!editingInvestment?.account_id}
-                                        className={`w-full mt-1 ${editingInvestment?.account_id ? 'bg-slate-100 opacity-80 cursor-not-allowed' : ''}`}
+                                        className="w-full mt-1"
                                         value={data.quantity}
                                         onChange={(e) => setData('quantity', e.target.value)}
                                         placeholder="1.0"
@@ -672,8 +687,7 @@ export default function Index({ investments = [], trashedInvestments = [], summa
                                         id="buy_price"
                                         type="number"
                                         step="any"
-                                        disabled={!!editingInvestment?.account_id}
-                                        className={`w-full mt-1 ${editingInvestment?.account_id ? 'bg-slate-100 opacity-80 cursor-not-allowed' : ''}`}
+                                        className="w-full mt-1"
                                         value={data.buy_price}
                                         onChange={(e) => setData('buy_price', e.target.value)}
                                         placeholder="0.00"
@@ -718,24 +732,24 @@ export default function Index({ investments = [], trashedInvestments = [], summa
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <InputLabel htmlFor="purchase_date" value="Purchase Date" />
-                                    <TextInput
+                                    <DatePicker
                                         id="purchase_date"
-                                        type="date"
-                                        className="w-full mt-1"
                                         value={data.purchase_date}
-                                        onChange={(e) => setData('purchase_date', e.target.value)}
+                                        onChange={(val) => setData('purchase_date', val)}
+                                        placeholder="Select Purchase Date"
+                                        className="w-full mt-1"
                                     />
                                     <InputError message={errors.purchase_date} className="mt-1.5" />
                                 </div>
 
                                 <div>
                                     <InputLabel htmlFor="maturity_date" value="Maturity Date (FDR/Bonds)" />
-                                    <TextInput
+                                    <DatePicker
                                         id="maturity_date"
-                                        type="date"
-                                        className="w-full mt-1"
                                         value={data.maturity_date}
-                                        onChange={(e) => setData('maturity_date', e.target.value)}
+                                        onChange={(val) => setData('maturity_date', val)}
+                                        placeholder="Select Maturity Date"
+                                        className="w-full mt-1"
                                     />
                                     <InputError message={errors.maturity_date} className="mt-1.5" />
                                 </div>

@@ -22,6 +22,8 @@ class UpdateInvestmentRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'string', Rule::in(Investment::TYPES)],
             'symbol' => ['nullable', 'string', 'max:50'],
+            'quantity' => ['required', 'numeric', 'gt:0'],
+            'buy_price' => ['required', 'numeric', 'gte:0'],
             'current_price' => ['required', 'numeric', 'gte:0'],
             'currency' => ['required', 'string', Rule::in([$baseCurrency])],
             'purchase_date' => ['nullable', 'date'],
@@ -38,14 +40,8 @@ class UpdateInvestmentRequest extends FormRequest
             $investment = $this->route('investment');
 
             if ($investment && $investment->account_id) {
-                if ($this->has('account_id') && $this->input('account_id') !== $investment->account_id) {
+                if ($this->has('account_id') && $this->input('account_id') && $this->input('account_id') !== $investment->account_id) {
                     $validator->errors()->add('account_id', 'Linked account cannot be changed after investment creation.');
-                }
-                if ($this->has('quantity') && (float) $this->input('quantity') !== (float) $investment->quantity) {
-                    $validator->errors()->add('quantity', 'Quantity cannot be changed on an account-linked investment.');
-                }
-                if ($this->has('buy_price') && (float) $this->input('buy_price') !== (float) $investment->buy_price) {
-                    $validator->errors()->add('buy_price', 'Buy price cannot be changed on an account-linked investment.');
                 }
             }
         });

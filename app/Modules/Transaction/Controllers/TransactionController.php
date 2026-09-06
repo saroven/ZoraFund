@@ -35,7 +35,7 @@ class TransactionController extends Controller
 
         return Inertia::render('Transactions/Index', [
             'transactions' => $this->transactionService->getPaginated(20, $filters),
-            'accounts' => Account::active()->get(['id', 'name', 'type']),
+            'accounts' => Account::active()->get(['id', 'name', 'type', 'balance']),
             'categories' => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color', 'is_system']),
             'customCategories' => Category::custom(auth()->id())->get(['id', 'name', 'type', 'color']),
             'summary' => $this->transactionService->getTransactionSummary($filters),

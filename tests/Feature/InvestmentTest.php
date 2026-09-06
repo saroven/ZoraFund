@@ -204,36 +204,53 @@ class InvestmentTest extends TestCase
         $this->assertEquals(20000.00, $this->account->fresh()->balance);
     }
 
-    public function test_updating_linked_investment_capital_fields_is_restricted(): void
+    public function test_updating_linked_investment_capital_fields_automatically_adjusts_ledger_balance(): void
     {
         $this->actingAs($this->user);
 
-        $investment = new Investment([
+        // Initial balance: 50,000. Create investment of 5 * 2000 = 10,000
+        $this->post(route('investments.store'), [
             'name' => 'BGT Gold Bond',
             'type' => 'bond',
             'quantity' => 5,
             'buy_price' => 2000.00,
             'current_price' => 2100.00,
-            'total_invested' => 10000.00,
-            'current_value' => 10500.00,
             'currency' => 'BDT',
             'account_id' => $this->account->id,
-        ]);
-        $investment->user_id = $this->user->id;
-        $investment->save();
+        ])->assertRedirect();
 
-        $response = $this->put(route('investments.update', $investment->id), [
+        $this->assertEquals(40000.00, $this->account->fresh()->balance);
+        $investment = Investment::where('name', 'BGT Gold Bond')->firstOrFail();
+
+        // 1. Edit quantity from 5 to 10 (Capital increases from 10,000 to 20,000; Extra 10,000 debited)
+        $this->put(route('investments.update', $investment->id), [
             'name' => 'BGT Gold Bond',
             'type' => 'bond',
-            'quantity' => 10, // Capital field change attempted
+            'quantity' => 10,
             'buy_price' => 2000.00,
-            'current_price' => 2200.00, // Price update valid
+            'current_price' => 2200.00,
             'currency' => 'BDT',
             'account_id' => $this->account->id,
-        ]);
+        ])->assertRedirect();
 
-        $response->assertSessionHasErrors('quantity');
-        $this->assertEquals(5, $investment->fresh()->quantity);
+        $this->assertEquals(10, $investment->fresh()->quantity);
+        $this->assertEquals(20000.00, $investment->fresh()->total_invested);
+        $this->assertEquals(30000.00, $this->account->fresh()->balance);
+
+        // 2. Edit quantity from 10 down to 2 (Capital decreases from 20,000 to 4,000; 16,000 refunded to account)
+        $this->put(route('investments.update', $investment->id), [
+            'name' => 'BGT Gold Bond',
+            'type' => 'bond',
+            'quantity' => 2,
+            'buy_price' => 2000.00,
+            'current_price' => 2200.00,
+            'currency' => 'BDT',
+            'account_id' => $this->account->id,
+        ])->assertRedirect();
+
+        $this->assertEquals(2, $investment->fresh()->quantity);
+        $this->assertEquals(4000.00, $investment->fresh()->total_invested);
+        $this->assertEquals(46000.00, $this->account->fresh()->balance);
     }
 
     public function test_restoring_investment_does_not_double_deduct_ledger(): void

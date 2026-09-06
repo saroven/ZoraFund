@@ -26,9 +26,11 @@ import DatePicker from '@/Components/DatePicker';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import CategoryModal from '@/Components/CategoryModal';
+import SelectInput from '@/Components/SelectInput';
 import SettleRecurringModal from '@/Components/SettleRecurringModal';
 import SettlementHistoryModal from '@/Components/SettlementHistoryModal';
-import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
+import { formatCurrency, formatDisplayDate, formatInputValue } from '@/lib/formatters';
+import { RECURRING_FREQUENCY_OPTIONS, getCategorySelectOptions } from '@/constants/selectOptions';
 
 interface Account {
     id: string;
@@ -193,7 +195,7 @@ export default function Index({
             type: item.type,
             name: item.name,
             description: item.description || '',
-            amount: item.amount.toString(),
+            amount: formatInputValue(item.amount),
             category_id: item.category_id || '',
             frequency: item.frequency,
             billing_day: item.billing_day ? item.billing_day.toString() : '',
@@ -985,21 +987,13 @@ export default function Index({
                                                 <span>New Category</span>
                                             </button>
                                         </div>
-                                        <select
+                                        <SelectInput
                                             id="category_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                            className="mt-1"
                                             value={form.data.category_id}
                                             onChange={(e) => form.setData('category_id', e.target.value)}
-                                        >
-                                            <option value="">Select Transfer Category</option>
-                                            {categories
-                                                .filter((c) => matchCategoryType(c.type, 'transfer'))
-                                                .map((cat) => (
-                                                    <option key={cat.id} value={cat.id}>
-                                                        {cat.name}
-                                                    </option>
-                                                ))}
-                                        </select>
+                                            options={getCategorySelectOptions(categories, 'transfer', 'Select Transfer Category')}
+                                        />
                                         <InputError message={form.errors.category_id} className="mt-1.5" />
                                     </div>
                                 </>
@@ -1049,21 +1043,13 @@ export default function Index({
                                                 <span>New Category</span>
                                             </button>
                                         </div>
-                                        <select
+                                        <SelectInput
                                             id="category_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                            className="mt-1"
                                             value={form.data.category_id}
                                             onChange={(e) => form.setData('category_id', e.target.value)}
-                                        >
-                                            <option value="">Select Category</option>
-                                            {categories
-                                                .filter((c) => matchCategoryType(c.type, form.data.type))
-                                                .map((cat) => (
-                                                    <option key={cat.id} value={cat.id}>
-                                                        {cat.name}
-                                                    </option>
-                                                ))}
-                                        </select>
+                                            options={getCategorySelectOptions(categories, form.data.type, 'Select Category')}
+                                        />
                                         <InputError message={form.errors.category_id} className="mt-1.5" />
                                     </div>
 
@@ -1097,19 +1083,13 @@ export default function Index({
                             {/* Recurrence Cadence */}
                             <div>
                                 <InputLabel htmlFor="frequency" value="Recurrence Cadence" />
-                                <select
+                                <SelectInput
                                     id="frequency"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="mt-1"
                                     value={form.data.frequency}
                                     onChange={(e) => form.setData('frequency', e.target.value as any)}
-                                >
-                                    <option value="monthly">Monthly</option>
-                                    <option value="weekly">Weekly</option>
-                                    <option value="daily">Daily</option>
-                                    <option value="fortnightly">Fortnightly</option>
-                                    <option value="quarterly">Quarterly</option>
-                                    <option value="yearly">Yearly</option>
-                                </select>
+                                    options={RECURRING_FREQUENCY_OPTIONS}
+                                />
                                 <InputError message={form.errors.frequency} className="mt-1.5" />
                             </div>
 

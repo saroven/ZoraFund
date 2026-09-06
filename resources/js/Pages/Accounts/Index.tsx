@@ -22,7 +22,8 @@ import Checkbox from '@/Components/Checkbox';
 import DataView, { Column } from '@/Components/DataView';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
-import { formatCurrency } from '@/lib/formatters';
+import { formatCurrency, formatInputValue } from '@/lib/formatters';
+import { ACCOUNT_TYPE_OPTIONS } from '@/constants/selectOptions';
 
 interface AccountItem {
     id: string;
@@ -117,7 +118,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
             type: acc.type,
             provider: acc.provider || '',
             account_number: acc.account_number || '',
-            initial_balance: (acc.initial_balance ?? acc.balance).toString(),
+            initial_balance: formatInputValue(acc.initial_balance ?? acc.balance),
             currency: acc.currency || 'BDT',
             is_active: acc.is_active ?? true,
             include_in_net_worth: acc.include_in_net_worth,
@@ -564,14 +565,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                                         className="mt-1"
                                         value={data.type}
                                         onChange={(e) => setData('type', e.target.value)}
-                                        options={[
-                                            { value: 'bank', label: 'Bank Account' },
-                                            { value: 'wallet', label: 'Digital Wallet (MFS)' },
-                                            { value: 'cash', label: 'Physical Cash' },
-                                            { value: 'credit_card', label: 'Credit Card' },
-                                            { value: 'investment', label: 'Investment Account' },
-                                            { value: 'other', label: 'Other' },
-                                        ]}
+                                        options={ACCOUNT_TYPE_OPTIONS}
                                     />
                                     <InputError message={errors.type} className="mt-1.5" />
                                 </div>

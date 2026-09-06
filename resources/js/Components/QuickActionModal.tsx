@@ -11,7 +11,9 @@ import { useForm, usePage } from '@inertiajs/react';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
+import SelectInput from '@/Components/SelectInput';
 import CategoryModal from '@/Components/CategoryModal';
+import { getCategorySelectOptions, getAccountSelectOptions } from '@/constants/selectOptions';
 
 export type QuickActionType = 'expense' | 'income' | 'transfer' | 'topup' | 'transaction';
 
@@ -167,18 +169,13 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                     {/* Account Source */}
                     <div>
                         <InputLabel htmlFor="quick_account" value={activeTab === 'transfer' ? 'From Account' : 'Account'} />
-                        <select
+                        <SelectInput
                             id="quick_account"
-                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
+                            className="mt-1"
                             value={data.account_id}
                             onChange={(e) => setData('account_id', e.target.value)}
-                            required
-                        >
-                            <option value="">Select Account</option>
-                            {Array.isArray(accounts) && accounts.map((acc: any) => (
-                                <option key={acc.id} value={acc.id}>{acc.name} ({acc.type})</option>
-                            ))}
-                        </select>
+                            options={getAccountSelectOptions(accounts, 'Select Account', true)}
+                        />
                         <InputError message={errors.account_id} className="mt-1.5" />
                     </div>
 
@@ -186,18 +183,17 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                     {activeTab === 'transfer' ? (
                         <div>
                             <InputLabel htmlFor="quick_to_account" value="To Destination Account" />
-                            <select
+                            <SelectInput
                                 id="quick_to_account"
-                                className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
+                                className="mt-1"
                                 value={data.to_account_id}
                                 onChange={(e) => setData('to_account_id', e.target.value)}
-                                required
-                            >
-                                <option value="">Select Destination Account</option>
-                                {Array.isArray(accounts) && accounts.filter((acc: any) => acc.id !== data.account_id).map((acc: any) => (
-                                    <option key={acc.id} value={acc.id}>{acc.name} ({acc.type})</option>
-                                ))}
-                            </select>
+                                options={getAccountSelectOptions(
+                                    (accounts || []).filter((acc: any) => acc.id !== data.account_id),
+                                    'Select Destination Account',
+                                    true
+                                )}
+                            />
                             <InputError message={errors.to_account_id} className="mt-1.5" />
                         </div>
                     ) : (
@@ -213,17 +209,13 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                                     <span>New Category</span>
                                 </button>
                             </div>
-                            <select
+                            <SelectInput
                                 id="quick_category"
-                                className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                className="mt-1"
                                 value={data.category_id}
                                 onChange={(e) => setData('category_id', e.target.value)}
-                            >
-                                <option value="">Select Category</option>
-                                {finalCategoryList.map((cat: any) => (
-                                    <option key={cat.id} value={cat.id}>{cat.name}</option>
-                                ))}
-                            </select>
+                                options={getCategorySelectOptions(finalCategoryList, undefined, 'Select Category')}
+                            />
                             <InputError message={errors.category_id} className="mt-1.5" />
                         </div>
                     )}

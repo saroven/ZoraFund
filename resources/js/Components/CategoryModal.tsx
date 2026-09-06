@@ -5,7 +5,9 @@ import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
+import SelectInput from '@/Components/SelectInput';
 import PrimaryButton from '@/Components/PrimaryButton';
+import { CATEGORY_TYPE_OPTIONS } from '@/constants/selectOptions';
 
 export interface Category {
     id: string;
@@ -304,16 +306,13 @@ export default function CategoryModal({
 
                         <div className="sm:col-span-5">
                             <InputLabel htmlFor="modal_cat_type" value="Category Type" />
-                            <select
+                            <SelectInput
                                 id="modal_cat_type"
-                                className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none text-xs cursor-pointer"
+                                className="mt-1"
                                 value={form.data.type}
                                 onChange={(e) => form.setData('type', e.target.value as any)}
-                            >
-                                <option value="expense">Expense</option>
-                                <option value="income">Income</option>
-                                <option value="transfer">Transfer</option>
-                            </select>
+                                options={CATEGORY_TYPE_OPTIONS}
+                            />
                         </div>
                     </div>
                     <InputError message={form.errors.name} className="mt-1" />

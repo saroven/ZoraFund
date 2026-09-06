@@ -4,6 +4,7 @@ import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-r
 import { parseDateParts, formatDisplayDate } from '@/lib/formatters';
 
 interface DatePickerProps {
+    id?: string;
     value?: string; // Format: YYYY-MM-DD
     onChange: (date: string) => void;
     placeholder?: string;

@@ -10,9 +10,11 @@ import DataView, { Column } from '@/Components/DataView';
 import DatePicker from '@/Components/DatePicker';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
+import SelectInput from '@/Components/SelectInput';
 import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
-import { formatCurrency } from '@/lib/formatters';
+import { formatCurrency, formatInputValue } from '@/lib/formatters';
+import { GOAL_STATUS_OPTIONS, getAccountSelectOptions } from '@/constants/selectOptions';
 
 interface Goal {
     id: string;
@@ -94,8 +96,8 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
         setData({
             name: goal.name,
             description: goal.description || '',
-            target_amount: goal.target_amount.toString(),
-            current_amount: goal.current_amount ? goal.current_amount.toString() : '0',
+            target_amount: formatInputValue(goal.target_amount),
+            current_amount: formatInputValue(goal.current_amount),
             target_date: goal.target_date ? goal.target_date.split('T')[0] : '',
             priority: goal.priority || 'medium',
             status: goal.status || 'active',
@@ -501,20 +503,13 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
 
                         <div>
                             <InputLabel htmlFor="deposit_account" value="Funding Account" />
-                            <select
+                            <SelectInput
                                 id="deposit_account"
-                                className="w-full border border-slate-300 bg-background px-3 py-2 mt-1 font-mono text-sm text-slate-900"
+                                className="mt-1"
                                 value={depositForm.data.account_id}
                                 onChange={(e) => depositForm.setData('account_id', e.target.value)}
-                                required
-                            >
-                                <option value="">Select account…</option>
-                                {accounts.map((a) => (
-                                    <option key={a.id} value={a.id}>
-                                        {a.name} ({formatCurrency(a.balance)})
-                                    </option>
-                                ))}
-                            </select>
+                                options={getAccountSelectOptions(accounts, 'Select Account...', true)}
+                            />
                             <InputError message={depositForm.errors.account_id} className="mt-1.5" />
                             <p className="mt-1 text-[11px] font-mono text-slate-500">Deposit is deducted from this account and recorded in the ledger.</p>
                         </div>
@@ -619,17 +614,13 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
 
                             <div>
                                 <InputLabel htmlFor="status" value="Status" />
-                                <select
+                                <SelectInput
                                     id="status"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                    className="mt-1"
                                     value={data.status}
                                     onChange={(e) => setData('status', e.target.value as any)}
-                                >
-                                    <option value="active">Active Goal</option>
-                                    <option value="completed">Completed</option>
-                                    <option value="paused">Paused</option>
-                                    <option value="cancelled">Cancelled</option>
-                                </select>
+                                    options={GOAL_STATUS_OPTIONS}
+                                />
                                 <InputError message={errors.status} className="mt-1.5" />
                             </div>
                         </div>
