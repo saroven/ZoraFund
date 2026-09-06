@@ -13,6 +13,8 @@ return new class extends Migration
             $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();
             $table->foreignUuid('account_id')->constrained()->cascadeOnDelete();
             $table->foreignUuid('category_id')->nullable()->constrained()->nullOnDelete();
+            // Debt link (nullable; FK added in debts migration once debts table exists).
+            $table->uuid('debt_id')->nullable();
             $table->enum('type', ['credit', 'debit', 'transfer'])->default('debit');
             $table->decimal('amount', 12, 2);
             $table->string('description')->nullable();
@@ -30,6 +32,7 @@ return new class extends Migration
             $table->index('user_id');
             $table->index('account_id');
             $table->index('category_id');
+            $table->index('debt_id');
             $table->index('type');
             $table->index('transaction_date');
             $table->index('created_at');

@@ -22,6 +22,49 @@ class InsightEngine
     }
 
     /**
+     * Upsert a single active insight per user/type/key.
+     *
+     * Match is user_id + type + data key only (never is_read), DB-agnostic
+     * (no data-> JSON-path where clause). Existing is_read=true is preserved.
+     */
+    private function upsertInsight(string $userId, string $type, ?string $key, mixed $keyValue, array $attributes): void
+    {
+        $candidates = Insight::withoutGlobalScopes()
+            ->where('user_id', $userId)
+            ->where('type', $type)
+            ->where(function ($q) {
+                $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
+            ->get();
+
+        $existing = $candidates->first(function ($insight) use ($key, $keyValue) {
+            if ($key === null) {
+                return true;
+            }
+            $data = is_array($insight->data) ? $insight->data : [];
+            // Loose compare: null category (uncategorized) vs null, uuid vs string.
+            return ($data[$key] ?? null) == $keyValue;
+        });
+
+        if ($existing) {
+            $existing->update($attributes);
+            return;
+        }
+
+        $data = $attributes['data'] ?? [];
+        if ($key !== null && !array_key_exists($key, $data)) {
+            $data[$key] = $keyValue;
+        }
+
+        Insight::create(array_merge($attributes, [
+            'user_id' => $userId,
+            'type' => $type,
+            'data' => $data,
+            'is_read' => false,
+        ]));
+    }
+
+    /**
      * Rule: High spending in a category (> 30% of monthly expense).
      */
     private function checkHighSpending(string $userId): void
@@ -49,13 +92,11 @@ class InsightEngine
             $percentage = ($spending->total / $totalExpense) * 100;
             if ($percentage > 30) {
                 $categoryName = $spending->category?->name ?? 'Uncategorized';
-                Insight::updateOrCreate(
-                    [
-                        'user_id' => $userId,
-                        'type' => 'high_spending',
-                        'data->category_id' => $spending->category_id,
-                        'is_read' => false,
-                    ],
+                $this->upsertInsight(
+                    $userId,
+                    'high_spending',
+                    'category_id',
+                    $spending->category_id,
                     [
                         'title' => "High spending on {$categoryName}",
                         'description' => "You've spent " . number_format($percentage, 1) . "% of your monthly expenses on {$categoryName} (৳" . number_format($spending->total, 2) . ").",
@@ -85,13 +126,11 @@ class InsightEngine
 
         foreach ($goals as $goal) {
             if (!$goal->is_on_track && !$goal->is_overdue) {
-                Insight::updateOrCreate(
-                    [
-                        'user_id' => $userId,
-                        'type' => 'goal_at_risk',
-                        'data->goal_id' => $goal->id,
-                        'is_read' => false,
-                    ],
+                $this->upsertInsight(
+                    $userId,
+                    'goal_at_risk',
+                    'goal_id',
+                    $goal->id,
                     [
                         'title' => "Goal '{$goal->name}' is behind schedule",
                         'description' => "You're at {$goal->progress_percentage}% progress with {$goal->days_remaining} days remaining. Consider increasing your savings rate.",
@@ -133,12 +172,11 @@ class InsightEngine
             $changePercent = (($thisMonthIncome - $lastMonthIncome) / $lastMonthIncome) * 100;
 
             if ($changePercent < -20) {
-                Insight::updateOrCreate(
-                    [
-                        'user_id' => $userId,
-                        'type' => 'income_drop',
-                        'is_read' => false,
-                    ],
+                $this->upsertInsight(
+                    $userId,
+                    'income_drop',
+                    null,
+                    null,
                     [
                         'title' => 'Income has decreased significantly',
                         'description' => "Your income this month (৳" . number_format($thisMonthIncome, 2) . ") is " . number_format(abs($changePercent), 1) . "% lower than last month.",
@@ -167,13 +205,11 @@ class InsightEngine
             ->get();
 
         foreach ($lowBalanceAccounts as $account) {
-            Insight::updateOrCreate(
-                [
-                    'user_id' => $userId,
-                    'type' => 'low_balance',
-                    'data->account_id' => $account->id,
-                    'is_read' => false,
-                ],
+            $this->upsertInsight(
+                $userId,
+                'low_balance',
+                'account_id',
+                $account->id,
                 [
                     'title' => "Low balance in {$account->name}",
                     'description' => "Your {$account->name} account has only ৳" . number_format($account->balance, 2) . " remaining.",
@@ -218,12 +254,11 @@ class InsightEngine
             ->value('avg_daily') ?? 0;
 
         if ($avgDailySpending > 0 && $todaySpending > ($avgDailySpending * 3)) {
-            Insight::updateOrCreate(
-                [
-                    'user_id' => $userId,
-                    'type' => 'spending_spike',
-                    'is_read' => false,
-                ],
+            $this->upsertInsight(
+                $userId,
+                'spending_spike',
+                null,
+                null,
                 [
                     'title' => 'Unusual spending detected today',
                     'description' => "You've spent ৳" . number_format($todaySpending, 2) . " today, which is " . number_format($todaySpending / $avgDailySpending, 1) . "x your daily average.",

@@ -32,10 +32,22 @@ return new class extends Migration
             $table->index('type');
             $table->index('created_at');
         });
+
+        // transactions.debt_id column lives in the base transactions migration;
+        // attach the FK here once both tables exist (fresh DB ordering safe).
+        Schema::table('transactions', function (Blueprint $table) {
+            $table->foreign('debt_id')->references('id')->on('debts')->nullOnDelete();
+        });
     }
 
     public function down(): void
     {
+        Schema::table('transactions', function (Blueprint $table) {
+            try {
+                $table->dropForeign(['debt_id']);
+            } catch (\Throwable) {
+            }
+        });
         Schema::dropIfExists('debts');
     }
 };

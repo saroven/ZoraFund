@@ -25,6 +25,7 @@ class StoreTransactionRequest extends FormRequest
                 }),
             ],
             'type' => ['required', 'in:credit,debit,transfer'],
+            'debt_id' => ['prohibited'],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999999.99'],
             'description' => ['nullable', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:2000'],
