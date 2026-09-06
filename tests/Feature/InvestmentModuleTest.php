@@ -205,4 +205,58 @@ class InvestmentModuleTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('success');
     }
+
+    public function test_trade_store_validation_errors_for_empty_fields(): void
+    {
+        $response = $this->post(route('investments.trades.store'), []);
+
+        $response->assertSessionHasErrors([
+            'account_id',
+            'symbol',
+            'exchange',
+            'side',
+            'qty',
+            'price',
+            'executed_at',
+        ]);
+    }
+
+    public function test_trade_store_validation_errors_for_invalid_values(): void
+    {
+        $response = $this->post(route('investments.trades.store'), [
+            'account_id' => $this->liquid->id,
+            'symbol' => 'GP',
+            'exchange' => 'INVALID_EXCHANGE',
+            'side' => 'HOLD',
+            'qty' => 0,
+            'price' => -10,
+            'executed_at' => now()->addDay()->toDateString(),
+        ]);
+
+        $response->assertSessionHasErrors([
+            'exchange',
+            'side',
+            'qty',
+            'price',
+            'executed_at',
+        ]);
+    }
+
+    public function test_trade_store_validation_error_when_no_brokerage_account(): void
+    {
+        // Delete user's brokerage account
+        $this->broker->delete();
+
+        $response = $this->post(route('investments.trades.store'), [
+            'account_id' => $this->liquid->id,
+            'symbol' => 'GP',
+            'exchange' => 'DSE',
+            'side' => 'BUY',
+            'qty' => 10,
+            'price' => 50,
+            'executed_at' => now()->toDateString(),
+        ]);
+
+        $response->assertSessionHasErrors('brokerage_account_id');
+    }
 }

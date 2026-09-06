@@ -120,7 +120,11 @@ class InvestmentController extends Controller
 
         $d = $r->validated();
         $d['brokerage_account_id'] ??= BrokerageAccount::where('user_id', auth()->id())->value('id');
-        abort_unless($d['brokerage_account_id'], 422, 'Set up your brokerage identity first.');
+        if (! $d['brokerage_account_id']) {
+            throw ValidationException::withMessages([
+                'brokerage_account_id' => 'Set up your brokerage identity first.',
+            ]);
+        }
 
         $d['symbol'] = strtoupper($d['symbol']);
         Instrument::firstOrCreate(

@@ -24,4 +24,33 @@ class StoreTradeRequest extends FormRequest
             'notes' => ['nullable', 'string'],
         ];
     }
+
+    public function attributes(): array
+    {
+        return [
+            'account_id' => 'liquid account',
+            'brokerage_account_id' => 'brokerage account',
+            'symbol' => 'symbol',
+            'exchange' => 'exchange',
+            'side' => 'side',
+            'trade_kind' => 'trade kind',
+            'qty' => 'quantity',
+            'price' => 'price',
+            'executed_at' => 'execution date',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'account_id.required' => 'Please select a liquid account.',
+            'symbol.required' => 'Please enter a stock symbol (e.g. GP).',
+            'qty.required' => 'Please enter the share quantity.',
+            'qty.gt' => 'Quantity must be greater than 0.',
+            'price.required' => 'Please enter the execution price.',
+            'price.gte' => 'Price must be 0 or greater.',
+            'executed_at.required' => 'Please select the execution date.',
+            'executed_at.before_or_equal' => 'Execution date cannot be in the future.',
+        ];
+    }
 }

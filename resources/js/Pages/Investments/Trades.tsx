@@ -41,10 +41,30 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
     const identity = accounts[0] ?? null;
 
     const trade = useForm({
-        brokerage_account_id: '', account_id: '', symbol: '', exchange: 'DSE', trade_kind: 'regular',
+        brokerage_account_id: identity?.id ?? '', account_id: '', symbol: '', exchange: 'DSE', trade_kind: 'regular',
         side: 'BUY', qty: '', price: '', executed_at: new Date().toISOString().slice(0, 10),
     });
+    const openTrade = () => {
+        trade.clearErrors();
+        trade.setData({
+            brokerage_account_id: identity?.id ?? '', account_id: '', symbol: '', exchange: 'DSE', trade_kind: 'regular',
+            side: 'BUY', qty: '', price: '', executed_at: new Date().toISOString().slice(0, 10),
+        });
+        setIsTradeOpen(true);
+    };
     const closeTrade = () => { setIsTradeOpen(false); trade.reset(); trade.clearErrors(); };
+
+    const submitTrade = (e: React.FormEvent) => {
+        e.preventDefault();
+        trade.transform((data) => ({
+            ...data,
+            brokerage_account_id: identity?.id || data.brokerage_account_id || '',
+        }));
+        trade.post(route('investments.trades.store'), {
+            preserveScroll: true,
+            onSuccess: () => closeTrade(),
+        });
+    };
 
     const feePreview = (() => {
         const q = Number(trade.data.qty) || 0;
@@ -180,7 +200,7 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                         identity ? (
                             <button
                                 type="button"
-                                onClick={() => setIsTradeOpen(true)}
+                                onClick={openTrade}
                                 className="inline-flex items-center gap-1 px-3 py-1.5 h-9 text-xs font-mono font-bold border border-slate-900 bg-slate-900 text-white hover:bg-white hover:text-slate-900 transition-colors cursor-pointer"
                             >
                                 <Plus className="h-3.5 w-3.5" /><span>Record Trade</span>
@@ -190,7 +210,7 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                 />
 
                 <Modal show={isTradeOpen} onClose={closeTrade} maxWidth="2xl">
-                    <form onSubmit={(e) => { e.preventDefault(); router.post(route('investments.trades.store'), { ...trade.data, brokerage_account_id: identity?.id || '' }, { onSuccess: () => closeTrade() }); }} className="p-8 space-y-6 bg-white">
+                    <form onSubmit={submitTrade} className="p-8 space-y-6 bg-white">
                         <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                             <div>
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">LEDGER ENTRY</span>
@@ -201,45 +221,83 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                             </button>
                         </div>
 
-                        <div className="flex border border-slate-900 text-xs font-mono">
-                            {(['BUY', 'SELL'] as const).map((s) => (
-                                <button
-                                    key={s}
-                                    type="button"
-                                    onClick={() => trade.setData('side', s)}
-                                    aria-pressed={trade.data.side === s}
-                                    className={`flex-1 py-2 font-bold uppercase transition-colors cursor-pointer ${trade.data.side === s ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'}`}
-                                >
-                                    {s === 'BUY' ? 'Buy' : 'Sell'}
-                                </button>
-                            ))}
+                        {Object.keys(trade.errors).length > 0 && (
+                            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-mono space-y-1">
+                                <p className="font-bold uppercase tracking-wider">Please correct the errors below:</p>
+                                <ul className="list-disc list-inside space-y-0.5">
+                                    {Object.entries(trade.errors).map(([field, err]) => (
+                                        <li key={field}>{err}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+
+                        <div className="space-y-1">
+                            <div className="flex border border-slate-900 text-xs font-mono">
+                                {(['BUY', 'SELL'] as const).map((s) => (
+                                    <button
+                                        key={s}
+                                        type="button"
+                                        onClick={() => trade.setData('side', s)}
+                                        aria-pressed={trade.data.side === s}
+                                        className={`flex-1 py-2 font-bold uppercase transition-colors cursor-pointer ${trade.data.side === s ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'}`}
+                                    >
+                                        {s === 'BUY' ? 'Buy' : 'Sell'}
+                                    </button>
+                                ))}
+                            </div>
+                            <InputError message={trade.errors.side} className="mt-1" />
                         </div>
 
                         <div>
                             <InputLabel value="Liquid Account*" />
-                            <select className={`${selectClass} w-full mt-1`} value={trade.data.account_id} onChange={(e) => trade.setData('account_id', e.target.value)}>
+                            <select
+                                className={`${selectClass} w-full mt-1 ${trade.errors.account_id ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
+                                value={trade.data.account_id}
+                                onChange={(e) => trade.setData('account_id', e.target.value)}
+                            >
                                 <option value="">Select…</option>
                                 {liquidAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                             </select>
                             <InputError message={trade.errors.account_id} className="mt-1.5" />
+                            <InputError message={trade.errors.brokerage_account_id} className="mt-1.5" />
                             <p className="text-[11px] font-mono text-slate-500 mt-1.5">Trading as {identity?.label} · {identity?.client_code || identity?.bo_id || ''}</p>
                         </div>
 
                         <div>
                             <InputLabel htmlFor="trade-symbol" value="Symbol (e.g. GP)*" />
-                            <TextInput id="trade-symbol" className="w-full mt-1 font-mono uppercase" value={trade.data.symbol} onChange={(e) => trade.setData('symbol', e.target.value.toUpperCase())} />
+                            <TextInput
+                                id="trade-symbol"
+                                className={`w-full mt-1 font-mono uppercase ${trade.errors.symbol ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
+                                value={trade.data.symbol}
+                                onChange={(e) => trade.setData('symbol', e.target.value.toUpperCase())}
+                            />
                             <InputError message={trade.errors.symbol} className="mt-1.5" />
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
                                 <InputLabel htmlFor="trade-qty" value="Quantity*" />
-                                <TextInput id="trade-qty" type="number" step="0.00000001" className="w-full mt-1" value={trade.data.qty} onChange={(e) => trade.setData('qty', e.target.value)} />
+                                <TextInput
+                                    id="trade-qty"
+                                    type="number"
+                                    step="0.00000001"
+                                    className={`w-full mt-1 ${trade.errors.qty ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
+                                    value={trade.data.qty}
+                                    onChange={(e) => trade.setData('qty', e.target.value)}
+                                />
                                 <InputError message={trade.errors.qty} className="mt-1.5" />
                             </div>
                             <div>
                                 <InputLabel htmlFor="trade-price" value="Price (BDT)*" />
-                                <TextInput id="trade-price" type="number" step="0.01" className="w-full mt-1" value={trade.data.price} onChange={(e) => trade.setData('price', e.target.value)} />
+                                <TextInput
+                                    id="trade-price"
+                                    type="number"
+                                    step="0.01"
+                                    className={`w-full mt-1 ${trade.errors.price ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
+                                    value={trade.data.price}
+                                    onChange={(e) => trade.setData('price', e.target.value)}
+                                />
                                 <InputError message={trade.errors.price} className="mt-1.5" />
                             </div>
                         </div>
@@ -247,23 +305,38 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
                                 <InputLabel value="Exchange" />
-                                <select className={`${selectClass} w-full mt-1`} value={trade.data.exchange} onChange={(e) => trade.setData('exchange', e.target.value)}>
+                                <select
+                                    className={`${selectClass} w-full mt-1 ${trade.errors.exchange ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
+                                    value={trade.data.exchange}
+                                    onChange={(e) => trade.setData('exchange', e.target.value)}
+                                >
                                     <option>DSE</option><option>CSE</option><option>NAV</option><option>BANK</option>
                                 </select>
+                                <InputError message={trade.errors.exchange} className="mt-1.5" />
                             </div>
                             <div>
                                 <InputLabel value="Trade Kind" />
-                                <select className={`${selectClass} w-full mt-1`} value={trade.data.trade_kind} onChange={(e) => trade.setData('trade_kind', e.target.value)}>
+                                <select
+                                    className={`${selectClass} w-full mt-1 ${trade.errors.trade_kind ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
+                                    value={trade.data.trade_kind}
+                                    onChange={(e) => trade.setData('trade_kind', e.target.value)}
+                                >
                                     <option value="regular">Regular (laga 0.025%)</option>
                                     <option value="block">Block ≥50L (laga 0.0125%)</option>
                                     <option value="bond">Bond (Tk50 flat)</option>
                                 </select>
+                                <InputError message={trade.errors.trade_kind} className="mt-1.5" />
                             </div>
                         </div>
 
                         <div>
                             <InputLabel value="Execution Date*" />
-                            <DatePicker value={trade.data.executed_at} onChange={(v) => trade.setData('executed_at', v)} placeholder="Select Date" className="w-full mt-1" />
+                            <DatePicker
+                                value={trade.data.executed_at}
+                                onChange={(v) => trade.setData('executed_at', v)}
+                                placeholder="Select Date"
+                                className="w-full mt-1"
+                            />
                             <InputError message={trade.errors.executed_at} className="mt-1.5" />
                         </div>
 
