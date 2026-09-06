@@ -173,4 +173,102 @@ class LedgerIntegrityTest extends TestCase
         $this->assertEquals('debts', $debtFk['foreign_table']);
         $this->assertEquals('set null', strtolower($debtFk['on_delete'] ?? $debtFk['onDelete'] ?? ''));
     }
+
+    // ─── Phase 2: policies + ownership ──────────────────────────
+
+    public function test_owner_can_update_own_transaction_and_cross_user_is_hidden(): void
+    {
+        $tx = Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'type' => 'debit',
+            'amount' => 500,
+            'transaction_date' => now()->toDateString(),
+        ]);
+
+        // Owner flow works now that policies are registered (was 500 before C3).
+        $response = $this->actingAs($this->user)->put(route('transactions.update', $tx->id), [
+            'description' => 'updated',
+        ]);
+        $response->assertRedirect();
+
+        $other = User::factory()->create();
+        $response = $this->actingAs($other)->put(route('transactions.update', $tx->id), [
+            'description' => 'hijack',
+        ]);
+        $response->assertNotFound();
+
+        $response = $this->actingAs($other)->get(route('transactions.show', $tx->id));
+        $response->assertNotFound();
+    }
+
+    public function test_debt_delete_blocked_when_payments_came_from_other_accounts(): void
+    {
+        $this->actingAs($this->user);
+
+        $second = Account::create([
+            'user_id' => $this->user->id,
+            'name' => 'Second',
+            'type' => 'bank',
+            'balance' => 50000,
+            'initial_balance' => 50000,
+            'currency' => 'BDT',
+            'is_active' => true,
+            'include_in_net_worth' => true,
+        ]);
+
+        $debt = Debt::create([
+            'user_id' => $this->user->id,
+            'name' => 'Mixed Loan',
+            'type' => 'personal_loan',
+            'total_amount' => 20000,
+            'current_balance' => 20000,
+            'status' => 'active',
+            'linked_account_id' => $this->account->id,
+        ]);
+
+        app(DebtService::class)->recordPayment($debt, 5000, $second->id);
+
+        $response = $this->delete(route('debts.destroy', $debt->id));
+        $response->assertStatus(422);
+        $this->assertDatabaseHas('debts', ['id' => $debt->id]);
+    }
+
+    public function test_recurring_job_has_overlap_protection(): void
+    {
+        $middleware = (new \App\Modules\Recurring\Jobs\ProcessRecurringTransactionsJob)->middleware();
+        $this->assertNotEmpty($middleware);
+        $this->assertTrue(collect($middleware)->contains(
+            fn ($m) => $m instanceof \Illuminate\Queue\Middleware\WithoutOverlapping
+        ));
+    }
+
+    public function test_insight_listener_covers_create_update_delete_after_commit(): void
+    {
+        $listener = \App\Modules\Transaction\Listeners\TriggerInsightCheck::class;
+        $this->assertTrue(is_a($listener, \Illuminate\Contracts\Queue\ShouldQueue::class, true));
+        $this->assertTrue(is_a($listener, \Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit::class, true));
+
+        foreach ([
+            \App\Modules\Transaction\Events\TransactionCreated::class,
+            \App\Modules\Transaction\Events\TransactionUpdated::class,
+            \App\Modules\Transaction\Events\TransactionDeleted::class,
+        ] as $event) {
+            $this->assertTrue(
+                \Illuminate\Support\Facades\Event::hasListeners($event),
+                "No listener registered for {$event}."
+            );
+        }
+
+        $param = (new \ReflectionMethod($listener, 'handle'))->getParameters()[0]->getType();
+        $accepted = $param instanceof \ReflectionUnionType
+            ? collect($param->getTypes())->map(fn ($t) => $t->getName())->all()
+            : [$param->getName()];
+        foreach (['TransactionCreated', 'TransactionUpdated', 'TransactionDeleted'] as $short) {
+            $this->assertTrue(
+                collect($accepted)->contains(fn ($n) => str_ends_with($n, $short)),
+                "handle() does not accept {$short} (would TypeError)."
+            );
+        }
+    }
 }

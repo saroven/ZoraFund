@@ -209,8 +209,7 @@ class CategoryTest extends TestCase
 
         $response = $this->actingAs($this->user)->delete(route('categories.destroy', $systemCat->id));
 
-        $response->assertRedirect();
-        $response->assertSessionHas('error', 'Default system categories cannot be deleted.');
+        $response->assertForbidden();
         $this->assertDatabaseHas('categories', ['id' => $systemCat->id]);
     }
 
@@ -222,8 +221,9 @@ class CategoryTest extends TestCase
 
         $response = $this->actingAs($this->user)->delete(route('categories.destroy', $otherCat->id));
 
+        // Indistinguishable from nonexistent (no oracle): scoped lookup 404s.
         $response->assertRedirect();
-        $response->assertSessionHas('error', 'Unauthorized category deletion.');
+        $response->assertSessionHas('error', 'Category not found.');
         $this->assertDatabaseHas('categories', ['id' => $otherCat->id]);
     }
 

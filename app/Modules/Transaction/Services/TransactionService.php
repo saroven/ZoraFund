@@ -186,6 +186,9 @@ class TransactionService
         unset($data['debt_id']);
 
         return DB::transaction(function () use ($transaction, $data) {
+            // Lock the row first: two concurrent edits must serialize or the
+            // reverse/apply pair double-counts.
+            $transaction = Transaction::whereKey($transaction->getKey())->lockForUpdate()->firstOrFail();
             // Reverse the old transaction's effect on balance
             $this->reverseAccountBalance($transaction);
 
@@ -211,6 +214,7 @@ class TransactionService
         abort_if($transaction->debt_id !== null, 422, 'Debt-linked transactions must be managed via Debts.');
 
         return DB::transaction(function () use ($transaction) {
+            $transaction = Transaction::whereKey($transaction->getKey())->lockForUpdate()->firstOrFail();
             // Reverse the balance
             $this->reverseAccountBalance($transaction);
 

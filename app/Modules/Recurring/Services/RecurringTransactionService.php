@@ -97,7 +97,7 @@ class RecurringTransactionService
                 $reference = 'REC-' . substr($recurringTransaction->id, 0, 8) . '-' . $settleDate;
 
                 abort_if(
-                    Transaction::where('reference', $reference)->exists(),
+                    Transaction::where('user_id', $ownerId)->where('reference', $reference)->exists(),
                     422,
                     'A transaction for this settlement date has already been recorded.'
                 );

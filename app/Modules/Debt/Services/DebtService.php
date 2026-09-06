@@ -22,7 +22,8 @@ class DebtService
     public function create(array $data, ?string $accountId = null): Debt
     {
         return DB::transaction(function () use ($data, $accountId) {
-            // Owner comes from the BelongsToUser trait (web context only).
+            $ownerId = $data['user_id'] ?? auth()->id();
+            abort_unless($ownerId, 401);
             unset($data['user_id']);
 
             // If current_balance not specified, default to total_amount
@@ -39,14 +40,16 @@ class DebtService
             }
 
             $debt = Debt::create($data);
+            $debt->user_id = $debt->user_id ?: $ownerId;
+            $debt->save();
 
             // Credit loan amount to selected account
             if ($accountId) {
-                $account = Account::where('user_id', auth()->id())->find($accountId);
+                $account = Account::where('user_id', $debt->user_id)->lockForUpdate()->find($accountId);
                 if ($account) {
                     $account->increment('balance', (float) $data['total_amount']);
 
-                    Transaction::create([
+                    $tx = new Transaction([
                         'account_id' => $account->id,
                         'debt_id' => $debt->id,
                         'type' => 'credit',
@@ -54,6 +57,8 @@ class DebtService
                         'description' => "Loan Received: {$debt->name}",
                         'transaction_date' => now()->toDateString(),
                     ]);
+                    $tx->user_id = $debt->user_id;
+                    $tx->save();
                 }
             }
 
@@ -74,14 +79,23 @@ class DebtService
     public function delete(Debt $debt): bool
     {
         return DB::transaction(function () use ($debt) {
+            $debt = Debt::whereKey($debt->getKey())->lockForUpdate()->firstOrFail();
+
+            // Payments may have come from any account: only auto-reverse when
+            // every payment came from the linked account. Otherwise the money
+            // would stay out while the liability vanishes — require explicit
+            // write-off instead of silently deleting.
+            $foreignPayments = $debt->payments()->where('account_id', '!=', $debt->linked_account_id)->exists();
+            abort_if($foreignPayments, 422, 'Debt has payments from other accounts; write it off explicitly.');
+
             if ($debt->linked_account_id && (float) $debt->current_balance > 0) {
-                $account = Account::where('user_id', auth()->id())->find($debt->linked_account_id);
+                $account = Account::where('user_id', $debt->user_id)->lockForUpdate()->find($debt->linked_account_id);
                 if ($account) {
                     // Reverse remaining unpaid balance from bank account
                     $reversalAmount = (float) $debt->current_balance;
                     $account->decrement('balance', $reversalAmount);
 
-                    Transaction::create([
+                    $tx = new Transaction([
                         'account_id' => $account->id,
                         'debt_id' => $debt->id,
                         'type' => 'debit',
@@ -89,6 +103,8 @@ class DebtService
                         'description' => "Liability Deleted / Reversal: {$debt->name}",
                         'transaction_date' => now()->toDateString(),
                     ]);
+                    $tx->user_id = $debt->user_id;
+                    $tx->save();
                 }
             }
 
@@ -99,6 +115,9 @@ class DebtService
     public function recordPayment(Debt $debt, float $paymentAmount, string $accountId): Debt
     {
         return DB::transaction(function () use ($debt, $paymentAmount, $accountId) {
+            // Lock the ledger row first: concurrent payments must serialize.
+            $debt = Debt::whereKey($debt->getKey())->lockForUpdate()->firstOrFail();
+
             // Never deduct more than is owed: clamp first, deduct the applied amount.
             $appliedAmount = min($paymentAmount, max(0, (float) $debt->current_balance));
             $newBalance = max(0, (float) $debt->current_balance - $paymentAmount);
@@ -110,10 +129,10 @@ class DebtService
             ]);
 
             if ($appliedAmount > 0) {
-                $account = Account::where('user_id', auth()->id())->lockForUpdate()->findOrFail($accountId);
+                $account = Account::where('user_id', $debt->user_id)->lockForUpdate()->findOrFail($accountId);
                 $account->decrement('balance', $appliedAmount);
 
-                Transaction::create([
+                $tx = new Transaction([
                     'account_id' => $account->id,
                     'debt_id' => $debt->id,
                     'type' => 'debit',
@@ -121,6 +140,8 @@ class DebtService
                     'description' => "Debt Pay-Down: {$debt->name}",
                     'transaction_date' => now()->toDateString(),
                 ]);
+                $tx->user_id = $debt->user_id;
+                $tx->save();
             }
 
             return $debt->fresh(['payments.account']);

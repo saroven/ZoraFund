@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
@@ -19,6 +20,11 @@ class ProcessRecurringTransactionsJob implements ShouldQueue
     public function __construct()
     {
         $this->onQueue('default');
+    }
+
+    public function middleware(): array
+    {
+        return [new WithoutOverlapping()];
     }
 
     public function handle(RecurringTransactionService $recurringTransactionService): void

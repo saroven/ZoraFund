@@ -57,11 +57,15 @@ class TransactionController extends Controller
 
     public function show(Transaction $transaction): RedirectResponse
     {
+        Gate::authorize('view', $transaction);
+
         return redirect()->route('transactions.index', ['search' => $transaction->description ?? $transaction->reference]);
     }
 
     public function edit(Transaction $transaction): RedirectResponse
     {
+        Gate::authorize('view', $transaction);
+
         return redirect()->route('transactions.index', ['edit' => $transaction->id]);
     }
 
@@ -111,19 +115,14 @@ class TransactionController extends Controller
 
     public function destroyCategory(string $category): RedirectResponse
     {
-        $cat = Category::withoutGlobalScopes()->find($category);
+        // Scoped lookup: cross-user and system UUIDs all 404 alike (no oracle).
+        $cat = Category::find($category);
 
         if (! $cat) {
             return back()->with('error', 'Category not found.');
         }
 
-        if ($cat->is_system) {
-            return back()->with('error', 'Default system categories cannot be deleted.');
-        }
-
-        if ($cat->user_id !== auth()->id()) {
-            return back()->with('error', 'Unauthorized category deletion.');
-        }
+        abort_if($cat->is_system || $cat->user_id !== auth()->id(), 403);
 
         $cat->delete();
 
