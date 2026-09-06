@@ -945,6 +945,21 @@ class DemoDataSeeder extends Seeder
                 $investment->expected_return_rate = $inv['expected_return_rate'] ?? null;
                 $investment->notes = $inv['notes'];
                 $investment->save();
+
+                if ($bankAccount) {
+                    $purchaseDate = $inv['purchase_date'] instanceof \Carbon\Carbon
+                        ? $inv['purchase_date']->toDateString()
+                        : (string) $inv['purchase_date'];
+
+                    \App\Modules\Transaction\Models\Transaction::create([
+                        'user_id' => $user->id,
+                        'account_id' => $bankAccount->id,
+                        'type' => 'debit',
+                        'amount' => $inv['total_invested'],
+                        'description' => "Investment Purchase: {$inv['name']}",
+                        'transaction_date' => $purchaseDate,
+                    ]);
+                }
             }
         }
     }
