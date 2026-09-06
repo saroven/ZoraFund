@@ -94,6 +94,10 @@ class RecurringTransactionService
             $ownerId = $recurringTransaction->user_id;
 
             if ($recordTxn && $accountId) {
+                if ($recurringTransaction->type === 'transfer') {
+                    abort_if(!$toAccountId, 422, 'Destination account is required for transfer recurring schedules.');
+                }
+
                 $reference = 'REC-' . substr($recurringTransaction->id, 0, 8) . '-' . $settleDate;
 
                 abort_if(

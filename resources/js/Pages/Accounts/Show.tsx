@@ -71,13 +71,31 @@ export default function Show({ account, transactions }: Props) {
         }
     };
 
-    const chartData = [
-        { name: 'Jan', balance: account.balance * 0.8 },
-        { name: 'Feb', balance: account.balance * 0.85 },
-        { name: 'Mar', balance: account.balance * 0.9 },
-        { name: 'Apr', balance: account.balance * 0.95 },
-        { name: 'May', balance: account.balance },
-    ];
+    const sortedTx = [...recentTransactions].sort((a, b) => 
+        new Date(a.transaction_date).getTime() - new Date(b.transaction_date).getTime()
+    );
+
+    // Compute balance progression from real transaction history
+    let runningBalance = Number(account.balance);
+    sortedTx.forEach((tx) => {
+        const amt = Number(tx.amount);
+        if (tx.type === 'credit') runningBalance -= amt;
+        else runningBalance += amt;
+    });
+
+    const chartData = sortedTx.map((tx) => {
+        const amt = Number(tx.amount);
+        if (tx.type === 'credit') runningBalance += amt;
+        else runningBalance -= amt;
+        return {
+            name: formatDisplayDate(tx.transaction_date),
+            balance: runningBalance,
+        };
+    });
+
+    if (chartData.length === 0) {
+        chartData.push({ name: 'Current', balance: Number(account.balance) });
+    }
 
     return (
         <AppLayout header="Account Details">

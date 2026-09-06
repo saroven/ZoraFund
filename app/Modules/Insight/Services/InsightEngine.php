@@ -154,6 +154,11 @@ class InsightEngine
      */
     private function checkIncomeDrop(string $userId): void
     {
+        // Gate until mid-month (day 15+) to prevent false positives when comparing partial month to full month
+        if (now()->day < 15) {
+            return;
+        }
+
         $thisMonthIncome = Transaction::withoutGlobalScopes()
             ->where('user_id', $userId)
             ->where('type', 'credit')

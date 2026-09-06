@@ -22,7 +22,7 @@ return new class extends Migration
             $table->enum('status', ['active', 'paid_off', 'paused'])->default('active');
             $table->string('color', 7)->nullable();
             $table->text('notes')->nullable();
-            $table->uuid('linked_account_id')->nullable();
+            $table->foreignUuid('linked_account_id')->nullable()->constrained('accounts')->nullOnDelete();
             $table->timestamps();
             $table->softDeletes();
 

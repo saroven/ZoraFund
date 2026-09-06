@@ -100,18 +100,29 @@ class CsvImportService
                 $typeRaw = $typeIdx !== null ? trim(strtolower($row[$typeIdx] ?? 'debit')) : 'debit';
 
                 $timestamp = strtotime($dateRaw);
-                $date = $timestamp ? date('Y-m-d', $timestamp) : date('Y-m-d');
+                // Reject invalid or unparseable dates instead of defaulting to today
+                if (!$timestamp) {
+                    continue;
+                }
+                $date = date('Y-m-d', $timestamp);
                 $amount = abs(floatval(preg_replace('/[^0-9.]/', '', $amountRaw)));
                 $type = in_array($typeRaw, ['credit', 'income', 'topup']) ? 'credit' : 'debit';
 
                 if ($amount > 0) {
+                    $refHash = 'CSV-' . md5($accountId . '|' . $date . '|' . $description . '|' . $amount . '|' . $type);
+
+                    // Skip exact duplicate imports to prevent double-counting ledger balances
+                    if (\App\Modules\Transaction\Models\Transaction::where('account_id', $accountId)->where('reference', $refHash)->exists()) {
+                        continue;
+                    }
+
                     $this->transactionService->create([
                         'account_id' => $accountId,
                         'transaction_date' => $date,
                         'description' => $description,
                         'amount' => $amount,
                         'type' => $type,
-                        'reference' => 'CSV Import',
+                        'reference' => $refHash,
                         'tags' => ['csv-import'],
                     ]);
                     $importedCount++;

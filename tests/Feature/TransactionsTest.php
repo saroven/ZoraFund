@@ -289,4 +289,34 @@ class TransactionsTest extends TestCase
 
         $this->assertEquals($initialBalance + 25000, $this->account->fresh()->balance);
     }
+
+    public function test_scope_for_account_includes_inbound_transfers(): void
+    {
+        $secondAccount = Account::create([
+            'user_id' => $this->user->id,
+            'name' => 'Savings Account',
+            'type' => 'bank',
+            'balance' => 10000,
+            'initial_balance' => 10000,
+            'currency' => 'BDT',
+            'is_active' => true,
+            'include_in_net_worth' => true,
+        ]);
+
+        // Transfer from $this->account to $secondAccount
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'to_account_id' => $secondAccount->id,
+            'type' => 'transfer',
+            'amount' => 3000,
+            'description' => 'Transfer to Savings',
+            'transaction_date' => now()->toDateString(),
+        ]);
+
+        $resultsForSecond = Transaction::forAccount($secondAccount->id)->get();
+
+        $this->assertCount(1, $resultsForSecond);
+        $this->assertEquals(3000, $resultsForSecond->first()->amount);
+    }
 }

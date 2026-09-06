@@ -14,7 +14,7 @@ class InsightController extends Controller
     {
         $insights = Insight::active()
             ->orderBy('is_read')
-            ->orderBy('severity', 'desc')
+            ->orderByRaw("CASE severity WHEN 'critical' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END")
             ->orderBy('created_at', 'desc')
             ->get();
 

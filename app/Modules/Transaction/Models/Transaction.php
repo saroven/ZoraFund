@@ -82,7 +82,10 @@ class Transaction extends Model
 
     public function scopeForAccount($query, string $accountId)
     {
-        return $query->where('account_id', $accountId);
+        return $query->where(function ($q) use ($accountId) {
+            $q->where('account_id', $accountId)
+              ->orWhere('to_account_id', $accountId);
+        });
     }
 
     public function scopeForCategory($query, string $categoryId)

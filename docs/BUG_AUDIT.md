@@ -36,32 +36,32 @@ Status convention: `[ ]` = open. Check off when fixed + covered by test.
 
 ## High — balance concurrency, filtering, insights, performance
 
-### H1. Update/delete reverse + recurring settle race + missing `WithoutOverlapping` `[ ]`
+### H1. Update/delete reverse + recurring settle race + missing `WithoutOverlapping` [x]
 - Files: `TransactionService.php:183-199,204-215` (no `lockForUpdate` on tx row), `Recurring/Services/RecurringTransactionService.php:99-103` (`where('reference')->exists()` no user scope, no lock), migration `2024_01_01_000004_create_transactions_table.php:21` (`reference` not unique), `Recurring/Jobs/ProcessRecurringTransactionsJob.php:15-70` (catch-up loop, no `WithoutOverlapping` queue middleware), `DebtService.php:101-110` (debt row not locked).
 - Fix: `lockForUpdate()` tx + debt rows; unique index on `reference` (nullable) or `(user_id, reference)`; `where('user_id', $ownerId)` in dedup check; add `WithoutOverlapping` to job.
 
-### H2. `DebtService` writes ownerless, lockless, `auth()`-dependent rows `[ ]`
+### H2. `DebtService` writes ownerless, lockless, `auth()`-dependent rows [x]
 - File: `app/Modules/Debt/Services/DebtService.php:45,78-91,113-123`.
 - `Account::where('user_id', auth()->id())->find()`, `increment/decrement` without lock (except payment account), `Transaction::create` with no `user_id` (trait hook → null in queue/console).
 - Fix: pass `$userId` explicitly (like `TransactionService::create:161-166` and `RecurringTransactionService::settle:124,145,171`), scope + `lockForUpdate()` all balance writes.
 
-### H3. `scopeForAccount` hides inbound transfers `[ ]`
+### H3. `scopeForAccount` hides inbound transfers [x]
 - Files: `Transaction/Models/Transaction.php:83-86` (only `account_id`), used in `TransactionService.php:30-32,82-84,112-114`.
 - Fix: `where('account_id', $id)->orWhere('to_account_id', $id)` (careful with grouping) for list/summary/counts.
 
-### H4. `Debt::delete` only reverses linked account `[ ]`
+### H4. `Debt::delete` only reverses linked account [x]
 - File: `DebtService.php:76-96`. Payments from any account, reversal only to `linked_account_id`; no-linked-account debts reverse nothing.
 - Fix: reverse per-payment account breakdown, or block delete with non-zero payment history (require explicit write-off).
 
-### H5. Insight severity sort is alphabetical `[ ]`
+### H5. Insight severity sort is alphabetical [x]
 - File: `Insight/Controllers/InsightController.php:15-19` (`orderBy('severity','desc')` → warning > info > critical).
 - Fix: `ORDER BY CASE severity WHEN 'critical' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END` (see `GoalService.php:12` pattern).
 
-### H6. Income-drop false positive first half of month `[ ]`
+### H6. Income-drop false positive first half of month [x]
 - File: `InsightEngine.php:116-156`. Partial current month vs full last month.
 - Fix: gate until e.g. day >= 15, or compare same-day-last-month / prorate.
 
-### H7. `show`/`edit` without authorize; `destroyCategory` oracle `[ ]`
+### H7. `show`/`edit` without authorize; `destroyCategory` oracle [x]
 - Files: `TransactionController.php:58-66` (no `Gate::authorize`, leaks description/reference into redirect), `:112-131` (`withoutGlobalScopes()->find()` + 3 distinct messages = UUID enumeration).
 - Fix: `Gate::authorize('view', $tx)`; scoped `Category::find()` → 404 then `abort_if(403)`.
 
@@ -75,7 +75,7 @@ Status convention: `[ ]` = open. Check off when fixed + covered by test.
 - Cause: `addDeposit()` increments `$goal->current_amount`, but **never deducts funds from any bank/cash `Account`** and **never creates a `Transaction`**. Deposit actions silently create unbacked balance on goals without updating the user's account balances or transaction ledger. Product decision required: either goals are off-ledger (then label in UI) or ledger-backed.
 - Fix (if ledger-backed): require an `account_id` parameter in `addDeposit()`, deduct funds under a row lock (`lockForUpdate()`), and record a transaction in the ledger.
 
-### H10. `ReportController` date range filters ignored by trend charts `[ ]`
+### H10. `ReportController` date range filters ignored by trend charts [x]
 - File: `app/Modules/Report/Controllers/ReportController.php:59-68`
 - Cause: When user selects custom `date_from` and `date_to` filters on the Reports page, `ReportController` passes custom range to `getCategoryBreakdown()`, but passes `$months` (default 6) to `getMonthlyTrend()` and `getGrowthTrend()`. Pie chart updates, but line charts ignore custom date filter.
 - Fix: Update `getMonthlyTrend` and `getGrowthTrend` to accept custom date boundaries (`date_from`, `date_to`).
@@ -94,33 +94,33 @@ Status convention: `[ ]` = open. Check off when fixed + covered by test.
 
 ## Medium — validation, reporting, UX truthfulness
 
-### M1. Budget hides deficits, drops uncategorized `[ ]`
+### M1. Budget hides deficits, drops uncategorized [x]
 - File: `Budget/Services/BudgetService.php:47,59-83,100-107`. `remaining_budget = max(0,...)`; overall % budgeted-only vs `total_spent` incl. unbudgeted; `null`-keyed uncategorized bucket never added; `:47` queries `['debit','expense']` but txs are `credit|debit|transfer`.
 - Fix: allow negative remaining (style red), scope both KPIs consistently, add uncategorized to totals, drop dead `'expense'` arm.
 
-### M2. Fabricated charts / dead controls `[ ]`
+### M2. Fabricated charts / dead controls [x]
 - Files: `resources/js/Pages/Accounts/Show.tsx:70-76` (`balance*[0.8..1.0]` labeled "BALANCE PROGRESSION"), `Components/Dashboard/AnalyticsHub.tsx:23,92-102,207` (timeframe sets state only, claims "Audited Dataset"), `Pages/Transactions/Index.tsx:329-334`, `Components/Dashboard/TransactionLedgerWidget.tsx:152,161-163` (transfers as `-`/expense, no transfer tab).
 - Fix: back Show chart with snapshots or remove; wire timeframe to `router.get` or remove; neutral `⇄` rendering + transfer filter.
 
-### M3. Goal date/progress `[ ]`
+### M3. Goal date/progress [x]
 - Files: `Goal/Models/Goal.php:70-93`, `Goal/Services/GoalService.php:29-33`. Due-today marked overdue (`isPast()` on midnight cast); `days_remaining` clamped at 0; `diffInDays` truncation makes 1-day goals instantly behind; manual `completed` silently reverts.
 - Fix: compare `endOfDay`, return signed days, ceil day diffs or min 1-day denominator, 422 or respect manual completion explicitly.
 
-### M4. Recurring settle advances schedule with no ledger entry (incl. missing transfer destination) `[ ]`
+### M4. Recurring settle advances schedule with no ledger entry (incl. missing transfer destination) [x]
 - Files: `RecurringTransactionService.php:147-180`, `Recurring/Controllers/RecurringTransactionController.php:60-66,93-98`, `Jobs/ProcessRecurringTransactionsJob.php:38-40`.
 - Cause: transfer with null `$toAccountId`, unknown type, or `record_transaction=false` skips the insert but still runs `advanceNextDueDate()+save()`. For transfers specifically: throw `422` if `$toAccountId` missing.
 - Fix: only `advanceNextDueDate()` on successful insert (or explicit skip reason); require `to_account_id` for transfer type on store+update.
 
-### M5. CSV import duplicates + coercion; events pre-commit (incl. invalid-date default) `[ ]`
+### M5. CSV import duplicates + coercion; events pre-commit (incl. invalid-date default) [x]
 - Files: `Transaction/Services/CsvImportService.php:93-120,102-114`, `TransactionService.php:172,195,211`, `Transaction/Listeners/TriggerInsightCheck.php:13`.
 - Cause: unparseable dates silently default to `today` (`strtotime` fallback); `abs(preg_replace...)` mangles negatives/EU decimals; non-credit → `debit`; every row `reference='CSV Import'` with no content hash → re-import duplicates everything and corrupts balances. Outer `DB::transaction` + per-row nested tx + pre-commit events.
 - Fix: validate dates strictly, skip/report invalid rows; generate unique reference hash per row (`CSV-` + md5) to ignore double imports; preserve sign; strict type validation; `ShouldDispatchAfterCommit`, handle update/delete insights.
 
-### M6. FK / cascade issues `[ ]`
+### M6. FK / cascade issues [x]
 - Files: `Budget/Database/Migrations/2026_09_03_000008...:14` (`cascadeOnDelete` deletes budget history on category delete), `Debt/Database/Migrations/2026_09_03_000009...:26` (no FK for `linked_account_id`), `AccountService.php:71-74` (soft-delete leaves txs visible while `transactions.account_id` is `cascadeOnDelete`).
 - Fix: `restrict`/`nullOnDelete` for budgets, FK for linked account, decide soft-delete restore vs hard purge with ledger annotation.
 
-### M7. Report windows disagree, empty months vanish, no TZ `[ ]`
+### M7. Report windows disagree, empty months vanish, no TZ [x]
 - Files: `Report/Controllers/ReportController.php:54-62`, `TransactionService.php:234-242,285`, `SnapshotService.php:32-40,100-111`, `InsightEngine.php:196-218`, `PrintTransactions.tsx:72-73` (`'income'` vs `'credit'` dead branch).
 - Fix: align to calendar months, zero-fill trend, use user timezone (`auth()->user()->timezone`, default Asia/Dhaka) for bucketing, fix print type check, add `limit()` + SQL-side dedup to `getGrowthTrend`.
 

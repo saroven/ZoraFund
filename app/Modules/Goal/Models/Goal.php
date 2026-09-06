@@ -70,23 +70,21 @@ class Goal extends Model
     public function getDaysRemainingAttribute(): ?int
     {
         if (!$this->target_date) return null;
-        return max(0, now()->diffInDays($this->target_date, false));
+        return (int) ceil(now()->diffInSeconds($this->target_date->endOfDay(), false) / 86400);
     }
 
     public function getIsOverdueAttribute(): bool
     {
         if (!$this->target_date) return false;
-        return $this->target_date->isPast() && $this->status === 'active';
+        return $this->target_date->endOfDay()->isPast() && $this->status === 'active';
     }
 
     public function getIsOnTrackAttribute(): bool
     {
         if (!$this->target_date || $this->target_amount <= 0) return true;
 
-        $totalDays = $this->created_at->diffInDays($this->target_date);
-        $elapsedDays = $this->created_at->diffInDays(now());
-
-        if ($totalDays <= 0) return $this->progress_percentage >= 100;
+        $totalDays = max(1, (int) ceil($this->created_at->diffInSeconds($this->target_date->endOfDay()) / 86400));
+        $elapsedDays = max(0, (int) floor($this->created_at->diffInSeconds(now()) / 86400));
 
         $expectedProgress = ($elapsedDays / $totalDays) * 100;
         return $this->progress_percentage >= $expectedProgress * 0.8; // 80% threshold
