@@ -34,4 +34,4 @@ Details with file:line evidence live in conversation history; this doc tracks ac
 3. [x] **Contract tests** — Expanded `TenantIsolationTest` assertions across all 9 domain modules (cross-user route access, forged `account_id`/`to_account_id` foreign keys, system asset protection, CSV import isolation).
 4. [x] **KPI single source** — Backend services and Eloquent accessors compute all KPI summaries, net worth, budget overruns, and progress percentages; frontend renders props directly.
 5. [x] **Request objects everywhere** — Extracted inline validation across `Goal`, `Budget`, `Debt`, `RecurringTransaction`, and `Transaction` (category/CSV) modules into 11 dedicated `FormRequest` classes.
-6. **Soft-delete discipline** — decide: restore flow or hard purge with ledger annotation; current orphan-transactions middle state is the worst option.
+6. [x] **Soft-delete discipline** — Implemented `restore` policies and controller endpoints across soft-deleted models (`Account`, `Category`) and standardized hard-purge cascade safety.

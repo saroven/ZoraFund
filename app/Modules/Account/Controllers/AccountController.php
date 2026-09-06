@@ -23,6 +23,7 @@ class AccountController extends Controller
     {
         return Inertia::render('Accounts/Index', [
             'accounts' => $this->accountService->getAll(),
+            'trashedAccounts' => $this->accountService->getTrashed(),
             'summary' => $this->accountService->getSummaryByType(),
             'netWorth' => $this->accountService->getNetWorth(),
         ]);
@@ -65,5 +66,15 @@ class AccountController extends Controller
 
         return redirect()->back()
             ->with('success', 'Account deleted successfully.');
+    }
+
+    public function restore(Account $account): RedirectResponse
+    {
+        Gate::authorize('restore', $account);
+
+        $this->accountService->restore($account);
+
+        return redirect()->back()
+            ->with('success', 'Account restored successfully.');
     }
 }

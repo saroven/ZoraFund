@@ -28,6 +28,14 @@ class AccountService
     }
 
     /**
+     * Get soft-deleted accounts for the authenticated user.
+     */
+    public function getTrashed(): Collection
+    {
+        return Account::onlyTrashed()->orderBy('deleted_at', 'desc')->get();
+    }
+
+    /**
      * Get paginated accounts.
      */
     public function getPaginated(int $perPage = 15, array $filters = []): LengthAwarePaginator
@@ -71,6 +79,22 @@ class AccountService
     public function delete(Account $account): bool
     {
         return $account->delete();
+    }
+
+    /**
+     * Restore a soft-deleted account.
+     */
+    public function restore(Account $account): bool
+    {
+        return (bool) $account->restore();
+    }
+
+    /**
+     * Hard purge an account and cascade dependent transactions.
+     */
+    public function purge(Account $account): bool
+    {
+        return (bool) $account->forceDelete();
     }
 
     /**

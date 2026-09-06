@@ -9,6 +9,7 @@ import {
     ArrowUpRight,
     Edit2,
     Trash2,
+    RotateCcw,
     X
 } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
@@ -34,6 +35,7 @@ interface AccountItem {
     is_active: boolean;
     include_in_net_worth: boolean;
     notes: string | null;
+    deleted_at?: string | null;
 }
 
 interface SummaryItem {
@@ -44,11 +46,12 @@ interface SummaryItem {
 
 interface Props {
     accounts: AccountItem[];
+    trashedAccounts?: AccountItem[];
     summary: SummaryItem[];
     netWorth: number;
 }
 
-export default function Index({ accounts = [], summary = [], netWorth = 0 }: Props) {
+export default function Index({ accounts = [], trashedAccounts = [], summary = [], netWorth = 0 }: Props) {
     const { url } = usePage();
     const [searchQuery, setSearchQuery] = useState(() =>
         typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : '',
@@ -65,6 +68,12 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
     const [selectedType, setSelectedType] = useState<string>('all');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingAccount, setEditingAccount] = useState<AccountItem | null>(null);
+
+    useEffect(() => {
+        if (selectedType === 'trashed' && trashedAccounts.length === 0) {
+            setSelectedType('all');
+        }
+    }, [selectedType, trashedAccounts]);
 
     const getAccountBadge = (type: string) => {
         switch (type) {
@@ -144,17 +153,24 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
         }
     };
 
+    const handleRestoreAccount = (acc: AccountItem) => {
+        if (confirm(`Are you sure you want to restore "${acc.name}"?`)) {
+            router.post(route('accounts.restore', acc.id));
+        }
+    };
+
     const filteredAccounts = useMemo(() => {
-        return accounts.filter((acc) => {
+        const sourceList = selectedType === 'trashed' ? trashedAccounts : accounts;
+        return sourceList.filter((acc) => {
             const matchesSearch =
                 acc.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 (acc.provider && acc.provider.toLowerCase().includes(searchQuery.toLowerCase()));
 
-            const matchesType = selectedType === 'all' || acc.type === selectedType;
+            const matchesType = selectedType === 'all' || selectedType === 'trashed' || acc.type === selectedType;
 
             return matchesSearch && matchesType;
         });
-    }, [accounts, searchQuery, selectedType]);
+    }, [accounts, trashedAccounts, searchQuery, selectedType]);
 
     const totalLiquidAssets = useMemo(() => {
         return accounts.reduce((sum, a) => sum + (Number(a.balance) || 0), 0);
@@ -204,8 +220,14 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                 });
             }
         });
+        if (trashedAccounts.length > 0) {
+            standardTabs.push({
+                key: 'trashed',
+                label: `Archived (${trashedAccounts.length})`,
+            });
+        }
         return standardTabs;
-    }, [typeCounts]);
+    }, [typeCounts, trashedAccounts]);
 
     // DataView List Mode Columns
     const columns: Column<AccountItem>[] = [
@@ -220,9 +242,15 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                             {styleInfo.icon}
                         </div>
                         <div>
-                            <Link href={route('accounts.show', acc.id)} className="font-bold text-slate-900 hover:underline">
-                                {acc.name}
-                            </Link>
+                            {selectedType === 'trashed' ? (
+                                <span className="font-bold text-slate-500 line-through">
+                                    {acc.name}
+                                </span>
+                            ) : (
+                                <Link href={route('accounts.show', acc.id)} className="font-bold text-slate-900 hover:underline">
+                                    {acc.name}
+                                </Link>
+                            )}
                             <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest block mt-0.5">
                                 {acc.provider || acc.type}
                             </span>
@@ -256,32 +284,47 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
             align: 'right',
             render: (acc) => (
                 <div className="flex items-center justify-end gap-1 font-mono text-xs">
-                    <Link
-                        href={route('accounts.show', acc.id)}
-                        className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors"
-                        title="View Account Details"
-                        aria-label={`View details for ${acc.name}`}
-                    >
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                    </Link>
-                    <button
-                        type="button"
-                        onClick={() => openEditModal(acc)}
-                        className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
-                        title="Edit Account"
-                        aria-label={`Edit ${acc.name}`}
-                    >
-                        <Edit2 className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => handleDeleteAccount(acc)}
-                        className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
-                        title="Delete Account"
-                        aria-label={`Delete ${acc.name}`}
-                    >
-                        <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    {selectedType === 'trashed' ? (
+                        <button
+                            type="button"
+                            onClick={() => handleRestoreAccount(acc)}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-slate-900 bg-emerald-50 hover:bg-emerald-600 hover:text-white border border-emerald-300 hover:border-emerald-600 transition-colors cursor-pointer text-xs font-mono font-bold"
+                            title="Restore Account"
+                            aria-label={`Restore ${acc.name}`}
+                        >
+                            <RotateCcw className="h-3.5 w-3.5" />
+                            <span>Restore</span>
+                        </button>
+                    ) : (
+                        <>
+                            <Link
+                                href={route('accounts.show', acc.id)}
+                                className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors"
+                                title="View Account Details"
+                                aria-label={`View details for ${acc.name}`}
+                            >
+                                <ArrowUpRight className="h-3.5 w-3.5" />
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={() => openEditModal(acc)}
+                                className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                                title="Edit Account"
+                                aria-label={`Edit ${acc.name}`}
+                            >
+                                <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleDeleteAccount(acc)}
+                                className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
+                                title="Delete Account"
+                                aria-label={`Delete ${acc.name}`}
+                            >
+                                <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                        </>
+                    )}
                 </div>
             )
         }
@@ -290,8 +333,9 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
     // DataView Card Mode Renderer
     const renderAccountCard = (account: AccountItem) => {
         const styleInfo = getAccountBadge(account.type);
+        const isTrashed = selectedType === 'trashed' || !!account.deleted_at;
         return (
-            <div className="border-2 border-slate-900 bg-white p-6 space-y-6 flex flex-col justify-between h-full">
+            <div className={`border-2 ${isTrashed ? 'border-slate-300 bg-slate-50 opacity-90' : 'border-slate-900 bg-white'} p-6 space-y-6 flex flex-col justify-between h-full`}>
                 <div>
                     <div className="flex items-start justify-between border-b border-slate-200 pb-4">
                         <div className="flex items-center gap-3">
@@ -299,7 +343,7 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                                 {styleInfo.icon}
                             </div>
                             <div>
-                                <h4 className="font-serif font-bold text-slate-900 text-base">
+                                <h4 className={`font-serif font-bold text-base ${isTrashed ? 'text-slate-500 line-through' : 'text-slate-900'}`}>
                                     {account.name}
                                 </h4>
                                 <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest block mt-0.5">
@@ -309,29 +353,46 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
                         </div>
 
                         <div className="flex items-center gap-1">
-                            <button
-                                type="button"
-                                onClick={() => openEditModal(account)}
-                                className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
-                                title="Edit Account"
-                                aria-label={`Edit ${account.name}`}
-                            >
-                                <Edit2 className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => handleDeleteAccount(account)}
-                                className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
-                                title="Delete Account"
-                                aria-label={`Delete ${account.name}`}
-                            >
-                                <Trash2 className="h-3.5 w-3.5" />
-                            </button>
+                            {isTrashed ? (
+                                <button
+                                    type="button"
+                                    onClick={() => handleRestoreAccount(account)}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-slate-900 bg-emerald-50 hover:bg-emerald-600 hover:text-white border border-emerald-300 hover:border-emerald-600 transition-colors cursor-pointer text-xs font-mono font-bold"
+                                    title="Restore Account"
+                                    aria-label={`Restore ${account.name}`}
+                                >
+                                    <RotateCcw className="h-3.5 w-3.5" />
+                                    <span>Restore</span>
+                                </button>
+                            ) : (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={() => openEditModal(account)}
+                                        className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                                        title="Edit Account"
+                                        aria-label={`Edit ${account.name}`}
+                                    >
+                                        <Edit2 className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDeleteAccount(account)}
+                                        className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
+                                        title="Delete Account"
+                                        aria-label={`Delete ${account.name}`}
+                                    >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                </>
+                            )}
                         </div>
                     </div>
 
                     <div className="my-6 space-y-1">
-                        <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest block">Current Balance</span>
+                        <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest block">
+                            {isTrashed ? 'Archived Balance' : 'Current Balance'}
+                        </span>
                         <div className="text-3xl font-mono font-bold text-slate-900 tabular-nums">
                             {formatCurrency(account.balance)}
                         </div>
@@ -340,15 +401,17 @@ export default function Index({ accounts = [], summary = [], netWorth = 0 }: Pro
 
                 <div className="pt-4 border-t border-slate-200 flex items-center justify-between font-mono text-xs">
                     <span className="border border-slate-300 px-2 py-0.5 text-[10px] font-bold uppercase bg-background">
-                        {styleInfo.label}
+                        {isTrashed ? 'DELETED' : styleInfo.label}
                     </span>
-                    <Link
-                        href={route('accounts.show', account.id)}
-                        className="text-slate-900 font-bold hover:underline inline-flex items-center gap-1"
-                    >
-                        <span>Inspect</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                    </Link>
+                    {!isTrashed && (
+                        <Link
+                            href={route('accounts.show', account.id)}
+                            className="text-slate-900 font-bold hover:underline inline-flex items-center gap-1"
+                        >
+                            <span>Inspect</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                        </Link>
+                    )}
                 </div>
             </div>
         );

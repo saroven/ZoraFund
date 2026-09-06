@@ -31,4 +31,9 @@ class CategoryPolicy
     {
         return ! $category->is_system && $user->id === $category->user_id;
     }
+
+    public function restore(User $user, Category $category): bool
+    {
+        return ! $category->is_system && $user->id === $category->user_id;
+    }
 }
