@@ -152,8 +152,8 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                             {recentGoals && recentGoals.length > 0 ? (
                                 <div className="space-y-2">
                                     {recentGoals.map((goal: any) => {
-                                        const progress = goal.progress_percentage ?? Math.min(100, Math.round((goal.current_amount / goal.target_amount) * 100));
-                                        const remaining = goal.remaining_amount ?? Math.max(0, goal.target_amount - goal.current_amount);
+                                        const progress = goal.progress_percentage ?? 0;
+                                        const remaining = goal.remaining_amount ?? 0;
                                         const overdue = goal.is_overdue;
                                         const timing = overdue
                                             ? 'Overdue'
