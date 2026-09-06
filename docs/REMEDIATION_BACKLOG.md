@@ -31,7 +31,7 @@ Details with file:line evidence live in conversation history; this doc tracks ac
 
 1. [x] **Policies over scopes** — wire policies across all domain modules (`Goal`, `Budget`, `Debt`, `RecurringTransaction`, `Insight`, `Category`, `Account`, `Transaction`) and register in `AppServiceProvider`; global scope stays as backstop.
 2. [x] **Single money kernel** — `LedgerService` owns all balance mutations (transfers, debt payments/issuances, goal deposits) with DB row locks (`lockForUpdate()`); deletes transfer-blind-spot and desync risks.
-3. **Contract tests** — Pest tests asserting tenant isolation per endpoint (`actingAs A, touch B's UUID → 404/422`); cheapest P0 insurance.
+3. [x] **Contract tests** — Expanded `TenantIsolationTest` assertions across all 9 domain modules (cross-user route access, forged `account_id`/`to_account_id` foreign keys, system asset protection, CSV import isolation).
 4. [x] **KPI single source** — Backend services and Eloquent accessors compute all KPI summaries, net worth, budget overruns, and progress percentages; frontend renders props directly.
 5. [x] **Request objects everywhere** — Extracted inline validation across `Goal`, `Budget`, `Debt`, `RecurringTransaction`, and `Transaction` (category/CSV) modules into 11 dedicated `FormRequest` classes.
 6. **Soft-delete discipline** — decide: restore flow or hard purge with ledger annotation; current orphan-transactions middle state is the worst option.

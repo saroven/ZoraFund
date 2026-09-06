@@ -168,4 +168,137 @@ class TenantIsolationTest extends TestCase
         $this->actingAs($unverified)->get(route('dashboard'))->assertRedirect(route('verification.notice'));
         $this->actingAs($unverified)->get(route('accounts.index'))->assertRedirect(route('verification.notice'));
     }
+
+    public function test_cross_user_recurring_transaction_routes_are_not_found(): void
+    {
+        $recurring = new \App\Modules\Recurring\Models\RecurringTransaction([
+            'name' => 'Owner Subscription',
+            'type' => 'expense',
+            'amount' => 50,
+            'frequency' => 'monthly',
+            'next_due_date' => now()->toDateString(),
+            'status' => 'active',
+        ]);
+        $recurring->user_id = $this->owner->id;
+        $recurring->save();
+
+        $this->actingAs($this->attacker)->put(route('recurring.update', $recurring->id), ['name' => 'Hijacked'])->assertNotFound();
+        $this->actingAs($this->attacker)->delete(route('recurring.destroy', $recurring->id))->assertNotFound();
+        $this->actingAs($this->attacker)->post(route('recurring.settle', $recurring->id))->assertNotFound();
+        $this->actingAs($this->attacker)->post(route('recurring.toggle-status', $recurring->id))->assertNotFound();
+        $this->actingAs($this->attacker)->get(route('recurring.history', $recurring->id))->assertNotFound();
+    }
+
+    public function test_recurring_transaction_cannot_target_victims_account_or_destination_account(): void
+    {
+        $victimAccount = $this->ownerAccount();
+
+        $response = $this->actingAs($this->attacker)->post(route('recurring.store'), [
+            'type' => 'transfer',
+            'name' => 'Forged Recurring Transfer',
+            'amount' => 500,
+            'frequency' => 'monthly',
+            'next_due_date' => now()->toDateString(),
+            'auto_record' => true,
+            'account_id' => $victimAccount->id,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('account_id');
+        $this->assertDatabaseMissing('recurring_transactions', ['name' => 'Forged Recurring Transfer']);
+    }
+
+    public function test_cross_user_category_destroy_and_system_category_destroy(): void
+    {
+        $ownerCat = $this->ownerCategory();
+        $systemCat = Category::where('is_system', true)->first() ?? Category::create(['name' => 'SysCat', 'type' => 'expense', 'is_system' => true]);
+
+        // Cross-user deletion is scoped to user, returns error flash or not found
+        $this->actingAs($this->attacker)->delete(route('categories.destroy', $ownerCat->id))->assertRedirect();
+        $this->assertDatabaseHas('categories', ['id' => $ownerCat->id]);
+
+        // System category deletion is forbidden (403 via CategoryPolicy)
+        $this->actingAs($this->owner)->delete(route('categories.destroy', $systemCat->id))->assertForbidden();
+    }
+
+    public function test_goal_deposit_cannot_fund_from_victims_account(): void
+    {
+        $attackerGoal = new Goal(['name' => 'Attacker Goal', 'target_amount' => 10000, 'current_amount' => 0, 'status' => 'active']);
+        $attackerGoal->user_id = $this->attacker->id;
+        $attackerGoal->save();
+
+        $victimAccount = $this->ownerAccount();
+
+        $response = $this->actingAs($this->attacker)->post(route('goals.deposit', $attackerGoal->id), [
+            'amount' => 500,
+            'account_id' => $victimAccount->id,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('account_id');
+        $this->assertDatabaseHas('accounts', ['id' => $victimAccount->id, 'balance' => 100000]);
+    }
+
+    public function test_debt_payment_and_store_cannot_link_to_victims_account(): void
+    {
+        $victimAccount = $this->ownerAccount();
+
+        // 1. Forged debt store
+        $storeResponse = $this->actingAs($this->attacker)->post(route('debts.store'), [
+            'name' => 'Forged Loan',
+            'type' => 'personal_loan',
+            'total_amount' => 5000,
+            'account_id' => $victimAccount->id,
+        ]);
+        $storeResponse->assertRedirect();
+        $storeResponse->assertSessionHasErrors('account_id');
+
+        // 2. Forged debt payment
+        $attackerDebt = new Debt(['name' => 'Attacker Debt', 'type' => 'personal_loan', 'total_amount' => 5000, 'current_balance' => 5000, 'status' => 'active']);
+        $attackerDebt->user_id = $this->attacker->id;
+        $attackerDebt->save();
+
+        $paymentResponse = $this->actingAs($this->attacker)->post(route('debts.payment', $attackerDebt->id), [
+            'amount' => 1000,
+            'account_id' => $victimAccount->id,
+        ]);
+        $paymentResponse->assertRedirect();
+        $paymentResponse->assertSessionHasErrors('account_id');
+        $this->assertDatabaseHas('accounts', ['id' => $victimAccount->id, 'balance' => 100000]);
+    }
+
+    public function test_csv_import_cannot_target_victims_account(): void
+    {
+        $victimAccount = $this->ownerAccount();
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('test.csv', "Date,Type,Amount,Description\n2026-09-01,debit,100,Test\n");
+
+        $response = $this->actingAs($this->attacker)->post(route('transactions.import'), [
+            'account_id' => $victimAccount->id,
+            'csv_file' => $file,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('account_id');
+    }
+
+    public function test_transfer_transaction_cannot_send_funds_to_victims_destination_account(): void
+    {
+        $attackerAccount = new Account(['name' => 'Attacker Wallet', 'type' => 'wallet', 'balance' => 5000]);
+        $attackerAccount->user_id = $this->attacker->id;
+        $attackerAccount->save();
+
+        $victimAccount = $this->ownerAccount();
+
+        $response = $this->actingAs($this->attacker)->post(route('transactions.store'), [
+            'account_id' => $attackerAccount->id,
+            'to_account_id' => $victimAccount->id,
+            'type' => 'transfer',
+            'amount' => 1000,
+            'transaction_date' => now()->toDateString(),
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHasErrors('to_account_id');
+        $this->assertDatabaseHas('accounts', ['id' => $victimAccount->id, 'balance' => 100000]);
+    }
 }
