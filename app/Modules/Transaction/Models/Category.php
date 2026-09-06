@@ -35,7 +35,6 @@ class Category extends Model
         'name',
         'type',
         'color',
-        'is_system',
         'sort_order',
     ];
 
