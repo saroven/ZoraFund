@@ -22,12 +22,12 @@ Status convention: `[ ]` = open. Check off when fixed + covered by test.
   2. `TransactionService::update/delete` only reverses `accounts.balance`, never `debts.current_balance`. Editing/deleting a "Debt Pay-Down" debit refunds the account but leaves debt reduced = money created. Same for "Loan Received" / "Liability Deleted" rows.
 - Fix: add scoped rule `Rule::exists('debts','id')->where('user_id', auth()->id())` to store/update; change migration to `foreignUuid('debt_id')->nullable()->constrained()->nullOnDelete()`; block editing `debt_id`-linked txs via normal update/delete OR adjust `debts.current_balance` symmetrically in same DB tx.
 
-### C3. Policies are dead code — never registered, wrong namespace `[ ]`
+### C3. Policies are dead code — never registered, wrong namespace [x]
 - Files: `app/Modules/Account/Policies/AccountPolicy.php`, `app/Modules/Transaction/Policies/TransactionPolicy.php`, `app/Providers/AppServiceProvider.php:21-24` (registers nothing), `Account/Controllers/AccountController.php:40,49,59`, `Transaction/Controllers/TransactionController.php:70,80`.
 - Cause: Laravel discovers `App\Policies\*`, not `App\Modules\*\Policies\*`. No `Gate::policy()` / `AuthServiceProvider`. `Gate::authorize` resolves to no policy → owner throws, cross-user only 404s today via `BelongsToUser` scope.
 - Fix: explicit `Gate::policy(Account::class, AccountPolicy::class)` etc. in `AppServiceProvider::boot()`, add missing Goal/Budget/Debt/Recurring/Insight/Category policies.
 
-### C4. Net worth defined twice + floored at zero `[ ]`
+### C4. Net worth defined twice + floored at zero [x]
 - Files: `app/Modules/Account/Services/AccountService.php:79-88` (`max(0, assets-liabilities)`), `app/Modules/Snapshot/Services/SnapshotService.php:25` (`sum(balance)` of `include_in_net_worth`, debts never subtracted).
 - Effect: insolvent users see ৳0; dashboard vs snapshot trend disagree; indebted users overstated in history.
 - Fix: single definition (assets − liabilities, allow negative), reuse in both services.
@@ -65,12 +65,12 @@ Status convention: `[ ]` = open. Check off when fixed + covered by test.
 - Files: `TransactionController.php:58-66` (no `Gate::authorize`, leaks description/reference into redirect), `:112-131` (`withoutGlobalScopes()->find()` + 3 distinct messages = UUID enumeration).
 - Fix: `Gate::authorize('view', $tx)`; scoped `Category::find()` → 404 then `abort_if(403)`.
 
-### H8. `AccountController::show` causes PHP Memory Exhaustion (HTTP 500) on active accounts `[ ]`
+### H8. `AccountController::show` causes PHP Memory Exhaustion (HTTP 500) on active accounts [x]
 - File: `app/Modules/Account/Controllers/AccountController.php:43`
 - Cause: `$account->load(['transactions.category', 'transactions.toAccount'])` loads all transaction records into memory without pagination or limit. For accounts with high transaction volume, PHP crashes with `Allowed memory size of X bytes exhausted`.
 - Fix: Remove `$account->load('transactions...')` in the controller; paginate transactions via `TransactionService::getPaginated(20, ['account_id' => $account->id])`.
 
-### H9. `GoalService::addDeposit()` generates virtual money — no account deduction or transaction ledger entry `[ ]`
+### H9. `GoalService::addDeposit()` generates virtual money — no account deduction or transaction ledger entry [x]
 - Files: `app/Modules/Goal/Services/GoalService.php:44-58`, `app/Modules/Goal/Controllers/GoalController.php:74-94`
 - Cause: `addDeposit()` increments `$goal->current_amount`, but **never deducts funds from any bank/cash `Account`** and **never creates a `Transaction`**. Deposit actions silently create unbacked balance on goals without updating the user's account balances or transaction ledger. Product decision required: either goals are off-ledger (then label in UI) or ledger-backed.
 - Fix (if ledger-backed): require an `account_id` parameter in `addDeposit()`, deduct funds under a row lock (`lockForUpdate()`), and record a transaction in the ledger.
@@ -80,12 +80,12 @@ Status convention: `[ ]` = open. Check off when fixed + covered by test.
 - Cause: When user selects custom `date_from` and `date_to` filters on the Reports page, `ReportController` passes custom range to `getCategoryBreakdown()`, but passes `$months` (default 6) to `getMonthlyTrend()` and `getGrowthTrend()`. Pie chart updates, but line charts ignore custom date filter.
 - Fix: Update `getMonthlyTrend` and `getGrowthTrend` to accept custom date boundaries (`date_from`, `date_to`).
 
-### H11. `chunkById` on string UUIDs with custom ordering in CSV export — skips/duplicates records `[ ]`
+### H11. `chunkById` on string UUIDs with custom ordering in CSV export — skips/duplicates records [x]
 - File: `app/Modules/Transaction/Controllers/TransactionController.php:177-204`
 - Cause: `Transaction` uses UUID string PKs. `export` calls `chunkById(250)` with `orderBy('transaction_date', 'desc')->orderBy('id')`. `chunkById` paginates by `id > lastId ORDER BY id ASC`, which conflicts with the custom date ordering and lexicographic UUID paging → skipped/duplicated rows on export. (Does not reliably throw; data-loss/omission risk.) Note `ReportExportController.php:60` already uses `cursor()` correctly.
 - Fix: Replace `chunkById()` with `cursor()` (`Transaction::where('user_id', auth()->id())->orderBy('transaction_date', 'desc')->cursor()`). Demoted from Critical: export-only, no ledger corruption.
 
-### H12. Unregistered event listener `TriggerInsightCheck` — insights never auto-trigger `[ ]`
+### H12. Unregistered event listener `TriggerInsightCheck` — insights never auto-trigger [x]
 - Files: `app/Modules/Transaction/Listeners/TriggerInsightCheck.php:9-17`, `app/Providers/AppServiceProvider.php:21-24`, `bootstrap/app.php:7-22` (no `withEvents` discovery, no `Event::listen`).
 - Cause: `TriggerInsightCheck` (handles only `TransactionCreated`) is never registered. Firing `TransactionCreated` in `TransactionService::create` does nothing. Updates/deletes have no insight listeners at all.
 - Fix: Explicitly register `TransactionCreated`, `TransactionUpdated`, `TransactionDeleted` listeners in `AppServiceProvider::boot()`, implement `ShouldDispatchAfterCommit` on events/listeners to prevent pre-commit execution. Demoted from Critical: stale insights, not money loss.
