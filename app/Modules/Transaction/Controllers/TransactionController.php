@@ -7,13 +7,14 @@ use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Services\TransactionService;
 use App\Modules\Transaction\Services\CsvImportService;
+use App\Modules\Transaction\Requests\StoreCategoryRequest;
+use App\Modules\Transaction\Requests\ImportCsvRequest;
 use App\Modules\Transaction\Requests\StoreTransactionRequest;
 use App\Modules\Transaction\Requests\UpdateTransactionRequest;
 use App\Modules\Account\Models\Account;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -89,15 +90,11 @@ class TransactionController extends Controller
             ->with('success', 'Transaction deleted successfully.');
     }
 
-    public function storeCategory(Request $request): RedirectResponse
+    public function storeCategory(StoreCategoryRequest $request): RedirectResponse
     {
         Gate::authorize('create', Category::class);
 
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:credit,debit,income,expense,transfer'],
-            'color' => ['nullable', 'string', 'max:50'],
-        ]);
+        $validated = $request->validated();
 
         // Normalize credit -> income, debit -> expense, transfer -> transfer to match the DB enum
         $typeMap = [
@@ -131,13 +128,8 @@ class TransactionController extends Controller
         return back()->with('success', 'Category deleted successfully.');
     }
 
-    public function import(Request $request): RedirectResponse
+    public function import(ImportCsvRequest $request): RedirectResponse
     {
-        $request->validate([
-            'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
-            'account_id' => ['required', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
-        ]);
-
         $result = $this->csvImportService->validateAndImport(
             $request->file('csv_file'),
             $request->account_id

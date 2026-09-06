@@ -5,13 +5,15 @@ namespace App\Modules\Recurring\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Account\Models\Account;
 use App\Modules\Recurring\Models\RecurringTransaction;
+use App\Modules\Recurring\Requests\StoreRecurringTransactionRequest;
+use App\Modules\Recurring\Requests\UpdateRecurringTransactionRequest;
+use App\Modules\Recurring\Requests\SettleRecurringTransactionRequest;
 use App\Modules\Recurring\Services\RecurringTransactionService;
 use App\Modules\Transaction\Models\Category;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use App\Modules\Transaction\Models\Transaction;
@@ -33,75 +35,21 @@ class RecurringTransactionController extends Controller
         ]);
     }
 
-    private function categoryRule(): array
-    {
-        return [
-            'nullable',
-            Rule::exists('categories', 'id')->where(function ($q) {
-                $q->where('user_id', auth()->id())->orWhere('is_system', true);
-            }),
-        ];
-    }
-
-    public function store(Request $request): RedirectResponse
+    public function store(StoreRecurringTransactionRequest $request): RedirectResponse
     {
         Gate::authorize('create', RecurringTransaction::class);
 
-        $validated = $request->validate([
-            'type'             => ['required', 'in:expense,income,transfer'],
-            'name'             => ['required', 'string', 'max:255'],
-            'description'      => ['nullable', 'string', 'max:1000'],
-            'amount'           => ['required', 'numeric', 'min:0.01'],
-            'category_id'      => $this->categoryRule(),
-            'frequency'        => ['required', 'in:daily,weekly,fortnightly,monthly,quarterly,yearly'],
-            'billing_day'      => ['nullable', 'integer', 'min:1', 'max:31'],
-            'next_due_date'    => ['required', 'date'],
-            'end_date'         => ['nullable', 'date', 'after_or_equal:next_due_date'],
-            'total_cycles'     => ['nullable', 'integer', 'min:1'],
-            'reminder_days'    => ['nullable', 'integer', 'min:0', 'max:30'],
-            'auto_record'      => ['nullable', 'boolean'],
-            'account_id'       => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
-            'to_account_id'    => [
-                'nullable',
-                Rule::requiredIf($request->input('type') === 'transfer' && $request->boolean('auto_record')),
-                'different:account_id',
-                Rule::exists('accounts', 'id')->where('user_id', auth()->id()),
-            ],
-        ]);
-
-        $this->recurringTransactionService->create($validated);
+        $this->recurringTransactionService->create($request->validated());
 
         return redirect()->back()
             ->with('success', 'Recurring schedule created successfully.');
     }
 
-    public function update(Request $request, RecurringTransaction $recurring): RedirectResponse
+    public function update(UpdateRecurringTransactionRequest $request, RecurringTransaction $recurring): RedirectResponse
     {
         Gate::authorize('update', $recurring);
 
-        $validated = $request->validate([
-            'type'             => ['sometimes', 'in:expense,income,transfer'],
-            'name'             => ['sometimes', 'required', 'string', 'max:255'],
-            'description'      => ['nullable', 'string', 'max:1000'],
-            'amount'           => ['sometimes', 'numeric', 'min:0.01'],
-            'category_id'      => $this->categoryRule(),
-            'frequency'        => ['sometimes', 'in:daily,weekly,fortnightly,monthly,quarterly,yearly'],
-            'billing_day'      => ['nullable', 'integer', 'min:1', 'max:31'],
-            'next_due_date'    => ['sometimes', 'date'],
-            'end_date'         => ['nullable', 'date'],
-            'total_cycles'     => ['nullable', 'integer', 'min:1'],
-            'status'           => ['nullable', 'in:active,paused,completed,cancelled'],
-            'reminder_days'    => ['nullable', 'integer', 'min:0', 'max:30'],
-            'auto_record'      => ['nullable', 'boolean'],
-            'account_id'       => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
-            'to_account_id'    => [
-                'nullable',
-                'different:account_id',
-                Rule::exists('accounts', 'id')->where('user_id', auth()->id()),
-            ],
-        ]);
-
-        $this->recurringTransactionService->update($recurring, $validated);
+        $this->recurringTransactionService->update($recurring, $request->validated());
 
         return redirect()->back()
             ->with('success', 'Recurring schedule updated successfully.');
@@ -117,18 +65,11 @@ class RecurringTransactionController extends Controller
             ->with('success', 'Recurring schedule removed successfully.');
     }
 
-    public function settle(Request $request, RecurringTransaction $recurring): RedirectResponse
+    public function settle(SettleRecurringTransactionRequest $request, RecurringTransaction $recurring): RedirectResponse
     {
         Gate::authorize('update', $recurring);
 
-        $validated = $request->validate([
-            'settle_date'        => ['nullable', 'date'],
-            'account_id'         => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
-            'to_account_id'      => ['nullable', 'different:account_id', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
-            'record_transaction' => ['nullable', 'boolean'],
-        ]);
-
-        $this->recurringTransactionService->settle($recurring, $validated);
+        $this->recurringTransactionService->settle($recurring, $request->validated());
 
         return redirect()->back()
             ->with('success', "{$recurring->name} settled successfully. Next due date updated.");

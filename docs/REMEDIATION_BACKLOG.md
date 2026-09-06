@@ -33,5 +33,5 @@ Details with file:line evidence live in conversation history; this doc tracks ac
 2. [x] **Single money kernel** — `LedgerService` owns all balance mutations (transfers, debt payments/issuances, goal deposits) with DB row locks (`lockForUpdate()`); deletes transfer-blind-spot and desync risks.
 3. **Contract tests** — Pest tests asserting tenant isolation per endpoint (`actingAs A, touch B's UUID → 404/422`); cheapest P0 insurance.
 4. **KPI single source** — backend computes, frontend renders; kill the three-way progress math.
-5. **Request objects everywhere** — Budget/Goal/Debt/Insight/Report currently validate inline; FormRequests make rules auditable.
+5. [x] **Request objects everywhere** — Extracted inline validation across `Goal`, `Budget`, `Debt`, `RecurringTransaction`, and `Transaction` (category/CSV) modules into 11 dedicated `FormRequest` classes.
 6. **Soft-delete discipline** — decide: restore flow or hard purge with ledger annotation; current orphan-transactions middle state is the worst option.

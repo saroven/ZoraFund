@@ -4,12 +4,12 @@ namespace App\Modules\Budget\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Budget\Models\Budget;
+use App\Modules\Budget\Requests\StoreBudgetRequest;
 use App\Modules\Budget\Services\BudgetService;
 use App\Modules\Transaction\Models\Category;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,23 +37,11 @@ class BudgetController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreBudgetRequest $request): RedirectResponse
     {
         Gate::authorize('create', Budget::class);
 
-        $validated = $request->validate([
-            'category_id' => [
-                'required',
-                Rule::exists('categories', 'id')->where(function ($q) {
-                    $q->where('user_id', auth()->id())->orWhere('is_system', true);
-                }),
-            ],
-            'amount' => ['required', 'numeric', 'min:0.01'],
-            'month' => ['required', 'string', 'regex:/^\d{4}-\d{2}$/'],
-            'notes' => ['nullable', 'string', 'max:500'],
-        ]);
-
-        $this->budgetService->setBudget($validated);
+        $this->budgetService->setBudget($request->validated());
 
         return redirect()->back()
             ->with('success', 'Monthly category budget target saved successfully.');

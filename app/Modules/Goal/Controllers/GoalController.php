@@ -4,6 +4,9 @@ namespace App\Modules\Goal\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Goal\Models\Goal;
+use App\Modules\Goal\Requests\StoreGoalRequest;
+use App\Modules\Goal\Requests\UpdateGoalRequest;
+use App\Modules\Goal\Requests\DepositGoalRequest;
 use App\Modules\Goal\Services\GoalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,40 +30,21 @@ class GoalController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreGoalRequest $request): RedirectResponse
     {
         Gate::authorize('create', Goal::class);
 
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'target_amount' => ['required', 'numeric', 'min:1'],
-            'current_amount' => ['nullable', 'numeric', 'min:0'],
-            'target_date' => ['nullable', 'date', 'after:today'],
-            'priority' => ['nullable', 'in:low,medium,high'],
-        ]);
-
-        $this->goalService->create($validated);
+        $this->goalService->create($request->validated());
 
         return redirect()->back()
             ->with('success', 'Goal created successfully.');
     }
 
-    public function update(Request $request, Goal $goal): RedirectResponse
+    public function update(UpdateGoalRequest $request, Goal $goal): RedirectResponse
     {
         Gate::authorize('update', $goal);
 
-        $validated = $request->validate([
-            'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'target_amount' => ['sometimes', 'numeric', 'min:1'],
-            'current_amount' => ['sometimes', 'numeric', 'min:0'],
-            'target_date' => ['nullable', 'date'],
-            'status' => ['nullable', 'in:active,completed,paused,cancelled'],
-            'priority' => ['nullable', 'in:low,medium,high'],
-        ]);
-
-        $this->goalService->update($goal, $validated);
+        $this->goalService->update($goal, $request->validated());
 
         return redirect()->back()
             ->with('success', 'Goal updated successfully.');
@@ -76,15 +60,11 @@ class GoalController extends Controller
             ->with('success', 'Goal deleted successfully.');
     }
 
-    public function deposit(Request $request, Goal $goal): RedirectResponse
+    public function deposit(DepositGoalRequest $request, Goal $goal): RedirectResponse
     {
         Gate::authorize('update', $goal);
 
-        $validated = $request->validate([
-            'amount' => ['required', 'numeric', 'min:0.01'],
-            'account_id' => ['required', 'uuid', \Illuminate\Validation\Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
-        ]);
-
+        $validated = $request->validated();
         $requested = (float) $validated['amount'];
         $gap = max(0, (float) $goal->target_amount - (float) $goal->current_amount);
         $applied = min($requested, $gap);
