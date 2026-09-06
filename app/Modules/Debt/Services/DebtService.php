@@ -5,11 +5,16 @@ namespace App\Modules\Debt\Services;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Account\Models\Account;
 use App\Modules\Transaction\Models\Transaction;
+use App\Services\LedgerService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class DebtService
 {
+    public function __construct(
+        private LedgerService $ledgerService
+    ) {}
+
     public function getAll(): Collection
     {
         return Debt::where('user_id', auth()->id())
@@ -45,20 +50,9 @@ class DebtService
 
             // Credit loan amount to selected account
             if ($accountId) {
-                $account = Account::where('user_id', $debt->user_id)->lockForUpdate()->find($accountId);
+                $account = Account::where('user_id', $debt->user_id)->find($accountId);
                 if ($account) {
-                    $account->increment('balance', (float) $data['total_amount']);
-
-                    $tx = new Transaction([
-                        'account_id' => $account->id,
-                        'debt_id' => $debt->id,
-                        'type' => 'credit',
-                        'amount' => (float) $data['total_amount'],
-                        'description' => "Loan Received: {$debt->name}",
-                        'transaction_date' => now()->toDateString(),
-                    ]);
-                    $tx->user_id = $debt->user_id;
-                    $tx->save();
+                    $this->ledgerService->recordDebtIssuance($account, $debt, (float) $data['total_amount']);
                 }
             }
 
@@ -89,22 +83,11 @@ class DebtService
             abort_if($foreignPayments, 422, 'Debt has payments from other accounts; write it off explicitly.');
 
             if ($debt->linked_account_id && (float) $debt->current_balance > 0) {
-                $account = Account::where('user_id', $debt->user_id)->lockForUpdate()->find($debt->linked_account_id);
+                $account = Account::where('user_id', $debt->user_id)->find($debt->linked_account_id);
                 if ($account) {
                     // Reverse remaining unpaid balance from bank account
                     $reversalAmount = (float) $debt->current_balance;
-                    $account->decrement('balance', $reversalAmount);
-
-                    $tx = new Transaction([
-                        'account_id' => $account->id,
-                        'debt_id' => $debt->id,
-                        'type' => 'debit',
-                        'amount' => $reversalAmount,
-                        'description' => "Liability Deleted / Reversal: {$debt->name}",
-                        'transaction_date' => now()->toDateString(),
-                    ]);
-                    $tx->user_id = $debt->user_id;
-                    $tx->save();
+                    $this->ledgerService->recordDebtReversal($account, $debt, $reversalAmount);
                 }
             }
 
@@ -129,19 +112,8 @@ class DebtService
             ]);
 
             if ($appliedAmount > 0) {
-                $account = Account::where('user_id', $debt->user_id)->lockForUpdate()->findOrFail($accountId);
-                $account->decrement('balance', $appliedAmount);
-
-                $tx = new Transaction([
-                    'account_id' => $account->id,
-                    'debt_id' => $debt->id,
-                    'type' => 'debit',
-                    'amount' => $appliedAmount,
-                    'description' => "Debt Pay-Down: {$debt->name}",
-                    'transaction_date' => now()->toDateString(),
-                ]);
-                $tx->user_id = $debt->user_id;
-                $tx->save();
+                $account = Account::where('user_id', $debt->user_id)->findOrFail($accountId);
+                $this->ledgerService->recordDebtPayment($account, $debt, $appliedAmount);
             }
 
             return $debt->fresh(['payments.account']);

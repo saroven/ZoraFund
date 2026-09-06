@@ -8,12 +8,16 @@ use App\Modules\Account\Models\Account;
 use App\Modules\Transaction\Events\TransactionCreated;
 use App\Modules\Transaction\Events\TransactionUpdated;
 use App\Modules\Transaction\Events\TransactionDeleted;
+use App\Services\LedgerService;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class TransactionService
 {
+    public function __construct(
+        private LedgerService $ledgerService
+    ) {}
     /**
      * Get paginated transactions with filters.
      */
@@ -166,7 +170,7 @@ class TransactionService
             $transaction->save();
 
             // Update account balance
-            $this->updateAccountBalance($transaction);
+            $this->ledgerService->applyTransaction($transaction);
 
             // Fire event
             event(new TransactionCreated($transaction));
@@ -190,14 +194,14 @@ class TransactionService
             // reverse/apply pair double-counts.
             $transaction = Transaction::whereKey($transaction->getKey())->lockForUpdate()->firstOrFail();
             // Reverse the old transaction's effect on balance
-            $this->reverseAccountBalance($transaction);
+            $this->ledgerService->reverseTransaction($transaction);
 
             // Update the transaction
             $transaction->update($data);
             $transaction->refresh();
 
             // Apply the new transaction's effect on balance
-            $this->updateAccountBalance($transaction);
+            $this->ledgerService->applyTransaction($transaction);
 
             // Fire event
             event(new TransactionUpdated($transaction));
@@ -216,7 +220,7 @@ class TransactionService
         return DB::transaction(function () use ($transaction) {
             $transaction = Transaction::whereKey($transaction->getKey())->lockForUpdate()->firstOrFail();
             // Reverse the balance
-            $this->reverseAccountBalance($transaction);
+            $this->ledgerService->reverseTransaction($transaction);
 
             // Fire event before deletion
             event(new TransactionDeleted($transaction));
@@ -346,68 +350,5 @@ class TransactionService
         }
 
         return $filled->values();
-    }
-
-    /**
-     * Fetch the transaction owner's account with a write lock.
-     * Scoped to the owner (never global-scope-bypassed) so a forged
-     * account_id can only ever resolve within the actor's own ledger.
-     */
-    private function lockedAccount(string $accountId, string $userId): ?Account
-    {
-        return Account::where('user_id', $userId)
-            ->whereKey($accountId)
-            ->lockForUpdate()
-            ->first();
-    }
-
-    /**
-     * Update account balance after a transaction.
-     */
-    private function updateAccountBalance(Transaction $transaction): void
-    {
-        $account = $this->lockedAccount($transaction->account_id, $transaction->user_id);
-
-        if ($account) {
-            if ($transaction->type === 'credit') {
-                $account->increment('balance', $transaction->amount);
-            } else {
-                // Both debit and transfer decrement the source account
-                $account->decrement('balance', $transaction->amount);
-            }
-        }
-
-        // If it's a transfer, increment the destination account
-        if ($transaction->type === 'transfer' && $transaction->to_account_id) {
-            $toAccount = $this->lockedAccount($transaction->to_account_id, $transaction->user_id);
-            if ($toAccount) {
-                $toAccount->increment('balance', $transaction->amount);
-            }
-        }
-    }
-
-    /**
-     * Reverse a transaction's effect on account balance.
-     */
-    private function reverseAccountBalance(Transaction $transaction): void
-    {
-        $account = $this->lockedAccount($transaction->account_id, $transaction->user_id);
-
-        if ($account) {
-            if ($transaction->type === 'credit') {
-                $account->decrement('balance', $transaction->amount);
-            } else {
-                // Both debit and transfer increment the source account back
-                $account->increment('balance', $transaction->amount);
-            }
-        }
-
-        // If it's a transfer, decrement the destination account back
-        if ($transaction->type === 'transfer' && $transaction->to_account_id) {
-            $toAccount = $this->lockedAccount($transaction->to_account_id, $transaction->user_id);
-            if ($toAccount) {
-                $toAccount->decrement('balance', $transaction->amount);
-            }
-        }
     }
 }

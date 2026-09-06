@@ -30,7 +30,7 @@ Details with file:line evidence live in conversation history; this doc tracks ac
 ## Suggestions (beyond fixes)
 
 1. [x] **Policies over scopes** — wire policies across all domain modules (`Goal`, `Budget`, `Debt`, `RecurringTransaction`, `Insight`, `Category`, `Account`, `Transaction`) and register in `AppServiceProvider`; global scope stays as backstop.
-2. **Single money kernel** — one `LedgerService` owning balance mutations (transfers, debt payments, goal deposits) with row locks; deletes the transfer-blind-spot class of bugs permanently.
+2. [x] **Single money kernel** — `LedgerService` owns all balance mutations (transfers, debt payments/issuances, goal deposits) with DB row locks (`lockForUpdate()`); deletes transfer-blind-spot and desync risks.
 3. **Contract tests** — Pest tests asserting tenant isolation per endpoint (`actingAs A, touch B's UUID → 404/422`); cheapest P0 insurance.
 4. **KPI single source** — backend computes, frontend renders; kill the three-way progress math.
 5. **Request objects everywhere** — Budget/Goal/Debt/Insight/Report currently validate inline; FormRequests make rules auditable.

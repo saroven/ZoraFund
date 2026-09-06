@@ -5,11 +5,16 @@ namespace App\Modules\Goal\Services;
 use App\Modules\Account\Models\Account;
 use App\Modules\Goal\Models\Goal;
 use App\Modules\Transaction\Models\Transaction;
+use App\Services\LedgerService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class GoalService
 {
+    public function __construct(
+        private LedgerService $ledgerService
+    ) {}
+
     public function getAll(): Collection
     {
         return Goal::orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 WHEN 'completed' THEN 2 WHEN 'cancelled' THEN 3 END")
@@ -54,25 +59,14 @@ class GoalService
             $goal = Goal::whereKey($goal->getKey())->lockForUpdate()->firstOrFail();
             abort_if($goal->status !== 'active', 422, 'Deposits are only allowed on active goals.');
 
-            $account = Account::where('user_id', $goal->user_id)->lockForUpdate()->findOrFail($accountId);
+            $account = Account::where('user_id', $goal->user_id)->findOrFail($accountId);
 
             $newAmount = min($goal->current_amount + $amount, $goal->target_amount);
             $applied = $newAmount - $goal->current_amount;
             $status = $newAmount >= $goal->target_amount ? 'completed' : $goal->status;
 
             if ($applied > 0) {
-                $account->decrement('balance', $applied);
-
-                $tx = new Transaction([
-                    'account_id' => $account->id,
-                    'type' => 'debit',
-                    'amount' => $applied,
-                    'description' => "Goal Deposit: {$goal->name}",
-                    'transaction_date' => now()->toDateString(),
-                    'metadata' => ['goal_id' => $goal->id],
-                ]);
-                $tx->user_id = $goal->user_id;
-                $tx->save();
+                $this->ledgerService->recordGoalDeposit($account, $goal, $applied);
             }
 
             $goal->update([
