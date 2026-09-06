@@ -197,4 +197,28 @@ class LedgerService
 
         return $tx;
     }
+
+    /**
+     * Record an investment sale by crediting the gross proceeds to the target liquid account.
+     */
+    public function recordInvestmentSale(Account $account, string $investmentName, float $grossProceeds, string $userId, ?string $saleDate = null): Transaction
+    {
+        $lockedAccount = Account::where('user_id', $userId)
+            ->lockForUpdate()
+            ->findOrFail($account->id);
+
+        $lockedAccount->increment('balance', $grossProceeds);
+
+        $tx = new Transaction([
+            'account_id' => $lockedAccount->id,
+            'type' => 'credit',
+            'amount' => $grossProceeds,
+            'description' => "Investment Sale: {$investmentName}",
+            'transaction_date' => $saleDate ?? now()->toDateString(),
+        ]);
+        $tx->user_id = $userId;
+        $tx->save();
+
+        return $tx;
+    }
 }

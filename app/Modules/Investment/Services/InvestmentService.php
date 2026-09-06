@@ -127,30 +127,49 @@ class InvestmentService
 
     public function delete(Investment $investment): bool
     {
-        // Soft delete investment record. Capital deduction remains in ledger for audit trail.
-        return (bool) $investment->delete();
+        return DB::transaction(function () use ($investment) {
+            // Soft delete child sales records alongside parent lot
+            $investment->sales()->delete();
+            // Soft delete investment record. Capital deduction remains in ledger for audit trail.
+            return (bool) $investment->delete();
+        });
     }
 
     public function restore(Investment $investment): bool
     {
-        // Restore soft-deleted record. No-op on ledger (does not double-deduct balance).
-        return (bool) $investment->restore();
+        return DB::transaction(function () use ($investment) {
+            // Restore child sales records alongside parent lot
+            $investment->sales()->withTrashed()->restore();
+            // Restore soft-deleted record. No-op on ledger (does not double-deduct balance).
+            return (bool) $investment->restore();
+        });
     }
 
     public function getSummary(): array
     {
-        $investments = $this->getAll();
+        $userId = auth()->id();
+        $allInvestments = Investment::where('user_id', $userId)->get();
 
-        $totalInvested = (float) $investments->sum('total_invested');
-        $totalCurrentValue = (float) $investments->sum('current_value');
-        $totalGainLoss = $totalCurrentValue - $totalInvested;
+        // Open positions are investments with remaining quantity > 0
+        $openInvestments = $allInvestments->filter(fn ($inv) => $inv->remaining_quantity > 0);
+
+        $totalInvested = (float) $openInvestments->sum(fn ($inv) => $inv->remaining_quantity * (float) $inv->buy_price);
+        $totalCurrentValue = (float) $openInvestments->sum(fn ($inv) => $inv->remaining_quantity * (float) $inv->current_price);
+        $unrealizedGainLoss = $totalCurrentValue - $totalInvested;
+
+        // Realized gain/loss is calculated from active investment_sales records for active investments
+        $realizedGainLoss = (float) \App\Modules\Investment\Models\InvestmentSale::where('user_id', $userId)
+            ->whereHas('investment')
+            ->sum('realized_gain');
+
+        $totalGainLoss = $unrealizedGainLoss + $realizedGainLoss;
 
         $overallRoi = $totalInvested > 0
-            ? round(($totalGainLoss / $totalInvested) * 100, 2)
+            ? round(($unrealizedGainLoss / $totalInvested) * 100, 2)
             : 0.00;
 
-        $allocationByType = $investments->groupBy('type')->map(function ($group, $type) use ($totalCurrentValue) {
-            $typeValue = (float) $group->sum('current_value');
+        $allocationByType = $openInvestments->groupBy('type')->map(function ($group, $type) use ($totalCurrentValue) {
+            $typeValue = (float) $group->sum(fn ($inv) => $inv->remaining_quantity * (float) $inv->current_price);
             $percentage = $totalCurrentValue > 0 ? round(($typeValue / $totalCurrentValue) * 100, 1) : 0;
 
             return [
@@ -162,22 +181,38 @@ class InvestmentService
         })->values();
 
         return [
-            'total_invested' => $totalInvested,
-            'total_current_value' => $totalCurrentValue,
-            'total_gain_loss' => $totalGainLoss,
+            'total_invested' => round($totalInvested, 2),
+            'total_current_value' => round($totalCurrentValue, 2),
+            'unrealized_gain_loss' => round($unrealizedGainLoss, 2),
+            'realized_gain_loss' => round($realizedGainLoss, 2),
+            'total_gain_loss' => round($totalGainLoss, 2),
             'overall_roi_percentage' => $overallRoi,
             'allocation_by_type' => $allocationByType,
         ];
     }
 
     /**
+     * Fetch fully-sold investments (remaining_quantity <= 0).
+     */
+    public function getClosed(): Collection
+    {
+        return Investment::where('user_id', auth()->id())
+            ->get()
+            ->filter(fn ($inv) => $inv->is_fully_sold)
+            ->values();
+    }
+
+    /**
      * Group active investments into consolidated holdings by symbol for groupable asset types.
+     * EXCLUDES fully-sold lots (where remaining_quantity <= 0).
      * Non-groupable types (or rows with null symbol) remain individual standalone items.
-     * Queries non-trashed rows fresh on every request (no caching).
      */
     public function getHoldingsGroupedBySymbol(): Collection
     {
-        $investments = $this->getAll();
+        // Only include open lots (remaining_quantity > 0) in open holding aggregates
+        $investments = Investment::where('user_id', auth()->id())
+            ->get()
+            ->filter(fn ($inv) => $inv->remaining_quantity > 0);
 
         $grouped = collect();
 
@@ -188,9 +223,9 @@ class InvestmentService
 
         foreach ($groupableGroups as $key => $lots) {
             $first = $lots->first();
-            $totalQuantity = (float) $lots->sum('quantity');
-            $totalInvested = (float) $lots->sum('total_invested');
-            $currentValue = (float) $lots->sum('current_value');
+            $totalQuantity = (float) $lots->sum('remaining_quantity');
+            $totalInvested = (float) $lots->sum(fn ($inv) => $inv->remaining_quantity * (float) $inv->buy_price);
+            $currentValue = (float) $lots->sum(fn ($inv) => $inv->remaining_quantity * (float) $inv->current_price);
 
             $weightedAvgBuyPrice = $totalQuantity > 0 ? round($totalInvested / $totalQuantity, 8) : 0;
             $latestCurrentPrice = (float) $lots->sortByDesc('created_at')->first()->current_price;
@@ -206,9 +241,9 @@ class InvestmentService
                 'quantity' => $totalQuantity,
                 'buy_price' => $weightedAvgBuyPrice,
                 'current_price' => $latestCurrentPrice,
-                'total_invested' => $totalInvested,
-                'current_value' => $currentValue,
-                'gain_loss' => $gainLoss,
+                'total_invested' => round($totalInvested, 2),
+                'current_value' => round($currentValue, 2),
+                'gain_loss' => round($gainLoss, 2),
                 'gain_loss_percentage' => $gainLossPercentage,
                 'currency' => $first->currency ?? 'BDT',
                 'lot_count' => $lots->count(),
@@ -220,19 +255,25 @@ class InvestmentService
         $standalone = $investments->filter(fn ($inv) => !in_array($inv->type, Investment::GROUPABLE_TYPES) || empty($inv->symbol));
 
         foreach ($standalone as $inv) {
+            $remQty = (float) $inv->remaining_quantity;
+            $totInv = round($remQty * (float) $inv->buy_price, 2);
+            $curVal = round($remQty * (float) $inv->current_price, 2);
+            $gLoss = round($curVal - $totInv, 2);
+            $gLossPct = $totInv > 0 ? round(($gLoss / $totInv) * 100, 2) : 0.00;
+
             $grouped->push([
                 'id' => $inv->id,
                 'is_grouped' => false,
                 'name' => $inv->name,
                 'type' => $inv->type,
                 'symbol' => $inv->symbol,
-                'quantity' => (float) $inv->quantity,
+                'quantity' => $remQty,
                 'buy_price' => (float) $inv->buy_price,
                 'current_price' => (float) $inv->current_price,
-                'total_invested' => (float) $inv->total_invested,
-                'current_value' => (float) $inv->current_value,
-                'gain_loss' => (float) $inv->gain_loss,
-                'gain_loss_percentage' => (float) $inv->gain_loss_percentage,
+                'total_invested' => $totInv,
+                'current_value' => $curVal,
+                'gain_loss' => $gLoss,
+                'gain_loss_percentage' => $gLossPct,
                 'currency' => $inv->currency ?? 'BDT',
                 'lot_count' => 1,
                 'lots' => [$inv],

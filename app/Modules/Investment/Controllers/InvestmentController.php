@@ -34,6 +34,7 @@ class InvestmentController extends Controller
         return Inertia::render('Investments/Index', [
             'investments' => $this->investmentService->getAll(),
             'groupedHoldings' => $this->investmentService->getHoldingsGroupedBySymbol(),
+            'closedInvestments' => $this->investmentService->getClosed(),
             'trashedInvestments' => $this->investmentService->getTrashed(),
             'summary' => $this->investmentService->getSummary(),
             'accounts' => $liquidAccounts,
@@ -66,7 +67,7 @@ class InvestmentController extends Controller
 
         return Inertia::render('Investments/Show', [
             'is_grouped' => false,
-            'investment' => $investment->load('account'),
+            'investment' => $investment->load(['account', 'sales.creditAccount']),
             'accounts' => $liquidAccounts,
         ]);
     }
@@ -78,7 +79,8 @@ class InvestmentController extends Controller
         $symbolClean = strtoupper(urldecode($symbol));
         $userId = auth()->id();
 
-        $lots = Investment::where('user_id', $userId)
+        $lots = Investment::with(['account', 'sales.creditAccount'])
+            ->where('user_id', $userId)
             ->where('type', $type)
             ->where('symbol', $symbolClean)
             ->orderBy('purchase_date', 'asc')

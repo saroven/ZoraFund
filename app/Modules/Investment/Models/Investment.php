@@ -7,6 +7,7 @@ use App\Traits\BelongsToUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Investment extends Model
 {
@@ -47,6 +48,11 @@ class Investment extends Model
         'notes',
     ];
 
+    protected $appends = [
+        'remaining_quantity',
+        'is_fully_sold',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -77,10 +83,29 @@ class Investment extends Model
         return round((( (float) $this->current_value - (float) $this->total_invested ) / (float) $this->total_invested) * 100, 2);
     }
 
+    public function getRemainingQuantityAttribute(): float
+    {
+        // Relies on Eloquent's default SoftDeletes global scope to exclude trashed InvestmentSale rows automatically
+        $sold = (float) $this->sales()->sum('quantity_sold');
+        $remaining = (float) $this->quantity - $sold;
+
+        return max(0, round($remaining, 8));
+    }
+
+    public function getIsFullySoldAttribute(): bool
+    {
+        return $this->remaining_quantity <= 0;
+    }
+
     // ─── Relationships ─────────────────────────────────────
 
     public function account(): BelongsTo
     {
         return $this->belongsTo(\App\Modules\Account\Models\Account::class);
+    }
+
+    public function sales(): HasMany
+    {
+        return $this->hasMany(InvestmentSale::class);
     }
 }

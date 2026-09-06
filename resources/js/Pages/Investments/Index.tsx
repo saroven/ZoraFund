@@ -62,6 +62,8 @@ interface SummaryAllocation {
 interface InvestmentSummary {
     total_invested: number;
     total_current_value: number;
+    unrealized_gain_loss?: number;
+    realized_gain_loss?: number;
     total_gain_loss: number;
     overall_roi_percentage: number;
     allocation_by_type: SummaryAllocation[];
@@ -75,12 +77,13 @@ interface AccountOption {
 
 interface Props {
     investments: InvestmentItem[];
+    closedInvestments?: InvestmentItem[];
     trashedInvestments?: InvestmentItem[];
     summary: InvestmentSummary;
     accounts: AccountOption[];
 }
 
-export default function Index({ investments = [], trashedInvestments = [], summary, accounts = [] }: Props) {
+export default function Index({ investments = [], closedInvestments = [], trashedInvestments = [], summary, accounts = [] }: Props) {
     const { url } = usePage();
     const [searchQuery, setSearchQuery] = useState(() =>
         typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : ''
@@ -248,15 +251,25 @@ export default function Index({ investments = [], trashedInvestments = [], summa
     };
 
     const filteredInvestments = useMemo(() => {
-        const sourceList = selectedType === 'trashed' ? trashedInvestments : investments;
+        let sourceList = investments;
+        if (selectedType === 'trashed') {
+            sourceList = trashedInvestments;
+        } else if (selectedType === 'closed') {
+            sourceList = closedInvestments;
+        }
+
         return sourceList.filter((inv) => {
             const matchesSearch =
                 inv.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 (inv.symbol && inv.symbol.toLowerCase().includes(searchQuery.toLowerCase()));
-            const matchesType = selectedType === 'all' || selectedType === 'trashed' || inv.type === selectedType;
+            const matchesType =
+                selectedType === 'all' ||
+                selectedType === 'trashed' ||
+                selectedType === 'closed' ||
+                inv.type === selectedType;
             return matchesSearch && matchesType;
         });
-    }, [investments, trashedInvestments, searchQuery, selectedType]);
+    }, [investments, trashedInvestments, closedInvestments, searchQuery, selectedType]);
 
     const typeCounts = useMemo(() => {
         const counts: Record<string, number> = { all: investments.length };
@@ -268,18 +281,21 @@ export default function Index({ investments = [], trashedInvestments = [], summa
 
     const typeTabs = useMemo(() => {
         const tabs = [
-            { key: 'all', label: `All (${typeCounts.all})` },
+            { key: 'all', label: `All Open (${typeCounts.all})` },
             { key: 'stock', label: `Stocks (${typeCounts.stock || 0})` },
             { key: 'fdr', label: `FDR/DPS (${typeCounts.fdr || 0})` },
             { key: 'mutual_fund', label: `Mutual Funds (${typeCounts.mutual_fund || 0})` },
             { key: 'crypto', label: `Crypto (${typeCounts.crypto || 0})` },
             { key: 'real_estate', label: `Real Estate (${typeCounts.real_estate || 0})` },
         ];
+        if (closedInvestments.length > 0) {
+            tabs.push({ key: 'closed', label: `Closed (${closedInvestments.length})` });
+        }
         if (trashedInvestments.length > 0) {
             tabs.push({ key: 'trashed', label: `Archived (${trashedInvestments.length})` });
         }
         return tabs;
-    }, [typeCounts, trashedInvestments]);
+    }, [typeCounts, closedInvestments, trashedInvestments]);
 
     const accountOptions = useMemo(
         () => getAccountSelectOptions(accounts, '-- No Account Deduction (Track Only) --', true),
@@ -575,13 +591,13 @@ export default function Index({ investments = [], trashedInvestments = [], summa
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 font-mono">
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            PORTFOLIO VALUATION
+                            OPEN PORTFOLIO VALUATION
                         </span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {formatCurrency(summary.total_current_value)}
                         </p>
                         <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
-                            {investments.length} Active Positions
+                            {investments.length} Active Open Positions
                         </span>
                     </div>
 
@@ -593,31 +609,31 @@ export default function Index({ investments = [], trashedInvestments = [], summa
                             {formatCurrency(summary.total_invested)}
                         </p>
                         <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
-                            Principal Funds Deployed
+                            Open Capital Deployed
                         </span>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            UNREALIZED GAIN / LOSS
+                            UNREALIZED P&L
                         </span>
-                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${summary.total_gain_loss >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                            {summary.total_gain_loss >= 0 ? '+' : ''}{formatCurrency(summary.total_gain_loss)}
+                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${(summary.unrealized_gain_loss ?? summary.total_gain_loss) >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                            {(summary.unrealized_gain_loss ?? summary.total_gain_loss) >= 0 ? '+' : ''}{formatCurrency(summary.unrealized_gain_loss ?? summary.total_gain_loss)}
                         </p>
                         <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
-                            Net Portfolio Gain
+                            Open Position Return
                         </span>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            OVERALL ROI
+                            REALIZED P&L
                         </span>
-                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${summary.overall_roi_percentage >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                            {summary.overall_roi_percentage >= 0 ? '+' : ''}{summary.overall_roi_percentage.toFixed(2)}%
+                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${(summary.realized_gain_loss ?? 0) >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                            {(summary.realized_gain_loss ?? 0) >= 0 ? '+' : ''}{formatCurrency(summary.realized_gain_loss ?? 0)}
                         </p>
                         <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
-                            Consolidated Return
+                            Closed Capital Gains
                         </span>
                     </div>
                 </div>
