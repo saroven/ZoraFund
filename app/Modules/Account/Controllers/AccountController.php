@@ -15,7 +15,8 @@ use Inertia\Response;
 class AccountController extends Controller
 {
     public function __construct(
-        private AccountService $accountService
+        private AccountService $accountService,
+        private \App\Modules\Transaction\Services\TransactionService $transactionService
     ) {}
 
     public function index(): Response
@@ -40,7 +41,9 @@ class AccountController extends Controller
         Gate::authorize('view', $account);
 
         return Inertia::render('Accounts/Show', [
-            'account' => $account->load(['transactions.category', 'transactions.toAccount']),
+            'account' => $account,
+            // Capped server-side: never load the full ledger into memory.
+            'transactions' => $this->transactionService->getPaginated(20, ['account_id' => $account->id]),
         ]);
     }
 

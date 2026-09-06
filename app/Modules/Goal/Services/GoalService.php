@@ -2,8 +2,11 @@
 
 namespace App\Modules\Goal\Services;
 
+use App\Modules\Account\Models\Account;
 use App\Modules\Goal\Models\Goal;
+use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class GoalService
 {
@@ -41,20 +44,44 @@ class GoalService
         return $goal->delete();
     }
 
-    public function addDeposit(Goal $goal, float $amount): Goal
+    public function addDeposit(Goal $goal, float $amount, ?string $accountId = null): Goal
     {
         // Deposits only land on active goals and never overshoot the target.
         abort_if($goal->status !== 'active', 422, 'Deposits are only allowed on active goals.');
+        abort_unless($accountId, 422, 'A funding account is required for goal deposits.');
 
-        $newAmount = min($goal->current_amount + $amount, $goal->target_amount);
-        $status = $newAmount >= $goal->target_amount ? 'completed' : $goal->status;
+        return DB::transaction(function () use ($goal, $amount, $accountId) {
+            $goal = Goal::whereKey($goal->getKey())->lockForUpdate()->firstOrFail();
+            abort_if($goal->status !== 'active', 422, 'Deposits are only allowed on active goals.');
 
-        $goal->update([
-            'current_amount' => $newAmount,
-            'status' => $status,
-        ]);
+            $account = Account::where('user_id', $goal->user_id)->lockForUpdate()->findOrFail($accountId);
 
-        return $goal->fresh();
+            $newAmount = min($goal->current_amount + $amount, $goal->target_amount);
+            $applied = $newAmount - $goal->current_amount;
+            $status = $newAmount >= $goal->target_amount ? 'completed' : $goal->status;
+
+            if ($applied > 0) {
+                $account->decrement('balance', $applied);
+
+                $tx = new Transaction([
+                    'account_id' => $account->id,
+                    'type' => 'debit',
+                    'amount' => $applied,
+                    'description' => "Goal Deposit: {$goal->name}",
+                    'transaction_date' => now()->toDateString(),
+                    'metadata' => ['goal_id' => $goal->id],
+                ]);
+                $tx->user_id = $goal->user_id;
+                $tx->save();
+            }
+
+            $goal->update([
+                'current_amount' => $newAmount,
+                'status' => $status,
+            ]);
+
+            return $goal->fresh();
+        });
     }
 
     public function getSummary(): array

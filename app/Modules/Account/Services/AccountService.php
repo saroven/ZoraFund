@@ -74,17 +74,30 @@ class AccountService
     }
 
     /**
-     * Get total net worth (sum of all active account balances minus active liabilities).
+     * Get total net worth (assets minus active liabilities; may be negative).
+     * Single definition shared by dashboard and snapshots.
      */
     public function getNetWorth(): float
     {
-        $assets = (float) Account::active()
+        return $this->getNetWorthFor(auth()->id());
+    }
+
+    public function getNetWorthFor(?string $userId): float
+    {
+        abort_unless($userId, 401);
+
+        $assets = (float) Account::withoutGlobalScopes()
+            ->where('user_id', $userId)
+            ->active()
             ->includedInNetWorth()
             ->sum('balance');
 
-        $liabilities = (float) \App\Modules\Debt\Models\Debt::active()->sum('current_balance');
+        $liabilities = (float) \App\Modules\Debt\Models\Debt::withoutGlobalScopes()
+            ->where('user_id', $userId)
+            ->active()
+            ->sum('current_balance');
 
-        return max(0, $assets - $liabilities);
+        return $assets - $liabilities;
     }
 
     /**

@@ -289,11 +289,18 @@ class TransactionService
     }
 
     /**
-     * Get monthly trend data for charts.
+     * Get monthly trend data for charts, zero-filled for empty months.
+     * Explicit $from/$to (YYYY-MM-DD) win; otherwise last $months calendar months.
      */
-    public function getMonthlyTrend(int $months = 6): Collection
+    public function getMonthlyTrend(int $months = 6, ?string $from = null, ?string $to = null): Collection
     {
-        $startDate = now()->subMonths($months - 1)->startOfMonth();
+        if ($from && $to) {
+            $startDate = \Illuminate\Support\Carbon::parse($from)->startOfMonth();
+            $endDate = \Illuminate\Support\Carbon::parse($to)->endOfMonth();
+        } else {
+            $endDate = now()->endOfMonth();
+            $startDate = now()->subMonths($months - 1)->startOfMonth();
+        }
 
         $driver = DB::connection()->getDriverName();
         $monthExpr = match ($driver) {
@@ -302,12 +309,13 @@ class TransactionService
             default => "DATE_FORMAT(transaction_date, '%Y-%m')",
         };
 
-        return Transaction::selectRaw("
+        $byMonth = Transaction::selectRaw("
                 {$monthExpr} as month,
                 type,
                 SUM(amount) as total
             ")
             ->where('transaction_date', '>=', $startDate)
+            ->where('transaction_date', '<=', $endDate)
             ->groupBy('month', 'type')
             ->orderBy('month')
             ->get()
@@ -321,8 +329,23 @@ class TransactionService
                     'expense' => (float) $expense,
                     'net' => (float) ($income - $expense),
                 ];
-            })
-            ->values();
+            });
+
+        // Zero-fill months with no transactions so the x-axis never compresses.
+        $cursor = $startDate->copy()->startOfMonth();
+        $filled = collect();
+        while ($cursor->lte($endDate)) {
+            $key = $cursor->format('Y-m');
+            $filled->push($byMonth->get($key, [
+                'month' => $key,
+                'income' => 0.0,
+                'expense' => 0.0,
+                'net' => 0.0,
+            ]));
+            $cursor->addMonth();
+        }
+
+        return $filled->values();
     }
 
     /**

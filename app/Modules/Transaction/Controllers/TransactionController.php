@@ -171,17 +171,18 @@ class TransactionController extends Controller
 
             fputcsv($file, ['ID', 'Date', 'Type', 'Account', 'Destination Account', 'Category', 'Payee', 'Description', 'Amount (BDT)', 'Reference']);
 
-            // chunk() resets any take()/limit(), so enforce the cap with a counter.
+            // cursor() streams safely on UUID keys (chunkById conflicts with
+            // custom date ordering and lexicographic paging); cap with counter.
             $exported = 0;
-            Transaction::where('user_id', auth()->id())
+            $query = Transaction::where('user_id', auth()->id())
                 ->with(['account', 'toAccount', 'category'])
                 ->orderBy('transaction_date', 'desc')
-                ->orderBy('id')
-                ->chunkById(250, function ($transactions) use ($file, $maxRecords, &$exported) {
-                    foreach ($transactions as $tx) {
-                        if ($exported >= $maxRecords) {
-                            return false;
-                        }
+                ->orderBy('id');
+
+            foreach ($query->cursor() as $tx) {
+                if ($exported >= $maxRecords) {
+                    break;
+                }
                         $formattedDate = $tx->transaction_date
                             ? \Illuminate\Support\Carbon::parse($tx->transaction_date)->toDateString()
                             : '';
@@ -198,9 +199,8 @@ class TransactionController extends Controller
                             $tx->amount,
                             $tx->reference ?? '',
                         ]);
-                        $exported++;
-                    }
-                });
+                $exported++;
+            }
 
             fclose($file);
         };

@@ -52,14 +52,18 @@ class ReportController extends Controller
             }
         }
         if ($dateFrom === null || $dateTo === null) {
-            $dateTo = now()->endOfMonth()->toDateString();
-            $dateFrom = now()->subMonths($months - 1)->startOfMonth()->toDateString();
+            // Month boundaries in the viewer's timezone (server UTC otherwise
+            // misattributes late-night Asia/Dhaka transactions to next month).
+            $tz = auth()->user()->timezone ?? config('app.timezone');
+            $now = \Illuminate\Support\Carbon::now($tz);
+            $dateTo = $now->copy()->endOfMonth()->toDateString();
+            $dateFrom = $now->copy()->subMonths($months - 1)->startOfMonth()->toDateString();
         }
 
         return Inertia::render('Reports/Index', [
             'categoryBreakdown' => $this->transactionService->getCategoryBreakdown($dateFrom, $dateTo),
-            'monthlyTrend' => $this->transactionService->getMonthlyTrend($months),
-            'growthTrend' => $this->snapshotService->getGrowthTrend($months),
+            'monthlyTrend' => $this->transactionService->getMonthlyTrend($months, $dateFrom, $dateTo),
+            'growthTrend' => $this->snapshotService->getGrowthTrend($months, auth()->id(), $dateFrom, $dateTo),
             'filters' => [
                 'date_from' => $dateFrom,
                 'date_to' => $dateTo,

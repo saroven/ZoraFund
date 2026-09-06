@@ -64,6 +64,13 @@ class GoalTest extends TestCase
 
     public function test_user_can_deposit_funds_to_a_goal(): void
     {
+        $account = \App\Modules\Account\Models\Account::create([
+            'user_id' => $this->user->id,
+            'name' => 'Main',
+            'type' => 'bank',
+            'balance' => 50000,
+            'initial_balance' => 50000,
+        ]);
         $goal = Goal::create([
             'user_id' => $this->user->id,
             'name' => 'Vacation Trip',
@@ -74,6 +81,7 @@ class GoalTest extends TestCase
 
         $response = $this->actingAs($this->user)->post(route('goals.deposit', $goal->id), [
             'amount' => 2000,
+            'account_id' => $account->id,
         ]);
 
         $response->assertRedirect();
@@ -82,10 +90,25 @@ class GoalTest extends TestCase
             'current_amount' => 6000,
             'status' => 'active',
         ]);
+        // Ledger-backed: account deducted + debit tx recorded.
+        $this->assertDatabaseHas('accounts', ['id' => $account->id, 'balance' => 48000]);
+        $this->assertDatabaseHas('transactions', [
+            'user_id' => $this->user->id,
+            'account_id' => $account->id,
+            'type' => 'debit',
+            'amount' => 2000,
+        ]);
     }
 
     public function test_goal_auto_completes_when_deposit_meets_target(): void
     {
+        $account = \App\Modules\Account\Models\Account::create([
+            'user_id' => $this->user->id,
+            'name' => 'Main',
+            'type' => 'bank',
+            'balance' => 200000,
+            'initial_balance' => 200000,
+        ]);
         $goal = Goal::create([
             'user_id' => $this->user->id,
             'name' => 'Laptop Fund',
@@ -96,6 +119,7 @@ class GoalTest extends TestCase
 
         $response = $this->actingAs($this->user)->post(route('goals.deposit', $goal->id), [
             'amount' => 15000,
+            'account_id' => $account->id,
         ]);
 
         $response->assertRedirect();

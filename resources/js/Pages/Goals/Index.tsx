@@ -43,9 +43,10 @@ interface Summary {
 interface Props {
     goals: Goal[];
     summary: Summary;
+    accounts?: { id: string; name: string; balance: number }[];
 }
 
-export default function Index({ goals = [], summary }: Props) {
+export default function Index({ goals = [], summary, accounts = [] }: Props) {
     const { url } = usePage();
     const [searchQuery, setSearchQuery] = useState(() =>
         typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : '',
@@ -68,6 +69,7 @@ export default function Index({ goals = [], summary }: Props) {
     const [depositGoal, setDepositGoal] = useState<Goal | null>(null);
     const depositForm = useForm({
         amount: '',
+        account_id: '',
     });
 
     const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors } = useForm({
@@ -495,6 +497,26 @@ export default function Index({ goals = [], summary }: Props) {
                                 />
                             </div>
                             <InputError message={depositForm.errors.amount} className="mt-1.5" />
+                        </div>
+
+                        <div>
+                            <InputLabel htmlFor="deposit_account" value="Funding Account" />
+                            <select
+                                id="deposit_account"
+                                className="w-full border border-slate-300 bg-background px-3 py-2 mt-1 font-mono text-sm text-slate-900"
+                                value={depositForm.data.account_id}
+                                onChange={(e) => depositForm.setData('account_id', e.target.value)}
+                                required
+                            >
+                                <option value="">Select account…</option>
+                                {accounts.map((a) => (
+                                    <option key={a.id} value={a.id}>
+                                        {a.name} ({formatCurrency(a.balance)})
+                                    </option>
+                                ))}
+                            </select>
+                            <InputError message={depositForm.errors.account_id} className="mt-1.5" />
+                            <p className="mt-1 text-[11px] font-mono text-slate-500">Deposit is deducted from this account and recorded in the ledger.</p>
                         </div>
 
                         <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2 font-mono text-xs">

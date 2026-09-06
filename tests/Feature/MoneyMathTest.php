@@ -123,7 +123,12 @@ class MoneyMathTest extends TestCase
         $goal->user_id = $this->user->id;
         $goal->save();
 
-        $response = $this->actingAs($this->user)->post(route('goals.deposit', $goal->id), ['amount' => 1000]);
+        $account = $this->makeAccount('Bank', 50000);
+
+        $response = $this->actingAs($this->user)->post(route('goals.deposit', $goal->id), [
+            'amount' => 1000,
+            'account_id' => $account->id,
+        ]);
 
         $response->assertStatus(422);
         $this->assertDatabaseHas('goals', ['id' => $goal->id, 'current_amount' => 10000]);

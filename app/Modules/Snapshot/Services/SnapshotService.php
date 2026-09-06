@@ -22,7 +22,7 @@ class SnapshotService
             ->where('is_active', true)
             ->get();
 
-        $netWorth = $accounts->where('include_in_net_worth', true)->sum('balance');
+        $netWorth = app(\App\Modules\Account\Services\AccountService::class)->getNetWorthFor($userId);
         $totalBalance = $accounts->sum('balance');
 
         // Monthly income/expense
@@ -85,22 +85,29 @@ class SnapshotService
     }
 
     /**
-     * Get growth trend data for charts.
+     * Get growth trend data for charts, month-aligned with the other widgets.
+     * Explicit $from/$to (YYYY-MM-DD) win; otherwise last $months calendar months.
      */
-    public function getGrowthTrend(int $months = 6, ?string $userId = null): Collection
+    public function getGrowthTrend(int $months = 6, ?string $userId = null, ?string $from = null, ?string $to = null): Collection
     {
         $targetUserId = $userId ?? auth()->id();
+        abort_unless($targetUserId, 401);
 
-        $query = Snapshot::daily();
-
-        if ($targetUserId) {
-            $query->where('user_id', $targetUserId);
+        if ($from && $to) {
+            $startDate = \Illuminate\Support\Carbon::parse($from)->startOfDay();
+            $endDate = \Illuminate\Support\Carbon::parse($to)->endOfDay();
+        } else {
+            $endDate = now()->endOfDay();
+            $startDate = now()->subMonths($months - 1)->startOfMonth()->startOfDay();
         }
 
-        return $query->where('snapshot_date', '>=', now()->subMonths($months))
+        $query = Snapshot::daily()->where('user_id', $targetUserId);
+
+        return $query->whereBetween('snapshot_date', [$startDate->toDateString(), $endDate->toDateString()])
             ->orderBy('snapshot_date')
+            ->limit($months * 32)
             ->get(['snapshot_date', 'total_net_worth', 'total_income', 'total_expense'])
-            ->unique('snapshot_date')
+            ->unique(fn ($s) => $s->snapshot_date->toDateString())
             ->map(function ($s) {
                 return [
                     'snapshot_date' => $s->snapshot_date,

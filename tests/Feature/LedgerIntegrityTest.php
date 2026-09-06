@@ -271,4 +271,83 @@ class LedgerIntegrityTest extends TestCase
             );
         }
     }
+
+    public function test_net_worth_may_be_negative_and_snapshot_agrees(): void
+    {
+        Debt::create([
+            'user_id' => $this->user->id,
+            'name' => 'Big Loan',
+            'type' => 'personal_loan',
+            'total_amount' => 200000,
+            'current_balance' => 200000,
+            'status' => 'active',
+        ]);
+
+        $worth = app(\App\Modules\Account\Services\AccountService::class)->getNetWorthFor($this->user->id);
+        $this->assertEquals(100000 - 200000, $worth);
+
+        $snapshot = app(\App\Modules\Snapshot\Services\SnapshotService::class)->generateDaily($this->user->id);
+        $this->assertEquals($worth, (float) $snapshot->total_net_worth);
+    }
+
+    public function test_transaction_csv_export_streams_rows(): void
+    {
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'type' => 'credit',
+            'amount' => 1000,
+            'transaction_date' => now()->toDateString(),
+        ]);
+
+        $response = $this->actingAs($this->user)->get(route('transactions.export', ['limit' => 10]));
+        $response->assertOk();
+        $this->assertStringContainsString('text/csv', $response->headers->get('Content-Type'));
+    }
+
+    public function test_budget_overrun_goes_negative_and_uncategorized_counts(): void
+    {
+        $food = Category::create(['user_id' => $this->user->id, 'name' => 'Food', 'type' => 'expense']);
+        $month = now()->format('Y-m');
+        \App\Modules\Budget\Models\Budget::create([
+            'user_id' => $this->user->id,
+            'category_id' => $food->id,
+            'amount' => 1000,
+            'month' => $month,
+        ]);
+        foreach ([['cat' => $food->id, 'amount' => 1500], ['cat' => null, 'amount' => 200]] as $row) {
+            Transaction::create([
+                'user_id' => $this->user->id,
+                'account_id' => $this->account->id,
+                'category_id' => $row['cat'],
+                'type' => 'debit',
+                'amount' => $row['amount'],
+                'transaction_date' => now()->toDateString(),
+            ]);
+        }
+
+        $overview = app(\App\Modules\Budget\Services\BudgetService::class)
+            ->getMonthlyBudgetOverview($this->user->id, $month);
+
+        $this->assertEquals(-500.0, $overview['remaining_budget']);
+        $this->assertEquals(200.0, $overview['uncategorized_spent']);
+        $this->assertEquals(1700.0, $overview['total_spent']);
+    }
+
+    public function test_monthly_trend_zero_fills_and_honors_custom_range(): void
+    {
+        $service = app(\App\Modules\Transaction\Services\TransactionService::class);
+        $from = now()->subMonths(2)->startOfMonth()->toDateString();
+        $to = now()->endOfMonth()->toDateString();
+
+        $trend = $service->getMonthlyTrend(6, $from, $to);
+
+        $this->assertGreaterThanOrEqual(3, $trend->count());
+        $this->assertTrue($trend->pluck('month')->contains(now()->format('Y-m')));
+        foreach ($trend as $point) {
+            $this->assertArrayHasKey('income', $point);
+            $this->assertArrayHasKey('expense', $point);
+            $this->assertArrayHasKey('net', $point);
+        }
+    }
 }

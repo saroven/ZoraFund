@@ -70,7 +70,7 @@ export default function PrintTransactions({ transactions = [], exportDate }: Pro
                             <tr key={tx.id}>
                                 <td className="p-2 tabular-nums">{tx.transaction_date ? formatDisplayDate(tx.transaction_date) : '-'}</td>
                                 <td className="p-2 uppercase font-bold text-[9px]">
-                                    <span className={tx.type === 'income' ? 'text-emerald-800' : 'text-slate-900'}>{tx.type}</span>
+                                    <span className={tx.type === 'credit' ? 'text-emerald-800' : 'text-slate-900'}>{tx.type}</span>
                                 </td>
                                 <td className="p-2">
                                     <strong className="block text-slate-900">{tx.account?.name || 'N/A'}</strong>

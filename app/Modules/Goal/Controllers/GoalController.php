@@ -21,6 +21,8 @@ class GoalController extends Controller
         return Inertia::render('Goals/Index', [
             'goals' => $this->goalService->getAll(),
             'summary' => $this->goalService->getSummary(),
+            'accounts' => \App\Modules\Account\Models\Account::where('user_id', auth()->id())
+                ->active()->orderBy('name')->get(['id', 'name', 'balance']),
         ]);
     }
 
@@ -77,13 +79,14 @@ class GoalController extends Controller
 
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01'],
+            'account_id' => ['required', 'uuid', \Illuminate\Validation\Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
         ]);
 
         $requested = (float) $validated['amount'];
         $gap = max(0, (float) $goal->target_amount - (float) $goal->current_amount);
         $applied = min($requested, $gap);
 
-        $this->goalService->addDeposit($goal, $requested);
+        $this->goalService->addDeposit($goal, $requested, $validated['account_id']);
 
         $message = $applied < $requested
             ? 'Deposit capped at the remaining target (' . number_format($applied) . ') and recorded successfully.'

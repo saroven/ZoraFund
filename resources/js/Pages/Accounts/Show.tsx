@@ -48,14 +48,18 @@ interface Account {
     color: string | null;
     icon: string | null;
     is_active: boolean;
-    transactions: Transaction[];
+    transactions?: Transaction[];
 }
 
 interface Props {
     account: Account;
+    transactions?: { data: Transaction[] } | Transaction[];
 }
 
-export default function Show({ account }: Props) {
+export default function Show({ account, transactions }: Props) {
+    const recentTransactions: Transaction[] = Array.isArray(transactions)
+        ? transactions
+        : (transactions?.data ?? account.transactions ?? []);
 
 
     const getAccountIcon = (type: string) => {
@@ -146,8 +150,8 @@ export default function Show({ account }: Props) {
                             </div>
 
                             <div className="divide-y divide-slate-200">
-                                {account.transactions && account.transactions.length > 0 ? (
-                                    account.transactions.map((tx) => (
+                                {recentTransactions && recentTransactions.length > 0 ? (
+                                    recentTransactions.map((tx) => (
                                         <div key={tx.id} className="py-4 flex items-center justify-between">
                                              <div className="flex items-center gap-3">
                                                  <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
