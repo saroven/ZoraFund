@@ -21,7 +21,12 @@ class StoreInvestmentRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'string', Rule::in(Investment::TYPES)],
-            'symbol' => ['nullable', 'string', 'max:50'],
+            'symbol' => [
+                Rule::requiredIf(fn() => in_array($this->input('type'), Investment::GROUPABLE_TYPES)),
+                'nullable',
+                'string',
+                'max:50',
+            ],
             'quantity' => ['required', 'numeric', 'gt:0'],
             'buy_price' => ['required', 'numeric', 'gte:0'],
             'current_price' => ['required', 'numeric', 'gte:0'],
@@ -31,7 +36,7 @@ class StoreInvestmentRequest extends FormRequest
                 'uuid',
                 Rule::exists('accounts', 'id')
                     ->where('user_id', auth()->id())
-                    ->whereIn('type', ['bank', 'wallet', 'cash']),
+                    ->whereIn('type', Account::LIQUID_TYPES),
             ],
             'purchase_date' => ['nullable', 'date'],
             'maturity_date' => ['nullable', 'date', 'after_or_equal:purchase_date'],

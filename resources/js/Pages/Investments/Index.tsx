@@ -28,7 +28,7 @@ import DataView, { Column } from '@/Components/DataView';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import { formatCurrency, formatInputValue } from '@/lib/formatters';
-import { INVESTMENT_TYPE_OPTIONS, getAccountSelectOptions } from '@/constants/selectOptions';
+import { INVESTMENT_TYPE_OPTIONS, GROUPABLE_INVESTMENT_TYPES, getAccountSelectOptions } from '@/constants/selectOptions';
 
 interface InvestmentItem {
     id: string;
@@ -145,6 +145,28 @@ export default function Index({ investments = [], trashedInvestments = [], summa
         reset();
         clearErrors();
         setEditingInvestment(null);
+        setIsModalOpen(true);
+    };
+
+    const openBuyMoreModal = (inv: InvestmentItem) => {
+        setEditingInvestment(null);
+        const today = new Date().toISOString().split('T')[0];
+        const defaultPrice = Number(inv.current_price) > 0 ? Number(inv.current_price) : Number(inv.buy_price);
+        setData({
+            name: inv.name,
+            type: inv.type,
+            symbol: inv.symbol || '',
+            quantity: '1',
+            buy_price: formatInputValue(defaultPrice),
+            current_price: formatInputValue(defaultPrice),
+            currency: inv.currency || 'BDT',
+            account_id: inv.account_id || '',
+            purchase_date: today,
+            maturity_date: '',
+            expected_return_rate: inv.expected_return_rate ? formatInputValue(inv.expected_return_rate) : '',
+            notes: `Additional lot purchase for ${inv.name}`,
+        });
+        clearErrors();
         setIsModalOpen(true);
     };
 
@@ -271,6 +293,11 @@ export default function Index({ investments = [], trashedInvestments = [], summa
             render: (inv) => {
                 const icon = getTypeIcon(inv.type);
                 const isTrashed = selectedType === 'trashed';
+                const isGroupedType = GROUPABLE_INVESTMENT_TYPES.includes(inv.type) && !!inv.symbol;
+                const showHref = isGroupedType
+                    ? route('investments.holdings.show', { type: inv.type, symbol: inv.symbol! })
+                    : route('investments.show', inv.id);
+
                 return (
                     <div className="flex items-center gap-3">
                         <div className="h-8 w-8 border border-slate-300 bg-background flex items-center justify-center shrink-0">
@@ -280,7 +307,7 @@ export default function Index({ investments = [], trashedInvestments = [], summa
                             {isTrashed ? (
                                 <span className="font-bold text-slate-500 line-through">{inv.name}</span>
                             ) : (
-                                <Link href={route('investments.show', inv.id)} className="font-bold text-slate-900 hover:underline">
+                                <Link href={showHref} className="font-bold text-slate-900 hover:underline">
                                     {inv.name}
                                 </Link>
                             )}
@@ -345,23 +372,39 @@ export default function Index({ investments = [], trashedInvestments = [], summa
             key: 'actions',
             header: 'Actions',
             align: 'right',
-            render: (inv) => (
-                <div className="flex items-center justify-end gap-1 font-mono text-xs">
-                    {selectedType === 'trashed' ? (
-                        <button
-                            type="button"
-                            onClick={() => handleRestore(inv)}
-                            className="inline-flex items-center gap-1 px-2 py-1 text-slate-900 bg-emerald-50 hover:bg-emerald-600 hover:text-white border border-emerald-300 hover:border-emerald-600 transition-colors cursor-pointer text-xs font-mono font-bold"
-                            title="Restore Investment"
-                            aria-label={`Restore ${inv.name}`}
-                        >
-                            <RotateCcw className="h-3.5 w-3.5" />
-                            <span>Restore</span>
-                        </button>
-                    ) : (
-                        <>
-                            <Link
-                                href={route('investments.show', inv.id)}
+            render: (inv) => {
+                const isGroupedType = GROUPABLE_INVESTMENT_TYPES.includes(inv.type) && !!inv.symbol;
+                const showHref = isGroupedType
+                    ? route('investments.holdings.show', { type: inv.type, symbol: inv.symbol! })
+                    : route('investments.show', inv.id);
+
+                return (
+                    <div className="flex items-center justify-end gap-1 font-mono text-xs">
+                        {selectedType === 'trashed' ? (
+                            <button
+                                type="button"
+                                onClick={() => handleRestore(inv)}
+                                className="inline-flex items-center gap-1 px-2 py-1 text-slate-900 bg-emerald-50 hover:bg-emerald-600 hover:text-white border border-emerald-300 hover:border-emerald-600 transition-colors cursor-pointer text-xs font-mono font-bold"
+                                title="Restore Investment"
+                                aria-label={`Restore ${inv.name}`}
+                            >
+                                <RotateCcw className="h-3.5 w-3.5" />
+                                <span>Restore</span>
+                            </button>
+                        ) : (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={() => openBuyMoreModal(inv)}
+                                    className="inline-flex items-center gap-1 px-2 py-1 text-slate-900 bg-emerald-50 hover:bg-emerald-600 hover:text-white border border-emerald-300 hover:border-emerald-600 transition-colors cursor-pointer text-xs font-mono font-bold"
+                                    title="Record New Purchase Lot (Buy More)"
+                                    aria-label={`Buy more ${inv.name}`}
+                                >
+                                    <Plus className="h-3.5 w-3.5" />
+                                    <span>Buy</span>
+                                </button>
+                                <Link
+                                    href={showHref}
                                 className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors"
                                 title="Inspect Details"
                                 aria-label={`Inspect ${inv.name}`}
@@ -389,9 +432,10 @@ export default function Index({ investments = [], trashedInvestments = [], summa
                         </>
                     )}
                 </div>
-            )
+            );
         }
-    ];
+    }
+];
 
     const renderInvestmentCard = (inv: InvestmentItem) => {
         const icon = getTypeIcon(inv.type);
@@ -399,6 +443,10 @@ export default function Index({ investments = [], trashedInvestments = [], summa
         const gain = Number(inv.current_value) - Number(inv.total_invested);
         const pct = Number(inv.total_invested) > 0 ? (gain / Number(inv.total_invested)) * 100 : 0;
         const isPositive = gain >= 0;
+        const isGroupedType = GROUPABLE_INVESTMENT_TYPES.includes(inv.type) && !!inv.symbol;
+        const cardShowHref = isGroupedType
+            ? route('investments.holdings.show', { type: inv.type, symbol: inv.symbol! })
+            : route('investments.show', inv.id);
 
         return (
             <div className={`border-2 ${isTrashed ? 'border-slate-300 bg-slate-50 opacity-90' : 'border-slate-900 bg-white'} p-6 space-y-6 flex flex-col justify-between h-full font-sans`}>
@@ -432,6 +480,16 @@ export default function Index({ investments = [], trashedInvestments = [], summa
                                 </button>
                             ) : (
                                 <>
+                                    <button
+                                        type="button"
+                                        onClick={() => openBuyMoreModal(inv)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 text-slate-900 bg-emerald-50 hover:bg-emerald-600 hover:text-white border border-emerald-300 hover:border-emerald-600 transition-colors cursor-pointer text-xs font-mono font-bold"
+                                        title="Record New Purchase Lot (Buy More)"
+                                        aria-label={`Buy more ${inv.name}`}
+                                    >
+                                        <Plus className="h-3.5 w-3.5" />
+                                        <span>Buy</span>
+                                    </button>
                                     <button
                                         type="button"
                                         onClick={() => openEditModal(inv)}
@@ -481,7 +539,7 @@ export default function Index({ investments = [], trashedInvestments = [], summa
 
                     {!isTrashed && (
                         <Link
-                            href={route('investments.show', inv.id)}
+                            href={cardShowHref}
                             className="text-slate-900 font-bold hover:underline inline-flex items-center gap-1"
                         >
                             <span>Inspect</span>

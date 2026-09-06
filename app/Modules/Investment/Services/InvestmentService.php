@@ -169,4 +169,81 @@ class InvestmentService
             'allocation_by_type' => $allocationByType,
         ];
     }
+
+    /**
+     * Group active investments into consolidated holdings by symbol for groupable asset types.
+     * Non-groupable types (or rows with null symbol) remain individual standalone items.
+     * Queries non-trashed rows fresh on every request (no caching).
+     */
+    public function getHoldingsGroupedBySymbol(): Collection
+    {
+        $investments = $this->getAll();
+
+        $grouped = collect();
+
+        // 1. Process groupable types with present symbol
+        $groupable = $investments->filter(fn ($inv) => in_array($inv->type, Investment::GROUPABLE_TYPES) && !empty($inv->symbol));
+
+        $groupableGroups = $groupable->groupBy(fn ($inv) => $inv->type . ':' . strtoupper($inv->symbol));
+
+        foreach ($groupableGroups as $key => $lots) {
+            $first = $lots->first();
+            $totalQuantity = (float) $lots->sum('quantity');
+            $totalInvested = (float) $lots->sum('total_invested');
+            $currentValue = (float) $lots->sum('current_value');
+
+            $weightedAvgBuyPrice = $totalQuantity > 0 ? round($totalInvested / $totalQuantity, 8) : 0;
+            $latestCurrentPrice = (float) $lots->sortByDesc('created_at')->first()->current_price;
+            $gainLoss = $currentValue - $totalInvested;
+            $gainLossPercentage = $totalInvested > 0 ? round(($gainLoss / $totalInvested) * 100, 2) : 0;
+
+            $grouped->push([
+                'id' => 'group:' . $first->type . ':' . $first->symbol,
+                'is_grouped' => true,
+                'name' => $first->name,
+                'type' => $first->type,
+                'symbol' => $first->symbol,
+                'quantity' => $totalQuantity,
+                'buy_price' => $weightedAvgBuyPrice,
+                'current_price' => $latestCurrentPrice,
+                'total_invested' => $totalInvested,
+                'current_value' => $currentValue,
+                'gain_loss' => $gainLoss,
+                'gain_loss_percentage' => $gainLossPercentage,
+                'currency' => $first->currency ?? 'BDT',
+                'lot_count' => $lots->count(),
+                'lots' => $lots->values(),
+            ]);
+        }
+
+        // 2. Non-groupable types or investments without symbol remain standalone items
+        $standalone = $investments->filter(fn ($inv) => !in_array($inv->type, Investment::GROUPABLE_TYPES) || empty($inv->symbol));
+
+        foreach ($standalone as $inv) {
+            $grouped->push([
+                'id' => $inv->id,
+                'is_grouped' => false,
+                'name' => $inv->name,
+                'type' => $inv->type,
+                'symbol' => $inv->symbol,
+                'quantity' => (float) $inv->quantity,
+                'buy_price' => (float) $inv->buy_price,
+                'current_price' => (float) $inv->current_price,
+                'total_invested' => (float) $inv->total_invested,
+                'current_value' => (float) $inv->current_value,
+                'gain_loss' => (float) $inv->gain_loss,
+                'gain_loss_percentage' => (float) $inv->gain_loss_percentage,
+                'currency' => $inv->currency ?? 'BDT',
+                'lot_count' => 1,
+                'lots' => [$inv],
+                'account_id' => $inv->account_id,
+                'purchase_date' => $inv->purchase_date,
+                'maturity_date' => $inv->maturity_date,
+                'expected_return_rate' => $inv->expected_return_rate,
+                'notes' => $inv->notes,
+            ]);
+        }
+
+        return $grouped;
+    }
 }

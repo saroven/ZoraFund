@@ -23,6 +23,13 @@ class Investment extends Model
         'other',
     ];
 
+    public const GROUPABLE_TYPES = [
+        'stock',
+        'crypto',
+        'mutual_fund',
+        'bond',
+    ];
+
     protected $fillable = [
         'account_id',
         'name',

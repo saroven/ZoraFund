@@ -183,6 +183,7 @@ class InvestmentTest extends TestCase
         $this->post(route('investments.store'), [
             'name' => 'Stock Purchase 1',
             'type' => 'stock',
+            'symbol' => 'STK1',
             'quantity' => 1,
             'buy_price' => 30000.00,
             'current_price' => 30000.00,
@@ -193,6 +194,7 @@ class InvestmentTest extends TestCase
         $secondResponse = $this->post(route('investments.store'), [
             'name' => 'Stock Purchase 2',
             'type' => 'stock',
+            'symbol' => 'STK2',
             'quantity' => 1,
             'buy_price' => 30000.00,
             'current_price' => 30000.00,
@@ -212,6 +214,7 @@ class InvestmentTest extends TestCase
         $this->post(route('investments.store'), [
             'name' => 'BGT Gold Bond',
             'type' => 'bond',
+            'symbol' => 'BND',
             'quantity' => 5,
             'buy_price' => 2000.00,
             'current_price' => 2100.00,
@@ -226,6 +229,7 @@ class InvestmentTest extends TestCase
         $this->put(route('investments.update', $investment->id), [
             'name' => 'BGT Gold Bond',
             'type' => 'bond',
+            'symbol' => 'BND',
             'quantity' => 10,
             'buy_price' => 2000.00,
             'current_price' => 2200.00,
@@ -241,6 +245,7 @@ class InvestmentTest extends TestCase
         $this->put(route('investments.update', $investment->id), [
             'name' => 'BGT Gold Bond',
             'type' => 'bond',
+            'symbol' => 'BND',
             'quantity' => 2,
             'buy_price' => 2000.00,
             'current_price' => 2200.00,
@@ -260,6 +265,7 @@ class InvestmentTest extends TestCase
         $this->post(route('investments.store'), [
             'name' => 'Mutual Fund Portfolio',
             'type' => 'mutual_fund',
+            'symbol' => 'MF',
             'quantity' => 100,
             'buy_price' => 100.00,
             'current_price' => 110.00,
@@ -278,5 +284,256 @@ class InvestmentTest extends TestCase
         $this->post(route('investments.restore', $investment->id));
         // Verify balance remains 40000 (no double deduction)
         $this->assertEquals(40000.00, $this->account->fresh()->balance);
+    }
+
+    public function test_buying_additional_lot_of_existing_symbol_creates_independent_row(): void
+    {
+        $this->actingAs($this->user);
+
+        // Lot 1 purchase
+        $this->post(route('investments.store'), [
+            'name' => 'Grameenphone Ltd',
+            'type' => 'stock',
+            'symbol' => 'GP',
+            'quantity' => 100,
+            'buy_price' => 250.00,
+            'current_price' => 280.00,
+            'currency' => 'BDT',
+            'account_id' => $this->account->id,
+        ])->assertRedirect();
+
+        // Lot 2 purchase of same symbol
+        $this->post(route('investments.store'), [
+            'name' => 'Grameenphone Ltd',
+            'type' => 'stock',
+            'symbol' => 'GP',
+            'quantity' => 50,
+            'buy_price' => 300.00,
+            'current_price' => 280.00,
+            'currency' => 'BDT',
+            'account_id' => $this->account->id,
+        ])->assertRedirect();
+
+        $lots = Investment::where('user_id', $this->user->id)->where('symbol', 'GP')->get();
+        $this->assertCount(2, $lots);
+
+        $this->assertEquals(100, $lots[0]->quantity);
+        $this->assertEquals(250.00, $lots[0]->buy_price);
+
+        $this->assertEquals(50, $lots[1]->quantity);
+        $this->assertEquals(300.00, $lots[1]->buy_price);
+    }
+
+    public function test_grouped_summary_correctly_aggregates_multiple_lots_of_same_symbol(): void
+    {
+        $this->actingAs($this->user);
+
+        // Lot 1: 100 units @ 200 = 20,000 invested (current price 250 => valuation 25,000)
+        Investment::create([
+            'user_id' => $this->user->id,
+            'name' => 'GP',
+            'type' => 'stock',
+            'symbol' => 'GP',
+            'quantity' => 100,
+            'buy_price' => 200.00,
+            'current_price' => 250.00,
+            'total_invested' => 20000.00,
+            'current_value' => 25000.00,
+            'currency' => 'BDT',
+        ]);
+
+        // Lot 2: 100 units @ 300 = 30,000 invested (current price 250 => valuation 25,000)
+        Investment::create([
+            'user_id' => $this->user->id,
+            'name' => 'GP',
+            'type' => 'stock',
+            'symbol' => 'GP',
+            'quantity' => 100,
+            'buy_price' => 300.00,
+            'current_price' => 250.00,
+            'total_invested' => 30000.00,
+            'current_value' => 25000.00,
+            'currency' => 'BDT',
+        ]);
+
+        /** @var \App\Modules\Investment\Services\InvestmentService $service */
+        $service = app(\App\Modules\Investment\Services\InvestmentService::class);
+        $grouped = $service->getHoldingsGroupedBySymbol();
+
+        $gpGroup = $grouped->firstWhere('symbol', 'GP');
+        $this->assertNotNull($gpGroup);
+        $this->assertTrue($gpGroup['is_grouped']);
+        $this->assertEquals(200, $gpGroup['quantity']);
+        $this->assertEquals(250.00, $gpGroup['buy_price']); // Weighted avg: 50,000 / 200 = 250
+        $this->assertEquals(50000.00, $gpGroup['total_invested']);
+        $this->assertEquals(50000.00, $gpGroup['current_value']);
+        $this->assertEquals(2, $gpGroup['lot_count']);
+    }
+
+    public function test_deleting_one_lot_does_not_affect_sibling_lots_of_same_symbol(): void
+    {
+        $this->actingAs($this->user);
+
+        $lot1 = Investment::create([
+            'user_id' => $this->user->id,
+            'name' => 'Bitcoin',
+            'type' => 'crypto',
+            'symbol' => 'BTC',
+            'quantity' => 0.5,
+            'buy_price' => 50000.00,
+            'current_price' => 60000.00,
+            'total_invested' => 25000.00,
+            'current_value' => 30000.00,
+            'currency' => 'BDT',
+        ]);
+
+        $lot2 = Investment::create([
+            'user_id' => $this->user->id,
+            'name' => 'Bitcoin',
+            'type' => 'crypto',
+            'symbol' => 'BTC',
+            'quantity' => 0.2,
+            'buy_price' => 55000.00,
+            'current_price' => 60000.00,
+            'total_invested' => 11000.00,
+            'current_value' => 12000.00,
+            'currency' => 'BDT',
+        ]);
+
+        $this->delete(route('investments.destroy', $lot1->id))->assertRedirect();
+
+        $this->assertSoftDeleted('investments', ['id' => $lot1->id]);
+        $this->assertDatabaseHas('investments', ['id' => $lot2->id, 'deleted_at' => null]);
+    }
+
+    public function test_symbol_keyed_show_route_returns_all_lots_and_aggregate_for_owned_symbol(): void
+    {
+        $this->actingAs($this->user);
+
+        Investment::create([
+            'user_id' => $this->user->id,
+            'name' => 'Apex Footwear',
+            'type' => 'stock',
+            'symbol' => 'APEX',
+            'quantity' => 50,
+            'buy_price' => 200.00,
+            'current_price' => 220.00,
+            'total_invested' => 10000.00,
+            'current_value' => 11000.00,
+            'currency' => 'BDT',
+        ]);
+
+        $response = $this->get(route('investments.holdings.show', ['type' => 'stock', 'symbol' => 'APEX']));
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->component('Investments/Show')
+            ->where('is_grouped', true)
+            ->where('aggregate.symbol', 'APEX')
+            ->where('aggregate.quantity', 50)
+            ->has('lots', 1)
+        );
+    }
+
+    public function test_symbol_keyed_show_route_excludes_other_users_lots(): void
+    {
+        $this->actingAs($this->user);
+
+        Investment::create([
+            'user_id' => $this->otherUser->id,
+            'name' => 'Secret Stock',
+            'type' => 'stock',
+            'symbol' => 'SECRET',
+            'quantity' => 100,
+            'buy_price' => 50.00,
+            'current_price' => 60.00,
+            'total_invested' => 5000.00,
+            'current_value' => 6000.00,
+            'currency' => 'BDT',
+        ]);
+
+        $response = $this->get(route('investments.holdings.show', ['type' => 'stock', 'symbol' => 'SECRET']));
+        $response->assertNotFound();
+    }
+
+    public function test_null_symbol_asset_types_are_not_grouped_by_name(): void
+    {
+        $this->actingAs($this->user);
+
+        Investment::create([
+            'user_id' => $this->user->id,
+            'name' => 'FDR - City Bank',
+            'type' => 'fdr',
+            'symbol' => null,
+            'quantity' => 1,
+            'buy_price' => 100000.00,
+            'current_price' => 100000.00,
+            'total_invested' => 100000.00,
+            'current_value' => 100000.00,
+            'currency' => 'BDT',
+        ]);
+
+        Investment::create([
+            'user_id' => $this->user->id,
+            'name' => 'FDR - City Bank',
+            'type' => 'fdr',
+            'symbol' => null,
+            'quantity' => 1,
+            'buy_price' => 200000.00,
+            'current_price' => 200000.00,
+            'total_invested' => 200000.00,
+            'current_value' => 200000.00,
+            'currency' => 'BDT',
+        ]);
+
+        /** @var \App\Modules\Investment\Services\InvestmentService $service */
+        $service = app(\App\Modules\Investment\Services\InvestmentService::class);
+        $grouped = $service->getHoldingsGroupedBySymbol();
+
+        // 2 separate FDR items, not merged into 1 group
+        $fdrHoldings = $grouped->where('type', 'fdr');
+        $this->assertCount(2, $fdrHoldings);
+        $this->assertFalse($fdrHoldings->first()['is_grouped']);
+    }
+
+    public function test_single_lot_show_route_returns_correct_investment_for_non_grouped_type(): void
+    {
+        $this->actingAs($this->user);
+
+        $fdr = Investment::create([
+            'user_id' => $this->user->id,
+            'name' => 'DBBL FDR 5-Year',
+            'type' => 'fdr',
+            'quantity' => 1,
+            'buy_price' => 50000.00,
+            'current_price' => 55000.00,
+            'total_invested' => 50000.00,
+            'current_value' => 55000.00,
+            'currency' => 'BDT',
+        ]);
+
+        $response = $this->get(route('investments.show', $fdr->id));
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page
+            ->component('Investments/Show')
+            ->where('is_grouped', false)
+            ->where('investment.name', 'DBBL FDR 5-Year')
+        );
+    }
+
+    public function test_symbol_required_for_groupable_asset_types(): void
+    {
+        $this->actingAs($this->user);
+
+        $response = $this->post(route('investments.store'), [
+            'name' => 'Apple Inc',
+            'type' => 'stock', // Stock is a groupable type, requires symbol
+            'symbol' => '',
+            'quantity' => 10,
+            'buy_price' => 150.00,
+            'current_price' => 150.00,
+            'currency' => 'BDT',
+        ]);
+
+        $response->assertSessionHasErrors('symbol');
     }
 }

@@ -12,6 +12,21 @@ class Account extends Model
 {
     use HasUuid, BelongsToUser, SoftDeletes;
 
+    public const TYPES = [
+        'bank',
+        'wallet',
+        'cash',
+        'credit_card',
+        'investment',
+        'other',
+    ];
+
+    public const LIQUID_TYPES = [
+        'bank',
+        'wallet',
+        'cash',
+    ];
+
     // NOTE: user_id is intentionally NOT fillable. Web creates rely on the
     // BelongsToUser trait; internal creates assign the owner directly.
     protected $fillable = [

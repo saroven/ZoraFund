@@ -19,6 +19,16 @@ export const ACCOUNT_TYPE_OPTIONS: SelectOption[] = [
 ];
 
 /**
+ * Asset types that use symbol-keyed tax-lot grouping.
+ */
+export const GROUPABLE_INVESTMENT_TYPES = ['stock', 'crypto', 'mutual_fund', 'bond'];
+
+/**
+ * Liquid account types eligible for balance deductions/refunds.
+ */
+export const LIQUID_ACCOUNT_TYPES = ['bank', 'wallet', 'cash'];
+
+/**
  * Investment Asset Category Select Options
  */
 export const INVESTMENT_TYPE_OPTIONS: SelectOption[] = [
