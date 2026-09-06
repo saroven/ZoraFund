@@ -262,7 +262,7 @@ export default function Index({
     };
 
     const handleToggleStatus = (item: RecurringItem) => {
-        router.post(route('recurring.toggle-status', item.id));
+        router.patch(route('recurring.toggle-status', item.id));
     };
 
     const frequencyLabels: Record<string, string> = {

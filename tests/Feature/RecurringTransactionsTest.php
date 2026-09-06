@@ -257,7 +257,7 @@ class RecurringTransactionsTest extends TestCase
             ->assertNotFound();
         $this->actingAs($this->user)->post(route('recurring.settle', $item->id))
             ->assertNotFound();
-        $this->actingAs($this->user)->post(route('recurring.toggle-status', $item->id))
+        $this->actingAs($this->user)->patch(route('recurring.toggle-status', $item->id))
             ->assertNotFound();
 
         $this->assertDatabaseHas('recurring_transactions', [
@@ -465,22 +465,27 @@ class RecurringTransactionsTest extends TestCase
             'next_due_date' => now()->addDays(5)->toDateString(),
         ]);
 
-        $this->actingAs($this->user)->post(route('recurring.toggle-status', $item->id))->assertRedirect();
+        $this->actingAs($this->user)->patch(route('recurring.toggle-status', $item->id))->assertRedirect();
         $this->assertEquals('paused', $item->fresh()->status);
 
-        $this->actingAs($this->user)->post(route('recurring.toggle-status', $item->id))->assertRedirect();
+        $this->actingAs($this->user)->patch(route('recurring.toggle-status', $item->id))->assertRedirect();
         $this->assertEquals('active', $item->fresh()->status);
     }
 
-    public function test_completed_or_cancelled_cannot_be_resumed_via_toggle(): void
+    public function test_completed_recurring_cannot_be_toggled(): void
     {
-        $item = $this->createRecurring([
-            'name'          => 'Finished Loan',
-            'amount'        => 5000,
-            'status'        => 'completed',
+        $item = new RecurringTransaction([
+            'name' => 'Done',
+            'type' => 'expense',
+            'amount' => 10,
+            'frequency' => 'monthly',
+            'next_due_date' => now()->toDateString(),
+            'status' => 'completed',
         ]);
+        $item->user_id = $this->user->id;
+        $item->save();
 
-        $this->actingAs($this->user)->post(route('recurring.toggle-status', $item->id))->assertStatus(422);
+        $this->actingAs($this->user)->patch(route('recurring.toggle-status', $item->id))->assertStatus(422);
         $this->assertEquals('completed', $item->fresh()->status);
     }
 

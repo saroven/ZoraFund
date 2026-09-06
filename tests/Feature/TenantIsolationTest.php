@@ -185,7 +185,7 @@ class TenantIsolationTest extends TestCase
         $this->actingAs($this->attacker)->put(route('recurring.update', $recurring->id), ['name' => 'Hijacked'])->assertNotFound();
         $this->actingAs($this->attacker)->delete(route('recurring.destroy', $recurring->id))->assertNotFound();
         $this->actingAs($this->attacker)->post(route('recurring.settle', $recurring->id))->assertNotFound();
-        $this->actingAs($this->attacker)->post(route('recurring.toggle-status', $recurring->id))->assertNotFound();
+        $this->actingAs($this->attacker)->patch(route('recurring.toggle-status', $recurring->id))->assertNotFound();
         $this->actingAs($this->attacker)->get(route('recurring.history', $recurring->id))->assertNotFound();
     }
 
