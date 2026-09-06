@@ -7,6 +7,7 @@ use App\Modules\Goal\Models\Goal;
 use App\Modules\Goal\Services\GoalService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,6 +29,8 @@ class GoalController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        Gate::authorize('create', Goal::class);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
@@ -45,7 +48,7 @@ class GoalController extends Controller
 
     public function update(Request $request, Goal $goal): RedirectResponse
     {
-        abort_if($goal->user_id !== auth()->id(), 403);
+        Gate::authorize('update', $goal);
 
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
@@ -65,7 +68,7 @@ class GoalController extends Controller
 
     public function destroy(Goal $goal): RedirectResponse
     {
-        abort_if($goal->user_id !== auth()->id(), 403);
+        Gate::authorize('delete', $goal);
 
         $this->goalService->delete($goal);
 
@@ -75,7 +78,7 @@ class GoalController extends Controller
 
     public function deposit(Request $request, Goal $goal): RedirectResponse
     {
-        abort_if($goal->user_id !== auth()->id(), 403);
+        Gate::authorize('update', $goal);
 
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01'],

@@ -5,6 +5,7 @@ namespace App\Modules\Insight\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Insight\Models\Insight;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,7 +33,7 @@ class InsightController extends Controller
 
     public function markAsRead(Insight $insight): RedirectResponse
     {
-        abort_if($insight->user_id !== auth()->id(), 403);
+        Gate::authorize('update', $insight);
 
         $insight->markAsRead();
         return back()->with('success', 'Insight marked as read.');
@@ -50,7 +51,7 @@ class InsightController extends Controller
 
     public function destroy(Insight $insight): RedirectResponse
     {
-        abort_if($insight->user_id !== auth()->id(), 403);
+        Gate::authorize('delete', $insight);
 
         $insight->delete();
         return back()->with('success', 'Insight dismissed.');

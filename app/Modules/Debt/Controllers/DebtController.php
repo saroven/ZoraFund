@@ -8,6 +8,7 @@ use App\Modules\Debt\Models\Debt;
 use App\Modules\Debt\Services\DebtService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -29,6 +30,8 @@ class DebtController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        Gate::authorize('create', Debt::class);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:credit_card,personal_loan,mortgage,car_loan,student_loan,other'],
@@ -53,7 +56,7 @@ class DebtController extends Controller
 
     public function update(Request $request, Debt $debt): RedirectResponse
     {
-        abort_if($debt->user_id !== auth()->id(), 403);
+        Gate::authorize('update', $debt);
 
         // Balance is ledger-owned: edits cannot set current_balance directly.
         // Use makePayment to reduce/settle. Reject explicitly so API misuse surfaces.
@@ -89,7 +92,7 @@ class DebtController extends Controller
 
     public function destroy(Debt $debt): RedirectResponse
     {
-        abort_if($debt->user_id !== auth()->id(), 403);
+        Gate::authorize('delete', $debt);
 
         $this->debtService->delete($debt);
 
@@ -99,7 +102,7 @@ class DebtController extends Controller
 
     public function makePayment(Request $request, Debt $debt): RedirectResponse
     {
-        abort_if($debt->user_id !== auth()->id(), 403);
+        Gate::authorize('update', $debt);
 
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:0.01'],

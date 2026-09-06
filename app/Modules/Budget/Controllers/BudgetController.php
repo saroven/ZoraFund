@@ -8,6 +8,7 @@ use App\Modules\Budget\Services\BudgetService;
 use App\Modules\Transaction\Models\Category;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -38,6 +39,8 @@ class BudgetController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        Gate::authorize('create', Budget::class);
+
         $validated = $request->validate([
             'category_id' => [
                 'required',
@@ -58,7 +61,7 @@ class BudgetController extends Controller
 
     public function destroy(Budget $budget): RedirectResponse
     {
-        abort_if($budget->user_id !== auth()->id(), 403);
+        Gate::authorize('delete', $budget);
 
         $this->budgetService->deleteBudget($budget);
 

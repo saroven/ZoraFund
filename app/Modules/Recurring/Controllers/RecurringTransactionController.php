@@ -10,6 +10,7 @@ use App\Modules\Transaction\Models\Category;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -44,6 +45,8 @@ class RecurringTransactionController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        Gate::authorize('create', RecurringTransaction::class);
+
         $validated = $request->validate([
             'type'             => ['required', 'in:expense,income,transfer'],
             'name'             => ['required', 'string', 'max:255'],
@@ -74,7 +77,7 @@ class RecurringTransactionController extends Controller
 
     public function update(Request $request, RecurringTransaction $recurring): RedirectResponse
     {
-        abort_if($recurring->user_id !== auth()->id(), 403);
+        Gate::authorize('update', $recurring);
 
         $validated = $request->validate([
             'type'             => ['sometimes', 'in:expense,income,transfer'],
@@ -106,7 +109,7 @@ class RecurringTransactionController extends Controller
 
     public function destroy(RecurringTransaction $recurring): RedirectResponse
     {
-        abort_if($recurring->user_id !== auth()->id(), 403);
+        Gate::authorize('delete', $recurring);
 
         $this->recurringTransactionService->delete($recurring);
 
@@ -116,7 +119,7 @@ class RecurringTransactionController extends Controller
 
     public function settle(Request $request, RecurringTransaction $recurring): RedirectResponse
     {
-        abort_if($recurring->user_id !== auth()->id(), 403);
+        Gate::authorize('update', $recurring);
 
         $validated = $request->validate([
             'settle_date'        => ['nullable', 'date'],
@@ -133,7 +136,7 @@ class RecurringTransactionController extends Controller
 
     public function toggleStatus(RecurringTransaction $recurring): RedirectResponse
     {
-        abort_if($recurring->user_id !== auth()->id(), 403);
+        Gate::authorize('update', $recurring);
 
         $this->recurringTransactionService->toggleStatus($recurring);
         $action = $recurring->status === 'active' ? 'paused' : 'resumed';
@@ -144,7 +147,7 @@ class RecurringTransactionController extends Controller
 
     public function history(RecurringTransaction $recurring): JsonResponse
     {
-        abort_if($recurring->user_id !== auth()->id(), 403);
+        Gate::authorize('view', $recurring);
 
         $transactions = Transaction::where('user_id', auth()->id())
             ->where(function ($q) use ($recurring) {

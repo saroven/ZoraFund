@@ -91,6 +91,8 @@ class TransactionController extends Controller
 
     public function storeCategory(Request $request): RedirectResponse
     {
+        Gate::authorize('create', Category::class);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:credit,debit,income,expense,transfer'],
@@ -122,7 +124,7 @@ class TransactionController extends Controller
             return back()->with('error', 'Category not found.');
         }
 
-        abort_if($cat->is_system || $cat->user_id !== auth()->id(), 403);
+        Gate::authorize('delete', $cat);
 
         $cat->delete();
 
