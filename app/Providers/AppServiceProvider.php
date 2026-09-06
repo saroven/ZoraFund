@@ -32,6 +32,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(\App\Modules\Recurring\Models\RecurringTransaction::class, \App\Modules\Recurring\Policies\RecurringTransactionPolicy::class);
         Gate::policy(\App\Modules\Insight\Models\Insight::class, \App\Modules\Insight\Policies\InsightPolicy::class);
         Gate::policy(\App\Modules\Transaction\Models\Category::class, \App\Modules\Transaction\Policies\CategoryPolicy::class);
+        Gate::policy(\App\Modules\Investment\Models\BrokerageAccount::class, \App\Modules\Investment\Policies\BrokerageAccountPolicy::class);
+        Gate::policy(\App\Modules\Investment\Models\HoldingLot::class, \App\Modules\Investment\Policies\HoldingLotPolicy::class);
+        Gate::policy(\App\Modules\Investment\Models\TradeExecution::class, \App\Modules\Investment\Policies\TradeExecutionPolicy::class);
+        Gate::policy(\App\Modules\Investment\Models\Instrument::class, \App\Modules\Investment\Policies\InstrumentPolicy::class);
+        Gate::policy(\App\Modules\Investment\Models\CorporateAction::class, \App\Modules\Investment\Policies\CorporateActionPolicy::class);
+        Gate::policy(\App\Modules\Investment\Models\IpoApplication::class, \App\Modules\Investment\Policies\IpoApplicationPolicy::class);
+        Gate::policy(\App\Modules\Investment\Models\FixedIncome::class, \App\Modules\Investment\Policies\FixedIncomePolicy::class);
 
         Event::listen(
             [
