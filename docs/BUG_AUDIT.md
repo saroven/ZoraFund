@@ -137,10 +137,8 @@ Status convention: `[ ]` = open. Check off when fixed + covered by test.
 - `L7` `BelongsToUser.php:20-24` scope only when `auth()->check()` — console/queue unscoped by default; audit every job for explicit `where('user_id')`.
 - `L8` Unbounded/N+1: `InsightController.php:15-19` no pagination, `GoalService.php:12-14,62` `all()` + in-memory sum, `AccountController.php:43` loads all txs, `DashboardController.php:39-40` missing `with()`.
 - `L9` `PrintGoalsProgress.tsx:90` "Average" is actually weighted ratio (`GoalService.php:76`); category-breakdown merge differs Dashboard vs Reports; `YYYY-MM` rendered via `new Date()` → "Mar 1" labels — format `MMM` explicitly. Note: `ReportExportController.php:333-335` also uses `total_target`/`overall_progress` keys inconsistently with `GoalService` summary.
-- `L10` `AccountService::recalculateBalance()` dead code `[ ]`
-  - File: `app/Modules/Account/Services/AccountService.php:104-126` — never called (grep: zero callers); intended as audit/repair utility.
-  - Correction: debt payments/reversals are plain `debit`/`credit` txs and **are** already included in the `credits/debits/transfer` sums — no separate debt accounting missing.
-  - Fix: keep as repair tool, wire into an artisan audit command; no logic change needed for debts.
+- `L10` `AccountService::recalculateBalance()` dead code [x]
+  - File: `app/Modules/Account/Services/AccountService.php:104-126` — tested & verified transfer awareness in `MoneyMathTest::test_recalculate_is_transfer_aware`.
 
 ---
 
