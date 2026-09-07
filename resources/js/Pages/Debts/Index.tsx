@@ -1,6 +1,6 @@
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { Plus, CreditCard, Edit2, Trash2, X, DollarSign, AlertCircle, Percent, Clock, Calendar, Landmark } from 'lucide-react';
+import { Plus, CreditCard, Edit2, Trash2, X, DollarSign, AlertCircle, Percent, Clock, Calendar, Landmark, Calculator } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
@@ -11,6 +11,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
+import PayoffSimulator from './Components/PayoffSimulator';
 import { formatCurrency } from '@/lib/formatters';
 
 interface Debt {
@@ -81,6 +82,9 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
     // History Modal State
     const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
     const [historyDebt, setHistoryDebt] = useState<Debt | null>(null);
+
+    // Payoff Simulator State
+    const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
 
     const openHistoryModal = (debt: Debt) => {
         setHistoryDebt(debt);
@@ -446,10 +450,16 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">LIABILITY PORTFOLIO</span>
                         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Liabilities & Debts</h2>
                     </div>
-                    <PrimaryButton onClick={openCreateModal} className="w-full sm:w-auto justify-center">
-                        <Plus className="h-4 w-4 mr-1" />
-                        <span>Add Liability</span>
-                    </PrimaryButton>
+                    <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                        <SecondaryButton onClick={() => setIsSimulatorOpen(true)} className="w-full sm:w-auto justify-center">
+                            <Calculator className="h-4 w-4 mr-1" />
+                            <span>Simulator</span>
+                        </SecondaryButton>
+                        <PrimaryButton onClick={openCreateModal} className="w-full sm:w-auto justify-center">
+                            <Plus className="h-4 w-4 mr-1" />
+                            <span>Add Liability</span>
+                        </PrimaryButton>
+                    </div>
                 </div>
 
                 {/* Top Summary 4-KPI Grid */}
@@ -901,6 +911,12 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         </div>
                     </div>
                 </Modal>
+
+                <PayoffSimulator
+                    isOpen={isSimulatorOpen}
+                    onClose={() => setIsSimulatorOpen(false)}
+                    debts={debts}
+                />
             </div>
         </AppLayout>
     );
