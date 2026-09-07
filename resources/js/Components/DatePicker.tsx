@@ -331,7 +331,7 @@ export default function DatePicker({
                             <select
                                 value={viewMonth}
                                 onChange={(e) => setViewMonth(Number(e.target.value))}
-                                className="h-7 border border-slate-300 bg-white hover:border-slate-900 px-2 py-0 text-xs font-mono font-bold text-slate-900 outline-none cursor-pointer transition-colors focus:border-slate-900"
+                                className="form-select-xs hover:border-slate-900"
                                 aria-label="Select Month"
                             >
                                 {MONTH_NAMES.map((name, idx) => (
@@ -345,7 +345,7 @@ export default function DatePicker({
                             <select
                                 value={viewYear}
                                 onChange={(e) => setViewYear(Number(e.target.value))}
-                                className="h-7 border border-slate-300 bg-white hover:border-slate-900 px-2 py-0 text-xs font-mono font-bold text-slate-900 outline-none cursor-pointer transition-colors focus:border-slate-900"
+                                className="form-select-xs hover:border-slate-900"
                                 aria-label="Select Year"
                             >
                                 {years.map((y) => (

@@ -577,7 +577,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 id="payment_account_id"
                                 required
                                 disabled={accounts.length === 0}
-                                className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
+                                className="form-select disabled:bg-slate-100 disabled:cursor-not-allowed"
                                 value={paymentForm.data.account_id}
                                 onChange={(e) => paymentForm.setData('account_id', e.target.value)}
                             >
@@ -663,7 +663,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 <InputLabel htmlFor="type" value="Liability Type" />
                                 <select
                                     id="type"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="form-select"
                                     value={data.type}
                                     onChange={(e) => setData('type', e.target.value as any)}
                                 >
@@ -777,7 +777,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 <InputLabel htmlFor="status" value="Status" />
                                 <select
                                     id="status"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="form-select"
                                     value={data.status}
                                     onChange={(e) => setData('status', e.target.value as any)}
                                 >
@@ -794,7 +794,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 <InputLabel htmlFor="account_id" value="Deposit Loan Amount To Account" />
                                 <select
                                     id="account_id"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="form-select"
                                     value={data.account_id}
                                     onChange={(e) => setData('account_id', e.target.value)}
                                 >

@@ -556,7 +556,7 @@ export default function Index({ overview, categories = [], customCategories }: P
                                 </div>
                                 <select
                                     id="budget_category"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="form-select"
                                     value={form.data.category_id}
                                     onChange={(e) => form.setData('category_id', e.target.value)}
                                     required

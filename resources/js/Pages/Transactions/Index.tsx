@@ -606,7 +606,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                     headerActions={
                         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
                             <select
-                                className="h-9 border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                className="form-select-sm"
                                 value={filters.account_id || ''}
                                 onChange={(e) => router.get(route('transactions.index'), { ...filters, account_id: e.target.value }, { preserveState: true })}
                             >
@@ -617,7 +617,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                             </select>
 
                             <select
-                                className="h-9 border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                className="form-select-sm"
                                 value={filters.tag || ''}
                                 onChange={(e) => router.get(route('transactions.index'), { ...filters, tag: e.target.value }, { preserveState: true })}
                             >
