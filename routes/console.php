@@ -12,6 +12,11 @@ Schedule::job(new GenerateDailySnapshotJob)->dailyAt('00:00')
     ->name('generate-daily-snapshots')
     ->withoutOverlapping();
 
+// Calculate daily interest accruals for investments at 00:05
+Schedule::call(function () {
+    app(\App\Modules\Investment\Services\AccrualEngineService::class)->processDailyAccruals();
+})->dailyAt('00:05')->name('process-daily-accruals');
+
 // Calculate insights for all users at 1 AM
 Schedule::job(new DispatchInsightsFanOutJob)->dailyAt('01:00')
     ->name('calculate-insights')
