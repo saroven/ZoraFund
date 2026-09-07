@@ -11,7 +11,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'currency', 'timezone', 'locale'])]
+#[Fillable(['name', 'email', 'password', 'currency', 'timezone', 'locale', 'plan', 'features'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -28,7 +28,22 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'features' => 'array',
         ];
+    }
+
+    public function isPro(): bool
+    {
+        return in_array($this->plan, ['pro', 'enterprise'], true);
+    }
+
+    public function hasFeature(string $feature): bool
+    {
+        if ($this->isPro()) {
+            return true;
+        }
+
+        return (bool) ($this->features[$feature] ?? false);
     }
 
     // ─── Relationships ─────────────────────────────────────

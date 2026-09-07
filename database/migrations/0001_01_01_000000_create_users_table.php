@@ -17,6 +17,8 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('plan', 20)->default('free');
+            $table->json('features')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

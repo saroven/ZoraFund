@@ -23,7 +23,8 @@ class InvestmentModuleTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->user = User::factory()->create();
+        $this->withoutVite();
+        $this->user = User::factory()->create(['plan' => 'pro']);
         $this->actingAs($this->user);
 
         $this->liquid = new Account([
@@ -258,5 +259,15 @@ class InvestmentModuleTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('brokerage_account_id');
+    }
+
+    public function test_free_user_shows_upgrade_prompt_on_investment_routes(): void
+    {
+        $freeUser = User::factory()->create(['plan' => 'free']);
+        $this->actingAs($freeUser);
+
+        $response = $this->get(route('investments.trades'));
+        $response->assertOk();
+        $response->assertInertia(fn ($page) => $page->component('Investments/UpgradePrompt'));
     }
 }

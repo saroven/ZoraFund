@@ -24,7 +24,8 @@ interface Props {
 }
 
 export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen = false, onMobileClose = () => {} }: Props) {
-    const { url } = usePage();
+    const { url, props } = usePage();
+    const user = (props as any).auth?.user;
 
     const isRouteActive = (routePattern: string, pathPrefix: string) => {
         try {
@@ -144,6 +145,9 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
                                 />
                                 <span>{item.name}</span>
                             </div>
+                            {item.name === 'Investments' && !user?.is_pro && (
+                                <span className="px-1.5 py-0.5 text-[9px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 uppercase tracking-wider">PRO</span>
+                            )}
                             {item.active && (
                                 <div className="h-1.5 w-1.5 bg-emerald-400" />
                             )}

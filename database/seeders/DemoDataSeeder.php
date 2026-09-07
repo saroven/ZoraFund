@@ -27,6 +27,8 @@ class DemoDataSeeder extends Seeder
                 'password' => bcrypt('password'),
                 'currency' => 'BDT',
                 'timezone' => 'Asia/Dhaka',
+                'plan' => 'pro',
+                'features' => ['investments' => true],
                 'email_verified_at' => now(),
             ],
             [
@@ -35,6 +37,8 @@ class DemoDataSeeder extends Seeder
                 'password' => bcrypt('password'),
                 'currency' => 'BDT',
                 'timezone' => 'Asia/Dhaka',
+                'plan' => 'pro',
+                'features' => ['investments' => true],
                 'email_verified_at' => now(),
             ]
         ];

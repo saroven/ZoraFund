@@ -5,7 +5,7 @@ use App\Modules\Investment\Controllers\FixedIncomeController;
 use App\Modules\Investment\Controllers\InvestmentController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'feature:investments'])->group(function () {
     // Investment overview & pages
     Route::get('investments', [InvestmentController::class, 'index'])->name('investments.index');
     Route::get('investments/holdings', [InvestmentController::class, 'holdings'])->name('investments.holdings');
