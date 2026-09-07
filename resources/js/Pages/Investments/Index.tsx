@@ -97,7 +97,7 @@ export default function Index({ accounts = [], summary, allocation = {}, cgt }: 
                                         acct.clearErrors();
                                         setIsAcctOpen(true);
                                     }}
-                                    className="px-3 py-1.5 h-9 text-xs font-mono font-bold border border-slate-300 bg-white text-slate-900 hover:border-slate-900 transition-colors cursor-pointer"
+                                    className="px-3 py-1.5 h-9 text-xs font-mono font-bold border-2 border-slate-900 bg-white text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
                                 >
                                     Edit
                                 </button>

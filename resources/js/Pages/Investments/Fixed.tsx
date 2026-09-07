@@ -2,12 +2,12 @@ import AppLayout from '@/Layouts/AppLayout';
 import { Head, router, useForm } from '@inertiajs/react';
 import DatePicker from '@/Components/DatePicker';
 import PrimaryButton from '@/Components/PrimaryButton';
+import SelectInput from '@/Components/SelectInput';
 import StatusPill from '@/Components/StatusPill';
 import TextInput from '@/Components/TextInput';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 import InvestNav from './InvestNav';
 import type { LiquidAccount } from './types';
-import { selectClass } from './types';
 
 interface FixedRow { id: string; bank: string; kind: string; principal: number; rate: number; maturity_date: string; status: string }
 
@@ -66,7 +66,7 @@ export default function Fixed({ liquidAccounts = [], fixed = [] }: Props) {
                             <span className="flex items-center gap-2">
                                 <StatusPill variant={f.status === 'open' ? 'info' : 'neutral'}>{f.status.toUpperCase()}</StatusPill>
                                 {f.status === 'open' && (
-                                    <button type="button" onClick={() => { if (confirm('Settle to first liquid account?')) router.post(route('investments.fixed.mature', f.id), { account_id: liquidAccounts[0]?.id }); }} className="px-2 py-0.5 border border-slate-300 hover:border-slate-900 cursor-pointer">Mature</button>
+                                    <button type="button" onClick={() => { if (confirm('Settle to first liquid account?')) router.post(route('investments.fixed.mature', f.id), { account_id: liquidAccounts[0]?.id }); }} className="px-2.5 py-1 text-xs font-mono font-bold border-2 border-slate-900 bg-amber-400 text-slate-900 hover:bg-amber-300 transition-colors cursor-pointer">Mature</button>
                                 )}
                             </span>
                         </div>
@@ -85,17 +85,17 @@ export default function Fixed({ liquidAccounts = [], fixed = [] }: Props) {
                     >
                         <div className="grid grid-cols-2 gap-3">
                             <TextInput className="w-full" placeholder="Bank*" value={fix.data.bank} onChange={(e) => fix.setData('bank', e.target.value)} />
-                            <select className={selectClass} value={fix.data.kind} onChange={(e) => fix.setData('kind', e.target.value)}>
+                            <SelectInput value={fix.data.kind} onChange={(e) => fix.setData('kind', e.target.value)}>
                                 <option>FDR</option><option>DPS</option><option>Sanchayapatra</option><option>GSEC</option>
-                            </select>
+                            </SelectInput>
                         </div>
                         <div className="grid grid-cols-3 gap-3">
                             <TextInput className="w-full" placeholder="Principal*" type="number" value={fix.data.principal} onChange={(e) => fix.setData('principal', e.target.value)} />
                             <TextInput className="w-full" placeholder="Rate %*" type="number" value={fix.data.rate} onChange={(e) => fix.setData('rate', e.target.value)} />
-                            <select className={selectClass} value={fix.data.account_id} onChange={(e) => fix.setData('account_id', e.target.value)}>
+                            <SelectInput value={fix.data.account_id} onChange={(e) => fix.setData('account_id', e.target.value)}>
                                 <option value="">From acct…</option>
                                 {liquidAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                            </select>
+                            </SelectInput>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <DatePicker value={fix.data.start_date} onChange={(v) => fix.setData('start_date', v)} className="w-full" />

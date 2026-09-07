@@ -2,11 +2,11 @@ import AppLayout from '@/Layouts/AppLayout';
 import { Head, router, useForm } from '@inertiajs/react';
 import DatePicker from '@/Components/DatePicker';
 import PrimaryButton from '@/Components/PrimaryButton';
+import SelectInput from '@/Components/SelectInput';
 import TextInput from '@/Components/TextInput';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 import InvestNav from './InvestNav';
 import type { BrokerAccount, Instrument, LiquidAccount } from './types';
-import { selectClass } from './types';
 
 interface Props {
     accounts: BrokerAccount[];
@@ -72,27 +72,27 @@ export default function Income({ accounts = [], liquidAccounts = [], instruments
                         className="space-y-3"
                         onSubmit={(e) => { e.preventDefault(); router.post(route('investments.actions.store'), { ...action.data, brokerage_account_id: action.data.brokerage_account_id || identity?.id }, { onSuccess: () => action.reset() }); }}
                     >
-                        <select className={`${selectClass} w-full`} value={action.data.instrument_id} onChange={(e) => action.setData('instrument_id', e.target.value)}>
+                        <SelectInput className="w-full" value={action.data.instrument_id} onChange={(e) => action.setData('instrument_id', e.target.value)}>
                             <option value="">Instrument…</option>
                             {instruments.map((i) => <option key={i.id} value={i.id}>{i.symbol}</option>)}
-                        </select>
+                        </SelectInput>
                         <div className="grid grid-cols-2 gap-3">
-                            <select className={selectClass} value={action.data.type} onChange={(e) => action.setData('type', e.target.value)}>
+                            <SelectInput value={action.data.type} onChange={(e) => action.setData('type', e.target.value)}>
                                 <option value="cash_dividend">Cash dividend</option>
                                 <option value="stock">Stock / bonus</option>
                                 <option value="split">Split</option>
                                 <option value="right">Right</option>
-                            </select>
+                            </SelectInput>
                             <TextInput className="w-full" placeholder="Cash/share or ratio" value={action.data.cash_per_share || action.data.ratio} onChange={(e) => {
                                 if (action.data.type === 'cash_dividend') action.setData('cash_per_share', e.target.value);
                                 else action.setData('ratio', e.target.value);
                             }} />
                         </div>
                         <div className="grid grid-cols-2 gap-3">
-                            <select className={selectClass} value={action.data.account_id} onChange={(e) => action.setData('account_id', e.target.value)}>
+                            <SelectInput value={action.data.account_id} onChange={(e) => action.setData('account_id', e.target.value)}>
                                 <option value="">Payout account…</option>
                                 {liquidAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                            </select>
+                            </SelectInput>
                             <DatePicker value={action.data.record_date} onChange={(v) => action.setData('record_date', v)} className="w-full" />
                         </div>
                         <PrimaryButton disabled={action.processing}>Record + Apply</PrimaryButton>
@@ -109,10 +109,10 @@ export default function Income({ accounts = [], liquidAccounts = [], instruments
                         onSubmit={(e) => { e.preventDefault(); router.post(route('investments.ipos.store'), { ...ipo.data, brokerage_account_id: identity?.id }, { onSuccess: () => ipo.reset() }); }}
                     >
                         <div className="grid grid-cols-2 gap-3">
-                            <select className={selectClass} value={ipo.data.instrument_id} onChange={(e) => ipo.setData('instrument_id', e.target.value)}>
+                            <SelectInput value={ipo.data.instrument_id} onChange={(e) => ipo.setData('instrument_id', e.target.value)}>
                                 <option value="">IPO scrip…</option>
                                 {instruments.map((i) => <option key={i.id} value={i.id}>{i.symbol}</option>)}
-                            </select>
+                            </SelectInput>
                             <TextInput className="w-full" placeholder="Amount blocked" type="number" value={ipo.data.amount_blocked} onChange={(e) => ipo.setData('amount_blocked', e.target.value)} />
                         </div>
                         <PrimaryButton disabled={ipo.processing}>Record Application</PrimaryButton>

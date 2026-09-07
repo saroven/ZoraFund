@@ -41,6 +41,3 @@ export interface Instrument {
 export interface LiquidAccount { id: string; name: string; balance: number }
 
 export interface MarketConfig { ait_rate: number; laga_rate: number; laga_block_rate: number; bond_fee_flat: number }
-
-export const selectClass =
-    'h-9 border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer';

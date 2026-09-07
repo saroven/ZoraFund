@@ -9,12 +9,12 @@ import InputLabel from '@/Components/InputLabel';
 import Modal from '@/Components/Modal';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
+import SelectInput from '@/Components/SelectInput';
 import StatusPill from '@/Components/StatusPill';
 import TextInput from '@/Components/TextInput';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 import InvestNav from './InvestNav';
 import type { BrokerAccount, LiquidAccount, MarketConfig, Trade } from './types';
-import { selectClass } from './types';
 
 interface Props {
     accounts: BrokerAccount[];
@@ -201,7 +201,7 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                             <button
                                 type="button"
                                 onClick={openTrade}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 h-9 text-xs font-mono font-bold border border-slate-900 bg-slate-900 text-white hover:bg-white hover:text-slate-900 transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 h-9 text-xs font-mono font-bold border-2 border-slate-900 bg-slate-900 text-white hover:bg-slate-800 transition-colors cursor-pointer"
                             >
                                 <Plus className="h-3.5 w-3.5" /><span>Record Trade</span>
                             </button>
@@ -211,7 +211,7 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
 
                 <Modal show={isTradeOpen} onClose={closeTrade} maxWidth="2xl">
                     <form onSubmit={submitTrade} className="p-8 space-y-6 bg-white">
-                        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+                        <div className="flex items-center justify-between pb-4 border-b-2 border-slate-900">
                             <div>
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">LEDGER ENTRY</span>
                                 <h2 className="font-serif text-2xl font-bold text-slate-900">Record Trade Execution</h2>
@@ -222,7 +222,7 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                         </div>
 
                         {Object.keys(trade.errors).length > 0 && (
-                            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs font-mono space-y-1">
+                            <div className="p-3 bg-rose-50 border-2 border-rose-900 text-rose-900 text-xs font-mono space-y-1">
                                 <p className="font-bold uppercase tracking-wider">Please correct the errors below:</p>
                                 <ul className="list-disc list-inside space-y-0.5">
                                     {Object.entries(trade.errors).map(([field, err]) => (
@@ -233,7 +233,7 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                         )}
 
                         <div className="space-y-1">
-                            <div className="flex border border-slate-900 text-xs font-mono">
+                            <div className="flex border-2 border-slate-900 text-xs font-mono">
                                 {(['BUY', 'SELL'] as const).map((s) => (
                                     <button
                                         key={s}
@@ -251,14 +251,14 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
 
                         <div>
                             <InputLabel value="Liquid Account*" />
-                            <select
-                                className={`${selectClass} w-full mt-1 ${trade.errors.account_id ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
+                            <SelectInput
+                                className={`w-full mt-1 ${trade.errors.account_id ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
                                 value={trade.data.account_id}
                                 onChange={(e) => trade.setData('account_id', e.target.value)}
                             >
                                 <option value="">Select…</option>
                                 {liquidAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                            </select>
+                            </SelectInput>
                             <InputError message={trade.errors.account_id} className="mt-1.5" />
                             <InputError message={trade.errors.brokerage_account_id} className="mt-1.5" />
                             <p className="text-[11px] font-mono text-slate-500 mt-1.5">Trading as {identity?.label} · {identity?.client_code || identity?.bo_id || ''}</p>
@@ -305,26 +305,26 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
                                 <InputLabel value="Exchange" />
-                                <select
-                                    className={`${selectClass} w-full mt-1 ${trade.errors.exchange ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
+                                <SelectInput
+                                    className={`w-full mt-1 ${trade.errors.exchange ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
                                     value={trade.data.exchange}
                                     onChange={(e) => trade.setData('exchange', e.target.value)}
                                 >
                                     <option>DSE</option><option>CSE</option><option>NAV</option><option>BANK</option>
-                                </select>
+                                </SelectInput>
                                 <InputError message={trade.errors.exchange} className="mt-1.5" />
                             </div>
                             <div>
                                 <InputLabel value="Trade Kind" />
-                                <select
-                                    className={`${selectClass} w-full mt-1 ${trade.errors.trade_kind ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
+                                <SelectInput
+                                    className={`w-full mt-1 ${trade.errors.trade_kind ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
                                     value={trade.data.trade_kind}
                                     onChange={(e) => trade.setData('trade_kind', e.target.value)}
                                 >
                                     <option value="regular">Regular (laga 0.025%)</option>
                                     <option value="block">Block ≥50L (laga 0.0125%)</option>
                                     <option value="bond">Bond (Tk50 flat)</option>
-                                </select>
+                                </SelectInput>
                                 <InputError message={trade.errors.trade_kind} className="mt-1.5" />
                             </div>
                         </div>
@@ -340,10 +340,10 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                             <InputError message={trade.errors.executed_at} className="mt-1.5" />
                         </div>
 
-                        <div className="border border-slate-300 bg-background p-3 font-mono text-[11px] text-slate-900 space-y-1">
+                        <div className="border-2 border-slate-900 bg-slate-50 p-4 font-mono text-xs text-slate-900 space-y-1">
                             <div className="flex justify-between"><span>TURNOVER</span><span className="font-bold tabular-nums">{formatCurrency(feePreview.t)}</span></div>
                             <div className="flex justify-between"><span>BROKERAGE + AIT + LAGA</span><span className="font-bold tabular-nums">{formatCurrency(feePreview.b + feePreview.ait + feePreview.laga)}</span></div>
-                            <div className="flex justify-between border-t border-slate-300 pt-1"><span>NET {trade.data.side}</span><span className="font-bold tabular-nums">{formatCurrency(feePreview.net)}</span></div>
+                            <div className="flex justify-between border-t-2 border-slate-900 pt-1 font-bold"><span>NET {trade.data.side}</span><span className="tabular-nums">{formatCurrency(feePreview.net)}</span></div>
                             <div className="flex justify-between"><span>BREAKEVEN SELL</span><span className="font-bold tabular-nums">{feePreview.bp.toFixed(2)}</span></div>
                         </div>
 

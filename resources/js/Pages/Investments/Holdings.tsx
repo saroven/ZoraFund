@@ -3,12 +3,12 @@ import { Head, router, useForm } from '@inertiajs/react';
 import DataView from '@/Components/DataView';
 import DatePicker from '@/Components/DatePicker';
 import PrimaryButton from '@/Components/PrimaryButton';
+import SelectInput from '@/Components/SelectInput';
 import StatusPill from '@/Components/StatusPill';
 import TextInput from '@/Components/TextInput';
 import { formatCurrency } from '@/lib/formatters';
 import InvestNav from './InvestNav';
 import type { Holding, Instrument } from './types';
-import { selectClass } from './types';
 
 interface Props {
     holdings: Holding[];
@@ -100,8 +100,9 @@ export default function Holdings({ holdings = [], instruments = [] }: Props) {
                         </div>
                     )}
                     keyExtractor={(h) => h.instrument_id}
-                    title="Holdings by Symbol"
-                    subtitle="FIFO COST BASIS"
+                    title="Holdings"
+                    subtitle="PORTFOLIO POSITIONS"
+                    searchable
                     emptyMessage="No open holdings."
                     defaultView="list"
                 />
@@ -116,14 +117,14 @@ export default function Holdings({ holdings = [], instruments = [] }: Props) {
                             className="space-y-3"
                             onSubmit={(e) => { e.preventDefault(); if (inst.data.instrument_id) router.patch(route('investments.instruments.update', inst.data.instrument_id), { category: inst.data.category, sector: inst.data.sector, name: inst.data.name }, { onSuccess: () => inst.reset() }); }}
                         >
-                            <select className={`${selectClass} w-full`} value={inst.data.instrument_id} onChange={(e) => inst.setData('instrument_id', e.target.value)}>
+                            <SelectInput className="w-full" value={inst.data.instrument_id} onChange={(e) => inst.setData('instrument_id', e.target.value)}>
                                 <option value="">Instrument…</option>
                                 {instruments.map((i) => <option key={i.id} value={i.id}>{i.symbol} ({i.exchange}, {i.category})</option>)}
-                            </select>
+                            </SelectInput>
                             <div className="grid grid-cols-2 gap-3">
-                                <select className={selectClass} value={inst.data.category} onChange={(e) => inst.setData('category', e.target.value)}>
+                                <SelectInput value={inst.data.category} onChange={(e) => inst.setData('category', e.target.value)}>
                                     <option>A</option><option>B</option><option>G</option><option>N</option><option>Z</option>
-                                </select>
+                                </SelectInput>
                                 <TextInput className="w-full" placeholder="Sector" value={inst.data.sector} onChange={(e) => inst.setData('sector', e.target.value)} />
                             </div>
                             <PrimaryButton disabled={inst.processing}>Save Category</PrimaryButton>
@@ -140,10 +141,10 @@ export default function Holdings({ holdings = [], instruments = [] }: Props) {
                             onSubmit={(e) => { e.preventDefault(); router.post(route('investments.prices.store'), price.data, { onSuccess: () => price.reset() }); }}
                         >
                             <div className="grid grid-cols-3 gap-3">
-                                <select className={selectClass} value={price.data.instrument_id} onChange={(e) => price.setData('instrument_id', e.target.value)}>
+                                <SelectInput value={price.data.instrument_id} onChange={(e) => price.setData('instrument_id', e.target.value)}>
                                     <option value="">Scrip…</option>
                                     {instruments.map((i) => <option key={i.id} value={i.id}>{i.symbol}</option>)}
-                                </select>
+                                </SelectInput>
                                 <DatePicker value={price.data.price_date} onChange={(v) => price.setData('price_date', v)} className="w-full" />
                                 <TextInput className="w-full" placeholder="Close*" type="number" value={price.data.close} onChange={(e) => price.setData('close', e.target.value)} />
                             </div>

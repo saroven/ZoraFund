@@ -23,10 +23,10 @@ export default function InvestNav() {
                         <Link
                             key={t.name}
                             href={route(t.href)}
-                            className={`px-3 py-1.5 font-bold uppercase border transition-colors whitespace-nowrap shrink-0 ${
+                            className={`px-3 py-1.5 font-bold uppercase border-2 border-slate-900 transition-colors whitespace-nowrap shrink-0 ${
                                 active
-                                    ? 'border-slate-900 bg-slate-900 text-white'
-                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                    ? 'bg-slate-900 text-white'
+                                    : 'bg-white text-slate-700 hover:bg-slate-100'
                             }`}
                         >
                             {t.name}
@@ -37,7 +37,7 @@ export default function InvestNav() {
                     href={route('investments.tax-statement')}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3 py-1.5 font-bold uppercase border border-amber-500 bg-amber-500/10 text-amber-800 hover:bg-amber-500 hover:text-white transition-colors whitespace-nowrap shrink-0 ml-auto"
+                    className="px-3 py-1.5 font-bold uppercase border-2 border-slate-900 bg-amber-400 text-slate-900 hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0 ml-auto shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]"
                 >
                     Print Tax Return PDF 📄
                 </a>

@@ -45,12 +45,12 @@ export default function Import({ accounts = [], liquidAccounts = [] }: Props) {
                         <h3 className="font-serif text-2xl font-bold text-slate-900">Paste Rows</h3>
                     </div>
                     <textarea
-                        className="w-full border border-slate-300 p-2 font-mono text-xs" rows={6}
+                        className="w-full border-2 border-slate-900 bg-white p-3 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" rows={6}
                         placeholder={'SYMBOL,SIDE,QTY,PRICE,DATE (one per line)\nGP,BUY,100,50,2026-01-05'}
                         value={imp.data.csv} onChange={(e) => imp.setData('csv', e.target.value)}
                     />
                     <textarea
-                        className="w-full border border-slate-300 p-2 font-mono text-xs" rows={2}
+                        className="w-full border-2 border-slate-900 bg-white p-3 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" rows={2}
                         placeholder="Paste CDBL SMS: GP 100 Cr; SQURPHARMA 50 Dr"
                         value={sms.data.text} onChange={(e) => sms.setData('text', e.target.value)}
                     />
