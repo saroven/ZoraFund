@@ -11,7 +11,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import StatusPill from '@/Components/StatusPill';
 import TextInput from '@/Components/TextInput';
-import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
+import { formatCurrency, formatDisplayDate, formatNumber } from '@/lib/formatters';
 import InvestNav from './InvestNav';
 import type { BrokerAccount, Instrument, LiquidAccount, MarketConfig, Trade } from './types';
 const selectClass = 'border-2 border-slate-900 bg-white px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900';
@@ -114,7 +114,7 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                                     {t.instrument.symbol}
                                 </span>
                             )}
-                            <span className="font-bold text-slate-900">{t.qty} @ {t.price}</span>
+                            <span className="font-bold text-slate-900">{formatNumber(t.qty)} @ {formatNumber(t.price, 2)}</span>
                         </div>
                         <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest block mt-0.5">
                             {formatDisplayDate(t.executed_at)} {t.instrument?.exchange ? `· ${t.instrument.exchange}` : ''}
@@ -200,7 +200,7 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                                                     {t.instrument.symbol}
                                                 </span>
                                             )}
-                                            <h4 className="font-serif font-bold text-base text-slate-900">{t.qty} @ {t.price}</h4>
+                                            <h4 className="font-serif font-bold text-base text-slate-900">{formatNumber(t.qty)} @ {formatNumber(t.price, 2)}</h4>
                                         </div>
                                         <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest block mt-0.5">
                                             {formatDisplayDate(t.executed_at)} {t.instrument?.exchange ? `· ${t.instrument.exchange}` : ''}
@@ -400,7 +400,7 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                         {voidTarget && (
                             <div className="p-4 bg-rose-50 border-2 border-rose-900 text-xs font-mono space-y-1 text-rose-900">
                                 <p className="font-bold uppercase tracking-wider">Are you sure you want to void this execution?</p>
-                                <p>{voidTarget.instrument?.symbol ? `${voidTarget.instrument.symbol} · ` : ''}{voidTarget.side} {voidTarget.qty} units @ {voidTarget.price} BDT ({formatCurrency(voidTarget.net_amount)})</p>
+                                <p>{voidTarget.instrument?.symbol ? `${voidTarget.instrument.symbol} · ` : ''}{voidTarget.side} {formatNumber(voidTarget.qty)} units @ {formatNumber(voidTarget.price, 2)} BDT ({formatCurrency(voidTarget.net_amount)})</p>
                                 <p className="text-[11px] text-rose-700 mt-1">A compensating ledger entry will be posted to preserve audit history.</p>
                             </div>
                         )}

@@ -7,7 +7,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SelectInput from '@/Components/SelectInput';
 import StatusPill from '@/Components/StatusPill';
 import TextInput from '@/Components/TextInput';
-import { formatCurrency } from '@/lib/formatters';
+import { formatCurrency, formatNumber } from '@/lib/formatters';
 import InvestNav from './InvestNav';
 import type { Holding, Instrument } from './types';
 
@@ -62,7 +62,7 @@ export default function Holdings({ holdings = [], instruments = [] }: Props) {
                                 <div>
                                     <span className="font-bold text-slate-900 font-mono">{h.symbol}</span>
                                     <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest block mt-0.5">
-                                        {h.exchange} · {h.qty} units · {h.lot_count} lots
+                                        {h.exchange} · {formatNumber(h.qty)} units · {h.lot_count} lots
                                     </span>
                                 </div>
                             ),

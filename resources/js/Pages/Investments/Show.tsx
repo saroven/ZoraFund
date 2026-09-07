@@ -2,7 +2,7 @@ import AppLayout from '@/Layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, ArrowDownLeft, ArrowUpRight, Wallet } from 'lucide-react';
 import StatusPill from '@/Components/StatusPill';
-import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
+import { formatCurrency, formatDisplayDate, formatNumber } from '@/lib/formatters';
 
 interface BrokerAccount {
     id: string;
@@ -81,7 +81,7 @@ export default function Show({ account, lots = [], trades = [], summary }: Props
                                     {lots.length > 0 ? lots.map((l) => (
                                         <div key={l.id} className="py-4 flex items-center justify-between">
                                             <div>
-                                                <p className="text-xs font-bold text-slate-900">{l.qty} units @ {l.unit_cost}</p>
+                                                <p className="text-xs font-bold text-slate-900">{formatNumber(l.qty)} units @ {formatNumber(l.unit_cost, 2)}</p>
                                                 <p className="text-[10px] font-mono text-slate-500 mt-0.5">{formatDisplayDate(l.trade_date)} · {l.status.toUpperCase()}</p>
                                             </div>
                                             <span className="text-xs font-mono font-bold tabular-nums text-slate-900">{formatCurrency(Number(l.qty) * Number(l.unit_cost))}</span>
@@ -106,7 +106,7 @@ export default function Show({ account, lots = [], trades = [], summary }: Props
                                                 {t.side === 'SELL' ? <ArrowDownLeft className="h-4 w-4 text-emerald-800" /> : <ArrowUpRight className="h-4 w-4 text-slate-900" />}
                                             </div>
                                             <div>
-                                                <p className="text-xs font-bold text-slate-900">{t.side} {t.qty} @ {t.price}</p>
+                                                <p className="text-xs font-bold text-slate-900">{t.side} {formatNumber(t.qty)} @ {formatNumber(t.price, 2)}</p>
                                                 <p className="text-[10px] font-mono text-slate-500 mt-0.5">{formatDisplayDate(t.executed_at)}</p>
                                             </div>
                                         </div>

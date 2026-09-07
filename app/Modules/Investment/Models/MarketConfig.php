@@ -24,7 +24,11 @@ class MarketConfig extends Model
     {
         return static::withoutGlobalScopes()->firstOrCreate(
             ['user_id' => $userId],
-            ['ait_rate' => 0.0005, 'laga_rate' => 0.00025, 'laga_block_rate' => 0.000125, 'bond_fee_flat' => 50]
+            [
+                'id' => \Illuminate\Support\Str::uuid()->toString(),
+                'ait_rate' => 0.0005, 'laga_rate' => 0.00025,
+                'laga_block_rate' => 0.000125, 'bond_fee_flat' => 50,
+            ]
         );
     }
 }

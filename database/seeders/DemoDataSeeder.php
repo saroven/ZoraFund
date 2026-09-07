@@ -12,6 +12,16 @@ use App\Modules\Transaction\Models\Category;
 use App\Modules\Goal\Models\Goal;
 use App\Modules\Snapshot\Models\Snapshot;
 use App\Modules\Insight\Models\Insight;
+use App\Modules\Investment\Models\BrokerageAccount;
+use App\Modules\Investment\Models\CorporateAction;
+use App\Modules\Investment\Models\FixedIncome;
+use App\Modules\Investment\Models\HoldingLot;
+use App\Modules\Investment\Models\IncomePayout;
+use App\Modules\Investment\Models\Instrument;
+use App\Modules\Investment\Models\IpoApplication;
+use App\Modules\Investment\Models\MarketConfig;
+use App\Modules\Investment\Models\PriceSnapshot;
+use App\Modules\Investment\Models\TradeExecution;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
@@ -57,6 +67,7 @@ class DemoDataSeeder extends Seeder
             $this->seedBudgets($user);
             $this->seedRecurringTransactions($user);
             $this->seedTransactions($user);
+            $this->seedInvestments($user);
             $this->seedGoals($user);
             $this->seedSnapshots($user);
             $this->seedInsights($user);
@@ -819,7 +830,7 @@ class DemoDataSeeder extends Seeder
             ],
             [
                 'type' => 'info',
-                'title' => 'Net worth increased this month! 🎉',
+                'title' => 'Net worth increased this month!',
                 'description' => 'Your net worth grew by ৳8,500 this month. Keep up the great work!',
                 'severity' => 'info',
                 'data' => ['growth' => 8500],
@@ -835,6 +846,313 @@ class DemoDataSeeder extends Seeder
                     'expires_at' => now()->addDays(7),
                 ])
             );
+        }
+    }
+
+    private function seedInvestments(User $user): void
+    {
+        // 1. Statutory Market Config
+        MarketConfig::forUser($user->id);
+
+        // 2. Brokerage Identity
+        $brokerage = BrokerageAccount::firstOrCreate(
+            ['user_id' => $user->id, 'client_code' => 'CBC-84920'],
+            [
+                'id' => Str::uuid()->toString(),
+                'user_id' => $user->id,
+                'label' => 'City Bank Capital BO',
+                'broker_name' => 'City Bank Capital Resources Ltd.',
+                'client_code' => 'CBC-84920',
+                'bo_id' => '1203000084920193',
+                'fee_rate' => 0.004,
+                'type' => 'regular',
+                'is_active' => true,
+            ]
+        );
+
+        $liquidAccount = Account::withoutGlobalScopes()
+            ->where('user_id', $user->id)
+            ->whereIn('type', ['bank', 'wallet', 'cash'])
+            ->first();
+
+        $incomeCategory = Category::where('is_system', true)->where('name', 'Investment Returns')->first();
+        $expenseCategory = Category::where('is_system', true)->where('name', 'Other Expense')->first();
+
+        // 3. Instruments & Price Snapshots
+        $instrumentsData = [
+            [
+                'symbol' => 'GP', 'exchange' => 'DSE', 'category' => 'A', 'sector' => 'Telecommunication',
+                'name' => 'Grameenphone Ltd.', 'close' => 265.50, 'qty' => 500, 'cost' => 250.00, 'days_ago' => 60,
+            ],
+            [
+                'symbol' => 'SQURPHARMA', 'exchange' => 'DSE', 'category' => 'A', 'sector' => 'Pharmaceuticals',
+                'name' => 'Square Pharmaceuticals PLC', 'close' => 224.80, 'qty' => 800, 'cost' => 210.00, 'days_ago' => 45,
+            ],
+            [
+                'symbol' => 'BATBC', 'exchange' => 'DSE', 'category' => 'A', 'sector' => 'Food & Allied',
+                'name' => 'British American Tobacco Bangladesh', 'close' => 385.20, 'qty' => 300, 'cost' => 410.00, 'days_ago' => 30,
+            ],
+            [
+                'symbol' => 'LHBL', 'exchange' => 'DSE', 'category' => 'A', 'sector' => 'Cement',
+                'name' => 'LafargeHolcim Bangladesh Ltd.', 'close' => 64.30, 'qty' => 1500, 'cost' => 58.00, 'days_ago' => 20,
+            ],
+            [
+                'symbol' => 'BSRMSTEEL', 'exchange' => 'DSE', 'category' => 'B', 'sector' => 'Engineering',
+                'name' => 'BSRM Steels Ltd.', 'close' => 58.90, 'qty' => 1000, 'cost' => 56.50, 'days_ago' => 10,
+            ],
+            [
+                'symbol' => 'ZEALBANGLA', 'exchange' => 'DSE', 'category' => 'Z', 'sector' => 'Food & Allied',
+                'name' => 'Zeal Bangla Sugar Mills Ltd.', 'close' => 12.40, 'qty' => 500, 'cost' => 15.00, 'days_ago' => 15,
+            ],
+        ];
+
+        $gpInstrument = null;
+        $lhblInstrument = null;
+
+        foreach ($instrumentsData as $data) {
+            $instrument = Instrument::firstOrCreate(
+                ['user_id' => $user->id, 'symbol' => $data['symbol'], 'exchange' => $data['exchange']],
+                [
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'category' => $data['category'],
+                    'sector' => $data['sector'],
+                    'name' => $data['name'],
+                ]
+            );
+
+            if ($data['symbol'] === 'GP') $gpInstrument = $instrument;
+            if ($data['symbol'] === 'LHBL') $lhblInstrument = $instrument;
+
+            if (! PriceSnapshot::withoutGlobalScopes()->where('user_id', $user->id)->where('instrument_id', $instrument->id)->whereDate('price_date', now()->toDateString())->exists()) {
+                PriceSnapshot::create([
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'instrument_id' => $instrument->id,
+                    'price_date' => now()->format('Y-m-d'),
+                    'close' => $data['close'],
+                ]);
+            }
+
+            // Seed open holding lot
+            $tradeDate = now()->subDays($data['days_ago'])->toDateString();
+
+            $lot = HoldingLot::firstOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'brokerage_account_id' => $brokerage->id,
+                    'instrument_id' => $instrument->id,
+                    'trade_date' => $tradeDate,
+                ],
+                [
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'brokerage_account_id' => $brokerage->id,
+                    'instrument_id' => $instrument->id,
+                    'qty' => $data['qty'],
+                    'unit_cost' => $data['cost'],
+                    'trade_date' => $tradeDate,
+                    'status' => 'open',
+                ]
+            );
+
+            // Seed Trade Execution
+            $turnover = $data['qty'] * $data['cost'];
+            $brokerageFee = $turnover * 0.004;
+            $aitFee = $turnover * 0.0005;
+            $lagaFee = $turnover * 0.00025;
+            $netAmount = $turnover + $brokerageFee + $aitFee + $lagaFee;
+
+            TradeExecution::firstOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'reference' => 'DEMO-BUY-' . $data['symbol'],
+                ],
+                [
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'brokerage_account_id' => $brokerage->id,
+                    'instrument_id' => $instrument->id,
+                    'holding_lot_id' => $lot->id,
+                    'account_id' => $liquidAccount?->id,
+                    'side' => 'BUY',
+                    'trade_kind' => 'regular',
+                    'qty' => $data['qty'],
+                    'price' => $data['cost'],
+                    'brokerage' => $brokerageFee,
+                    'ait' => $aitFee,
+                    'laga' => $lagaFee,
+                    'net_amount' => $netAmount,
+                    'executed_at' => $tradeDate,
+                    'reference' => 'DEMO-BUY-' . $data['symbol'],
+                    'notes' => 'Demo portfolio initial allocation',
+                ]
+            );
+
+            // Post General Ledger transaction for trade purchase
+            if ($liquidAccount) {
+                Transaction::firstOrCreate(
+                    ['user_id' => $user->id, 'reference' => 'DEMO-BUY-' . $data['symbol']],
+                    [
+                        'id' => Str::uuid()->toString(),
+                        'user_id' => $user->id,
+                        'account_id' => $liquidAccount->id,
+                        'category_id' => $expenseCategory?->id,
+                        'type' => 'debit',
+                        'amount' => $netAmount,
+                        'description' => "Buy {$data['symbol']} {$data['qty']}@{$data['cost']}",
+                        'transaction_date' => $tradeDate,
+                        'reference' => 'DEMO-BUY-' . $data['symbol'],
+                    ]
+                );
+            }
+        }
+
+        // 4. Term Deposits / Fixed Income
+        $fixedItems = [
+            [
+                'bank' => 'Eastern Bank', 'kind' => 'FDR', 'principal' => 200000.00, 'rate' => 9.50,
+                'start_date' => now()->subDays(90)->toDateString(),
+                'maturity_date' => now()->addDays(275)->toDateString(),
+                'status' => 'open',
+            ],
+            [
+                'bank' => 'BRAC Bank', 'kind' => 'DPS', 'principal' => 60000.00, 'rate' => 8.50,
+                'start_date' => now()->subDays(180)->toDateString(),
+                'maturity_date' => now()->addDays(185)->toDateString(),
+                'status' => 'open',
+            ],
+            [
+                'bank' => 'Standard Chartered', 'kind' => 'FDR', 'principal' => 100000.00, 'rate' => 7.50,
+                'start_date' => now()->subDays(365)->toDateString(),
+                'maturity_date' => now()->subDays(5)->toDateString(),
+                'status' => 'matured',
+            ],
+        ];
+
+        foreach ($fixedItems as $item) {
+            FixedIncome::firstOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'bank' => $item['bank'],
+                    'kind' => $item['kind'],
+                    'start_date' => $item['start_date'],
+                ],
+                array_merge($item, [
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'account_id' => $liquidAccount?->id,
+                ])
+            );
+
+            // Post General Ledger transaction for open deposits
+            if ($liquidAccount && $item['status'] === 'open') {
+                $ref = 'DEMO-FDR-' . Str::slug($item['bank']);
+                Transaction::firstOrCreate(
+                    ['user_id' => $user->id, 'reference' => $ref],
+                    [
+                        'id' => Str::uuid()->toString(),
+                        'user_id' => $user->id,
+                        'account_id' => $liquidAccount->id,
+                        'category_id' => $expenseCategory?->id,
+                        'type' => 'debit',
+                        'amount' => $item['principal'],
+                        'description' => "Deposit {$item['bank']} {$item['kind']}",
+                        'transaction_date' => $item['start_date'],
+                        'reference' => $ref,
+                    ]
+                );
+            }
+        }
+
+        // 5. Corporate Action & Dividend Income
+        if ($gpInstrument) {
+            $action = CorporateAction::firstOrCreate(
+                ['user_id' => $user->id, 'instrument_id' => $gpInstrument->id, 'type' => 'cash_dividend'],
+                [
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'instrument_id' => $gpInstrument->id,
+                    'type' => 'cash_dividend',
+                    'cash_per_share' => 12.50,
+                    'record_date' => now()->subDays(15)->toDateString(),
+                    'status' => 'applied',
+                ]
+            );
+
+            IncomePayout::firstOrCreate(
+                ['user_id' => $user->id, 'corporate_action_id' => $action->id],
+                [
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'corporate_action_id' => $action->id,
+                    'account_id' => $liquidAccount?->id,
+                    'gross' => 6250.00,
+                    'tds' => 625.00,
+                    'net' => 5625.00,
+                ]
+            );
+
+            // Post General Ledger transaction for dividend income payout
+            if ($liquidAccount) {
+                Transaction::firstOrCreate(
+                    ['user_id' => $user->id, 'reference' => 'DEMO-DIV-GP'],
+                    [
+                        'id' => Str::uuid()->toString(),
+                        'user_id' => $user->id,
+                        'account_id' => $liquidAccount->id,
+                        'category_id' => $incomeCategory?->id,
+                        'type' => 'credit',
+                        'amount' => 5625.00,
+                        'description' => 'Cash Dividend GP (Gross ৳6,250 - TDS ৳625)',
+                        'transaction_date' => now()->subDays(15)->toDateString(),
+                        'reference' => 'DEMO-DIV-GP',
+                    ]
+                );
+            }
+        }
+
+        // 6. IPO Application
+        if ($lhblInstrument) {
+            IpoApplication::firstOrCreate(
+                ['user_id' => $user->id, 'instrument_id' => $lhblInstrument->id],
+                [
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'instrument_id' => $lhblInstrument->id,
+                    'brokerage_account_id' => $brokerage->id,
+                    'amount_blocked' => 10000.00,
+                    'status' => 'applied',
+                ]
+            );
+
+            // Post General Ledger transaction for IPO blocked funds
+            if ($liquidAccount) {
+                Transaction::firstOrCreate(
+                    ['user_id' => $user->id, 'reference' => 'DEMO-IPO-LHBL'],
+                    [
+                        'id' => Str::uuid()->toString(),
+                        'user_id' => $user->id,
+                        'account_id' => $liquidAccount->id,
+                        'category_id' => $expenseCategory?->id,
+                        'type' => 'debit',
+                        'amount' => 10000.00,
+                        'description' => 'IPO Application LHBL (Amount Blocked)',
+                        'transaction_date' => now()->subDays(5)->toDateString(),
+                        'reference' => 'DEMO-IPO-LHBL',
+                    ]
+                );
+            }
+        }
+
+        // 7. Recalculate Liquid Account Balance to reflect General Ledger state
+        if ($liquidAccount) {
+            $credits = (float) Transaction::where('account_id', $liquidAccount->id)->where('type', 'credit')->sum('amount');
+            $debits = (float) Transaction::where('account_id', $liquidAccount->id)->where('type', 'debit')->sum('amount');
+
+            $liquidAccount->update([
+                'balance' => $liquidAccount->initial_balance + $credits - $debits,
+            ]);
         }
     }
 }

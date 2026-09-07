@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { FileText } from 'lucide-react';
 
 const tabs = [
     { name: 'Overview', href: 'investments.index', prefix: '/investments', exact: true },
@@ -37,9 +38,10 @@ export default function InvestNav() {
                     href={route('investments.tax-statement')}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3 py-1.5 font-bold uppercase border-2 border-slate-900 bg-amber-400 text-slate-900 hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0 ml-auto shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]"
+                    className="px-3 py-1.5 font-bold uppercase border-2 border-slate-900 bg-amber-400 text-slate-900 hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0 ml-auto shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] inline-flex items-center gap-1.5"
                 >
-                    Print Tax Return PDF 📄
+                    <FileText className="h-3.5 w-3.5" />
+                    <span>Print Tax Return PDF</span>
                 </a>
             </div>
         </div>
