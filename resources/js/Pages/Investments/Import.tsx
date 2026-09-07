@@ -2,6 +2,7 @@ import AppLayout from '@/Layouts/AppLayout';
 import { Head, router, useForm } from '@inertiajs/react';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
+import StatusPill from '@/Components/StatusPill';
 import InvestNav from './InvestNav';
 import type { BrokerAccount, LiquidAccount } from './types';
 
@@ -14,6 +15,24 @@ export default function Import({ accounts = [], liquidAccounts = [] }: Props) {
     const identity = accounts[0] ?? null;
     const imp = useForm({ csv: '' });
     const sms = useForm({ text: '' });
+
+    const parsedRows = imp.data.csv
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((l, index) => {
+            const [symbol, side, qty, price, executed_at] = l.split(',').map((s) => (s || '').trim());
+            const valid = Boolean(symbol && side && qty && price && !isNaN(Number(qty)) && !isNaN(Number(price)));
+            return {
+                id: index,
+                symbol: (symbol || '').toUpperCase(),
+                side: (side || 'BUY').toUpperCase(),
+                qty,
+                price,
+                executed_at: executed_at || new Date().toISOString().slice(0, 10),
+                valid,
+            };
+        });
 
     return (
         <AppLayout header="Import Trades">
@@ -45,7 +64,7 @@ export default function Import({ accounts = [], liquidAccounts = [] }: Props) {
                         <h3 className="font-serif text-2xl font-bold text-slate-900">Paste Rows</h3>
                     </div>
                     <textarea
-                        className="w-full border-2 border-slate-900 bg-white p-3 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" rows={6}
+                        className="w-full border-2 border-slate-900 bg-white p-3 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" rows={5}
                         placeholder={'SYMBOL,SIDE,QTY,PRICE,DATE (one per line)\nGP,BUY,100,50,2026-01-05'}
                         value={imp.data.csv} onChange={(e) => imp.setData('csv', e.target.value)}
                     />
@@ -70,19 +89,40 @@ export default function Import({ accounts = [], liquidAccounts = [] }: Props) {
                         </SecondaryButton>
                         <PrimaryButton
                             type="button"
+                            disabled={parsedRows.length === 0}
                             onClick={() => {
-                                const rows = imp.data.csv.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
-                                    const [symbol, side, qty, price, executed_at] = l.split(',').map((s) => s.trim());
-                                    return { symbol, side, qty, price, executed_at };
-                                }).filter((r) => r.symbol && r.qty && r.price);
+                                const rows = parsedRows
+                                    .filter((r) => r.valid)
+                                    .map(({ symbol, side, qty, price, executed_at }) => ({ symbol, side, qty, price, executed_at }));
                                 router.post(route('investments.import.store'), {
                                     brokerage_account_id: identity?.id, account_id: liquidAccounts[0]?.id, rows,
                                 });
                             }}
                         >
-                            Import Rows
+                            Import {parsedRows.filter((r) => r.valid).length} Parsed Rows
                         </PrimaryButton>
                     </div>
+
+                    {parsedRows.length > 0 && (
+                        <div className="mt-4 pt-4 border-t-2 border-slate-900 space-y-2 font-mono text-xs">
+                            <span className="font-bold text-slate-900 uppercase tracking-widest block text-[11px]">PARSE PREVIEW ({parsedRows.length} ROWS)</span>
+                            <div className="border border-slate-300 divide-y divide-slate-200 overflow-x-auto">
+                                {parsedRows.map((r) => (
+                                    <div key={r.id} className="flex items-center justify-between p-2 hover:bg-slate-50 gap-4">
+                                        <div className="flex items-center gap-3">
+                                            <span className="font-bold text-slate-900 w-24 truncate">{r.symbol || '—'}</span>
+                                            <StatusPill variant={r.side === 'BUY' ? 'info' : 'success'}>{r.side}</StatusPill>
+                                            <span className="text-slate-700">{r.qty} units @ {r.price} BDT</span>
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                            <span className="text-slate-500 text-[10px]">{r.executed_at}</span>
+                                            <StatusPill variant={r.valid ? 'success' : 'danger'}>{r.valid ? 'VALID' : 'INVALID'}</StatusPill>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                     <p className="text-[11px] font-mono text-slate-500">Duplicates skipped by reference hash. Set prices for SMS rows before import (0 = placeholder).</p>
                 </div>
             </div>

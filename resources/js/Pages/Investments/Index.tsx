@@ -57,8 +57,12 @@ export default function Index({ accounts = [], summary, allocation = {}, cgt }: 
                     </div>
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">UNREALIZED P/L</span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">{formatCurrency(summary?.unrealized ?? 0)}</p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">{formatPercentage(summary?.roi_pct ?? 0)} ROI · {formatPercentage(summary?.xirr_pct ?? 0)} XIRR</span>
+                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${(summary?.unrealized ?? 0) >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
+                            {(summary?.unrealized ?? 0) >= 0 ? '+' : ''}{formatCurrency(summary?.unrealized ?? 0)}
+                        </p>
+                        <span className={`text-[10px] sm:text-xs font-mono font-bold block truncate ${(summary?.roi_pct ?? 0) >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
+                            {formatPercentage(summary?.roi_pct ?? 0)} ROI · {formatPercentage(summary?.xirr_pct ?? 0)} XIRR
+                        </span>
                     </div>
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">REALIZED + INCOME</span>

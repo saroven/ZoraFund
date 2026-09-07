@@ -2,6 +2,7 @@ import AppLayout from '@/Layouts/AppLayout';
 import { Head, router, useForm } from '@inertiajs/react';
 import DataView from '@/Components/DataView';
 import DatePicker from '@/Components/DatePicker';
+import InputError from '@/Components/InputError';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SelectInput from '@/Components/SelectInput';
 import StatusPill from '@/Components/StatusPill';
@@ -117,15 +118,24 @@ export default function Holdings({ holdings = [], instruments = [] }: Props) {
                             className="space-y-3"
                             onSubmit={(e) => { e.preventDefault(); if (inst.data.instrument_id) router.patch(route('investments.instruments.update', inst.data.instrument_id), { category: inst.data.category, sector: inst.data.sector, name: inst.data.name }, { onSuccess: () => inst.reset() }); }}
                         >
-                            <SelectInput className="w-full" value={inst.data.instrument_id} onChange={(e) => inst.setData('instrument_id', e.target.value)}>
-                                <option value="">Instrument…</option>
-                                {instruments.map((i) => <option key={i.id} value={i.id}>{i.symbol} ({i.exchange}, {i.category})</option>)}
-                            </SelectInput>
-                            <div className="grid grid-cols-2 gap-3">
-                                <SelectInput value={inst.data.category} onChange={(e) => inst.setData('category', e.target.value)}>
-                                    <option>A</option><option>B</option><option>G</option><option>N</option><option>Z</option>
+                            <div>
+                                <SelectInput className="w-full" value={inst.data.instrument_id} onChange={(e) => inst.setData('instrument_id', e.target.value)}>
+                                    <option value="">Instrument…</option>
+                                    {instruments.map((i) => <option key={i.id} value={i.id}>{i.symbol} ({i.exchange}, {i.category})</option>)}
                                 </SelectInput>
-                                <TextInput className="w-full" placeholder="Sector" value={inst.data.sector} onChange={(e) => inst.setData('sector', e.target.value)} />
+                                <InputError message={inst.errors.instrument_id} className="mt-1" />
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <SelectInput value={inst.data.category} onChange={(e) => inst.setData('category', e.target.value)}>
+                                        <option>A</option><option>B</option><option>G</option><option>N</option><option>Z</option>
+                                    </SelectInput>
+                                    <InputError message={inst.errors.category} className="mt-1" />
+                                </div>
+                                <div>
+                                    <TextInput className="w-full" placeholder="Sector" value={inst.data.sector} onChange={(e) => inst.setData('sector', e.target.value)} />
+                                    <InputError message={inst.errors.sector} className="mt-1" />
+                                </div>
                             </div>
                             <PrimaryButton disabled={inst.processing}>Save Category</PrimaryButton>
                         </form>
@@ -141,12 +151,21 @@ export default function Holdings({ holdings = [], instruments = [] }: Props) {
                             onSubmit={(e) => { e.preventDefault(); router.post(route('investments.prices.store'), price.data, { onSuccess: () => price.reset() }); }}
                         >
                             <div className="grid grid-cols-3 gap-3">
-                                <SelectInput value={price.data.instrument_id} onChange={(e) => price.setData('instrument_id', e.target.value)}>
-                                    <option value="">Scrip…</option>
-                                    {instruments.map((i) => <option key={i.id} value={i.id}>{i.symbol}</option>)}
-                                </SelectInput>
-                                <DatePicker value={price.data.price_date} onChange={(v) => price.setData('price_date', v)} className="w-full" />
-                                <TextInput className="w-full" placeholder="Close*" type="number" value={price.data.close} onChange={(e) => price.setData('close', e.target.value)} />
+                                <div>
+                                    <SelectInput value={price.data.instrument_id} onChange={(e) => price.setData('instrument_id', e.target.value)}>
+                                        <option value="">Scrip…</option>
+                                        {instruments.map((i) => <option key={i.id} value={i.id}>{i.symbol}</option>)}
+                                    </SelectInput>
+                                    <InputError message={price.errors.instrument_id} className="mt-1" />
+                                </div>
+                                <div>
+                                    <DatePicker value={price.data.price_date} onChange={(v) => price.setData('price_date', v)} className="w-full" />
+                                    <InputError message={price.errors.price_date} className="mt-1" />
+                                </div>
+                                <div>
+                                    <TextInput className="w-full" placeholder="Close*" type="number" value={price.data.close} onChange={(e) => price.setData('close', e.target.value)} />
+                                    <InputError message={price.errors.close} className="mt-1" />
+                                </div>
                             </div>
                             <PrimaryButton disabled={price.processing}>Save Price</PrimaryButton>
                         </form>

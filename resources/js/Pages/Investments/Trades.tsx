@@ -13,17 +13,18 @@ import StatusPill from '@/Components/StatusPill';
 import TextInput from '@/Components/TextInput';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 import InvestNav from './InvestNav';
-import type { BrokerAccount, LiquidAccount, MarketConfig, Trade } from './types';
-import { selectClass } from './types';
+import type { BrokerAccount, Instrument, LiquidAccount, MarketConfig, Trade } from './types';
+const selectClass = 'border-2 border-slate-900 bg-white px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900';
 
 interface Props {
     accounts: BrokerAccount[];
     liquidAccounts: LiquidAccount[];
     trades: Trade[];
+    instruments?: Instrument[];
     marketConfig: MarketConfig;
 }
 
-export default function Trades({ accounts = [], liquidAccounts = [], trades = [], marketConfig }: Props) {
+export default function Trades({ accounts = [], liquidAccounts = [], trades = [], instruments = [], marketConfig }: Props) {
     const { url } = usePage();
     const [searchQuery, setSearchQuery] = useState(() =>
         typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : '',
@@ -38,7 +39,16 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
     }, [url]);
 
     const [isTradeOpen, setIsTradeOpen] = useState(false);
+    const [voidTarget, setVoidTarget] = useState<Trade | null>(null);
     const identity = accounts[0] ?? null;
+
+    const closeVoid = () => setVoidTarget(null);
+    const submitVoid = () => {
+        if (!voidTarget) return;
+        router.post(route('investments.trades.void', voidTarget.id), {}, {
+            onSuccess: () => closeVoid(),
+        });
+    };
 
     const trade = useForm({
         brokerage_account_id: identity?.id ?? '', account_id: '', symbol: '', exchange: 'DSE', trade_kind: 'regular',
@@ -85,7 +95,8 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
     const filtered = trades.filter((t) => {
         const q = searchQuery.toLowerCase();
         if (!q) return true;
-        return `${t.side} ${t.qty} ${t.price}`.toLowerCase().includes(q);
+        const sym = t.instrument?.symbol?.toLowerCase() || '';
+        return `${t.side} ${t.qty} ${t.price} ${sym}`.toLowerCase().includes(q);
     });
 
     const columns: Column<Trade>[] = [
@@ -97,9 +108,16 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                         <LineChart className="h-4 w-4 text-slate-900" />
                     </div>
                     <div>
-                        <span className="font-bold text-slate-900">{t.qty} @ {t.price}</span>
+                        <div className="flex items-center gap-2">
+                            {t.instrument?.symbol && (
+                                <span className="font-mono font-bold text-xs px-1.5 py-0.5 bg-slate-900 text-white rounded-none">
+                                    {t.instrument.symbol}
+                                </span>
+                            )}
+                            <span className="font-bold text-slate-900">{t.qty} @ {t.price}</span>
+                        </div>
                         <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest block mt-0.5">
-                            {formatDisplayDate(t.executed_at)}
+                            {formatDisplayDate(t.executed_at)} {t.instrument?.exchange ? `· ${t.instrument.exchange}` : ''}
                         </span>
                     </div>
                 </div>
@@ -122,7 +140,7 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
             render: (t) => (
                 <button
                     type="button"
-                    onClick={() => { if (confirm('Void this execution? A compensating ledger entry will be posted.')) router.post(route('investments.trades.void', t.id)); }}
+                    onClick={() => setVoidTarget(t)}
                     className="px-2 py-1 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer text-xs font-mono font-bold"
                     title="Void execution"
                 >
@@ -176,9 +194,16 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                                         <LineChart className="h-4 w-4 text-slate-900" />
                                     </div>
                                     <div>
-                                        <h4 className="font-serif font-bold text-base text-slate-900">{t.qty} @ {t.price}</h4>
+                                        <div className="flex items-center gap-2">
+                                            {t.instrument?.symbol && (
+                                                <span className="font-mono font-bold text-xs px-1.5 py-0.5 bg-slate-900 text-white rounded-none">
+                                                    {t.instrument.symbol}
+                                                </span>
+                                            )}
+                                            <h4 className="font-serif font-bold text-base text-slate-900">{t.qty} @ {t.price}</h4>
+                                        </div>
                                         <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest block mt-0.5">
-                                            {formatDisplayDate(t.executed_at)}
+                                            {formatDisplayDate(t.executed_at)} {t.instrument?.exchange ? `· ${t.instrument.exchange}` : ''}
                                         </span>
                                     </div>
                                 </div>
@@ -268,10 +293,17 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                             <InputLabel htmlFor="trade-symbol" value="Symbol (e.g. GP)*" />
                             <TextInput
                                 id="trade-symbol"
+                                list="instrument-symbols"
                                 className={`w-full mt-1 font-mono uppercase ${trade.errors.symbol ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
                                 value={trade.data.symbol}
                                 onChange={(e) => trade.setData('symbol', e.target.value.toUpperCase())}
+                                placeholder="TYPE OR SELECT SYMBOL..."
                             />
+                            <datalist id="instrument-symbols">
+                                {instruments.map((i) => (
+                                    <option key={i.id} value={i.symbol}>{i.symbol} - {i.name || i.category}</option>
+                                ))}
+                            </datalist>
                             <InputError message={trade.errors.symbol} className="mt-1.5" />
                         </div>
 
@@ -352,6 +384,37 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                             <PrimaryButton disabled={trade.processing}>Save Trade</PrimaryButton>
                         </div>
                     </form>
+                </Modal>
+
+                <Modal show={!!voidTarget} onClose={closeVoid} maxWidth="md">
+                    <div className="p-8 space-y-6 bg-white font-sans">
+                        <div className="flex items-center justify-between pb-4 border-b-2 border-slate-900">
+                            <div>
+                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-rose-700 block">VOID EXECUTION</span>
+                                <h2 className="font-serif text-2xl font-bold text-slate-900">Void Trade Execution</h2>
+                            </div>
+                            <button type="button" onClick={closeVoid} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Close modal">
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+                        {voidTarget && (
+                            <div className="p-4 bg-rose-50 border-2 border-rose-900 text-xs font-mono space-y-1 text-rose-900">
+                                <p className="font-bold uppercase tracking-wider">Are you sure you want to void this execution?</p>
+                                <p>{voidTarget.instrument?.symbol ? `${voidTarget.instrument.symbol} · ` : ''}{voidTarget.side} {voidTarget.qty} units @ {voidTarget.price} BDT ({formatCurrency(voidTarget.net_amount)})</p>
+                                <p className="text-[11px] text-rose-700 mt-1">A compensating ledger entry will be posted to preserve audit history.</p>
+                            </div>
+                        )}
+                        <div className="flex justify-end gap-2 pt-2">
+                            <SecondaryButton type="button" onClick={closeVoid}>Cancel</SecondaryButton>
+                            <button
+                                type="button"
+                                onClick={submitVoid}
+                                className="inline-flex items-center justify-center px-4 py-2 bg-rose-700 border-2 border-slate-900 text-xs font-mono font-bold text-white uppercase tracking-widest hover:bg-rose-800 transition-colors cursor-pointer"
+                            >
+                                Confirm Void
+                            </button>
+                        </div>
+                    </div>
                 </Modal>
             </div>
         </AppLayout>

@@ -1,7 +1,13 @@
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, router, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import { X } from 'lucide-react';
 import DatePicker from '@/Components/DatePicker';
+import InputError from '@/Components/InputError';
+import InputLabel from '@/Components/InputLabel';
+import Modal from '@/Components/Modal';
 import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
 import SelectInput from '@/Components/SelectInput';
 import TextInput from '@/Components/TextInput';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
@@ -21,6 +27,19 @@ export default function Income({ accounts = [], liquidAccounts = [], instruments
     const identity = accounts[0] ?? null;
     const action = useForm({ instrument_id: '', type: 'cash_dividend', ratio: '', cash_per_share: '', record_date: new Date().toISOString().slice(0, 10), account_id: '', brokerage_account_id: '', tds_rate: '0' });
     const ipo = useForm({ instrument_id: '', amount_blocked: '' });
+
+    const [allotTarget, setAllotTarget] = useState<{ id: string; amount_blocked: number } | null>(null);
+    const allotForm = useForm({ qty: '', offer_price: '10' });
+
+    const closeAllot = () => { setAllotTarget(null); allotForm.reset(); allotForm.clearErrors(); };
+
+    const submitAllot = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!allotTarget) return;
+        allotForm.post(route('investments.ipos.allot', allotTarget.id), {
+            onSuccess: () => closeAllot(),
+        });
+    };
 
     const incomeTotal = payouts.reduce((s, p) => s + Number(p.net || 0), 0);
 
@@ -121,13 +140,71 @@ export default function Income({ accounts = [], liquidAccounts = [], instruments
                         <div key={o.id} className="flex items-center justify-between font-mono text-xs py-1 border-b border-slate-100">
                             <span className="font-bold">{formatCurrency(o.amount_blocked)} · {o.status.toUpperCase()}</span>
                             <span className="flex gap-1">
-                                <button type="button" onClick={() => { const q = prompt('Allotted qty?'); const p = prompt('Offer price?'); if (q && p) router.post(route('investments.ipos.allot', o.id), { qty: q, offer_price: p }); }} className="px-2 py-0.5 border border-slate-300 hover:border-slate-900 cursor-pointer">Allot</button>
-                                <button type="button" onClick={() => router.post(route('investments.ipos.refund', o.id))} className="px-2 py-0.5 border border-slate-300 hover:border-slate-900 cursor-pointer">Refund</button>
+                                {o.status === 'applied' && (
+                                    <>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setAllotTarget(o);
+                                                allotForm.setData({ qty: '', offer_price: '10' });
+                                                allotForm.clearErrors();
+                                            }}
+                                            className="px-2.5 py-1 text-xs font-mono font-bold border border-slate-900 bg-amber-400 text-slate-900 hover:bg-amber-300 transition-colors cursor-pointer"
+                                        >
+                                            Allot
+                                        </button>
+                                        <button type="button" onClick={() => router.post(route('investments.ipos.refund', o.id))} className="px-2.5 py-1 text-xs font-mono font-bold border border-slate-300 hover:border-slate-900 cursor-pointer">Refund</button>
+                                    </>
+                                )}
                             </span>
                         </div>
                     ))}
                 </div>
+
+                <Modal show={!!allotTarget} onClose={closeAllot} maxWidth="md">
+                    <form onSubmit={submitAllot} className="p-8 space-y-6 bg-white">
+                        <div className="flex items-center justify-between pb-4 border-b-2 border-slate-900">
+                            <div>
+                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">PRIMARY MARKET</span>
+                                <h2 className="font-serif text-2xl font-bold text-slate-900">Record IPO Allotment</h2>
+                            </div>
+                            <button type="button" onClick={closeAllot} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Close modal">
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+                        <div>
+                            <InputLabel htmlFor="allot-qty" value="Allotted Quantity*" />
+                            <TextInput
+                                id="allot-qty"
+                                type="number"
+                                step="1"
+                                className="w-full mt-1 font-mono"
+                                value={allotForm.data.qty}
+                                onChange={(e) => allotForm.setData('qty', e.target.value)}
+                                placeholder="e.g. 500"
+                            />
+                            <InputError message={allotForm.errors.qty} className="mt-1.5" />
+                        </div>
+                        <div>
+                            <InputLabel htmlFor="offer-price" value="Offer Price (BDT)*" />
+                            <TextInput
+                                id="offer-price"
+                                type="number"
+                                step="0.01"
+                                className="w-full mt-1 font-mono"
+                                value={allotForm.data.offer_price}
+                                onChange={(e) => allotForm.setData('offer_price', e.target.value)}
+                            />
+                            <InputError message={allotForm.errors.offer_price} className="mt-1.5" />
+                        </div>
+                        <div className="flex justify-end gap-2 pt-2">
+                            <SecondaryButton type="button" onClick={closeAllot}>Cancel</SecondaryButton>
+                            <PrimaryButton disabled={allotForm.processing}>Save Allotment</PrimaryButton>
+                        </div>
+                    </form>
+                </Modal>
             </div>
         </AppLayout>
     );
 }
+

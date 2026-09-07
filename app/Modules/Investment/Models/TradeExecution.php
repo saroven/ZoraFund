@@ -32,4 +32,9 @@ class TradeExecution extends Model
     {
         return $this->hasMany(ExecutionAllocation::class);
     }
+
+    public function instrument()
+    {
+        return $this->belongsTo(Instrument::class);
+    }
 }

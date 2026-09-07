@@ -25,6 +25,7 @@ export interface Trade {
     price: number;
     net_amount: number;
     executed_at: string;
+    instrument?: Instrument | null;
 }
 
 export interface Holding {

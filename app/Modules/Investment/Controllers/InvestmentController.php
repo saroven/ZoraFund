@@ -74,8 +74,9 @@ class InvestmentController extends Controller
             'accounts' => BrokerageAccount::where('user_id', $userId)->get(),
             'liquidAccounts' => \App\Modules\Account\Models\Account::where('user_id', $userId)
                 ->whereIn('type', ['bank', 'wallet', 'cash'])->get(),
-            'trades' => TradeExecution::where('user_id', $userId)
+            'trades' => TradeExecution::with('instrument')->where('user_id', $userId)
                 ->orderByDesc('executed_at')->get(),
+            'instruments' => Instrument::where('user_id', $userId)->orderBy('symbol')->get(),
             'marketConfig' => MarketConfig::forUser($userId),
         ]);
     }

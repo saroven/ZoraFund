@@ -1,7 +1,13 @@
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, router, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import { X } from 'lucide-react';
 import DatePicker from '@/Components/DatePicker';
+import InputError from '@/Components/InputError';
+import InputLabel from '@/Components/InputLabel';
+import Modal from '@/Components/Modal';
 import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
 import SelectInput from '@/Components/SelectInput';
 import StatusPill from '@/Components/StatusPill';
 import TextInput from '@/Components/TextInput';
@@ -18,6 +24,19 @@ interface Props {
 
 export default function Fixed({ liquidAccounts = [], fixed = [] }: Props) {
     const fix = useForm({ account_id: '', bank: '', kind: 'FDR', principal: '', rate: '', start_date: new Date().toISOString().slice(0, 10), maturity_date: '' });
+
+    const [matureTarget, setMatureTarget] = useState<FixedRow | null>(null);
+    const matureForm = useForm({ account_id: '' });
+
+    const closeMature = () => { setMatureTarget(null); matureForm.reset(); matureForm.clearErrors(); };
+
+    const submitMature = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!matureTarget) return;
+        matureForm.post(route('investments.fixed.mature', matureTarget.id), {
+            onSuccess: () => closeMature(),
+        });
+    };
 
     return (
         <AppLayout header="Fixed Income">
@@ -66,7 +85,17 @@ export default function Fixed({ liquidAccounts = [], fixed = [] }: Props) {
                             <span className="flex items-center gap-2">
                                 <StatusPill variant={f.status === 'open' ? 'info' : 'neutral'}>{f.status.toUpperCase()}</StatusPill>
                                 {f.status === 'open' && (
-                                    <button type="button" onClick={() => { if (confirm('Settle to first liquid account?')) router.post(route('investments.fixed.mature', f.id), { account_id: liquidAccounts[0]?.id }); }} className="px-2.5 py-1 text-xs font-mono font-bold border-2 border-slate-900 bg-amber-400 text-slate-900 hover:bg-amber-300 transition-colors cursor-pointer">Mature</button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setMatureTarget(f);
+                                            matureForm.setData('account_id', liquidAccounts[0]?.id || '');
+                                            matureForm.clearErrors();
+                                        }}
+                                        className="px-2.5 py-1 text-xs font-mono font-bold border-2 border-slate-900 bg-amber-400 text-slate-900 hover:bg-amber-300 transition-colors cursor-pointer"
+                                    >
+                                        Mature
+                                    </button>
                                 )}
                             </span>
                         </div>
@@ -104,7 +133,45 @@ export default function Fixed({ liquidAccounts = [], fixed = [] }: Props) {
                         <PrimaryButton disabled={fix.processing}>Open Deposit</PrimaryButton>
                     </form>
                 </div>
+
+                <Modal show={!!matureTarget} onClose={closeMature} maxWidth="md">
+                    <form onSubmit={submitMature} className="p-8 space-y-6 bg-white">
+                        <div className="flex items-center justify-between pb-4 border-b-2 border-slate-900">
+                            <div>
+                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">TERM DEPOSIT MATURITY</span>
+                                <h2 className="font-serif text-2xl font-bold text-slate-900">Settle Matured Deposit</h2>
+                            </div>
+                            <button type="button" onClick={closeMature} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer" aria-label="Close modal">
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+                        {matureTarget && (
+                            <div className="p-3 bg-slate-50 border-2 border-slate-900 text-xs font-mono space-y-1">
+                                <p className="font-bold text-slate-900">{matureTarget.bank} ({matureTarget.kind})</p>
+                                <p className="text-slate-600">Principal: {formatCurrency(matureTarget.principal)} @ {matureTarget.rate}%</p>
+                            </div>
+                        )}
+                        <div>
+                            <InputLabel htmlFor="settle-account" value="Destination Liquid Account*" />
+                            <SelectInput
+                                id="settle-account"
+                                className="w-full mt-1 font-mono text-xs"
+                                value={matureForm.data.account_id}
+                                onChange={(e) => matureForm.setData('account_id', e.target.value)}
+                            >
+                                <option value="">Select Liquid Account…</option>
+                                {liquidAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                            </SelectInput>
+                            <InputError message={matureForm.errors.account_id} className="mt-1.5" />
+                        </div>
+                        <div className="flex justify-end gap-2 pt-2">
+                            <SecondaryButton type="button" onClick={closeMature}>Cancel</SecondaryButton>
+                            <PrimaryButton disabled={matureForm.processing}>Confirm Settlement</PrimaryButton>
+                        </div>
+                    </form>
+                </Modal>
             </div>
         </AppLayout>
     );
 }
+
