@@ -15,6 +15,7 @@ Route::middleware(['auth', 'verified', 'feature:investments'])->group(function (
     Route::get('investments/import', [InvestmentController::class, 'importPage'])->name('investments.import');
     Route::get('investments/settings', [InvestmentController::class, 'settings'])->name('investments.settings');
     Route::get('investments/export', [InvestmentController::class, 'export'])->name('investments.export');
+    Route::get('investments/tax-statement', [InvestmentController::class, 'exportTaxReportHtml'])->name('investments.tax-statement');
 
     Route::get('investments/{brokerageAccount}', [InvestmentController::class, 'show'])
         ->whereUuid('brokerageAccount')

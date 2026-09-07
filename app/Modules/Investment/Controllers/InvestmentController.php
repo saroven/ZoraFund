@@ -244,4 +244,15 @@ class InvestmentController extends Controller
             fclose($out);
         }, 'investment-tax-report.csv');
     }
+
+    public function exportTaxReportHtml(): \Illuminate\Http\Response
+    {
+        Gate::authorize('viewAny', BrokerageAccount::class);
+
+        $html = app(\App\Modules\Investment\Services\PdfReportService::class)->generateTaxStatementHtml(auth()->id());
+
+        return response($html, 200, [
+            'Content-Type' => 'text/html; charset=UTF-8',
+        ]);
+    }
 }

@@ -6,6 +6,7 @@ export interface Summary {
     income: number;
     total_gain: number;
     roi_pct: number;
+    xirr_pct?: number;
 }
 
 export interface BrokerAccount {

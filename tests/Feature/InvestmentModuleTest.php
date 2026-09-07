@@ -188,6 +188,17 @@ class InvestmentModuleTest extends TestCase
         $response->assertHeader('content-disposition', 'attachment; filename=investment-tax-report.csv');
     }
 
+    public function test_tax_statement_route_renders_html_with_print_trigger(): void
+    {
+        $response = $this->get(route('investments.tax-statement'));
+
+        $response->assertOk();
+        $response->assertSee('Capital Gains');
+        $response->assertSee('Tax Return Statement');
+        $response->assertSee('window.print()');
+        $response->assertSee('5,000,000.00 BDT');
+    }
+
     public function test_void_trade_route_executes_successfully(): void
     {
         $svc = app(OrderService::class);

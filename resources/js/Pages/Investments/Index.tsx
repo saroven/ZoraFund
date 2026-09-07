@@ -58,7 +58,7 @@ export default function Index({ accounts = [], summary, allocation = {}, cgt }: 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">UNREALIZED P/L</span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">{formatCurrency(summary?.unrealized ?? 0)}</p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">{formatPercentage(summary?.roi_pct ?? 0)} ROI</span>
+                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">{formatPercentage(summary?.roi_pct ?? 0)} ROI · {formatPercentage(summary?.xirr_pct ?? 0)} XIRR</span>
                     </div>
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">REALIZED + INCOME</span>
@@ -142,7 +142,10 @@ export default function Index({ accounts = [], summary, allocation = {}, cgt }: 
                                 <span className="font-bold text-slate-900 tabular-nums">{formatCurrency(cgt?.taxable ?? 0)}</span>
                             </div>
                         </div>
-                        <a href={route('investments.export')} className="inline-block text-xs font-mono font-bold text-slate-900 hover:underline">Download tax CSV →</a>
+                        <div className="flex items-center justify-between pt-2">
+                            <a href={route('investments.export')} className="text-xs font-mono font-bold text-slate-500 hover:text-slate-900 hover:underline">Download CSV →</a>
+                            <a href={route('investments.tax-statement')} target="_blank" rel="noreferrer" className="text-xs font-mono font-bold text-slate-900 border border-slate-900 px-3 py-1.5 hover:bg-slate-900 hover:text-white transition-colors">Print Tax Statement (PDF) →</a>
+                        </div>
                     </div>
                 </div>
 

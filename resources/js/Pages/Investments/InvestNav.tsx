@@ -33,6 +33,14 @@ export default function InvestNav() {
                         </Link>
                     );
                 })}
+                <a
+                    href={route('investments.tax-statement')}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3 py-1.5 font-bold uppercase border border-amber-500 bg-amber-500/10 text-amber-800 hover:bg-amber-500 hover:text-white transition-colors whitespace-nowrap shrink-0 ml-auto"
+                >
+                    Print Tax Return PDF 📄
+                </a>
             </div>
         </div>
     );
