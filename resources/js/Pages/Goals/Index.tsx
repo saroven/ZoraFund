@@ -538,7 +538,7 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
 
                 {/* Create / Edit Goal Modal */}
                 <Modal show={isModalOpen} onClose={closeModal} maxWidth="2xl">
-                    <form onSubmit={handleSubmit} className="p-8 space-y-6 bg-white">
+                    <form onSubmit={handleSubmit} className="p-8 space-y-6 bg-white font-sans">
                         <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                             <div>
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">MILESTONE</span>
@@ -631,6 +631,21 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                                     <option value="cancelled">Cancelled</option>
                                 </select>
                                 <InputError message={errors.status} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="priority" value="Priority" />
+                                <select
+                                    id="priority"
+                                    className="form-select"
+                                    value={data.priority}
+                                    onChange={(e) => setData('priority', e.target.value as any)}
+                                >
+                                    <option value="low">Low</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="high">High</option>
+                                </select>
+                                <InputError message={errors.priority} className="mt-1.5" />
                             </div>
                         </div>
 

@@ -1195,7 +1195,7 @@ export default function Index({
                             <SecondaryButton type="button" onClick={closeModal}>
                                 Cancel
                             </SecondaryButton>
-                            <PrimaryButton disabled={form.processing}>
+                            <PrimaryButton type="submit" disabled={form.processing}>
                                 {editingItem ? 'Save Changes' : 'Record Recurring'}
                             </PrimaryButton>
                         </div>

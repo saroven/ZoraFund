@@ -553,7 +553,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                         <div>
                             <InputLabel htmlFor="payment_amount" value="Payment Amount (BDT)" />
-                            <div className="flex items-center border border-slate-300 bg-background px-3.5 py-2 mt-1">
+                            <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                 <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
                                 <input
                                     id="payment_amount"
@@ -692,7 +692,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                             <div>
                                 <InputLabel htmlFor="total_amount" value="Original Principal / Credit Limit (BDT)" />
-                                <div className="flex items-center border border-slate-300 bg-background px-3.5 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                     <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
                                         id="total_amount"
@@ -741,7 +741,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                             <div>
                                 <InputLabel htmlFor="interest_rate" value="Annual Interest Rate (APR %)" />
-                                <div className="flex items-center border border-slate-300 bg-background px-3.5 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                     <input
                                         id="interest_rate"
                                         type="number"
@@ -758,7 +758,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                             <div>
                                 <InputLabel htmlFor="minimum_payment" value="Minimum Monthly Payment (BDT)" />
-                                <div className="flex items-center border border-slate-300 bg-background px-3.5 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                     <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
                                         id="minimum_payment"
