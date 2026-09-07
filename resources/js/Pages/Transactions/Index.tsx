@@ -86,9 +86,13 @@ interface Props {
     customCategories?: Category[];
     summary?: TransactionSummary;
     filters: any;
+    allTags?: string[];
 }
 
-export default function Index({ transactions, accounts = [], categories = [], customCategories: propCustomCategories, summary, filters }: Props) {
+const parseTagInput = (input: string): string[] =>
+    input.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).filter((t, i, arr) => arr.indexOf(t) === i);
+
+export default function Index({ transactions, accounts = [], categories = [], customCategories: propCustomCategories, summary, filters, allTags = [] }: Props) {
     const pageProps = usePage().props as any;
     const customCategories: Category[] = propCustomCategories || pageProps.customCategories || [];
     const [search, setSearch] = useState(filters.search || '');
@@ -140,7 +144,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
         router.get(route('transactions.index'), { ...filters, search: query }, { preserveState: true });
     };
 
-    const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors } = useForm({
+    const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors, transform } = useForm({
         account_id: '',
         to_account_id: '',
         category_id: '',
@@ -151,8 +155,14 @@ export default function Index({ transactions, accounts = [], categories = [], cu
         transaction_date: new Date().toISOString().split('T')[0],
         reference: '',
         notes: '',
+        tags: '',
         is_recurring: false as boolean,
     });
+
+    transform((formData) => ({
+        ...formData,
+        tags: parseTagInput(formData.tags),
+    }));
 
     const importForm = useForm({
         account_id: accounts.length > 0 ? accounts[0].id : '',
@@ -204,6 +214,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
             transaction_date: new Date().toISOString().split('T')[0],
             reference: '',
             notes: '',
+            tags: '',
             is_recurring: false,
         });
         setIsModalOpen(true);
@@ -222,6 +233,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
             transaction_date: tx.transaction_date.split('T')[0],
             reference: tx.reference || '',
             notes: tx.notes || '',
+            tags: Array.isArray(tx.tags) ? tx.tags.join(', ') : '',
             is_recurring: tx.is_recurring || false,
         });
         clearErrors();
@@ -292,6 +304,15 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                             )}
                         </div>
                         {tx.reference && <p className="text-[10px] font-mono text-slate-500 mt-0.5">Ref: {tx.reference}</p>}
+                        {Array.isArray(tx.tags) && tx.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                                {tx.tags.map((t) => (
+                                    <span key={t} className="text-[9px] font-mono font-bold px-1.5 py-0.5 bg-slate-900 text-white">
+                                        #{t}
+                                    </span>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
             )
@@ -393,6 +414,15 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 )}
                             </div>
                             <p className="text-[10px] font-mono text-slate-500 mt-0.5">{tx.account.name}</p>
+                            {Array.isArray(tx.tags) && tx.tags.length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                    {tx.tags.map((t) => (
+                                        <span key={t} className="text-[9px] font-mono font-bold px-1.5 py-0.5 bg-slate-900 text-white">
+                                            #{t}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </div>
                     <span className="text-[10px] font-mono font-bold border border-slate-300 px-2 py-0.5 bg-background">
@@ -586,6 +616,17 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 ))}
                             </select>
 
+                            <select
+                                className="h-9 border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                value={filters.tag || ''}
+                                onChange={(e) => router.get(route('transactions.index'), { ...filters, tag: e.target.value }, { preserveState: true })}
+                            >
+                                <option value="">All Tags</option>
+                                {allTags.map((t) => (
+                                    <option key={t} value={t}>#{t}</option>
+                                ))}
+                            </select>
+
                             <div className="flex items-center gap-1.5">
                                 <DatePicker
                                     value={filters.date_from || ''}
@@ -602,7 +643,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                     align="right"
                                     className="w-[155px] sm:w-[170px] shrink-0"
                                 />
-                                {(filters.date_from || filters.date_to || filters.type || filters.account_id || filters.is_recurring) && (
+                                {(filters.date_from || filters.date_to || filters.type || filters.account_id || filters.is_recurring || filters.tag) && (
                                     <button
                                         type="button"
                                         onClick={() => router.get(route('transactions.index'), {}, { preserveState: true })}
@@ -807,6 +848,26 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                     }
                                 />
                                 <InputError message={errors.description} className="mt-1.5" />
+                            </div>
+
+                            {/* Tags (comma-separated) */}
+                            <div className="md:col-span-2">
+                                <InputLabel htmlFor="tags" value="Tags (comma-separated)" />
+                                <TextInput
+                                    id="tags"
+                                    type="text"
+                                    className="w-full mt-1 font-mono"
+                                    value={data.tags}
+                                    onChange={(e) => setData('tags', e.target.value)}
+                                    placeholder="e.g. eid, family, office"
+                                    list="transaction-tag-suggestions"
+                                />
+                                <datalist id="transaction-tag-suggestions">
+                                    {allTags.map((t) => (
+                                        <option key={t} value={t} />
+                                    ))}
+                                </datalist>
+                                <InputError message={errors.tags} className="mt-1.5" />
                             </div>
 
                             {/* Details Row: Payee / Ref & Date */}
