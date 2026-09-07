@@ -9,12 +9,12 @@ import InputLabel from '@/Components/InputLabel';
 import Modal from '@/Components/Modal';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
-import SelectInput from '@/Components/SelectInput';
 import StatusPill from '@/Components/StatusPill';
 import TextInput from '@/Components/TextInput';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 import InvestNav from './InvestNav';
 import type { BrokerAccount, LiquidAccount, MarketConfig, Trade } from './types';
+import { selectClass } from './types';
 
 interface Props {
     accounts: BrokerAccount[];
@@ -251,14 +251,14 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
 
                         <div>
                             <InputLabel value="Liquid Account*" />
-                            <SelectInput
-                                className={`w-full mt-1 ${trade.errors.account_id ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
+                            <select
+                                className={`${selectClass} w-full mt-1 ${trade.errors.account_id ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
                                 value={trade.data.account_id}
                                 onChange={(e) => trade.setData('account_id', e.target.value)}
                             >
                                 <option value="">Select…</option>
                                 {liquidAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                            </SelectInput>
+                            </select>
                             <InputError message={trade.errors.account_id} className="mt-1.5" />
                             <InputError message={trade.errors.brokerage_account_id} className="mt-1.5" />
                             <p className="text-[11px] font-mono text-slate-500 mt-1.5">Trading as {identity?.label} · {identity?.client_code || identity?.bo_id || ''}</p>
@@ -305,26 +305,26 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div>
                                 <InputLabel value="Exchange" />
-                                <SelectInput
-                                    className={`w-full mt-1 ${trade.errors.exchange ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
+                                <select
+                                    className={`${selectClass} w-full mt-1 ${trade.errors.exchange ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
                                     value={trade.data.exchange}
                                     onChange={(e) => trade.setData('exchange', e.target.value)}
                                 >
                                     <option>DSE</option><option>CSE</option><option>NAV</option><option>BANK</option>
-                                </SelectInput>
+                                </select>
                                 <InputError message={trade.errors.exchange} className="mt-1.5" />
                             </div>
                             <div>
                                 <InputLabel value="Trade Kind" />
-                                <SelectInput
-                                    className={`w-full mt-1 ${trade.errors.trade_kind ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
+                                <select
+                                    className={`${selectClass} w-full mt-1 ${trade.errors.trade_kind ? 'border-rose-500 ring-1 ring-rose-500' : ''}`}
                                     value={trade.data.trade_kind}
                                     onChange={(e) => trade.setData('trade_kind', e.target.value)}
                                 >
                                     <option value="regular">Regular (laga 0.025%)</option>
                                     <option value="block">Block ≥50L (laga 0.0125%)</option>
                                     <option value="bond">Bond (Tk50 flat)</option>
-                                </SelectInput>
+                                </select>
                                 <InputError message={trade.errors.trade_kind} className="mt-1.5" />
                             </div>
                         </div>
