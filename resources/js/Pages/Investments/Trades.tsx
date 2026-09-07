@@ -236,7 +236,7 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
 
                 <Modal show={isTradeOpen} onClose={closeTrade} maxWidth="2xl">
                     <form onSubmit={submitTrade} className="p-8 space-y-6 bg-white">
-                        <div className="flex items-center justify-between pb-4 border-b-2 border-slate-900">
+                        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                             <div>
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">LEDGER ENTRY</span>
                                 <h2 className="font-serif text-2xl font-bold text-slate-900">Record Trade Execution</h2>
@@ -379,7 +379,7 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                             <div className="flex justify-between"><span>BREAKEVEN SELL</span><span className="font-bold tabular-nums">{feePreview.bp.toFixed(2)}</span></div>
                         </div>
 
-                        <div className="flex justify-end gap-2">
+                        <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
                             <SecondaryButton type="button" onClick={closeTrade}>Cancel</SecondaryButton>
                             <PrimaryButton disabled={trade.processing}>Save Trade</PrimaryButton>
                         </div>
@@ -388,7 +388,7 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
 
                 <Modal show={!!voidTarget} onClose={closeVoid} maxWidth="md">
                     <div className="p-8 space-y-6 bg-white font-sans">
-                        <div className="flex items-center justify-between pb-4 border-b-2 border-slate-900">
+                        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                             <div>
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-rose-700 block">VOID EXECUTION</span>
                                 <h2 className="font-serif text-2xl font-bold text-slate-900">Void Trade Execution</h2>
@@ -404,7 +404,7 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                                 <p className="text-[11px] text-rose-700 mt-1">A compensating ledger entry will be posted to preserve audit history.</p>
                             </div>
                         )}
-                        <div className="flex justify-end gap-2 pt-2">
+                        <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
                             <SecondaryButton type="button" onClick={closeVoid}>Cancel</SecondaryButton>
                             <button
                                 type="button"
