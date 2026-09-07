@@ -141,7 +141,7 @@ export default function HealthScoreWidget({ healthScore }: Props) {
                             {cfg.label}
                         </span>
                         <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">
-                            4 factors · equal weight
+                            4 factors · protection 60 / growth 40
                         </span>
                     </div>
                     <p className="mt-1.5 text-xs font-sans text-slate-600 leading-relaxed max-w-xl">

@@ -9,6 +9,18 @@ use App\Modules\Transaction\Services\TransactionService;
 
 class HealthScoreService
 {
+    /**
+     * Protection-first weighting: survival (runway + debt load) dominates
+     * resilience; savings momentum matters; goals are aspirational.
+     * Weights must sum to 1.0.
+     */
+    public const WEIGHTS = [
+        'savings_rate' => 0.25,
+        'emergency_fund' => 0.30,
+        'debt_to_income' => 0.30,
+        'goal_progress' => 0.15,
+    ];
+
     public function __construct(
         private AccountService $accountService,
         private DebtService $debtService,
@@ -28,11 +40,11 @@ class HealthScoreService
         $debtToIncome = $this->computeDebtToIncome($debtSummary['monthly_minimums'], $monthly['income']);
         $goalProgress = $this->computeGoalProgress($goalSummary['overall_progress']);
 
-        $composite = round(
-            $savingsRate['score'] * 0.25
-            + $emergencyFund['score'] * 0.25
-            + $debtToIncome['score'] * 0.25
-            + $goalProgress['score'] * 0.25
+        $composite = (int) round(
+            $savingsRate['score'] * self::WEIGHTS['savings_rate']
+            + $emergencyFund['score'] * self::WEIGHTS['emergency_fund']
+            + $debtToIncome['score'] * self::WEIGHTS['debt_to_income']
+            + $goalProgress['score'] * self::WEIGHTS['goal_progress']
         );
 
         $grade = match (true) {
@@ -66,7 +78,7 @@ class HealthScoreService
         return [
             'value' => round($rate, 1),
             'score' => $score,
-            'label' => round($rate, 1) . '% saved',
+            'label' => round($rate, 1).'% saved',
         ];
     }
 
@@ -83,7 +95,7 @@ class HealthScoreService
         return [
             'value' => round($months, 1),
             'score' => $score,
-            'label' => round($months, 1) . ' months runway',
+            'label' => round($months, 1).' months runway',
         ];
     }
 
@@ -100,7 +112,7 @@ class HealthScoreService
         return [
             'value' => round($ratio, 1),
             'score' => $score,
-            'label' => round($ratio, 1) . '% DTI',
+            'label' => round($ratio, 1).'% DTI',
         ];
     }
 
@@ -111,7 +123,7 @@ class HealthScoreService
         return [
             'value' => round($overallProgress, 1),
             'score' => $score,
-            'label' => round($overallProgress, 1) . '% on track',
+            'label' => round($overallProgress, 1).'% on track',
         ];
     }
 }
