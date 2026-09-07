@@ -41,6 +41,53 @@ interface Props {
     };
 }
 
+const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+function formatFullMonth(val: string) {
+    if (!val) return '';
+    const [y, m] = val.split('-');
+    return `${MONTHS_FULL[parseInt(m, 10) - 1]} ${y}`;
+}
+
+function CashflowTooltip({ active, payload, label }: any) {
+    if (!active || !payload?.length) return null;
+    const income = payload.find((p: any) => p.dataKey === 'income');
+    const expense = payload.find((p: any) => p.dataKey === 'expense');
+    const net = payload.find((p: any) => p.dataKey === 'net');
+
+    return (
+        <div className="bg-slate-900 border-none p-3 min-w-[160px]">
+            <p className="text-[11px] font-mono text-slate-400 mb-2">{label ? formatFullMonth(label) : ''}</p>
+            {income && (
+                <div className="flex items-center justify-between gap-4 text-[12px] font-mono py-0.5">
+                    <span className="text-slate-300 flex items-center gap-1.5">
+                        <span className="h-2 w-2 bg-slate-900 border border-slate-600 inline-block" />
+                        Income
+                    </span>
+                    <span className="text-white font-bold tabular-nums">{formatCurrency(Number(income.value) || 0)}</span>
+                </div>
+            )}
+            {expense && (
+                <div className="flex items-center justify-between gap-4 text-[12px] font-mono py-0.5">
+                    <span className="text-slate-300 flex items-center gap-1.5">
+                        <span className="h-2 w-2 bg-slate-400 inline-block" />
+                        Expense
+                    </span>
+                    <span className="text-white font-bold tabular-nums">{formatCurrency(Number(expense.value) || 0)}</span>
+                </div>
+            )}
+            {net && (
+                <div className="flex items-center justify-between gap-4 text-[12px] font-mono py-0.5 mt-1 pt-1 border-t border-slate-700">
+                    <span className="text-slate-300">Net</span>
+                    <span className={`font-bold tabular-nums ${(Number(net.value) || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                        {(Number(net.value) || 0) >= 0 ? '+' : ''}{formatCurrency(Number(net.value) || 0)}
+                    </span>
+                </div>
+            )}
+        </div>
+    );
+}
+
 export default function CashflowForecastWidget({ forecast }: Props) {
     const { series, summary } = forecast;
     const [activeView, setActiveView] = useState<'cashflow' | 'net'>('cashflow');
@@ -71,13 +118,6 @@ export default function CashflowForecastWidget({ forecast }: Props) {
         const [, m] = val.split('-');
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         return months[parseInt(m, 10) - 1] || val;
-    };
-
-    const formatFullMonth = (val: string) => {
-        if (!val) return '';
-        const [y, m] = val.split('-');
-        const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-        return `${months[parseInt(m, 10) - 1]} ${y}`;
     };
 
     const netMin = Math.min(...series.map((s) => s.net));
@@ -183,20 +223,7 @@ export default function CashflowForecastWidget({ forecast }: Props) {
                                         width={50}
                                     />
                                     <Tooltip
-                                        contentStyle={{
-                                            backgroundColor: '#0f172a',
-                                            border: 'none',
-                                            color: '#ffffff',
-                                            borderRadius: '0px',
-                                            padding: '12px',
-                                        }}
-                                        itemStyle={{ fontSize: '12px', fontFamily: 'monospace' }}
-                                        labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px', fontFamily: 'monospace' }}
-                                        formatter={(value: any, name: string) => [
-                                            formatCurrency(Number(value) || 0),
-                                            name === 'income' ? 'Income' : 'Expense'
-                                        ]}
-                                        labelFormatter={formatFullMonth}
+                                        content={<CashflowTooltip />}
                                     />
                                     {firstProjectedMonth && (
                                         <ReferenceLine
@@ -237,20 +264,21 @@ export default function CashflowForecastWidget({ forecast }: Props) {
                                         width={50}
                                     />
                                     <Tooltip
-                                        contentStyle={{
-                                            backgroundColor: '#0f172a',
-                                            border: 'none',
-                                            color: '#ffffff',
-                                            borderRadius: '0px',
-                                            padding: '12px',
+                                        content={({ active, payload, label }: any) => {
+                                            if (!active || !payload?.length) return null;
+                                            const val = Number(payload[0]?.value) || 0;
+                                            return (
+                                                <div className="bg-slate-900 border-none p-3 min-w-[140px]">
+                                                    <p className="text-[11px] font-mono text-slate-400 mb-2">{label ? formatFullMonth(label) : ''}</p>
+                                                    <div className="flex items-center justify-between gap-4 text-[12px] font-mono">
+                                                        <span className="text-slate-300">Net Cashflow</span>
+                                                        <span className={`font-bold tabular-nums ${val >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                                            {val >= 0 ? '+' : ''}{formatCurrency(val)}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            );
                                         }}
-                                        itemStyle={{ fontSize: '12px', fontFamily: 'monospace' }}
-                                        labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px', fontFamily: 'monospace' }}
-                                        formatter={(value: any) => [
-                                            formatCurrency(Number(value) || 0),
-                                            'Net Cashflow'
-                                        ]}
-                                        labelFormatter={formatFullMonth}
                                     />
                                     {firstProjectedMonth && (
                                         <ReferenceLine
