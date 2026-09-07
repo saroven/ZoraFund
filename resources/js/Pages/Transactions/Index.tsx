@@ -735,7 +735,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                         <InputLabel htmlFor="account_id" value="From Account (Source)" />
                                         <select
                                             id="account_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            className="form-select"
                                             value={data.account_id}
                                             onChange={(e) => {
                                                 const newFrom = e.target.value;
@@ -761,7 +761,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                         <InputLabel htmlFor="to_account_id" value="To Account (Destination)" />
                                         <select
                                             id="to_account_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            className="form-select"
                                             value={data.to_account_id}
                                             onChange={(e) => setData('to_account_id', e.target.value)}
                                             required
@@ -783,7 +783,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                         />
                                         <select
                                             id="account_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            className="form-select"
                                             value={data.account_id}
                                             onChange={(e) => setData('account_id', e.target.value)}
                                             required
@@ -813,7 +813,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                         </div>
                                         <select
                                             id="category_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            className="form-select"
                                             value={data.category_id}
                                             onChange={(e) => setData('category_id', e.target.value)}
                                         >
@@ -860,13 +860,26 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                     value={data.tags}
                                     onChange={(e) => setData('tags', e.target.value)}
                                     placeholder="e.g. eid, family, office"
-                                    list="transaction-tag-suggestions"
                                 />
-                                <datalist id="transaction-tag-suggestions">
-                                    {allTags.map((t) => (
-                                        <option key={t} value={t} />
-                                    ))}
-                                </datalist>
+                                {allTags.length > 0 && (
+                                    <div className="flex flex-wrap gap-1.5 mt-2">
+                                        {allTags.map((t) => (
+                                            <button
+                                                key={t}
+                                                type="button"
+                                                onClick={() => {
+                                                    const current = parseTagInput(data.tags);
+                                                    if (!current.includes(t)) {
+                                                        setData('tags', [...current, t].join(', '));
+                                                    }
+                                                }}
+                                                className="text-[10px] font-mono font-bold px-2 py-0.5 border border-slate-300 text-slate-600 hover:border-slate-900 hover:text-slate-900 transition-colors cursor-pointer"
+                                            >
+                                                #{t}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
                                 <InputError message={errors.tags} className="mt-1.5" />
                             </div>
 
@@ -996,7 +1009,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 <InputLabel htmlFor="import_account" value="Target Account" />
                                 <select
                                     id="import_account"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="form-select"
                                     value={importForm.data.account_id}
                                     onChange={(e) => importForm.setData('account_id', e.target.value)}
                                     required
