@@ -76,6 +76,12 @@ class TransactionService
             $query->whereJsonContains('tags', $filters['tag']);
         }
 
+        if (! empty($filters['tags']) && is_array($filters['tags'])) {
+            foreach ($filters['tags'] as $tag) {
+                $query->whereJsonContains('tags', $tag);
+            }
+        }
+
         return $query->paginate($perPage);
     }
 

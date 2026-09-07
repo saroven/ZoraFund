@@ -31,7 +31,7 @@ class TransactionController extends Controller
         $filters = $request->only([
             'type', 'account_id', 'category_id',
             'date_from', 'date_to', 'search',
-            'min_amount', 'max_amount', 'is_recurring', 'tag',
+            'min_amount', 'max_amount', 'is_recurring', 'tag', 'tags',
         ]);
 
         return Inertia::render('Transactions/Index', [

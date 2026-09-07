@@ -79,7 +79,7 @@ export default function DeleteUserForm({
                                 Confirm Account Deletion
                             </h2>
                         </div>
-                        <button type="button" onClick={closeModal} className="p-1 text-slate-500 hover:text-slate-900">
+                        <button type="button" onClick={closeModal} aria-label="Close modal" className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
                             <X className="h-5 w-5" />
                         </button>
                     </div>

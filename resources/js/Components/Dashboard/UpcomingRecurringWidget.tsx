@@ -122,7 +122,7 @@ export default function UpcomingRecurringWidget({
                                             <span className="font-bold text-slate-900 text-xs truncate">
                                                 {item.name}
                                             </span>
-                                            <span className={`px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider border ${badgeClass} shrink-0`}>
+                                            <span className={`px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider border ${badgeClass} shrink-0`}>
                                                 {badgeLabel}
                                             </span>
                                             {item.category && (
@@ -151,7 +151,7 @@ export default function UpcomingRecurringWidget({
                                     <button
                                         type="button"
                                         onClick={() => openSettleModal(item)}
-                                        className="px-3 py-1.5 bg-slate-900 text-white hover:bg-slate-800 font-mono text-xs font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0 border border-slate-900"
+                                        className="px-3 py-1.5 bg-slate-900 text-white hover:bg-slate-800 font-mono text-xs font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0 border border-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                                         title={`Settle ${item.name}`}
                                         aria-label={`Settle ${item.name}`}
                                     >

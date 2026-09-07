@@ -4,6 +4,7 @@ import { Head, router } from '@inertiajs/react';
 import { DashboardSkeleton } from '@/Components/Dashboard/WidgetParts';
 import FinancialHero from '@/Components/Dashboard/FinancialHero';
 import AnalyticsHub from '@/Components/Dashboard/AnalyticsHub';
+import HealthScoreWidget from '@/Components/Dashboard/HealthScoreWidget';
 import AccountsPortfolio from '@/Components/Dashboard/AccountsPortfolio';
 import WealthTargetsWidget from '@/Components/Dashboard/WealthTargetsWidget';
 import CategoryBreakdownWidget from '@/Components/Dashboard/CategoryBreakdownWidget';
@@ -32,6 +33,7 @@ interface Props {
     upcomingRecurring?: any[];
     recurringSummary?: any;
     accounts?: any[];
+    healthScore?: any;
 }
 
 export default function Dashboard({
@@ -50,6 +52,7 @@ export default function Dashboard({
     upcomingRecurring = [],
     recurringSummary,
     accounts = [],
+    healthScore,
 }: Props) {
     const [quickActionModalOpen, setQuickActionModalOpen] = useState(false);
     const [quickActionType, setQuickActionType] = useState<QuickActionType>('transfer');
@@ -105,6 +108,11 @@ export default function Dashboard({
                     monthlyTotals={monthlyTotals}
                     onQuickAction={handleOpenQuickAction}
                 />
+
+                {/* LEVEL 1.5: Financial Health Score */}
+                {healthScore && (
+                    <HealthScoreWidget healthScore={healthScore} />
+                )}
 
                 {/* LEVEL 2: Financial Performance & Analytics Engine */}
                 <AnalyticsHub
