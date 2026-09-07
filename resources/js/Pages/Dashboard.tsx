@@ -5,6 +5,7 @@ import { DashboardSkeleton } from '@/Components/Dashboard/WidgetParts';
 import FinancialHero from '@/Components/Dashboard/FinancialHero';
 import AnalyticsHub from '@/Components/Dashboard/AnalyticsHub';
 import HealthScoreWidget from '@/Components/Dashboard/HealthScoreWidget';
+import CashflowForecastWidget from '@/Components/Dashboard/CashflowForecastWidget';
 import AccountsPortfolio from '@/Components/Dashboard/AccountsPortfolio';
 import WealthTargetsWidget from '@/Components/Dashboard/WealthTargetsWidget';
 import CategoryBreakdownWidget from '@/Components/Dashboard/CategoryBreakdownWidget';
@@ -35,6 +36,7 @@ interface Props {
     accounts?: any[];
     healthScore?: any;
     netWorthBreakdown?: any[];
+    forecast?: any;
 }
 
 export default function Dashboard({
@@ -55,6 +57,7 @@ export default function Dashboard({
     accounts = [],
     healthScore,
     netWorthBreakdown = [],
+    forecast,
 }: Props) {
     const [quickActionModalOpen, setQuickActionModalOpen] = useState(false);
     const [quickActionType, setQuickActionType] = useState<QuickActionType>('transfer');
@@ -157,6 +160,13 @@ export default function Dashboard({
                             accounts={accounts}
                         />
                     </div>
+
+                    {/* Fourth Row: Cashflow Forecast */}
+                    {forecast && (
+                        <div className="lg:col-span-12 flex flex-col">
+                            <CashflowForecastWidget forecast={forecast} />
+                        </div>
+                    )}
                 </div>
                     </>
                 )}

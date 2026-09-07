@@ -101,7 +101,7 @@ export default function NotificationDrawer({ isOpen, onClose }: Props) {
                                 </div>
                                 <button
                                     onClick={onClose}
-                                    className="p-1 text-slate-500 hover:text-slate-900"
+                                    className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
                                     aria-label="Close notification drawer"
                                 >
                                     <X className="h-5 w-5" />
