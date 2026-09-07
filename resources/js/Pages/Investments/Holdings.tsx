@@ -170,18 +170,20 @@ export default function Holdings({ holdings = [], instruments = [] }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => openPrice(h)}
-                                        className="px-2 py-1 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer text-xs font-mono font-bold"
+                                        className="px-3 py-1 text-slate-700 hover:text-slate-900 border border-slate-300 hover:border-slate-900 transition-colors inline-flex items-center gap-1 cursor-pointer text-xs font-mono font-bold"
                                         title="Record closing price"
                                     >
-                                        Price
+                                        <TrendingUp className="h-3 w-3" />
+                                        <span>Price</span>
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => openCategory(h)}
-                                        className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                                        className="px-3 py-1 text-slate-700 hover:text-slate-900 border border-slate-300 hover:border-slate-900 transition-colors inline-flex items-center gap-1 cursor-pointer text-xs font-mono font-bold"
                                         title="Edit category"
                                     >
-                                        <Pencil className="h-3.5 w-3.5" />
+                                        <Pencil className="h-3 w-3" />
+                                        <span>Category</span>
                                     </button>
                                 </div>
                             ),
@@ -201,16 +203,18 @@ export default function Holdings({ holdings = [], instruments = [] }: Props) {
                                 <button
                                     type="button"
                                     onClick={() => openPrice(h)}
-                                    className="flex-1 px-3 py-1.5 text-center text-xs font-mono font-bold border border-slate-300 text-slate-600 hover:border-slate-900 hover:text-slate-900 transition-colors cursor-pointer"
+                                    className="flex-1 px-3 py-1.5 text-center text-xs font-mono font-bold border border-slate-300 text-slate-700 hover:border-slate-900 hover:text-slate-900 transition-colors cursor-pointer inline-flex items-center justify-center gap-1"
                                 >
-                                    Price
+                                    <TrendingUp className="h-3 w-3" />
+                                    <span>Price</span>
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => openCategory(h)}
-                                    className="flex-1 px-3 py-1.5 text-center text-xs font-mono font-bold border border-slate-300 text-slate-600 hover:border-slate-900 hover:text-slate-900 transition-colors cursor-pointer"
+                                    className="flex-1 px-3 py-1.5 text-center text-xs font-mono font-bold border border-slate-300 text-slate-700 hover:border-slate-900 hover:text-slate-900 transition-colors cursor-pointer inline-flex items-center justify-center gap-1"
                                 >
-                                    Category
+                                    <Pencil className="h-3 w-3" />
+                                    <span>Category</span>
                                 </button>
                             </div>
                         </div>

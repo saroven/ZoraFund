@@ -1,7 +1,7 @@
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { CheckCheck, Plus, RotateCcw, X } from 'lucide-react';
 import DatePicker from '@/Components/DatePicker';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
@@ -145,11 +145,15 @@ export default function Income({ accounts = [], liquidAccounts = [], instruments
                                         <button
                                             type="button"
                                             onClick={() => { setAllotTarget(o); allotForm.setData({ qty: '', offer_price: '10' }); allotForm.clearErrors(); }}
-                                            className="px-2.5 py-1 text-xs font-mono font-bold border border-slate-900 bg-amber-400 text-slate-900 hover:bg-amber-300 transition-colors cursor-pointer"
+                                            className="px-3 py-1 text-xs font-mono font-bold text-slate-700 hover:text-slate-900 border border-slate-300 hover:border-slate-900 transition-colors inline-flex items-center gap-1 cursor-pointer"
                                         >
-                                            Allot
+                                            <CheckCheck className="h-3 w-3" />
+                                            <span>Allot</span>
                                         </button>
-                                        <button type="button" onClick={() => router.post(route('investments.ipos.refund', o.id))} className="px-2.5 py-1 text-xs font-mono font-bold border border-slate-300 hover:border-slate-900 cursor-pointer">Refund</button>
+                                        <button type="button" onClick={() => router.post(route('investments.ipos.refund', o.id))} className="px-3 py-1 text-xs font-mono font-bold text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-700 transition-colors inline-flex items-center gap-1 cursor-pointer">
+                                            <RotateCcw className="h-3 w-3" />
+                                            <span>Refund</span>
+                                        </button>
                                     </>
                                 )}
                             </span>

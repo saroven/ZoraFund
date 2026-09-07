@@ -1,7 +1,7 @@
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { CheckCheck, Plus, X } from 'lucide-react';
 import DatePicker from '@/Components/DatePicker';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
@@ -109,9 +109,10 @@ export default function Fixed({ liquidAccounts = [], fixed = [] }: Props) {
                                     <button
                                         type="button"
                                         onClick={() => { setMatureTarget(f); matureForm.setData('account_id', liquidAccounts[0]?.id || ''); matureForm.clearErrors(); }}
-                                        className="px-2.5 py-1 text-xs font-mono font-bold border-2 border-slate-900 bg-amber-400 text-slate-900 hover:bg-amber-300 transition-colors cursor-pointer"
+                                        className="px-3 py-1 text-xs font-mono font-bold text-slate-700 hover:text-slate-900 border border-slate-300 hover:border-slate-900 transition-colors inline-flex items-center gap-1 cursor-pointer"
                                     >
-                                        Mature
+                                        <CheckCheck className="h-3 w-3" />
+                                        <span>Mature</span>
                                     </button>
                                 )}
                             </span>

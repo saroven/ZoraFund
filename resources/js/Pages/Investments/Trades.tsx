@@ -1,6 +1,6 @@
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { LineChart, Plus, X } from 'lucide-react';
+import { Ban, LineChart, Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import DataView, { Column } from '@/Components/DataView';
 import DatePicker from '@/Components/DatePicker';
@@ -141,10 +141,11 @@ export default function Trades({ accounts = [], liquidAccounts = [], trades = []
                 <button
                     type="button"
                     onClick={() => setVoidTarget(t)}
-                    className="px-2 py-1 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer text-xs font-mono font-bold"
+                    className="px-3 py-1 text-slate-700 hover:text-rose-700 border border-slate-300 hover:border-rose-700 transition-colors inline-flex items-center gap-1 cursor-pointer text-xs font-mono font-bold"
                     title="Void execution"
                 >
-                    Void
+                    <Ban className="h-3 w-3" />
+                    <span>Void</span>
                 </button>
             ),
         },
