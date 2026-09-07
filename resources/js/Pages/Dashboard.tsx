@@ -34,6 +34,7 @@ interface Props {
     recurringSummary?: any;
     accounts?: any[];
     healthScore?: any;
+    netWorthBreakdown?: any[];
 }
 
 export default function Dashboard({
@@ -53,6 +54,7 @@ export default function Dashboard({
     recurringSummary,
     accounts = [],
     healthScore,
+    netWorthBreakdown = [],
 }: Props) {
     const [quickActionModalOpen, setQuickActionModalOpen] = useState(false);
     const [quickActionType, setQuickActionType] = useState<QuickActionType>('transfer');
@@ -106,6 +108,7 @@ export default function Dashboard({
                 <FinancialHero
                     netWorth={netWorth}
                     monthlyTotals={monthlyTotals}
+                    breakdown={netWorthBreakdown}
                     onQuickAction={handleOpenQuickAction}
                 />
 

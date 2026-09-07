@@ -148,6 +148,19 @@ class AccountService
     }
 
     /**
+     * Get net-worth-eligible accounts summary grouped by type.
+     */
+    public function getNetWorthBreakdown(): Collection
+    {
+        return Account::active()
+            ->includedInNetWorth()
+            ->selectRaw('type, COUNT(*) as count, SUM(balance) as total_balance')
+            ->groupBy('type')
+            ->orderByDesc('total_balance')
+            ->get();
+    }
+
+    /**
      * Recalculate account balance from transactions.
      */
     public function recalculateBalance(Account $account): Account

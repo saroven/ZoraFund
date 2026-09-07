@@ -45,6 +45,7 @@ class DashboardController extends Controller
             'recurringSummary' => $this->recurringService->getSummary(),
             'accounts' => \App\Modules\Account\Models\Account::where('user_id', auth()->id())->where('is_active', true)->orderBy('name')->get(['id', 'name', 'type', 'balance', 'currency']),
             'healthScore' => $this->healthScoreService->getScore(),
+            'netWorthBreakdown' => $this->accountService->getNetWorthBreakdown(),
         ]);
     }
 }
