@@ -132,6 +132,8 @@ class PortfolioService
         $fixed = FixedIncome::where('user_id', $userId)->where('status', 'open')->get()
             ->sum(fn ($f) => (float) $f->principal + $f->accruedAsOf());
 
+        $xirrPct = $this->calculateUserPortfolioXirr($userId, $market, $fixed);
+
         return [
             'invested' => round($invested, 2),
             'market_value' => round($market, 2),
@@ -141,7 +143,58 @@ class PortfolioService
             'fixed_with_accrued' => round($fixed, 2),
             'total_gain' => round($unrealized + $realized + $income, 2),
             'roi_pct' => $invested > 0 ? round($unrealized / $invested * 100, 2) : 0,
+            'xirr_pct' => $xirrPct,
         ];
+    }
+
+    public function calculateUserPortfolioXirr(string $userId, float $currentMarketValue = 0.0, float $currentFixedValue = 0.0): float
+    {
+        $cashFlows = [];
+
+        // Buys & Sells
+        $trades = TradeExecution::where('user_id', $userId)->get();
+        foreach ($trades as $t) {
+            $amt = (float) $t->net_amount;
+            $cashFlows[] = [
+                'date' => $t->executed_at,
+                'amount' => $t->side === 'BUY' ? -$amt : $amt,
+            ];
+        }
+
+        // Dividend Income
+        $payouts = IncomePayout::where('user_id', $userId)->get();
+        foreach ($payouts as $p) {
+            $cashFlows[] = [
+                'date' => $p->created_at,
+                'amount' => (float) $p->net,
+            ];
+        }
+
+        // Fixed Income / FDRs
+        $fixedItems = FixedIncome::where('user_id', $userId)->get();
+        foreach ($fixedItems as $f) {
+            $cashFlows[] = [
+                'date' => $f->start_date,
+                'amount' => -(float) $f->principal,
+            ];
+            if ($f->status !== 'open') {
+                $cashFlows[] = [
+                    'date' => $f->updated_at,
+                    'amount' => (float) $f->principal + $f->accruedAsOf(),
+                ];
+            }
+        }
+
+        // Terminal value as of today
+        $terminalValue = $currentMarketValue + $currentFixedValue;
+        if ($terminalValue > 0) {
+            $cashFlows[] = [
+                'date' => \Carbon\Carbon::today(),
+                'amount' => $terminalValue,
+            ];
+        }
+
+        return app(XirrCalculatorService::class)->calculate($cashFlows);
     }
 
     private function latestPrice(string $userId, string $instrumentId, float $fallback): float
