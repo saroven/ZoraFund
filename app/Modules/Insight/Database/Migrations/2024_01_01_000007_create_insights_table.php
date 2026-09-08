@@ -27,8 +27,10 @@ return new class extends Migration
             $table->index('type');
             $table->index('severity');
             $table->index('is_read');
+            $table->index('expires_at');
             $table->index('created_at');
             $table->index(['user_id', 'is_read']);
+            $table->index(['user_id', 'type']);
         });
     }
 

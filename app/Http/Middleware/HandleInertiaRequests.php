@@ -55,10 +55,10 @@ class HandleInertiaRequests extends Middleware
                 ? Category::custom($request->user()->id)->get(['id', 'name', 'type', 'color'])
                 : [],
             'unreadInsightsCount' => fn () => $request->user()
-                ? Insight::active()->unread()->count()
+                ? $request->user()->insights()->active()->unread()->count()
                 : 0,
             'globalInsights' => fn () => $request->user()
-                ? Insight::active()->orderBy('is_read')->orderBy('created_at', 'desc')->limit(15)->get()
+                ? $request->user()->insights()->active()->orderBy('is_read')->orderBy('created_at', 'desc')->limit(15)->get()
                 : [],
             'unreadNotificationsCount' => fn () => $request->user()
                 ? DatabaseNotification::where('notifiable_type', User::class)

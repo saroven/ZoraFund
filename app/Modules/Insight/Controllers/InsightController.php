@@ -13,7 +13,9 @@ class InsightController extends Controller
 {
     public function index(): Response
     {
-        $insights = Insight::active()
+        $user = auth()->user();
+        $insights = $user->insights()
+            ->active()
             ->orderBy('is_read')
             ->orderByRaw("CASE severity WHEN 'critical' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END")
             ->orderBy('created_at', 'desc')
