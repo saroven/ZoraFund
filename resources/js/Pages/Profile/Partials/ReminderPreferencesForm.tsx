@@ -145,7 +145,7 @@ function RuleCard({ rule }: { rule: ReminderRule }) {
 
     return (
         <article
-            className={`overflow-hidden rounded-xl border bg-white transition-all duration-200 ${
+            className={`flex flex-col h-full justify-between overflow-hidden rounded-xl border bg-white transition-all duration-200 ${
                 enabled
                     ? 'border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.06)] hover:border-slate-300 hover:shadow-[0_4px_16px_rgba(15,23,42,0.08)]'
                     : 'border-slate-200 bg-slate-50/70'
@@ -176,7 +176,7 @@ function RuleCard({ rule }: { rule: ReminderRule }) {
             </div>
 
             {/* Body */}
-            <div className="px-4 sm:px-5 pb-4 sm:pb-5 space-y-4">
+            <div className="flex-1 flex flex-col justify-between px-4 sm:px-5 pb-4 sm:pb-5 space-y-4">
                 {!enabled && (
                     <div className="rounded-lg border border-slate-200 bg-slate-100/70 px-3 py-2 text-[11px] font-sans text-slate-600 flex items-center gap-2">
                         <BellOff className="h-3.5 w-3.5 shrink-0 text-slate-400" />
@@ -401,7 +401,7 @@ export default function ReminderPreferencesForm({ rules = [] }: { rules?: Remind
                 </div>
             ) : (
                 <div>
-                    <div className="grid gap-4 items-start md:grid-cols-2">
+                    <div className="grid gap-4 md:grid-cols-2">
                         {[...rules]
                             .sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.type.localeCompare(b.type))
                             .map((rule) => (
