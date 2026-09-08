@@ -1,6 +1,6 @@
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { Plus, CreditCard, Edit2, Trash2, X, DollarSign, AlertCircle, Percent, Clock, Calendar, Landmark } from 'lucide-react';
+import { Plus, CreditCard, Edit2, Trash2, X, DollarSign, AlertCircle, Percent, Clock, Calendar, Landmark, Calculator } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
@@ -11,6 +11,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
+import PayoffSimulator from './Components/PayoffSimulator';
 import { formatCurrency } from '@/lib/formatters';
 
 interface Debt {
@@ -81,6 +82,9 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
     // History Modal State
     const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
     const [historyDebt, setHistoryDebt] = useState<Debt | null>(null);
+
+    // Payoff Simulator State
+    const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
 
     const openHistoryModal = (debt: Debt) => {
         setHistoryDebt(debt);
@@ -446,10 +450,16 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">LIABILITY PORTFOLIO</span>
                         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Liabilities & Debts</h2>
                     </div>
-                    <PrimaryButton onClick={openCreateModal} className="w-full sm:w-auto justify-center">
-                        <Plus className="h-4 w-4 mr-1" />
-                        <span>Add Liability</span>
-                    </PrimaryButton>
+                    <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                        <SecondaryButton onClick={() => setIsSimulatorOpen(true)} className="w-full sm:w-auto justify-center">
+                            <Calculator className="h-4 w-4 mr-1" />
+                            <span>Simulator</span>
+                        </SecondaryButton>
+                        <PrimaryButton onClick={openCreateModal} className="w-full sm:w-auto justify-center">
+                            <Plus className="h-4 w-4 mr-1" />
+                            <span>Add Liability</span>
+                        </PrimaryButton>
+                    </div>
                 </div>
 
                 {/* Top Summary 4-KPI Grid */}
@@ -553,7 +563,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                         <div>
                             <InputLabel htmlFor="payment_amount" value="Payment Amount (BDT)" />
-                            <div className="flex items-center border border-slate-300 bg-background px-3.5 py-2 mt-1">
+                            <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                 <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
                                 <input
                                     id="payment_amount"
@@ -577,7 +587,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 id="payment_account_id"
                                 required
                                 disabled={accounts.length === 0}
-                                className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
+                                className="form-select disabled:bg-slate-100 disabled:cursor-not-allowed"
                                 value={paymentForm.data.account_id}
                                 onChange={(e) => paymentForm.setData('account_id', e.target.value)}
                             >
@@ -663,7 +673,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 <InputLabel htmlFor="type" value="Liability Type" />
                                 <select
                                     id="type"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="form-select"
                                     value={data.type}
                                     onChange={(e) => setData('type', e.target.value as any)}
                                 >
@@ -692,7 +702,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                             <div>
                                 <InputLabel htmlFor="total_amount" value="Original Principal / Credit Limit (BDT)" />
-                                <div className="flex items-center border border-slate-300 bg-background px-3.5 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                     <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
                                         id="total_amount"
@@ -741,7 +751,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                             <div>
                                 <InputLabel htmlFor="interest_rate" value="Annual Interest Rate (APR %)" />
-                                <div className="flex items-center border border-slate-300 bg-background px-3.5 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                     <input
                                         id="interest_rate"
                                         type="number"
@@ -758,7 +768,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                             <div>
                                 <InputLabel htmlFor="minimum_payment" value="Minimum Monthly Payment (BDT)" />
-                                <div className="flex items-center border border-slate-300 bg-background px-3.5 py-2 mt-1">
+                                <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
                                     <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
                                     <input
                                         id="minimum_payment"
@@ -777,7 +787,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 <InputLabel htmlFor="status" value="Status" />
                                 <select
                                     id="status"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="form-select"
                                     value={data.status}
                                     onChange={(e) => setData('status', e.target.value as any)}
                                 >
@@ -794,7 +804,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 <InputLabel htmlFor="account_id" value="Deposit Loan Amount To Account" />
                                 <select
                                     id="account_id"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="form-select"
                                     value={data.account_id}
                                     onChange={(e) => setData('account_id', e.target.value)}
                                 >
@@ -901,6 +911,12 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         </div>
                     </div>
                 </Modal>
+
+                <PayoffSimulator
+                    isOpen={isSimulatorOpen}
+                    onClose={() => setIsSimulatorOpen(false)}
+                    debts={debts}
+                />
             </div>
         </AppLayout>
     );

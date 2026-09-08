@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Account\Models\Account;
 use App\Modules\Debt\Models\Debt;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -70,7 +71,7 @@ class DebtTest extends TestCase
 
     public function test_user_can_make_a_payment_to_reduce_debt_balance(): void
     {
-        $account = \App\Modules\Account\Models\Account::create([
+        $account = Account::create([
             'user_id' => $this->user->id,
             'name' => 'Salary Account',
             'type' => 'bank',
@@ -111,7 +112,7 @@ class DebtTest extends TestCase
 
     public function test_debt_auto_marks_paid_off_when_balance_reaches_zero(): void
     {
-        $account = \App\Modules\Account\Models\Account::create([
+        $account = Account::create([
             'user_id' => $this->user->id,
             'name' => 'Checking Account',
             'type' => 'bank',
@@ -171,7 +172,7 @@ class DebtTest extends TestCase
 
     public function test_user_can_make_payment_and_deduct_from_account(): void
     {
-        $account = \App\Modules\Account\Models\Account::create([
+        $account = Account::create([
             'user_id' => $this->user->id,
             'name' => 'City Bank',
             'type' => 'bank',
@@ -211,7 +212,7 @@ class DebtTest extends TestCase
 
     public function test_deleting_loan_reverses_account_credit(): void
     {
-        $account = \App\Modules\Account\Models\Account::create([
+        $account = Account::create([
             'user_id' => $this->user->id,
             'name' => 'City Bank',
             'type' => 'bank',
@@ -250,7 +251,7 @@ class DebtTest extends TestCase
 
     public function test_deleting_half_paid_loan_only_reverses_remaining_balance(): void
     {
-        $account = \App\Modules\Account\Models\Account::create([
+        $account = Account::create([
             'user_id' => $this->user->id,
             'name' => 'City Bank',
             'type' => 'bank',
@@ -333,5 +334,57 @@ class DebtTest extends TestCase
             'current_balance' => 4800000, // Untouched
             'interest_rate' => 7.9,
         ]);
+    }
+
+    public function test_user_can_fetch_payoff_simulation(): void
+    {
+        Debt::create([
+            'user_id' => $this->user->id,
+            'name' => 'Visa Card',
+            'type' => 'credit_card',
+            'total_amount' => 90000,
+            'current_balance' => 80000,
+            'interest_rate' => 24.0,
+            'minimum_payment' => 2000,
+            'status' => 'active',
+        ]);
+        Debt::create([
+            'user_id' => $this->user->id,
+            'name' => 'Personal Loan',
+            'type' => 'personal_loan',
+            'total_amount' => 50000,
+            'current_balance' => 40000,
+            'interest_rate' => 12.0,
+            'minimum_payment' => 3000,
+            'status' => 'active',
+        ]);
+
+        $response = $this->actingAs($this->user)->getJson(route('debts.simulation', ['extra' => 5000]));
+
+        $response->assertOk();
+        $response->assertJsonStructure([
+            'snowball' => ['strategy', 'feasible', 'months', 'debt_free_date', 'total_interest', 'payoff_order', 'series'],
+            'avalanche' => ['strategy', 'feasible', 'months', 'debt_free_date', 'total_interest', 'payoff_order', 'series'],
+        ]);
+        $response->assertJsonPath('snowball.feasible', true);
+        $response->assertJsonPath('avalanche.feasible', true);
+        // Lowest balance first vs highest APR first.
+        $this->assertSame('Personal Loan', $response->json('snowball.payoff_order.0.name'));
+        $this->assertSame('Visa Card', $response->json('avalanche.payoff_order.0.name'));
+    }
+
+    public function test_payoff_simulation_requires_authentication(): void
+    {
+        $response = $this->getJson(route('debts.simulation'));
+
+        $response->assertUnauthorized();
+    }
+
+    public function test_payoff_simulation_validates_extra(): void
+    {
+        $response = $this->actingAs($this->user)->getJson(route('debts.simulation', ['extra' => -100]));
+
+        $response->assertUnprocessable();
+        $response->assertJsonValidationErrors('extra');
     }
 }

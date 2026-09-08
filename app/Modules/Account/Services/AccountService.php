@@ -125,6 +125,18 @@ class AccountService
     }
 
     /**
+     * Get total balance of liquid accounts (cash, bank, wallet) for emergency fund calculations.
+     */
+    public function getLiquidAssets(): float
+    {
+        return (float) Account::where('user_id', auth()->id())
+            ->active()
+            ->includedInNetWorth()
+            ->whereIn('type', ['cash', 'bank', 'wallet'])
+            ->sum('balance');
+    }
+
+    /**
      * Get accounts summary grouped by type.
      */
     public function getSummaryByType(): Collection
@@ -132,6 +144,19 @@ class AccountService
         return Account::active()
             ->selectRaw('type, COUNT(*) as count, SUM(balance) as total_balance')
             ->groupBy('type')
+            ->get();
+    }
+
+    /**
+     * Get net-worth-eligible accounts summary grouped by type.
+     */
+    public function getNetWorthBreakdown(): Collection
+    {
+        return Account::active()
+            ->includedInNetWorth()
+            ->selectRaw('type, COUNT(*) as count, SUM(balance) as total_balance')
+            ->groupBy('type')
+            ->orderByDesc('total_balance')
             ->get();
     }
 

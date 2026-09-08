@@ -115,7 +115,7 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
                 {/* Mobile close button */}
                 <button
                     onClick={onMobileClose}
-                    className="lg:hidden p-1 text-slate-400 hover:text-white"
+                    className="lg:hidden p-1 text-slate-400 hover:text-white cursor-pointer"
                     aria-label="Close navigation menu"
                 >
                     <X className="h-5 w-5" />
@@ -131,9 +131,9 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
                             key={item.name}
                             href={item.href}
                             onClick={onMobileClose}
-                            className={`group flex items-center justify-between px-3 py-2.5 text-xs transition-all ${
+                            className={`group flex items-center justify-between px-3 py-2.5 text-xs transition-colors ${
                                 item.active
-                                    ? 'bg-white/10 text-white font-bold border-l-2 border-white pl-3'
+                                    ? 'bg-white/10 text-white font-bold border-l-2 border-white pl-2.5'
                                     : 'text-slate-400 font-medium hover:bg-slate-800/80 hover:text-white'
                             }`}
                         >
@@ -161,9 +161,9 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
                     <Link
                         href={route('profile.edit')}
                         onClick={onMobileClose}
-                        className={`group flex items-center justify-between px-3 py-2.5 text-xs transition-all ${
+                        className={`group flex items-center justify-between px-3 py-2.5 text-xs transition-colors ${
                             isProfileActive
-                                ? 'bg-white/10 text-white font-bold border-l-2 border-white pl-3'
+                                ? 'bg-white/10 text-white font-bold border-l-2 border-white pl-2.5'
                                 : 'text-slate-400 font-medium hover:bg-slate-800/80 hover:text-white'
                         }`}
                     >
@@ -184,9 +184,9 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
                     href={route('logout')}
                     method="post"
                     as="button"
-                    className="w-full flex items-center gap-3 px-3 py-2 text-xs text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-3 px-3 py-2 text-xs text-slate-400 hover:text-rose-400 transition-colors cursor-pointer group"
                 >
-                    <LogOut className="h-4 w-4 text-slate-400 hover:text-rose-400" />
+                    <LogOut className="h-4 w-4 text-slate-400 group-hover:text-rose-400 transition-colors" />
                     <span>Sign Out</span>
                 </Link>
             </div>

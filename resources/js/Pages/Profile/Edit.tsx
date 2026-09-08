@@ -1,10 +1,10 @@
 import AppLayout from '@/Layouts/AppLayout';
 import { PageProps } from '@/types';
-import { Head, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import DeleteUserForm from './Partials/DeleteUserForm';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm';
-import { User, KeyRound, AlertTriangle } from 'lucide-react';
+import { User, KeyRound, AlertTriangle, Download } from 'lucide-react';
 import { useState } from 'react';
 
 export default function Edit({
@@ -12,7 +12,7 @@ export default function Edit({
     status,
 }: PageProps<{ mustVerifyEmail: boolean; status?: string }>) {
     const user = usePage().props.auth.user;
-    const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'danger'>('profile');
+    const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'data' | 'danger'>('profile');
 
     return (
         <AppLayout header="Profile & Security">
@@ -50,6 +50,7 @@ export default function Edit({
                 {/* Profile Navigation Tabs (Responsive) */}
                 <div className="flex border border-slate-900 text-xs font-mono w-full sm:max-w-lg">
                     <button
+                        type="button"
                         onClick={() => setActiveTab('profile')}
                         aria-pressed={activeTab === 'profile'}
                         className={`flex-1 py-2.5 px-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -60,6 +61,7 @@ export default function Edit({
                         <span>Profile</span>
                     </button>
                     <button
+                        type="button"
                         onClick={() => setActiveTab('security')}
                         aria-pressed={activeTab === 'security'}
                         className={`flex-1 py-2.5 px-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -70,6 +72,18 @@ export default function Edit({
                         <span>Security</span>
                     </button>
                     <button
+                        type="button"
+                        onClick={() => setActiveTab('data')}
+                        aria-pressed={activeTab === 'data'}
+                        className={`flex-1 py-2.5 px-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                            activeTab === 'data' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
+                        }`}
+                    >
+                        <Download className="h-4 w-4 shrink-0" />
+                        <span>Data</span>
+                    </button>
+                    <button
+                        type="button"
                         onClick={() => setActiveTab('danger')}
                         aria-pressed={activeTab === 'danger'}
                         className={`flex-1 py-2.5 px-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -95,6 +109,36 @@ export default function Edit({
                 {activeTab === 'security' && (
                     <div className="border-2 border-slate-900 bg-white p-4 sm:p-6 lg:p-8">
                         <UpdatePasswordForm className="max-w-2xl" />
+                    </div>
+                )}
+
+                {activeTab === 'data' && (
+                    <div className="border-2 border-slate-900 bg-white p-4 sm:p-6 lg:p-8">
+                        <div className="space-y-6 max-w-2xl">
+                            <div className="pb-4 border-b border-slate-200">
+                                <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">DATA & PRIVACY</span>
+                                <h3 className="font-serif text-xl font-bold text-slate-900">Export Your Data</h3>
+                            </div>
+                            <div className="space-y-3">
+                                <p className="text-xs text-slate-600 leading-relaxed">
+                                    Download a complete archive of your ZoraFund data including accounts, transactions, goals, debts, budgets, and more. Your data is exported as structured JSON files inside a ZIP archive.
+                                </p>
+                                <div className="p-3.5 border border-slate-200 bg-background">
+                                    <p className="text-[11px] font-mono text-slate-500">
+                                        Includes: profile, accounts, categories, transactions, debts, goals, budgets, recurring schedules, snapshots, and insights.
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="pt-2">
+                                <a
+                                    href={route('account.export-data')}
+                                    className="inline-flex items-center gap-2 px-4 py-2.5 border border-slate-900 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                                >
+                                    <Download className="h-4 w-4" />
+                                    <span>Download Full Export</span>
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 )}
 

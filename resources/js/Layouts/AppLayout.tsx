@@ -69,7 +69,7 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
 
                         <button
                             onClick={() => handleOpenQuickAction('expense')}
-                            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 lg:px-4 lg:py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold uppercase tracking-wider transition-colors shadow-xs cursor-pointer shrink-0"
+                            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 lg:px-4 lg:py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-mono font-bold uppercase tracking-wider transition-colors shadow-xs cursor-pointer shrink-0"
                         >
                             <Plus className="h-3.5 w-3.5" />
                             <span>Quick Entry</span>
@@ -77,12 +77,12 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
 
                         <button
                             onClick={() => setIsNotificationDrawerOpen(true)}
-                            className="relative p-2 text-slate-500 hover:text-slate-900 rounded-none hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                            className="relative p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
                             aria-label="Insights & Notifications Drawer"
                         >
-                            <Bell className="h-4 w-4 text-slate-700" />
+                            <Bell className="h-4 w-4" />
                             {unreadInsightsCount > 0 && (
-                                <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 bg-slate-900 text-white font-mono text-[9px] font-bold flex items-center justify-center border border-white">
+                                <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 bg-slate-900 text-white font-mono text-[10px] font-bold flex items-center justify-center border border-white">
                                     {unreadInsightsCount}
                                 </span>
                             )}
@@ -96,7 +96,7 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                                     {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
                                 </div>
                                 <div className="hidden md:block text-left">
-                                    <p className="text-xs font-bold text-slate-900 group-hover:text-slate-900 transition-colors line-clamp-1">{user.name}</p>
+                                    <p className="text-xs font-bold text-slate-900 line-clamp-1">{user.name}</p>
                                     <p className="text-[10px] font-mono text-slate-500 line-clamp-1">{user.email}</p>
                                 </div>
                             </Link>

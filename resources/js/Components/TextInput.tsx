@@ -32,7 +32,7 @@ export default forwardRef(function TextInput(
             {...props}
             type={type}
             className={
-                'border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-slate-900 focus:outline-none transition-colors ' +
+                'border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-slate-900 focus:outline-none transition-colors ' +
                 className
             }
             ref={localRef}

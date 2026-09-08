@@ -45,6 +45,31 @@
 }
 
 @layer components {
+  /* Native select with a consistently positioned chevron (hides the
+     browser-default arrow which renders misaligned across browsers). */
+  .form-select {
+    @apply w-full mt-1 border border-slate-300 bg-background pl-3.5 pr-10 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 focus:outline-none appearance-none cursor-pointer transition-colors;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+  }
+
+  /* Compact variant for toolbar / header filter selects */
+  .form-select-sm {
+    @apply h-9 border border-slate-300 bg-white pl-2.5 pr-8 text-xs font-mono font-bold text-slate-900 focus:border-slate-900 focus:outline-none appearance-none cursor-pointer transition-colors;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.625rem center;
+  }
+
+  /* Tiny variant for inline / DatePicker selects */
+  .form-select-xs {
+    @apply h-7 border border-slate-300 bg-white pl-2 pr-7 text-xs font-mono font-bold text-slate-900 focus:border-slate-900 focus:outline-none appearance-none cursor-pointer transition-colors;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.5rem center;
+  }
+
   .surface-panel {
     @apply bg-white rounded-2xl border border-slate-200/80 shadow-xs transition-shadow duration-200;
   }

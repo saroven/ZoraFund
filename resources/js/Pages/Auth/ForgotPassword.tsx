@@ -26,7 +26,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     RECOVERY
                 </span>
                 <h2 className="font-serif text-3xl font-normal text-slate-900 tracking-tight">Forgot Password</h2>
-                <p className="text-xs font-sans text-slate-600 leading-relaxed">
+                <p className="text-xs font-sans text-slate-600">
                     Enter your registered email address to receive an encrypted recovery authorization link.
                 </p>
             </div>

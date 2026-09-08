@@ -51,16 +51,17 @@ export default function UpdatePasswordForm({
 
     return (
         <section className={className}>
-            <header className="mb-6">
-                <h3 className="text-lg font-bold text-slate-900 tracking-tight">
+            <header className="mb-6 pb-4 border-b border-slate-200">
+                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">CREDENTIALS</span>
+                <h3 className="font-serif text-2xl font-bold text-slate-900 tracking-tight">
                     Update Password
                 </h3>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs font-sans text-slate-600">
                     Ensure your account is using a strong, unique password to protect your wealth records.
                 </p>
             </header>
 
-            <form onSubmit={updatePassword} className="space-y-5">
+            <form onSubmit={updatePassword} className="space-y-5 font-mono text-xs">
                 <div>
                     <InputLabel
                         htmlFor="current_password"
@@ -127,7 +128,7 @@ export default function UpdatePasswordForm({
                     />
                 </div>
 
-                <div className="pt-4 border-t border-slate-100 flex items-center gap-4">
+                <div className="pt-4 border-t border-slate-200 flex items-center gap-4">
                     <PrimaryButton disabled={processing}>
                         Update Password
                     </PrimaryButton>
@@ -139,7 +140,7 @@ export default function UpdatePasswordForm({
                         leave="transition ease-in-out"
                         leaveTo="opacity-0"
                     >
-                        <p className="text-xs font-bold text-emerald-600 flex items-center gap-1">
+                        <p className="text-xs font-bold text-emerald-800 flex items-center gap-1">
                             <CheckCircle2 className="h-4 w-4" />
                             <span>Password updated successfully</span>
                         </p>

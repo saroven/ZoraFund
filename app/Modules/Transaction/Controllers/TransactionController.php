@@ -3,17 +3,18 @@
 namespace App\Modules\Transaction\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Transaction\Models\Transaction;
+use App\Modules\Account\Models\Account;
 use App\Modules\Transaction\Models\Category;
-use App\Modules\Transaction\Services\TransactionService;
-use App\Modules\Transaction\Services\CsvImportService;
-use App\Modules\Transaction\Requests\StoreCategoryRequest;
+use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Requests\ImportCsvRequest;
+use App\Modules\Transaction\Requests\StoreCategoryRequest;
 use App\Modules\Transaction\Requests\StoreTransactionRequest;
 use App\Modules\Transaction\Requests\UpdateTransactionRequest;
-use App\Modules\Account\Models\Account;
+use App\Modules\Transaction\Services\CsvImportService;
+use App\Modules\Transaction\Services\TransactionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -30,7 +31,7 @@ class TransactionController extends Controller
         $filters = $request->only([
             'type', 'account_id', 'category_id',
             'date_from', 'date_to', 'search',
-            'min_amount', 'max_amount', 'is_recurring',
+            'min_amount', 'max_amount', 'is_recurring', 'tag', 'tags',
         ]);
 
         return Inertia::render('Transactions/Index', [
@@ -40,6 +41,7 @@ class TransactionController extends Controller
             'customCategories' => Category::custom(auth()->id())->get(['id', 'name', 'type', 'color']),
             'summary' => $this->transactionService->getTransactionSummary($filters),
             'filters' => $filters,
+            'allTags' => $this->transactionService->getAllTags(),
         ]);
     }
 
@@ -98,10 +100,10 @@ class TransactionController extends Controller
 
         // Normalize credit -> income, debit -> expense, transfer -> transfer to match the DB enum
         $typeMap = [
-            'credit'   => 'income',
-            'income'   => 'income',
-            'debit'    => 'expense',
-            'expense'  => 'expense',
+            'credit' => 'income',
+            'income' => 'income',
+            'debit' => 'expense',
+            'expense' => 'expense',
             'transfer' => 'transfer',
         ];
         $validated['type'] = $typeMap[$validated['type']] ?? 'expense';
@@ -135,7 +137,7 @@ class TransactionController extends Controller
             $request->account_id
         );
 
-        if (!$result['success']) {
+        if (! $result['success']) {
             return redirect()->back()->withErrors(['csv_file' => $result['message']]);
         }
 
@@ -154,7 +156,7 @@ class TransactionController extends Controller
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="zorafund_transactions_' . date('Y-m-d') . '.csv"',
+            'Content-Disposition' => 'attachment; filename="zorafund_transactions_'.date('Y-m-d').'.csv"',
         ];
 
         $callback = function () use ($maxRecords) {
@@ -177,22 +179,22 @@ class TransactionController extends Controller
                 if ($exported >= $maxRecords) {
                     break;
                 }
-                        $formattedDate = $tx->transaction_date
-                            ? \Illuminate\Support\Carbon::parse($tx->transaction_date)->toDateString()
-                            : '';
+                $formattedDate = $tx->transaction_date
+                    ? Carbon::parse($tx->transaction_date)->toDateString()
+                    : '';
 
-                        fputcsv($file, [
-                            $tx->id,
-                            $formattedDate,
-                            $tx->type,
-                            $tx->account->name ?? '',
-                            $tx->toAccount->name ?? '',
-                            $tx->category->name ?? 'Uncategorized',
-                            $tx->payee ?? '',
-                            $tx->description ?? '',
-                            $tx->amount,
-                            $tx->reference ?? '',
-                        ]);
+                fputcsv($file, [
+                    $tx->id,
+                    $formattedDate,
+                    $tx->type,
+                    $tx->account->name ?? '',
+                    $tx->toAccount->name ?? '',
+                    $tx->category->name ?? 'Uncategorized',
+                    $tx->payee ?? '',
+                    $tx->description ?? '',
+                    $tx->amount,
+                    $tx->reference ?? '',
+                ]);
                 $exported++;
             }
 

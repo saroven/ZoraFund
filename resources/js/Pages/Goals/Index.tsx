@@ -503,7 +503,7 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                             <InputLabel htmlFor="deposit_account" value="Funding Account" />
                             <select
                                 id="deposit_account"
-                                className="w-full border border-slate-300 bg-background px-3 py-2 mt-1 font-mono text-sm text-slate-900"
+                                className="form-select"
                                 value={depositForm.data.account_id}
                                 onChange={(e) => depositForm.setData('account_id', e.target.value)}
                                 required
@@ -538,7 +538,7 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
 
                 {/* Create / Edit Goal Modal */}
                 <Modal show={isModalOpen} onClose={closeModal} maxWidth="2xl">
-                    <form onSubmit={handleSubmit} className="p-8 space-y-6 bg-white">
+                    <form onSubmit={handleSubmit} className="p-8 space-y-6 bg-white font-sans">
                         <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                             <div>
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">MILESTONE</span>
@@ -621,7 +621,7 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                                 <InputLabel htmlFor="status" value="Status" />
                                 <select
                                     id="status"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                    className="form-select"
                                     value={data.status}
                                     onChange={(e) => setData('status', e.target.value as any)}
                                 >
@@ -631,6 +631,21 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                                     <option value="cancelled">Cancelled</option>
                                 </select>
                                 <InputError message={errors.status} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="priority" value="Priority" />
+                                <select
+                                    id="priority"
+                                    className="form-select"
+                                    value={data.priority}
+                                    onChange={(e) => setData('priority', e.target.value as any)}
+                                >
+                                    <option value="low">Low</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="high">High</option>
+                                </select>
+                                <InputError message={errors.priority} className="mt-1.5" />
                             </div>
                         </div>
 

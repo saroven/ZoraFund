@@ -11,6 +11,8 @@ import { useForm, usePage } from '@inertiajs/react';
 import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
+import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
 import CategoryModal from '@/Components/CategoryModal';
 
 export type QuickActionType = 'expense' | 'income' | 'transfer' | 'topup' | 'transaction';
@@ -149,7 +151,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                     <div>
                         <InputLabel htmlFor="quick_amount" value="Amount (BDT)" />
                         <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
-                            <span className="text-xl font-bold text-slate-500 mr-2">৳</span>
+                            <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
                             <input
                                 id="quick_amount"
                                 type="number"
@@ -157,7 +159,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                                 placeholder="0.00"
                                 value={data.amount}
                                 onChange={(e) => setData('amount', e.target.value)}
-                                className="w-full bg-transparent text-2xl font-bold tabular-nums text-slate-900 border-none outline-none focus:ring-0 p-0"
+                                className="w-full bg-transparent text-2xl font-mono font-bold tabular-nums text-slate-900 border-none outline-none focus:ring-0 p-0"
                                 required
                             />
                         </div>
@@ -169,7 +171,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                         <InputLabel htmlFor="quick_account" value={activeTab === 'transfer' ? 'From Account' : 'Account'} />
                         <select
                             id="quick_account"
-                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
+                            className="form-select"
                             value={data.account_id}
                             onChange={(e) => setData('account_id', e.target.value)}
                             required
@@ -188,7 +190,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                             <InputLabel htmlFor="quick_to_account" value="To Destination Account" />
                             <select
                                 id="quick_to_account"
-                                className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none"
+                                className="form-select"
                                 value={data.to_account_id}
                                 onChange={(e) => setData('to_account_id', e.target.value)}
                                 required
@@ -215,7 +217,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                             </div>
                             <select
                                 id="quick_category"
-                                className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                className="form-select"
                                 value={data.category_id}
                                 onChange={(e) => setData('category_id', e.target.value)}
                             >
@@ -244,20 +246,12 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                 </div>
 
                 <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="px-4 py-2 border border-slate-300 text-slate-700 uppercase font-bold hover:border-slate-900 transition-colors"
-                    >
+                    <SecondaryButton type="button" onClick={onClose}>
                         Cancel
-                    </button>
-                    <button
-                        type="submit"
-                        disabled={processing}
-                        className="px-5 py-2 bg-slate-900 text-white uppercase font-bold hover:bg-slate-800 transition-colors"
-                    >
+                    </SecondaryButton>
+                    <PrimaryButton type="submit" disabled={processing}>
                         Execute Quick Entry
-                    </button>
+                    </PrimaryButton>
                 </div>
             </form>
 

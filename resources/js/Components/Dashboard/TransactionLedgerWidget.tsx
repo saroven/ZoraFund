@@ -132,7 +132,7 @@ export default function TransactionLedgerWidget({ recentTransactions, onQuickAct
                         aria-label="Filter transactions"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="w-full pl-8 pr-3 py-1.5 border border-slate-300 bg-background text-xs font-sans text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
+                        className="w-full pl-8 pr-3 py-1.5 border border-slate-300 bg-background text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
                     />
                 </div>
             </div>

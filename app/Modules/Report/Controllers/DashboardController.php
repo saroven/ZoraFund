@@ -9,6 +9,8 @@ use App\Modules\Snapshot\Services\SnapshotService;
 use App\Modules\Goal\Services\GoalService;
 use App\Modules\Debt\Services\DebtService;
 use App\Modules\Recurring\Services\RecurringTransactionService;
+use App\Modules\HealthScore\Services\HealthScoreService;
+use App\Modules\Forecast\Services\CashflowForecastService;
 use App\Modules\Insight\Models\Insight;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -22,6 +24,8 @@ class DashboardController extends Controller
         private GoalService $goalService,
         private DebtService $debtService,
         private RecurringTransactionService $recurringService,
+        private HealthScoreService $healthScoreService,
+        private CashflowForecastService $forecastService,
     ) {}
 
     public function __invoke(): Response
@@ -42,6 +46,9 @@ class DashboardController extends Controller
             'upcomingRecurring' => $this->recurringService->getUpcoming(5),
             'recurringSummary' => $this->recurringService->getSummary(),
             'accounts' => \App\Modules\Account\Models\Account::where('user_id', auth()->id())->where('is_active', true)->orderBy('name')->get(['id', 'name', 'type', 'balance', 'currency']),
+            'healthScore' => $this->healthScoreService->getScore(),
+            'netWorthBreakdown' => $this->accountService->getNetWorthBreakdown(),
+            'forecast' => $this->forecastService->getForecast(),
         ]);
     }
 }

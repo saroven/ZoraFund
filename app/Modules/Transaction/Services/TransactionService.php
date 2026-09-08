@@ -2,14 +2,15 @@
 
 namespace App\Modules\Transaction\Services;
 
-use App\Modules\Transaction\Models\Transaction;
-use App\Modules\Transaction\Models\Category;
 use App\Modules\Account\Models\Account;
 use App\Modules\Transaction\Events\TransactionCreated;
-use App\Modules\Transaction\Events\TransactionUpdated;
 use App\Modules\Transaction\Events\TransactionDeleted;
+use App\Modules\Transaction\Events\TransactionUpdated;
+use App\Modules\Transaction\Models\Category;
+use App\Modules\Transaction\Models\Transaction;
 use App\Services\LedgerService;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -18,6 +19,7 @@ class TransactionService
     public function __construct(
         private LedgerService $ledgerService
     ) {}
+
     /**
      * Get paginated transactions with filters.
      */
@@ -39,22 +41,22 @@ class TransactionService
             $query->forCategory($filters['category_id']);
         }
 
-        if (!empty($filters['date_from'])) {
+        if (! empty($filters['date_from'])) {
             $query->where('transaction_date', '>=', $filters['date_from']);
         }
 
-        if (!empty($filters['date_to'])) {
+        if (! empty($filters['date_to'])) {
             $query->where('transaction_date', '<=', $filters['date_to']);
         }
 
-        if (isset($filters['search']) && !empty($filters['search'])) {
+        if (isset($filters['search']) && ! empty($filters['search'])) {
             $driver = DB::connection()->getDriverName();
             $likeOp = $driver === 'pgsql' ? 'ilike' : 'like';
 
             $query->where(function ($q) use ($filters, $likeOp) {
-                $q->where('description', $likeOp, '%' . $filters['search'] . '%')
-                  ->orWhere('payee', $likeOp, '%' . $filters['search'] . '%')
-                  ->orWhere('reference', $likeOp, '%' . $filters['search'] . '%');
+                $q->where('description', $likeOp, '%'.$filters['search'].'%')
+                    ->orWhere('payee', $likeOp, '%'.$filters['search'].'%')
+                    ->orWhere('reference', $likeOp, '%'.$filters['search'].'%');
             });
         }
 
@@ -70,7 +72,32 @@ class TransactionService
             $query->where('is_recurring', filter_var($filters['is_recurring'], FILTER_VALIDATE_BOOLEAN));
         }
 
+        if (! empty($filters['tag'])) {
+            $query->whereJsonContains('tags', $filters['tag']);
+        }
+
+        if (! empty($filters['tags']) && is_array($filters['tags'])) {
+            foreach ($filters['tags'] as $tag) {
+                $query->whereJsonContains('tags', $tag);
+            }
+        }
+
         return $query->paginate($perPage);
+    }
+
+    /**
+     * Get distinct tags used by the current user, sorted alphabetically.
+     */
+    public function getAllTags(): array
+    {
+        return Transaction::whereNotNull('tags')
+            ->pluck('tags')
+            ->flatten()
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values()
+            ->toArray();
     }
 
     /**
@@ -78,27 +105,27 @@ class TransactionService
      */
     public function getTransactionSummary(array $filters = []): array
     {
-        $hasCustomDate = !empty($filters['date_from']) || !empty($filters['date_to']);
+        $hasCustomDate = ! empty($filters['date_from']) || ! empty($filters['date_to']);
 
         // Base query for cashflow totals
         $baseQuery = Transaction::query();
 
-        if (isset($filters['account_id']) && !empty($filters['account_id'])) {
+        if (isset($filters['account_id']) && ! empty($filters['account_id'])) {
             $baseQuery->forAccount($filters['account_id']);
         }
-        if (isset($filters['category_id']) && !empty($filters['category_id'])) {
+        if (isset($filters['category_id']) && ! empty($filters['category_id'])) {
             $baseQuery->forCategory($filters['category_id']);
         }
-        if (!empty($filters['date_from'])) {
+        if (! empty($filters['date_from'])) {
             $baseQuery->where('transaction_date', '>=', $filters['date_from']);
         }
-        if (!empty($filters['date_to'])) {
+        if (! empty($filters['date_to'])) {
             $baseQuery->where('transaction_date', '<=', $filters['date_to']);
         }
-        if (!$hasCustomDate) {
+        if (! $hasCustomDate) {
             // Default cashflow metrics to current month if no custom date filter is set
             $baseQuery->whereYear('transaction_date', now()->year)
-                      ->whereMonth('transaction_date', now()->month);
+                ->whereMonth('transaction_date', now()->month);
         }
 
         $typeTotals = (clone $baseQuery)
@@ -113,16 +140,16 @@ class TransactionService
 
         // Base query for tab counts
         $countQuery = Transaction::query();
-        if (isset($filters['account_id']) && !empty($filters['account_id'])) {
+        if (isset($filters['account_id']) && ! empty($filters['account_id'])) {
             $countQuery->forAccount($filters['account_id']);
         }
-        if (isset($filters['category_id']) && !empty($filters['category_id'])) {
+        if (isset($filters['category_id']) && ! empty($filters['category_id'])) {
             $countQuery->forCategory($filters['category_id']);
         }
-        if (!empty($filters['date_from'])) {
+        if (! empty($filters['date_from'])) {
             $countQuery->where('transaction_date', '>=', $filters['date_from']);
         }
-        if (!empty($filters['date_to'])) {
+        if (! empty($filters['date_to'])) {
             $countQuery->where('transaction_date', '<=', $filters['date_to']);
         }
 
@@ -249,10 +276,10 @@ class TransactionService
         $year = $year ?? now()->year;
         $month = $month ?? now()->month;
 
-        $totals = Transaction::selectRaw("
+        $totals = Transaction::selectRaw('
                 type,
                 SUM(amount) as total
-            ")
+            ')
             ->whereYear('transaction_date', $year)
             ->whereMonth('transaction_date', $month)
             ->groupBy('type')
@@ -299,8 +326,8 @@ class TransactionService
     public function getMonthlyTrend(int $months = 6, ?string $from = null, ?string $to = null): Collection
     {
         if ($from && $to) {
-            $startDate = \Illuminate\Support\Carbon::parse($from)->startOfMonth();
-            $endDate = \Illuminate\Support\Carbon::parse($to)->endOfMonth();
+            $startDate = Carbon::parse($from)->startOfMonth();
+            $endDate = Carbon::parse($to)->endOfMonth();
         } else {
             $endDate = now()->endOfMonth();
             $startDate = now()->subMonths($months - 1)->startOfMonth();
@@ -327,6 +354,7 @@ class TransactionService
             ->map(function ($group, $month) {
                 $income = $group->where('type', 'credit')->sum('total');
                 $expense = $group->where('type', 'debit')->sum('total');
+
                 return [
                     'month' => $month,
                     'income' => (float) $income,

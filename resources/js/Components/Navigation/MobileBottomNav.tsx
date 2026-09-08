@@ -56,7 +56,7 @@ export default function MobileBottomNav({ onOpenQuickAction }: Props) {
                     onClick={onOpenQuickAction}
                     type="button"
                     aria-label="Quick Action"
-                    className="flex items-center justify-center h-10 w-10 bg-slate-900 text-white active:bg-slate-800 transition-colors -mt-4 border border-slate-900 cursor-pointer"
+                    className="flex items-center justify-center h-10 w-10 bg-slate-900 text-white active:bg-slate-800 transition-colors -mt-4 border border-slate-900 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                 >
                     <Plus className="h-5 w-5" />
                 </button>

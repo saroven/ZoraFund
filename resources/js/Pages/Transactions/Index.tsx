@@ -86,9 +86,13 @@ interface Props {
     customCategories?: Category[];
     summary?: TransactionSummary;
     filters: any;
+    allTags?: string[];
 }
 
-export default function Index({ transactions, accounts = [], categories = [], customCategories: propCustomCategories, summary, filters }: Props) {
+const parseTagInput = (input: string): string[] =>
+    input.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).filter((t, i, arr) => arr.indexOf(t) === i);
+
+export default function Index({ transactions, accounts = [], categories = [], customCategories: propCustomCategories, summary, filters, allTags = [] }: Props) {
     const pageProps = usePage().props as any;
     const customCategories: Category[] = propCustomCategories || pageProps.customCategories || [];
     const [search, setSearch] = useState(filters.search || '');
@@ -98,6 +102,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
 
     const activeTab = filters.is_recurring ? 'recurring' : (filters.type || 'all');
+    const activeTags: string[] = Array.isArray(filters.tags) ? filters.tags : (filters.tag ? [filters.tag] : []);
 
     const handleTabClick = (tabKey: string) => {
         const nextFilters = { ...filters };
@@ -112,6 +117,24 @@ export default function Index({ transactions, accounts = [], categories = [], cu
         } else {
             delete nextFilters.is_recurring;
             nextFilters.type = tabKey;
+        }
+
+        router.get(route('transactions.index'), nextFilters, { preserveState: true, replace: true });
+    };
+
+    const handleTagToggle = (tag: string) => {
+        const nextFilters = { ...filters };
+        delete nextFilters.page;
+        delete nextFilters.tag;
+
+        const current = activeTags.includes(tag)
+            ? activeTags.filter((t) => t !== tag)
+            : [...activeTags, tag];
+
+        if (current.length === 0) {
+            delete nextFilters.tags;
+        } else {
+            nextFilters.tags = current;
         }
 
         router.get(route('transactions.index'), nextFilters, { preserveState: true, replace: true });
@@ -140,7 +163,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
         router.get(route('transactions.index'), { ...filters, search: query }, { preserveState: true });
     };
 
-    const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors } = useForm({
+    const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors, transform } = useForm({
         account_id: '',
         to_account_id: '',
         category_id: '',
@@ -151,8 +174,14 @@ export default function Index({ transactions, accounts = [], categories = [], cu
         transaction_date: new Date().toISOString().split('T')[0],
         reference: '',
         notes: '',
+        tags: '',
         is_recurring: false as boolean,
     });
+
+    transform((formData) => ({
+        ...formData,
+        tags: parseTagInput(formData.tags),
+    }));
 
     const importForm = useForm({
         account_id: accounts.length > 0 ? accounts[0].id : '',
@@ -204,6 +233,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
             transaction_date: new Date().toISOString().split('T')[0],
             reference: '',
             notes: '',
+            tags: '',
             is_recurring: false,
         });
         setIsModalOpen(true);
@@ -222,6 +252,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
             transaction_date: tx.transaction_date.split('T')[0],
             reference: tx.reference || '',
             notes: tx.notes || '',
+            tags: Array.isArray(tx.tags) ? tx.tags.join(', ') : '',
             is_recurring: tx.is_recurring || false,
         });
         clearErrors();
@@ -292,6 +323,24 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                             )}
                         </div>
                         {tx.reference && <p className="text-[10px] font-mono text-slate-500 mt-0.5">Ref: {tx.reference}</p>}
+                        {Array.isArray(tx.tags) && tx.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-1">
+                                {tx.tags.map((t) => (
+                                    <button
+                                        key={t}
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); handleTagToggle(t); }}
+                                        className={`text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border transition-colors cursor-pointer ${
+                                            activeTags.includes(t)
+                                                ? 'border-slate-900 bg-slate-900 text-white'
+                                                : 'border-slate-300 text-slate-800 bg-slate-100 hover:border-slate-900'
+                                        }`}
+                                    >
+                                        #{t}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 </div>
             )
@@ -393,6 +442,24 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 )}
                             </div>
                             <p className="text-[10px] font-mono text-slate-500 mt-0.5">{tx.account.name}</p>
+                            {Array.isArray(tx.tags) && tx.tags.length > 0 && (
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                    {tx.tags.map((t) => (
+                                        <button
+                                            key={t}
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); handleTagToggle(t); }}
+                                            className={`text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border transition-colors cursor-pointer ${
+                                                activeTags.includes(t)
+                                                    ? 'border-slate-900 bg-slate-900 text-white'
+                                                    : 'border-slate-300 text-slate-800 bg-slate-100 hover:border-slate-900'
+                                            }`}
+                                        >
+                                            #{t}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </div>
                     <span className="text-[10px] font-mono font-bold border border-slate-300 px-2 py-0.5 bg-background">
@@ -576,7 +643,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                     headerActions={
                         <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
                             <select
-                                className="h-9 border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                className="form-select-sm"
                                 value={filters.account_id || ''}
                                 onChange={(e) => router.get(route('transactions.index'), { ...filters, account_id: e.target.value }, { preserveState: true })}
                             >
@@ -585,6 +652,23 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                     <option key={acc.id} value={acc.id}>{acc.name}</option>
                                 ))}
                             </select>
+
+                            <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
+                                {allTags.map((t) => (
+                                    <button
+                                        key={t}
+                                        type="button"
+                                        onClick={() => handleTagToggle(t)}
+                                        className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                            activeTags.includes(t)
+                                                ? 'border-slate-900 bg-slate-900 text-white'
+                                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                        }`}
+                                    >
+                                        #{t}
+                                    </button>
+                                ))}
+                            </div>
 
                             <div className="flex items-center gap-1.5">
                                 <DatePicker
@@ -602,7 +686,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                     align="right"
                                     className="w-[155px] sm:w-[170px] shrink-0"
                                 />
-                                {(filters.date_from || filters.date_to || filters.type || filters.account_id || filters.is_recurring) && (
+                                {(filters.date_from || filters.date_to || filters.type || filters.account_id || filters.is_recurring || activeTags.length > 0) && (
                                     <button
                                         type="button"
                                         onClick={() => router.get(route('transactions.index'), {}, { preserveState: true })}
@@ -620,7 +704,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
 
                 {/* Create/Edit Modal */}
                 <Modal show={isModalOpen} onClose={closeModal} maxWidth="2xl">
-                    <form onSubmit={submit} className="p-8 space-y-6 bg-white">
+                    <form onSubmit={submit} className="p-8 space-y-6 bg-white font-sans">
                         <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                             <div>
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">LEDGER ENTRY</span>
@@ -694,7 +778,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                         <InputLabel htmlFor="account_id" value="From Account (Source)" />
                                         <select
                                             id="account_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            className="form-select"
                                             value={data.account_id}
                                             onChange={(e) => {
                                                 const newFrom = e.target.value;
@@ -720,7 +804,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                         <InputLabel htmlFor="to_account_id" value="To Account (Destination)" />
                                         <select
                                             id="to_account_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            className="form-select"
                                             value={data.to_account_id}
                                             onChange={(e) => setData('to_account_id', e.target.value)}
                                             required
@@ -742,7 +826,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                         />
                                         <select
                                             id="account_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            className="form-select"
                                             value={data.account_id}
                                             onChange={(e) => setData('account_id', e.target.value)}
                                             required
@@ -772,7 +856,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                         </div>
                                         <select
                                             id="category_id"
-                                            className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none"
+                                            className="form-select"
                                             value={data.category_id}
                                             onChange={(e) => setData('category_id', e.target.value)}
                                         >
@@ -807,6 +891,48 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                     }
                                 />
                                 <InputError message={errors.description} className="mt-1.5" />
+                            </div>
+
+                            {/* Tags (comma-separated) */}
+                            <div className="md:col-span-2">
+                                <InputLabel htmlFor="tags" value="Tags (comma-separated)" />
+                                <TextInput
+                                    id="tags"
+                                    type="text"
+                                    className="w-full mt-1 font-mono"
+                                    value={data.tags}
+                                    onChange={(e) => setData('tags', e.target.value)}
+                                    placeholder="e.g. eid, family, office"
+                                />
+                                {allTags.length > 0 && (
+                                    <div className="flex flex-wrap gap-1.5 mt-2">
+                                        {allTags.map((t) => {
+                                            const current = parseTagInput(data.tags);
+                                            const isActive = current.includes(t);
+                                            return (
+                                                <button
+                                                    key={t}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        if (isActive) {
+                                                            setData('tags', current.filter((x) => x !== t).join(', '));
+                                                        } else {
+                                                            setData('tags', [...current, t].join(', '));
+                                                        }
+                                                    }}
+                                                    className={`text-[10px] font-mono font-bold px-2 py-0.5 border transition-colors cursor-pointer ${
+                                                        isActive
+                                                            ? 'border-slate-900 bg-slate-900 text-white'
+                                                            : 'border-slate-300 text-slate-600 hover:border-slate-900 hover:text-slate-900'
+                                                    }`}
+                                                >
+                                                    #{t}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                                <InputError message={errors.tags} className="mt-1.5" />
                             </div>
 
                             {/* Details Row: Payee / Ref & Date */}
@@ -935,7 +1061,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 <InputLabel htmlFor="import_account" value="Target Account" />
                                 <select
                                     id="import_account"
-                                    className="w-full mt-1 border border-slate-300 bg-background px-3.5 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    className="form-select"
                                     value={importForm.data.account_id}
                                     onChange={(e) => importForm.setData('account_id', e.target.value)}
                                     required

@@ -91,7 +91,7 @@ export default function Login({
                     <InputError message={errors.password} className="mt-1.5" />
                 </div>
 
-                <div className="flex items-center justify-between pt-1">
+                <div className="flex items-center pt-1">
                     <label className="flex items-center gap-2.5 cursor-pointer">
                         <Checkbox
                             name="remember"

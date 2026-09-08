@@ -288,7 +288,7 @@ export default function CategoryModal({
                             <TextInput
                                 id="modal_cat_name"
                                 type="text"
-                                className="w-full mt-1 font-mono text-xs"
+                                className="w-full mt-1"
                                 value={form.data.name}
                                 onChange={(e) => form.setData('name', e.target.value)}
                                 placeholder={
@@ -306,7 +306,7 @@ export default function CategoryModal({
                             <InputLabel htmlFor="modal_cat_type" value="Category Type" />
                             <select
                                 id="modal_cat_type"
-                                className="w-full mt-1 border border-slate-300 bg-background px-3 py-2 font-bold text-slate-900 focus:border-slate-900 outline-none text-xs cursor-pointer"
+                                className="form-select"
                                 value={form.data.type}
                                 onChange={(e) => form.setData('type', e.target.value as any)}
                             >

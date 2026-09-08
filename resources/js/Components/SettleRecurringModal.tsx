@@ -195,7 +195,7 @@ export default function SettleRecurringModal({
                         />
                         <select
                             id="settle_account_id"
-                            className="w-full mt-1 border border-slate-300 bg-white px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                            className="form-select"
                             value={form.data.account_id}
                             onChange={(e) => form.setData('account_id', e.target.value)}
                             required={form.data.record_transaction}
@@ -215,7 +215,7 @@ export default function SettleRecurringModal({
                             <InputLabel htmlFor="settle_to_account_id" value="To Account (Destination)" />
                             <select
                                 id="settle_to_account_id"
-                                className="w-full mt-1 border border-slate-300 bg-white px-3.5 py-2 text-xs font-mono font-semibold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                className="form-select"
                                 value={form.data.to_account_id}
                                 onChange={(e) => form.setData('to_account_id', e.target.value)}
                                 required={form.data.record_transaction}

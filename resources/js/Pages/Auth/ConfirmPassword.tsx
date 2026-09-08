@@ -28,7 +28,7 @@ export default function ConfirmPassword() {
                     SECURITY CHECK
                 </span>
                 <h2 className="font-serif text-3xl font-normal text-slate-900 tracking-tight">Confirm Password</h2>
-                <p className="text-xs text-slate-600 font-sans mt-1.5 leading-relaxed">
+                <p className="text-xs text-slate-600 font-sans">
                     This is a protected area of your wealth portal. Please confirm your password to proceed.
                 </p>
             </div>
@@ -53,7 +53,7 @@ export default function ConfirmPassword() {
                 <div className="pt-2 space-y-4">
                     <PrimaryButton className="w-full" disabled={processing}>
                         <span>Confirm Access</span>
-                        <Lock className="h-3.5 w-3.5 ml-2" />
+                        <Lock className="h-4 w-4 ml-2" />
                     </PrimaryButton>
 
                     <div className="text-center pt-2">

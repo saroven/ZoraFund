@@ -319,4 +319,78 @@ class TransactionsTest extends TestCase
         $this->assertCount(1, $resultsForSecond);
         $this->assertEquals(3000, $resultsForSecond->first()->amount);
     }
+
+    public function test_user_can_create_transaction_with_tags(): void
+    {
+        $response = $this->actingAs($this->user)->post(route('transactions.store'), [
+            'account_id' => $this->account->id,
+            'category_id' => $this->category->id,
+            'type' => 'debit',
+            'amount' => 2500,
+            'description' => 'Eid shopping',
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['eid', 'family'],
+        ]);
+
+        $response->assertRedirect();
+
+        $tx = Transaction::where('user_id', $this->user->id)->firstOrFail();
+        $this->assertEquals(['eid', 'family'], $tx->tags);
+    }
+
+    public function test_transaction_index_filters_by_tag(): void
+    {
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'category_id' => $this->category->id,
+            'type' => 'debit',
+            'amount' => 1500,
+            'description' => 'Eid gifts',
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['eid'],
+        ]);
+
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'category_id' => $this->category->id,
+            'type' => 'debit',
+            'amount' => 500,
+            'description' => 'Office lunch',
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['office'],
+        ]);
+
+        $response = $this->actingAs($this->user)->get(route('transactions.index', ['tag' => 'eid']));
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->component('Transactions/Index')
+            ->has('transactions.data', 1)
+            ->where('transactions.data.0.description', 'Eid gifts')
+            ->has('allTags')
+        );
+    }
+
+    public function test_transaction_index_exposes_all_user_tags(): void
+    {
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'category_id' => $this->category->id,
+            'type' => 'debit',
+            'amount' => 1500,
+            'description' => 'Tagged one',
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['eid', 'family'],
+        ]);
+
+        $response = $this->actingAs($this->user)->get(route('transactions.index'));
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->where('allTags', ['eid', 'family'])
+        );
+    }
 }

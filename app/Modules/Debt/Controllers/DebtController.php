@@ -5,12 +5,14 @@ namespace App\Modules\Debt\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Account\Models\Account;
 use App\Modules\Debt\Models\Debt;
+use App\Modules\Debt\Requests\PaymentDebtRequest;
+use App\Modules\Debt\Requests\SimulatePayoffRequest;
 use App\Modules\Debt\Requests\StoreDebtRequest;
 use App\Modules\Debt\Requests\UpdateDebtRequest;
-use App\Modules\Debt\Requests\PaymentDebtRequest;
 use App\Modules\Debt\Services\DebtService;
+use App\Modules\Debt\Services\PayoffSimulatorService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,7 +20,8 @@ use Inertia\Response;
 class DebtController extends Controller
 {
     public function __construct(
-        private DebtService $debtService
+        private DebtService $debtService,
+        private PayoffSimulatorService $payoffSimulator,
     ) {}
 
     public function index(): Response
@@ -95,10 +98,35 @@ class DebtController extends Controller
         );
 
         $message = $applied < $requested
-            ? 'Payment capped at the outstanding balance (' . number_format($applied) . ') and recorded successfully.'
+            ? 'Payment capped at the outstanding balance ('.number_format($applied).') and recorded successfully.'
             : 'Payment recorded successfully.';
 
         return redirect()->back()
             ->with('success', $message);
+    }
+
+    public function simulation(SimulatePayoffRequest $request): JsonResponse
+    {
+        Gate::authorize('viewAny', Debt::class);
+
+        $debts = Debt::where('user_id', auth()->id())
+            ->active()
+            ->where('current_balance', '>', 0)
+            ->get()
+            ->map(fn (Debt $debt) => [
+                'id' => (string) $debt->getKey(),
+                'name' => $debt->name,
+                'balance' => (float) $debt->current_balance,
+                'apr' => (float) ($debt->interest_rate ?? 0),
+                'minimum' => (float) ($debt->minimum_payment ?? 0),
+            ])
+            ->all();
+
+        $extra = (float) $request->validated('extra', 0);
+
+        return response()->json([
+            'snowball' => $this->payoffSimulator->simulate($debts, $extra, PayoffSimulatorService::STRATEGY_SNOWBALL),
+            'avalanche' => $this->payoffSimulator->simulate($debts, $extra, PayoffSimulatorService::STRATEGY_AVALANCHE),
+        ]);
     }
 }

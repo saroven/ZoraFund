@@ -21,7 +21,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
                     AUTHENTICATION
                 </span>
                 <h2 className="font-serif text-3xl font-normal text-slate-900 tracking-tight">Verify Email Address</h2>
-                <p className="text-xs text-slate-600 font-sans mt-1.5 leading-relaxed">
+                <p className="text-xs text-slate-600 font-sans">
                     Before accessing your personal wealth dashboard, please verify your email address by clicking on the link sent to your inbox.
                 </p>
             </div>
@@ -32,7 +32,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
                 </div>
             )}
 
-            <form onSubmit={submit} className="space-y-4 font-mono text-xs">
+            <form onSubmit={submit} className="space-y-5 font-mono text-xs">
                 <PrimaryButton className="w-full" disabled={processing}>
                     <span>Resend Verification Link</span>
                     <Send className="h-4 w-4 ml-2" />

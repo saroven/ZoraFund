@@ -1,7 +1,13 @@
 import { usePage } from '@inertiajs/react';
-import { Plus, Send, ArrowDownLeft, Clock, TrendingUp, TrendingDown, Wallet, ShieldCheck } from 'lucide-react';
+import { Plus, Send, ArrowDownLeft, Clock } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
 import { formatCurrency } from '@/lib/formatters';
+
+interface BreakdownItem {
+    type: string;
+    count: number;
+    total_balance: number;
+}
 
 interface Props {
     netWorth: number;
@@ -10,18 +16,38 @@ interface Props {
         expense: number;
         net: number;
     };
+    breakdown?: BreakdownItem[];
     onQuickAction: (type: QuickActionType) => void;
 }
 
-export default function FinancialHero({ netWorth, monthlyTotals, onQuickAction }: Props) {
+const TYPE_LABELS: Record<string, string> = {
+    bank: 'Bank',
+    wallet: 'E-Wallet',
+    cash: 'Cash',
+    investment: 'Investment',
+    credit_card: 'Credit Card',
+    other: 'Other',
+};
+
+const TYPE_COLORS: Record<string, string> = {
+    bank: '#0f172a',
+    wallet: '#334155',
+    cash: '#475569',
+    investment: '#64748b',
+    credit_card: '#94a3b8',
+    other: '#cbd5e1',
+};
+
+export default function FinancialHero({ netWorth, monthlyTotals, breakdown = [], onQuickAction }: Props) {
     const user = usePage().props.auth.user as any;
+    const absNetWorth = Math.abs(netWorth);
+    const hasBreakdown = breakdown.length > 0 && absNetWorth > 0;
 
     return (
         <section className="space-y-6">
-            {/* Primary Editorial Net Worth Instrument */}
             <div className="border-2 border-slate-900 bg-white p-5 sm:p-8 lg:p-10 min-w-0">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center min-w-0">
-                    
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start min-w-0">
+
                     {/* Left: Net Worth Master Metric */}
                     <div className="lg:col-span-7 space-y-3 sm:space-y-4 min-w-0">
                         <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">
@@ -33,6 +59,43 @@ export default function FinancialHero({ netWorth, monthlyTotals, onQuickAction }
                         <p className="text-xs text-slate-500 font-sans">
                             Audited personal balance sheet for <strong className="text-slate-900">{user.name}</strong>
                         </p>
+
+                        {/* Asset Allocation Bar */}
+                        {hasBreakdown && (
+                            <div className="pt-4 space-y-3">
+                                <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest block">
+                                    ASSET ALLOCATION
+                                </span>
+                                <div className="flex h-2 w-full border border-slate-200" role="img" aria-label="Asset allocation breakdown">
+                                    {breakdown.map((item) => {
+                                        const pct = (item.total_balance / absNetWorth) * 100;
+                                        const color = TYPE_COLORS[item.type] || TYPE_COLORS.other;
+                                        return (
+                                            <div
+                                                key={item.type}
+                                                className="h-full transition-all duration-500"
+                                                style={{ width: `${Math.min(100, pct)}%`, backgroundColor: color }}
+                                                title={`${TYPE_LABELS[item.type] || item.type}: ${pct.toFixed(1)}%`}
+                                            />
+                                        );
+                                    })}
+                                </div>
+                                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                                    {breakdown.map((item) => {
+                                        const pct = (item.total_balance / absNetWorth) * 100;
+                                        const color = TYPE_COLORS[item.type] || TYPE_COLORS.other;
+                                        return (
+                                            <div key={item.type} className="flex items-center gap-1.5">
+                                                <span className="h-2 w-2 shrink-0 border border-slate-900/20" style={{ backgroundColor: color }} />
+                                                <span className="text-[10px] font-mono font-bold text-slate-700">{TYPE_LABELS[item.type] || item.type}</span>
+                                                <span className="text-[10px] font-mono text-slate-500 tabular-nums">{formatCurrency(item.total_balance)}</span>
+                                                <span className="text-[10px] font-mono text-slate-400 tabular-nums">{pct.toFixed(0)}%</span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
 
                         {/* Trajectory Graph Line */}
                         <div className="pt-3 space-y-2">
