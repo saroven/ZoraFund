@@ -66,7 +66,19 @@ class ProcessRecurringTransactionsJob implements ShouldQueue
                         break;
                     }
                 } catch (\Throwable $e) {
-                    Log::error("Failed auto-recording recurring transaction {$recurring->id}: ".$e->getMessage());
+                    $meta = is_array($recurring->metadata) ? $recurring->metadata : [];
+                    $failures = ($meta['auto_record_failures'] ?? 0) + 1;
+                    $meta['auto_record_failures'] = $failures;
+
+                    if ($failures >= 3) {
+                        $recurring->status = 'paused';
+                        Log::warning("Recurring transaction {$recurring->id} auto-record paused after {$failures} consecutive failures: ".$e->getMessage());
+                    } else {
+                        Log::error("Failed auto-recording recurring transaction {$recurring->id} (attempt {$failures}/3): ".$e->getMessage());
+                    }
+
+                    $recurring->metadata = $meta;
+                    $recurring->save();
                     break;
                 }
             }

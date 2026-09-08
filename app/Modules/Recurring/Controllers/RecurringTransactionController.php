@@ -92,7 +92,7 @@ class RecurringTransactionController extends Controller
         $transactions = Transaction::where('user_id', auth()->id())
             ->where(function ($q) use ($recurring) {
                 $q->whereJsonContains('metadata->recurring_transaction_id', $recurring->id)
-                    ->orWhere('reference', 'like', 'REC-'.substr($recurring->id, 0, 8).'-%');
+                    ->orWhere('reference', 'like', "REC-{$recurring->id}-%");
             })
             ->with(['account:id,name,type', 'toAccount:id,name,type', 'category:id,name,color'])
             ->orderBy('transaction_date', 'desc')

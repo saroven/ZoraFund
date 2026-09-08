@@ -6,6 +6,7 @@ use App\Modules\Account\Models\Account;
 use App\Modules\Notification\Services\ReminderService;
 use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Transaction\Models\Transaction;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -65,6 +66,10 @@ class RecurringTransactionService
     {
         unset($data['user_id']);
 
+        if (empty($data['billing_day']) && ! empty($data['next_due_date'])) {
+            $data['billing_day'] = (int) Carbon::parse($data['next_due_date'])->day;
+        }
+
         return RecurringTransaction::create($data);
     }
 
@@ -101,7 +106,7 @@ class RecurringTransactionService
                     abort_if(! $toAccountId, 422, 'Destination account is required for transfer recurring schedules.');
                 }
 
-                $reference = 'REC-'.substr($recurringTransaction->id, 0, 8).'-'.$settleDate;
+                $reference = "REC-{$recurringTransaction->id}-{$settleDate}";
 
                 abort_if(
                     Transaction::where('user_id', $ownerId)->where('reference', $reference)->exists(),
@@ -154,12 +159,20 @@ class RecurringTransactionService
                 } elseif ($recurringTransaction->type === 'transfer' && $toAccountId) {
                     abort_if($accountId === $toAccountId, 422, 'Source and destination accounts must differ.');
 
-                    $fromAccount = Account::where('user_id', $ownerId)
+                    // Deterministic locking order (sort account IDs) to eliminate deadlocks
+                    $accountIds = [$accountId, $toAccountId];
+                    sort($accountIds);
+
+                    $lockedAccounts = Account::where('user_id', $ownerId)
+                        ->whereIn('id', $accountIds)
                         ->lockForUpdate()
-                        ->findOrFail($accountId);
-                    $toAccount = Account::where('user_id', $ownerId)
-                        ->lockForUpdate()
-                        ->findOrFail($toAccountId);
+                        ->get()
+                        ->keyBy('id');
+
+                    $fromAccount = $lockedAccounts->get($accountId);
+                    $toAccount = $lockedAccounts->get($toAccountId);
+
+                    abort_if(! $fromAccount || ! $toAccount, 404, 'Transfer accounts not found.');
 
                     $fromAccount->decrement('balance', (float) $recurringTransaction->amount);
                     $toAccount->increment('balance', (float) $recurringTransaction->amount);
@@ -178,6 +191,13 @@ class RecurringTransactionService
                     $transaction->user_id = $ownerId;
                     $transaction->save();
                 }
+            }
+
+            // Clear auto-record failure counter on success
+            if (is_array($recurringTransaction->metadata) && isset($recurringTransaction->metadata['auto_record_failures'])) {
+                $meta = $recurringTransaction->metadata;
+                unset($meta['auto_record_failures']);
+                $recurringTransaction->metadata = $meta;
             }
 
             // Advance schedule & cycles

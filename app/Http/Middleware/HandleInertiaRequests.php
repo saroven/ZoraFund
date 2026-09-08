@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Modules\Account\Models\Account;
-use App\Modules\Insight\Models\Insight;
 use App\Modules\Notification\Services\ReminderService;
 use App\Modules\Transaction\Models\Category;
 use Illuminate\Http\Request;

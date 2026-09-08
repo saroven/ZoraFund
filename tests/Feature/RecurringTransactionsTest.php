@@ -619,4 +619,89 @@ class RecurringTransactionsTest extends TestCase
         $response = $this->actingAs($this->user)->getJson(route('recurring.history', $otherRecurring->id));
         $response->assertStatus(404);
     }
+
+    public function test_advance_next_due_date_preserves_end_of_month_billing_day(): void
+    {
+        $item = $this->createRecurring([
+            'next_due_date' => '2026-01-31',
+            'billing_day' => 31,
+            'frequency' => 'monthly',
+        ]);
+
+        // Advance 1: Jan 31 -> Feb 28
+        $item->advanceNextDueDate();
+        $this->assertEquals('2026-02-28', $item->next_due_date->toDateString());
+
+        // Advance 2: Feb 28 -> Mar 31 (preserves 31st billing day!)
+        $item->advanceNextDueDate();
+        $this->assertEquals('2026-03-31', $item->next_due_date->toDateString());
+    }
+
+    public function test_process_job_pauses_schedule_after_consecutive_failures(): void
+    {
+        $service = app(RecurringTransactionService::class);
+        $job = new ProcessRecurringTransactionsJob;
+
+        $account = Account::create([
+            'user_id' => $this->user->id,
+            'name' => 'Main Account',
+            'type' => 'bank',
+            'balance' => 1000,
+        ]);
+
+        // Transfer with same source and destination account triggers 422 settlement exception
+        $item = $this->createRecurring([
+            'type' => 'transfer',
+            'account_id' => $account->id,
+            'to_account_id' => $account->id,
+            'name' => 'Failing Transfer',
+            'amount' => 1000,
+            'next_due_date' => now()->subDay()->toDateString(),
+            'auto_record' => true,
+        ]);
+
+        // 1st run
+        $job->handle($service);
+        $item->refresh();
+        $this->assertEquals('active', $item->status);
+        $this->assertEquals(1, $item->metadata['auto_record_failures'] ?? 0);
+
+        // 2nd run
+        $job->handle($service);
+        $item->refresh();
+        $this->assertEquals('active', $item->status);
+        $this->assertEquals(2, $item->metadata['auto_record_failures'] ?? 0);
+
+        // 3rd run -> threshold reached -> status paused!
+        $job->handle($service);
+        $item->refresh();
+        $this->assertEquals('paused', $item->status);
+        $this->assertEquals(3, $item->metadata['auto_record_failures'] ?? 0);
+    }
+
+    public function test_full_uuid_reference_key_settlement(): void
+    {
+        $account = Account::create([
+            'user_id' => $this->user->id,
+            'name' => 'Main Account',
+            'type' => 'bank',
+            'balance' => 50000,
+        ]);
+
+        $item = $this->createRecurring([
+            'account_id' => $account->id,
+            'name' => 'SaaS Subscription',
+            'amount' => 500,
+            'next_due_date' => '2026-09-01',
+        ]);
+
+        $this->actingAs($this->user)->post(route('recurring.settle', $item->id), [
+            'settle_date' => '2026-09-01',
+        ])->assertRedirect();
+
+        $expectedRef = "REC-{$item->id}-2026-09-01";
+        $this->assertDatabaseHas('transactions', [
+            'reference' => $expectedRef,
+        ]);
+    }
 }

@@ -126,7 +126,7 @@ class InsightEngineTest extends TestCase
             ->first(fn ($i) => ($i->data['category_id'] ?? null) === $foodCategory->id);
 
         $this->assertNotNull($foodInsight);
-        $this->assertSame("High spending on Food", $foodInsight->title);
+        $this->assertSame('High spending on Food', $foodInsight->title);
         $this->assertStringContainsString('USD 800.00', $foodInsight->description);
 
         // Dilute spending: add 3000 to Bills -> Food becomes 800/4000 = 20% (<= 30%)

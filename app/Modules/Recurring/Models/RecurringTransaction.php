@@ -179,16 +179,25 @@ class RecurringTransaction extends Model
             $this->status = 'completed';
         }
 
-        // Advance the calendar date
-        $this->next_due_date = match ($this->frequency) {
-            'daily' => $this->next_due_date->addDay(),
-            'weekly' => $this->next_due_date->addWeek(),
-            'fortnightly' => $this->next_due_date->addWeeks(2),
-            'monthly' => $this->next_due_date->addMonth(),
-            'quarterly' => $this->next_due_date->addMonths(3),
-            'yearly' => $this->next_due_date->addYear(),
-            default => $this->next_due_date->addMonth(),
+        // Preserve initial billing day (fallback to current due day)
+        $billingDay = $this->billing_day ?? $this->next_due_date->day;
+
+        $next = match ($this->frequency) {
+            'daily' => $this->next_due_date->copy()->addDay(),
+            'weekly' => $this->next_due_date->copy()->addWeek(),
+            'fortnightly' => $this->next_due_date->copy()->addWeeks(2),
+            'monthly' => $this->next_due_date->copy()->addMonthNoOverflow(),
+            'quarterly' => $this->next_due_date->copy()->addMonthsNoOverflow(3),
+            'yearly' => $this->next_due_date->copy()->addYearNoOverflow(),
+            default => $this->next_due_date->copy()->addMonthNoOverflow(),
         };
+
+        if (in_array($this->frequency, ['monthly', 'quarterly', 'yearly'], true)) {
+            $targetDay = min($billingDay, $next->daysInMonth);
+            $next = $next->setDay($targetDay);
+        }
+
+        $this->next_due_date = $next;
 
         // If end date exceeded, complete the commitment
         if ($this->end_date !== null && $this->next_due_date->isAfter($this->end_date)) {
