@@ -9,9 +9,10 @@ use App\Modules\Notification\Notifications\DueDateNotification;
 use App\Modules\Notification\Notifications\ReminderDigestNotification;
 use App\Modules\Notification\Support\DueItem;
 use Carbon\Carbon;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Single orchestrator for due-date reminders.
@@ -44,7 +45,11 @@ class ReminderService
             ->all();
 
         foreach (self::DEFAULTS as $type => $defaults) {
-            if (! in_array($type, $existingTypes, true)) {
+            if (in_array($type, $existingTypes, true)) {
+                continue;
+            }
+
+            try {
                 ReminderRule::withoutGlobalScopes()->create([
                     'user_id' => $userId,
                     'type' => $type,
@@ -53,6 +58,8 @@ class ReminderService
                     'channels' => $defaults['channels'],
                     'digest' => $defaults['digest'],
                 ]);
+            } catch (UniqueConstraintViolationException) {
+                // Concurrent seed won the race — desired end state already holds.
             }
         }
     }
@@ -73,15 +80,15 @@ class ReminderService
      * Apply per-type rules: keep overdue always, otherwise keep only items
      * whose days-until-due is in the user's days_before list.
      *
+     * Read-only: rules are seeded at registration (SeedReminderRules) and
+     * backfilled on the job path — never created as a page-view side effect.
+     *
      * @param  Collection<int, DueItem>  $due
      * @return Collection<int, DueItem>
      */
     public function applyRules(string $userId, Collection $due): Collection
     {
-        $this->ensureDefaultRules($userId);
-
-        $rules = ReminderRule::withoutGlobalScopes()
-            ->where('user_id', $userId)->enabled()->get()->keyBy('type');
+        $rules = $this->enabledRules($userId);
 
         return $due->filter(function (DueItem $item) use ($rules) {
             $rule = $rules->get($item->type);
@@ -94,6 +101,13 @@ class ReminderService
 
             return in_array($item->daysUntilDue(), $rule->days_before ?? [], false);
         })->values();
+    }
+
+    /** @return Collection<string, ReminderRule> keyed by type */
+    private function enabledRules(string $userId): Collection
+    {
+        return ReminderRule::withoutGlobalScopes()
+            ->where('user_id', $userId)->enabled()->get()->keyBy('type');
     }
 
     /**
@@ -109,11 +123,12 @@ class ReminderService
 
         $this->ensureDefaultRules($userId);
 
-        $maxWindow = (int) collect(self::DEFAULTS)->flatMap(fn ($d) => $d['days_before'])->max();
-        $due = $this->applyRules($userId, $this->dueForUser($userId, max($maxWindow, 1)));
+        $rules = $this->enabledRules($userId);
 
-        $rules = ReminderRule::withoutGlobalScopes()
-            ->where('user_id', $userId)->enabled()->get()->keyBy('type');
+        // Fetch window derives from the user's own rules — a widened
+        // days_before must widen the fetch, or those items never surface.
+        $window = (int) $rules->flatMap(fn (ReminderRule $rule) => $rule->days_before ?? [7])->max();
+        $due = $this->applyRules($userId, $this->dueForUser($userId, max($window, 1)));
 
         $created = 0;
         $digestItems = collect();
@@ -141,14 +156,13 @@ class ReminderService
         }
 
         if ($digestItems->isNotEmpty()) {
-            // One mail per run max: skip if a digest was already sent today.
-            $sentToday = DatabaseNotification::where('notifiable_type', User::class)
-                ->where('notifiable_id', $userId)
-                ->where('type', ReminderDigestNotification::class)
-                ->whereDate('created_at', Carbon::today())
-                ->exists();
+            // Digest travels by mail only, so no database row exists to dedupe
+            // against — guard with an atomic once-per-day cache flag instead.
+            // Cache::add sets only when absent: concurrent/retried runs collapse
+            // to a single mail instead of duplicates.
+            $cacheKey = "reminder_digest:{$userId}:".Carbon::today()->toDateString();
 
-            if (! $sentToday) {
+            if (Cache::add($cacheKey, true, now()->endOfDay())) {
                 $user->notify(new ReminderDigestNotification($digestItems->all()));
             }
         }
@@ -173,10 +187,12 @@ class ReminderService
 
     private function findNotification(string $userId, string $dedupeKey): ?DatabaseNotification
     {
-        // DB-agnostic: JSON-path where clauses differ per driver, so match in PHP
-        // over the user's notifications.
+        // DB-agnostic: JSON-path where clauses differ per driver, so match in PHP.
+        // Bounded to recent rows — inbox rows older than the prune horizon can
+        // never collide with a freshly computed due date.
         $candidates = DatabaseNotification::where('notifiable_type', User::class)
             ->where('notifiable_id', $userId)
+            ->where('created_at', '>', now()->subDays(60))
             ->get();
 
         return $candidates->first(function (DatabaseNotification $n) use ($dedupeKey) {
@@ -189,63 +205,15 @@ class ReminderService
     // ─── Web helpers (auth context, for controllers/Inertia) ───
 
     /** @return array<int, array> */
-    public function upcoming(?int $limit = 8): array
+    public function upcoming(int $limit = 8): array
     {
         $items = $this->applyRules(auth()->id(), $this->dueForUser(auth()->id()));
 
         return $items->take($limit)->map->toArray()->all();
     }
 
-    public function summary(): array
-    {
-        $items = $this->applyRules(auth()->id(), $this->dueForUser(auth()->id(), 30));
-        $overdue = $items->filter->isOverdue();
-
-        return [
-            'overdue_count' => $overdue->count(),
-            'due_today_count' => $items->filter(fn (DueItem $d) => ! $d->isOverdue() && $d->daysUntilDue() === 0)->count(),
-            'next_7_days_count' => $items->filter(fn (DueItem $d) => ! $d->isOverdue() && $d->daysUntilDue() >= 0 && $d->daysUntilDue() <= 7)->count(),
-            'total_due_30d' => round((float) $items->sum(fn (DueItem $d) => (float) ($d->amount ?? 0)), 2),
-        ];
-    }
-
-    /** @return array<string, array> keyed by Y-m-d */
-    public function calendar(string $month): array
-    {
-        $start = Carbon::parse($month)->startOfMonth();
-        $end = $start->copy()->endOfMonth();
-        $userId = auth()->id();
-
-        $due = collect($this->adapters)
-            ->flatMap(fn (string $adapter) => $adapter::dueBetween($userId, $start, $end));
-
-        return $this->applyRules($userId, $due)
-            ->groupBy(fn (DueItem $d) => $d->dueDate->toDateString())
-            ->map(fn (Collection $g) => $g->map->toArray()->all())
-            ->all();
-    }
-
-    public function notifications(int $limit = 50): Collection
-    {
-        return DatabaseNotification::where('notifiable_type', User::class)
-            ->where('notifiable_id', auth()->id())
-            ->orderBy('created_at', 'desc')
-            ->limit($limit)
-            ->get();
-    }
-
-    public function unreadNotificationsCount(): int
-    {
-        return (int) DatabaseNotification::where('notifiable_type', User::class)
-            ->where('notifiable_id', auth()->id())
-            ->whereNull('read_at')
-            ->count();
-    }
-
     public function rules(): Collection
     {
-        $this->ensureDefaultRules(auth()->id());
-
         return ReminderRule::where('user_id', auth()->id())->orderBy('type')->get();
     }
 

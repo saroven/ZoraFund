@@ -12,6 +12,7 @@ use App\Modules\Goal\Models\Goal;
 use App\Modules\Goal\Policies\GoalPolicy;
 use App\Modules\Insight\Models\Insight;
 use App\Modules\Insight\Policies\InsightPolicy;
+use App\Modules\Notification\Listeners\SeedReminderRules;
 use App\Modules\Notification\Models\ReminderRule;
 use App\Modules\Notification\Policies\ReminderRulePolicy;
 use App\Modules\Recurring\Models\RecurringTransaction;
@@ -24,6 +25,7 @@ use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Policies\CategoryPolicy;
 use App\Modules\Transaction\Policies\TransactionPolicy;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Vite;
@@ -64,5 +66,7 @@ class AppServiceProvider extends ServiceProvider
             ],
             TriggerInsightCheck::class
         );
+
+        Event::listen(Registered::class, SeedReminderRules::class);
     }
 }

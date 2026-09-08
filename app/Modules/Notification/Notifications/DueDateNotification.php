@@ -44,7 +44,7 @@ class DueDateNotification extends Notification implements ShouldQueue
 
         return $mail
             ->line(sprintf('Due date: %s', $this->item->dueDate->format('d M Y')))
-            ->action('View reminders', url('/recurring'));
+            ->action('View schedules', url($this->item->actionUrl));
     }
 
     private function subjectLine(): string

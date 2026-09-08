@@ -3,10 +3,19 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Notification\Jobs\CalculateUserRemindersJob;
+use App\Modules\Notification\Jobs\DispatchRemindersFanOutJob;
+use App\Modules\Notification\Jobs\PruneNotificationsJob;
 use App\Modules\Notification\Models\ReminderRule;
+use App\Modules\Notification\Notifications\DueDateNotification;
+use App\Modules\Notification\Notifications\ReminderDigestNotification;
 use App\Modules\Notification\Services\ReminderService;
 use App\Modules\Recurring\Models\RecurringTransaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class RemindersTest extends TestCase
@@ -176,5 +185,72 @@ class RemindersTest extends TestCase
             ->assertRedirect();
 
         $this->assertDatabaseMissing('notifications', ['id' => $notification->id]);
+    }
+
+    public function test_digest_mail_is_sent_only_once_per_day(): void
+    {
+        // Notification::fake intercepts delivery, so inbox rows never persist
+        // here — this test isolates the once-per-day digest guard only.
+        // Inbox idempotency with real persistence is covered separately.
+        Notification::fake();
+
+        $this->createRecurring(['next_due_date' => now()->addDay()->toDateString()]);
+
+        $service = app(ReminderService::class);
+        $service->buildAndNotify($this->user->id);
+        // Retry / overlapping run must not duplicate the digest.
+        $service->buildAndNotify($this->user->id);
+
+        Notification::assertSentToTimes($this->user, ReminderDigestNotification::class, 1);
+    }
+
+    public function test_fan_out_dispatches_one_job_per_user(): void
+    {
+        Bus::fake();
+
+        $other = User::factory()->create();
+
+        (new DispatchRemindersFanOutJob)->handle();
+
+        Bus::assertDispatched(CalculateUserRemindersJob::class, 2);
+        Bus::assertDispatched(
+            CalculateUserRemindersJob::class,
+            fn (CalculateUserRemindersJob $job) => $job->userId === $this->user->id
+        );
+        Bus::assertDispatched(
+            CalculateUserRemindersJob::class,
+            fn (CalculateUserRemindersJob $job) => $job->userId === $other->id
+        );
+    }
+
+    public function test_prune_removes_only_aged_notifications(): void
+    {
+        $make = function (?string $readAt, string $createdAt): string {
+            $id = (string) Str::uuid();
+            DatabaseNotification::create([
+                'id' => $id,
+                'type' => DueDateNotification::class,
+                'notifiable_type' => User::class,
+                'notifiable_id' => $this->user->id,
+                'data' => ['dedupe_key' => "k-{$id}"],
+                'read_at' => $readAt,
+                'created_at' => $createdAt,
+                'updated_at' => $createdAt,
+            ]);
+
+            return $id;
+        };
+
+        $oldRead = $make(now()->subDays(40)->toDateTimeString(), now()->subDays(40)->toDateTimeString());
+        $ancientUnread = $make(null, now()->subDays(100)->toDateTimeString());
+        $recentRead = $make(now()->subDay()->toDateTimeString(), now()->subDay()->toDateTimeString());
+        $recentUnread = $make(null, now()->toDateTimeString());
+
+        (new PruneNotificationsJob)->handle();
+
+        $this->assertDatabaseMissing('notifications', ['id' => $oldRead]);
+        $this->assertDatabaseMissing('notifications', ['id' => $ancientUnread]);
+        $this->assertDatabaseHas('notifications', ['id' => $recentRead]);
+        $this->assertDatabaseHas('notifications', ['id' => $recentUnread]);
     }
 }

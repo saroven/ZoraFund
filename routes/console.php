@@ -3,6 +3,7 @@
 use App\Modules\Insight\Jobs\DispatchInsightsFanOutJob;
 use App\Modules\Insight\Models\Insight;
 use App\Modules\Notification\Jobs\DispatchRemindersFanOutJob;
+use App\Modules\Notification\Jobs\PruneNotificationsJob;
 use App\Modules\Recurring\Jobs\ProcessRecurringTransactionsJob;
 use App\Modules\Snapshot\Jobs\GenerateDailySnapshotJob;
 use App\Modules\Snapshot\Models\Snapshot;
@@ -32,3 +33,8 @@ Schedule::job(new DispatchRemindersFanOutJob)->dailyAt('06:00')
 Schedule::command('model:prune', [
     '--model' => [Snapshot::class, Insight::class],
 ])->dailyAt('03:00')->name('prune-models');
+
+// Prune read/old inbox notifications at 3:30 AM
+Schedule::job(new PruneNotificationsJob)->dailyAt('03:30')
+    ->name('prune-notifications')
+    ->withoutOverlapping();

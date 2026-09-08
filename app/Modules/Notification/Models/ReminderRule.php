@@ -10,10 +10,9 @@ class ReminderRule extends Model
 {
     use BelongsToUser, HasUuid;
 
-    public const TYPES = ['bill_due', 'debt_emi', 'goal_deadline', 'investment_maturity'];
-
-    // NOTE: user_id stays fillable: rows are created by queue jobs /
-    // ensureDefaultRules() where no auth context exists for the trait.
+    // NOTE: user_id stays fillable: rows are created by queue jobs
+    // (SeedReminderRules listener, CalculateUserRemindersJob backfill)
+    // where no auth context exists for the trait.
     // No request validation path accepts user_id.
     protected $fillable = [
         'user_id',

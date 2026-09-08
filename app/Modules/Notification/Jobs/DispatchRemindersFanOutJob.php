@@ -15,7 +15,9 @@ class DispatchRemindersFanOutJob implements ShouldQueue
 
     public function handle(): void
     {
-        User::where('is_active', true)->chunkById(100, function ($users) {
+        // No status scope: users table carries no such column, and the
+        // per-user job already skips accounts without a usable email.
+        User::query()->chunkById(100, function ($users) {
             foreach ($users as $user) {
                 CalculateUserRemindersJob::dispatch($user->id);
             }

@@ -45,6 +45,6 @@ class ReminderDigestNotification extends Notification implements ShouldQueue
             ));
         }
 
-        return $mail->action('View reminders', url('/reminders'));
+        return $mail->action('View schedules', route('recurring.index'));
     }
 }
