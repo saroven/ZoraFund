@@ -18,7 +18,7 @@ class PayoffSimulatorTest extends TestCase
     private function debts(): array
     {
         return [
-            ['id' => 'a', 'name' => 'Store Card', 'balance' => 2000.0, 'apr' => 5.0, 'minimum' => 100.0],
+            ['id' => 'a', 'name' => 'Store Card', 'balance' => 4000.0, 'apr' => 5.0, 'minimum' => 100.0],
             ['id' => 'b', 'name' => 'Visa', 'balance' => 5000.0, 'apr' => 24.0, 'minimum' => 100.0],
             ['id' => 'c', 'name' => 'Personal Loan', 'balance' => 8000.0, 'apr' => 12.0, 'minimum' => 100.0],
         ];
