@@ -2,15 +2,17 @@
 
 namespace App\Modules\Transaction\Models;
 
-use App\Traits\HasUuid;
+use App\Modules\Account\Models\Account;
+use App\Modules\Debt\Models\Debt;
 use App\Traits\BelongsToUser;
+use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Transaction extends Model
 {
-    use HasUuid, BelongsToUser, SoftDeletes;
+    use BelongsToUser, HasUuid, SoftDeletes;
 
     // NOTE: user_id is intentionally NOT fillable (see TransactionService@create).
     protected $fillable = [
@@ -45,12 +47,12 @@ class Transaction extends Model
 
     public function account(): BelongsTo
     {
-        return $this->belongsTo(\App\Modules\Account\Models\Account::class);
+        return $this->belongsTo(Account::class);
     }
 
     public function toAccount(): BelongsTo
     {
-        return $this->belongsTo(\App\Modules\Account\Models\Account::class, 'to_account_id');
+        return $this->belongsTo(Account::class, 'to_account_id');
     }
 
     public function category(): BelongsTo
@@ -60,7 +62,7 @@ class Transaction extends Model
 
     public function debt(): BelongsTo
     {
-        return $this->belongsTo(\App\Modules\Debt\Models\Debt::class);
+        return $this->belongsTo(Debt::class);
     }
 
     // ─── Scopes ────────────────────────────────────────────
@@ -84,7 +86,7 @@ class Transaction extends Model
     {
         return $query->where(function ($q) use ($accountId) {
             $q->where('account_id', $accountId)
-              ->orWhere('to_account_id', $accountId);
+                ->orWhere('to_account_id', $accountId);
         });
     }
 
@@ -101,7 +103,7 @@ class Transaction extends Model
     public function scopeThisMonth($query)
     {
         return $query->whereMonth('transaction_date', now()->month)
-                     ->whereYear('transaction_date', now()->year);
+            ->whereYear('transaction_date', now()->year);
     }
 
     public function scopeThisYear($query)
@@ -129,6 +131,7 @@ class Transaction extends Model
     public function getFormattedAmountAttribute(): string
     {
         $prefix = $this->isCredit() ? '+' : '-';
-        return $prefix . '৳' . number_format($this->amount, 2);
+
+        return $prefix.'৳'.number_format($this->amount, 2);
     }
 }

@@ -4,14 +4,27 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Account\Models\Account;
+use App\Modules\Account\Services\AccountService;
+use App\Modules\Budget\Models\Budget;
+use App\Modules\Budget\Services\BudgetService;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Debt\Services\DebtService;
 use App\Modules\Insight\Models\Insight;
 use App\Modules\Insight\Services\InsightEngine;
+use App\Modules\Recurring\Jobs\ProcessRecurringTransactionsJob;
+use App\Modules\Snapshot\Services\SnapshotService;
+use App\Modules\Transaction\Events\TransactionCreated;
+use App\Modules\Transaction\Events\TransactionDeleted;
+use App\Modules\Transaction\Events\TransactionUpdated;
+use App\Modules\Transaction\Listeners\TriggerInsightCheck;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Services\TransactionService;
+use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -236,26 +249,26 @@ class LedgerIntegrityTest extends TestCase
 
     public function test_recurring_job_has_overlap_protection(): void
     {
-        $middleware = (new \App\Modules\Recurring\Jobs\ProcessRecurringTransactionsJob)->middleware();
+        $middleware = (new ProcessRecurringTransactionsJob)->middleware();
         $this->assertNotEmpty($middleware);
         $this->assertTrue(collect($middleware)->contains(
-            fn ($m) => $m instanceof \Illuminate\Queue\Middleware\WithoutOverlapping
+            fn ($m) => $m instanceof WithoutOverlapping
         ));
     }
 
     public function test_insight_listener_covers_create_update_delete_after_commit(): void
     {
-        $listener = \App\Modules\Transaction\Listeners\TriggerInsightCheck::class;
-        $this->assertTrue(is_a($listener, \Illuminate\Contracts\Queue\ShouldQueue::class, true));
-        $this->assertTrue(is_a($listener, \Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit::class, true));
+        $listener = TriggerInsightCheck::class;
+        $this->assertTrue(is_a($listener, ShouldQueue::class, true));
+        $this->assertTrue(is_a($listener, ShouldHandleEventsAfterCommit::class, true));
 
         foreach ([
-            \App\Modules\Transaction\Events\TransactionCreated::class,
-            \App\Modules\Transaction\Events\TransactionUpdated::class,
-            \App\Modules\Transaction\Events\TransactionDeleted::class,
+            TransactionCreated::class,
+            TransactionUpdated::class,
+            TransactionDeleted::class,
         ] as $event) {
             $this->assertTrue(
-                \Illuminate\Support\Facades\Event::hasListeners($event),
+                Event::hasListeners($event),
                 "No listener registered for {$event}."
             );
         }
@@ -283,10 +296,10 @@ class LedgerIntegrityTest extends TestCase
             'status' => 'active',
         ]);
 
-        $worth = app(\App\Modules\Account\Services\AccountService::class)->getNetWorthFor($this->user->id);
+        $worth = app(AccountService::class)->getNetWorthFor($this->user->id);
         $this->assertEquals(100000 - 200000, $worth);
 
-        $snapshot = app(\App\Modules\Snapshot\Services\SnapshotService::class)->generateDaily($this->user->id);
+        $snapshot = app(SnapshotService::class)->generateDaily($this->user->id);
         $this->assertEquals($worth, (float) $snapshot->total_net_worth);
     }
 
@@ -309,7 +322,7 @@ class LedgerIntegrityTest extends TestCase
     {
         $food = Category::create(['user_id' => $this->user->id, 'name' => 'Food', 'type' => 'expense']);
         $month = now()->format('Y-m');
-        \App\Modules\Budget\Models\Budget::create([
+        Budget::create([
             'user_id' => $this->user->id,
             'category_id' => $food->id,
             'amount' => 1000,
@@ -326,7 +339,7 @@ class LedgerIntegrityTest extends TestCase
             ]);
         }
 
-        $overview = app(\App\Modules\Budget\Services\BudgetService::class)
+        $overview = app(BudgetService::class)
             ->getMonthlyBudgetOverview($this->user->id, $month);
 
         $this->assertEquals(-500.0, $overview['remaining_budget']);
@@ -336,7 +349,7 @@ class LedgerIntegrityTest extends TestCase
 
     public function test_monthly_trend_zero_fills_and_honors_custom_range(): void
     {
-        $service = app(\App\Modules\Transaction\Services\TransactionService::class);
+        $service = app(TransactionService::class);
         $from = now()->subMonths(2)->startOfMonth()->toDateString();
         $to = now()->endOfMonth()->toDateString();
 

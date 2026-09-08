@@ -5,18 +5,17 @@ namespace App\Modules\Recurring\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Account\Models\Account;
 use App\Modules\Recurring\Models\RecurringTransaction;
+use App\Modules\Recurring\Requests\SettleRecurringTransactionRequest;
 use App\Modules\Recurring\Requests\StoreRecurringTransactionRequest;
 use App\Modules\Recurring\Requests\UpdateRecurringTransactionRequest;
-use App\Modules\Recurring\Requests\SettleRecurringTransactionRequest;
 use App\Modules\Recurring\Services\RecurringTransactionService;
 use App\Modules\Transaction\Models\Category;
+use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\Modules\Transaction\Models\Transaction;
 
 class RecurringTransactionController extends Controller
 {
@@ -28,10 +27,10 @@ class RecurringTransactionController extends Controller
     {
         return Inertia::render('Recurring/Index', [
             'recurringTransactions' => $this->recurringTransactionService->getAll(),
-            'summary'               => $this->recurringTransactionService->getSummary(),
-            'accounts'              => Account::where('user_id', auth()->id())->active()->select('id', 'name', 'type', 'balance')->get(),
-            'categories'            => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color', 'is_system']),
-            'customCategories'      => Category::custom(auth()->id())->get(['id', 'name', 'type', 'color']),
+            'summary' => $this->recurringTransactionService->getSummary(),
+            'accounts' => Account::where('user_id', auth()->id())->active()->select('id', 'name', 'type', 'balance')->get(),
+            'categories' => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color', 'is_system']),
+            'customCategories' => Category::custom(auth()->id())->get(['id', 'name', 'type', 'color']),
         ]);
     }
 
@@ -93,7 +92,7 @@ class RecurringTransactionController extends Controller
         $transactions = Transaction::where('user_id', auth()->id())
             ->where(function ($q) use ($recurring) {
                 $q->whereJsonContains('metadata->recurring_transaction_id', $recurring->id)
-                  ->orWhere('reference', 'like', 'REC-' . substr($recurring->id, 0, 8) . '-%');
+                    ->orWhere('reference', 'like', 'REC-'.substr($recurring->id, 0, 8).'-%');
             })
             ->with(['account:id,name,type', 'toAccount:id,name,type', 'category:id,name,color'])
             ->orderBy('transaction_date', 'desc')
@@ -102,16 +101,16 @@ class RecurringTransactionController extends Controller
 
         return response()->json([
             'schedule' => [
-                'id'               => $recurring->id,
-                'name'             => $recurring->name,
-                'type'             => $recurring->type,
-                'amount'           => (float) $recurring->amount,
-                'frequency'        => $recurring->frequency,
+                'id' => $recurring->id,
+                'name' => $recurring->name,
+                'type' => $recurring->type,
+                'amount' => (float) $recurring->amount,
+                'frequency' => $recurring->frequency,
                 'cycles_completed' => $recurring->cycles_completed,
-                'total_cycles'     => $recurring->total_cycles,
-                'last_paid_date'   => $recurring->last_paid_date?->toDateString(),
-                'next_due_date'    => $recurring->next_due_date?->toDateString(),
-                'status'           => $recurring->status,
+                'total_cycles' => $recurring->total_cycles,
+                'last_paid_date' => $recurring->last_paid_date?->toDateString(),
+                'next_due_date' => $recurring->next_due_date?->toDateString(),
+                'status' => $recurring->status,
             ],
             'transactions' => $transactions,
         ]);

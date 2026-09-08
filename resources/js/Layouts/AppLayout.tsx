@@ -15,8 +15,9 @@ interface AppLayoutProps {
 }
 
 export default function AppLayout({ children, header }: PropsWithChildren<AppLayoutProps>) {
-    const { auth, unreadInsightsCount = 0 } = usePage().props as any;
+    const { auth, unreadInsightsCount = 0, unreadNotificationsCount = 0 } = usePage().props as any;
     const user = auth?.user;
+    const totalUnread = (unreadInsightsCount || 0) + (unreadNotificationsCount || 0);
 
     const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
     const [quickActionTab, setQuickActionTab] = useState<QuickActionType>('expense');
@@ -81,9 +82,9 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                             aria-label="Insights & Notifications Drawer"
                         >
                             <Bell className="h-4 w-4" />
-                            {unreadInsightsCount > 0 && (
+                            {totalUnread > 0 && (
                                 <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 bg-slate-900 text-white font-mono text-[10px] font-bold flex items-center justify-center border border-white">
-                                    {unreadInsightsCount}
+                                    {totalUnread}
                                 </span>
                             )}
                         </button>

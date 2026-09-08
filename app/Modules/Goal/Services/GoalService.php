@@ -4,7 +4,6 @@ namespace App\Modules\Goal\Services;
 
 use App\Modules\Account\Models\Account;
 use App\Modules\Goal\Models\Goal;
-use App\Modules\Transaction\Models\Transaction;
 use App\Services\LedgerService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +40,7 @@ class GoalService
         }
 
         $goal->update($data);
+
         return $goal->fresh();
     }
 

@@ -2,15 +2,15 @@
 
 namespace App\Modules\Insight\Models;
 
-use App\Traits\HasUuid;
 use App\Traits\BelongsToUser;
+use App\Traits\HasUuid;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
-use Illuminate\Database\Eloquent\Builder;
 
 class Insight extends Model
 {
-    use HasUuid, BelongsToUser, Prunable;
+    use BelongsToUser, HasUuid, Prunable;
 
     // NOTE: user_id stays fillable here: rows are created by queue jobs
     // (CalculateInsightsJob) where no auth context exists for the trait.
@@ -49,7 +49,7 @@ class Insight extends Model
     {
         return $query->where(function ($q) {
             $q->whereNull('expires_at')
-              ->orWhere('expires_at', '>', now());
+                ->orWhere('expires_at', '>', now());
         });
     }
 
@@ -82,10 +82,10 @@ class Insight extends Model
         // Prune insights that are read and older than 14 days, or expired insights older than 14 days
         return static::where(function ($query) {
             $query->where('is_read', true)
-                  ->where('created_at', '<=', now()->subDays(14));
+                ->where('created_at', '<=', now()->subDays(14));
         })->orWhere(function ($query) {
             $query->whereNotNull('expires_at')
-                  ->where('expires_at', '<=', now()->subDays(14));
+                ->where('expires_at', '<=', now()->subDays(14));
         });
     }
 }

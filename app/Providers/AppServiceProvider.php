@@ -2,6 +2,28 @@
 
 namespace App\Providers;
 
+use App\Modules\Account\Models\Account;
+use App\Modules\Account\Policies\AccountPolicy;
+use App\Modules\Budget\Models\Budget;
+use App\Modules\Budget\Policies\BudgetPolicy;
+use App\Modules\Debt\Models\Debt;
+use App\Modules\Debt\Policies\DebtPolicy;
+use App\Modules\Goal\Models\Goal;
+use App\Modules\Goal\Policies\GoalPolicy;
+use App\Modules\Insight\Models\Insight;
+use App\Modules\Insight\Policies\InsightPolicy;
+use App\Modules\Notification\Models\ReminderRule;
+use App\Modules\Notification\Policies\ReminderRulePolicy;
+use App\Modules\Recurring\Models\RecurringTransaction;
+use App\Modules\Recurring\Policies\RecurringTransactionPolicy;
+use App\Modules\Transaction\Events\TransactionCreated;
+use App\Modules\Transaction\Events\TransactionDeleted;
+use App\Modules\Transaction\Events\TransactionUpdated;
+use App\Modules\Transaction\Listeners\TriggerInsightCheck;
+use App\Modules\Transaction\Models\Category;
+use App\Modules\Transaction\Models\Transaction;
+use App\Modules\Transaction\Policies\CategoryPolicy;
+use App\Modules\Transaction\Policies\TransactionPolicy;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Vite;
@@ -24,22 +46,23 @@ class AppServiceProvider extends ServiceProvider
     {
         Vite::prefetch(concurrency: 3);
 
-        Gate::policy(\App\Modules\Account\Models\Account::class, \App\Modules\Account\Policies\AccountPolicy::class);
-        Gate::policy(\App\Modules\Transaction\Models\Transaction::class, \App\Modules\Transaction\Policies\TransactionPolicy::class);
-        Gate::policy(\App\Modules\Goal\Models\Goal::class, \App\Modules\Goal\Policies\GoalPolicy::class);
-        Gate::policy(\App\Modules\Budget\Models\Budget::class, \App\Modules\Budget\Policies\BudgetPolicy::class);
-        Gate::policy(\App\Modules\Debt\Models\Debt::class, \App\Modules\Debt\Policies\DebtPolicy::class);
-        Gate::policy(\App\Modules\Recurring\Models\RecurringTransaction::class, \App\Modules\Recurring\Policies\RecurringTransactionPolicy::class);
-        Gate::policy(\App\Modules\Insight\Models\Insight::class, \App\Modules\Insight\Policies\InsightPolicy::class);
-        Gate::policy(\App\Modules\Transaction\Models\Category::class, \App\Modules\Transaction\Policies\CategoryPolicy::class);
+        Gate::policy(Account::class, AccountPolicy::class);
+        Gate::policy(Transaction::class, TransactionPolicy::class);
+        Gate::policy(Goal::class, GoalPolicy::class);
+        Gate::policy(Budget::class, BudgetPolicy::class);
+        Gate::policy(Debt::class, DebtPolicy::class);
+        Gate::policy(RecurringTransaction::class, RecurringTransactionPolicy::class);
+        Gate::policy(Insight::class, InsightPolicy::class);
+        Gate::policy(Category::class, CategoryPolicy::class);
+        Gate::policy(ReminderRule::class, ReminderRulePolicy::class);
 
         Event::listen(
             [
-                \App\Modules\Transaction\Events\TransactionCreated::class,
-                \App\Modules\Transaction\Events\TransactionUpdated::class,
-                \App\Modules\Transaction\Events\TransactionDeleted::class,
+                TransactionCreated::class,
+                TransactionUpdated::class,
+                TransactionDeleted::class,
             ],
-            \App\Modules\Transaction\Listeners\TriggerInsightCheck::class
+            TriggerInsightCheck::class
         );
     }
 }

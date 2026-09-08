@@ -3,6 +3,7 @@
 namespace App\Modules\Recurring\Services;
 
 use App\Modules\Account\Models\Account;
+use App\Modules\Notification\Services\ReminderService;
 use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Support\Collection;
@@ -43,26 +44,27 @@ class RecurringTransactionService
         $dueSoon = $active->filter->is_due_soon;
 
         return [
-            'active_count'        => $active->count(),
-            'overdue_count'       => $overdue->count(),
-            'due_soon_count'      => $dueSoon->count(),
-            'monthly_inflow'      => round($monthlyInflow, 2),
-            'monthly_outflow'     => round($monthlyOutflow, 2),
-            'monthly_expense'     => round($monthlyExpenses, 2),
-            'monthly_transfer'    => round($monthlyTransfers, 2),
-            'net_monthly'         => round($monthlyInflow - $monthlyOutflow, 2),
-            'total_count'         => $all->count(),
-            'expense_count'       => $all->where('type', 'expense')->count(),
-            'income_count'        => $all->where('type', 'income')->count(),
-            'transfer_count'      => $all->where('type', 'transfer')->count(),
-            'paused_count'        => $all->where('status', 'paused')->count(),
-            'completed_count'     => $all->where('status', 'completed')->count(),
+            'active_count' => $active->count(),
+            'overdue_count' => $overdue->count(),
+            'due_soon_count' => $dueSoon->count(),
+            'monthly_inflow' => round($monthlyInflow, 2),
+            'monthly_outflow' => round($monthlyOutflow, 2),
+            'monthly_expense' => round($monthlyExpenses, 2),
+            'monthly_transfer' => round($monthlyTransfers, 2),
+            'net_monthly' => round($monthlyInflow - $monthlyOutflow, 2),
+            'total_count' => $all->count(),
+            'expense_count' => $all->where('type', 'expense')->count(),
+            'income_count' => $all->where('type', 'income')->count(),
+            'transfer_count' => $all->where('type', 'transfer')->count(),
+            'paused_count' => $all->where('status', 'paused')->count(),
+            'completed_count' => $all->where('status', 'completed')->count(),
         ];
     }
 
     public function create(array $data): RecurringTransaction
     {
         unset($data['user_id']);
+
         return RecurringTransaction::create($data);
     }
 
@@ -70,6 +72,7 @@ class RecurringTransactionService
     {
         unset($data['user_id']);
         $recurringTransaction->update($data);
+
         return $recurringTransaction->fresh(['account', 'toAccount', 'category']);
     }
 
@@ -95,10 +98,10 @@ class RecurringTransactionService
 
             if ($recordTxn && $accountId) {
                 if ($recurringTransaction->type === 'transfer') {
-                    abort_if(!$toAccountId, 422, 'Destination account is required for transfer recurring schedules.');
+                    abort_if(! $toAccountId, 422, 'Destination account is required for transfer recurring schedules.');
                 }
 
-                $reference = 'REC-' . substr($recurringTransaction->id, 0, 8) . '-' . $settleDate;
+                $reference = 'REC-'.substr($recurringTransaction->id, 0, 8).'-'.$settleDate;
 
                 abort_if(
                     Transaction::where('user_id', $ownerId)->where('reference', $reference)->exists(),
@@ -114,16 +117,16 @@ class RecurringTransactionService
                     $account->decrement('balance', (float) $recurringTransaction->amount);
 
                     $transaction = new Transaction([
-                        'account_id'       => $account->id,
-                        'category_id'      => $recurringTransaction->category_id,
-                        'type'             => 'debit',
-                        'amount'           => $recurringTransaction->amount,
-                        'description'      => $recurringTransaction->name . ' — recurring expense',
+                        'account_id' => $account->id,
+                        'category_id' => $recurringTransaction->category_id,
+                        'type' => 'debit',
+                        'amount' => $recurringTransaction->amount,
+                        'description' => $recurringTransaction->name.' — recurring expense',
                         'transaction_date' => $settleDate,
-                        'is_recurring'     => true,
-                        'payee'            => $recurringTransaction->name,
-                        'reference'        => $reference,
-                        'metadata'         => ['recurring_transaction_id' => $recurringTransaction->id],
+                        'is_recurring' => true,
+                        'payee' => $recurringTransaction->name,
+                        'reference' => $reference,
+                        'metadata' => ['recurring_transaction_id' => $recurringTransaction->id],
                     ]);
                     $transaction->user_id = $ownerId;
                     $transaction->save();
@@ -135,16 +138,16 @@ class RecurringTransactionService
                     $account->increment('balance', (float) $recurringTransaction->amount);
 
                     $transaction = new Transaction([
-                        'account_id'       => $account->id,
-                        'category_id'      => $recurringTransaction->category_id,
-                        'type'             => 'credit',
-                        'amount'           => $recurringTransaction->amount,
-                        'description'      => $recurringTransaction->name . ' — recurring income',
+                        'account_id' => $account->id,
+                        'category_id' => $recurringTransaction->category_id,
+                        'type' => 'credit',
+                        'amount' => $recurringTransaction->amount,
+                        'description' => $recurringTransaction->name.' — recurring income',
                         'transaction_date' => $settleDate,
-                        'is_recurring'     => true,
-                        'payee'            => $recurringTransaction->name,
-                        'reference'        => $reference,
-                        'metadata'         => ['recurring_transaction_id' => $recurringTransaction->id],
+                        'is_recurring' => true,
+                        'payee' => $recurringTransaction->name,
+                        'reference' => $reference,
+                        'metadata' => ['recurring_transaction_id' => $recurringTransaction->id],
                     ]);
                     $transaction->user_id = $ownerId;
                     $transaction->save();
@@ -162,15 +165,15 @@ class RecurringTransactionService
                     $toAccount->increment('balance', (float) $recurringTransaction->amount);
 
                     $transaction = new Transaction([
-                        'account_id'       => $fromAccount->id,
-                        'to_account_id'    => $toAccount->id,
-                        'type'             => 'transfer',
-                        'amount'           => $recurringTransaction->amount,
-                        'description'      => $recurringTransaction->name . ' — recurring transfer',
+                        'account_id' => $fromAccount->id,
+                        'to_account_id' => $toAccount->id,
+                        'type' => 'transfer',
+                        'amount' => $recurringTransaction->amount,
+                        'description' => $recurringTransaction->name.' — recurring transfer',
                         'transaction_date' => $settleDate,
-                        'is_recurring'     => true,
-                        'reference'        => $reference,
-                        'metadata'         => ['recurring_transaction_id' => $recurringTransaction->id],
+                        'is_recurring' => true,
+                        'reference' => $reference,
+                        'metadata' => ['recurring_transaction_id' => $recurringTransaction->id],
                     ]);
                     $transaction->user_id = $ownerId;
                     $transaction->save();
@@ -181,6 +184,15 @@ class RecurringTransactionService
             $recurringTransaction->advanceNextDueDate();
             $recurringTransaction->last_paid_date = $settleDate;
             $recurringTransaction->save();
+
+            // Dismiss matching due-date notifications. Money movement wins:
+            // a notification failure degrades to a stale bell item, never a failed settle.
+            try {
+                app(ReminderService::class)
+                    ->dismissForPayable($ownerId, 'recurring', $recurringTransaction->id);
+            } catch (\Throwable $e) {
+                report($e);
+            }
 
             return $recurringTransaction->fresh(['account', 'toAccount', 'category']);
         });
@@ -196,6 +208,7 @@ class RecurringTransactionService
 
         $newStatus = $recurringTransaction->status === 'active' ? 'paused' : 'active';
         $recurringTransaction->update(['status' => $newStatus]);
+
         return $recurringTransaction->fresh(['account', 'toAccount', 'category']);
     }
 }

@@ -49,12 +49,12 @@ class QuickSearchController extends Controller
         $debts = Debt::where('user_id', $userId)
             ->where(function ($q) use ($wildcard, $likeOp, $numericValue) {
                 $q->where('name', $likeOp, $wildcard)
-                  ->orWhere('lender_name', $likeOp, $wildcard)
-                  ->orWhere('type', $likeOp, $wildcard);
+                    ->orWhere('lender_name', $likeOp, $wildcard)
+                    ->orWhere('type', $likeOp, $wildcard);
 
                 if ($numericValue !== null) {
                     $q->orWhere('current_balance', $numericValue)
-                      ->orWhere('total_amount', $numericValue);
+                        ->orWhere('total_amount', $numericValue);
                 }
             })
             ->take(5)
@@ -64,9 +64,9 @@ class QuickSearchController extends Controller
         $accounts = Account::where('user_id', $userId)
             ->where(function ($q) use ($wildcard, $likeOp, $numericValue) {
                 $q->where('name', $likeOp, $wildcard)
-                  ->orWhere('provider', $likeOp, $wildcard)
-                  ->orWhere('account_number', $likeOp, $wildcard)
-                  ->orWhere('type', $likeOp, $wildcard);
+                    ->orWhere('provider', $likeOp, $wildcard)
+                    ->orWhere('account_number', $likeOp, $wildcard)
+                    ->orWhere('type', $likeOp, $wildcard);
 
                 if ($numericValue !== null) {
                     $q->orWhere('balance', $numericValue);
@@ -79,11 +79,11 @@ class QuickSearchController extends Controller
         $goals = Goal::where('user_id', $userId)
             ->where(function ($q) use ($wildcard, $likeOp, $numericValue) {
                 $q->where('name', $likeOp, $wildcard)
-                  ->orWhere('description', $likeOp, $wildcard);
+                    ->orWhere('description', $likeOp, $wildcard);
 
                 if ($numericValue !== null) {
                     $q->orWhere('target_amount', $numericValue)
-                      ->orWhere('current_amount', $numericValue);
+                        ->orWhere('current_amount', $numericValue);
                 }
             })
             ->take(5)
@@ -93,14 +93,14 @@ class QuickSearchController extends Controller
         $transactions = Transaction::where('user_id', $userId)
             ->where(function ($q) use ($wildcard, $likeOp, $numericValue) {
                 $q->where('description', $likeOp, $wildcard)
-                  ->orWhere('payee', $likeOp, $wildcard)
-                  ->orWhere('reference', $likeOp, $wildcard)
-                  ->orWhereHas('category', function ($catQ) use ($wildcard, $likeOp) {
-                      $catQ->where('name', $likeOp, $wildcard);
-                  })
-                  ->orWhereHas('account', function ($accQ) use ($wildcard, $likeOp) {
-                      $accQ->where('name', $likeOp, $wildcard);
-                  });
+                    ->orWhere('payee', $likeOp, $wildcard)
+                    ->orWhere('reference', $likeOp, $wildcard)
+                    ->orWhereHas('category', function ($catQ) use ($wildcard, $likeOp) {
+                        $catQ->where('name', $likeOp, $wildcard);
+                    })
+                    ->orWhereHas('account', function ($accQ) use ($wildcard, $likeOp) {
+                        $accQ->where('name', $likeOp, $wildcard);
+                    });
 
                 if ($numericValue !== null) {
                     $q->orWhere('amount', $numericValue);
@@ -115,14 +115,14 @@ class QuickSearchController extends Controller
         $recurring = RecurringTransaction::where('user_id', $userId)
             ->where(function ($q) use ($wildcard, $likeOp, $numericValue) {
                 $q->where('name', $likeOp, $wildcard)
-                  ->orWhere('description', $likeOp, $wildcard)
-                  ->orWhere('frequency', $likeOp, $wildcard)
-                  ->orWhereHas('category', function ($catQ) use ($wildcard, $likeOp) {
-                      $catQ->where('name', $likeOp, $wildcard);
-                  })
-                  ->orWhereHas('account', function ($accQ) use ($wildcard, $likeOp) {
-                      $accQ->where('name', $likeOp, $wildcard);
-                  });
+                    ->orWhere('description', $likeOp, $wildcard)
+                    ->orWhere('frequency', $likeOp, $wildcard)
+                    ->orWhereHas('category', function ($catQ) use ($wildcard, $likeOp) {
+                        $catQ->where('name', $likeOp, $wildcard);
+                    })
+                    ->orWhereHas('account', function ($accQ) use ($wildcard, $likeOp) {
+                        $accQ->where('name', $likeOp, $wildcard);
+                    });
 
                 if ($numericValue !== null) {
                     $q->orWhere('amount', $numericValue);
@@ -136,10 +136,10 @@ class QuickSearchController extends Controller
         $budgets = Budget::where('user_id', $userId)
             ->where(function ($q) use ($wildcard, $likeOp, $numericValue) {
                 $q->where('notes', $likeOp, $wildcard)
-                  ->orWhere('month', $likeOp, $wildcard)
-                  ->orWhereHas('category', function ($catQ) use ($wildcard, $likeOp) {
-                      $catQ->where('name', $likeOp, $wildcard);
-                  });
+                    ->orWhere('month', $likeOp, $wildcard)
+                    ->orWhereHas('category', function ($catQ) use ($wildcard, $likeOp) {
+                        $catQ->where('name', $likeOp, $wildcard);
+                    });
 
                 if ($numericValue !== null) {
                     $q->orWhere('amount', $numericValue);

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Account\Models\Account;
 use App\Modules\Goal\Models\Goal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -64,7 +65,7 @@ class GoalTest extends TestCase
 
     public function test_user_can_deposit_funds_to_a_goal(): void
     {
-        $account = \App\Modules\Account\Models\Account::create([
+        $account = Account::create([
             'user_id' => $this->user->id,
             'name' => 'Main',
             'type' => 'bank',
@@ -102,7 +103,7 @@ class GoalTest extends TestCase
 
     public function test_goal_auto_completes_when_deposit_meets_target(): void
     {
-        $account = \App\Modules\Account\Models\Account::create([
+        $account = Account::create([
             'user_id' => $this->user->id,
             'name' => 'Main',
             'type' => 'bank',

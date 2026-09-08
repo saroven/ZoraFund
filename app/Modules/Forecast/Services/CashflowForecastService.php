@@ -5,7 +5,6 @@ namespace App\Modules\Forecast\Services;
 use App\Modules\Account\Services\AccountService;
 use App\Modules\Recurring\Services\RecurringTransactionService;
 use App\Modules\Transaction\Services\TransactionService;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class CashflowForecastService
@@ -71,6 +70,7 @@ class CashflowForecastService
     private function averageIncome(Collection $history): float
     {
         $months = $history->filter(fn ($h) => $h['income'] > 0);
+
         return $months->isNotEmpty() ? round($months->avg('income'), 2) : 0;
     }
 
@@ -80,6 +80,7 @@ class CashflowForecastService
     private function averageExpense(Collection $history): float
     {
         $months = $history->filter(fn ($h) => $h['expense'] > 0);
+
         return $months->isNotEmpty() ? round($months->avg('expense'), 2) : 0;
     }
 

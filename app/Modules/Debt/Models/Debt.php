@@ -2,14 +2,15 @@
 
 namespace App\Modules\Debt\Models;
 
-use App\Traits\HasUuid;
+use App\Modules\Transaction\Models\Transaction;
 use App\Traits\BelongsToUser;
+use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Debt extends Model
 {
-    use HasUuid, BelongsToUser, SoftDeletes;
+    use BelongsToUser, HasUuid, SoftDeletes;
 
     // NOTE: user_id is intentionally NOT fillable (BelongsToUser trait covers web creates).
     protected $fillable = [
@@ -49,7 +50,7 @@ class Debt extends Model
 
     public function payments()
     {
-        return $this->hasMany(\App\Modules\Transaction\Models\Transaction::class, 'debt_id')
+        return $this->hasMany(Transaction::class, 'debt_id')
             ->with('account')
             ->orderBy('transaction_date', 'desc')
             ->orderBy('created_at', 'desc');
@@ -81,8 +82,11 @@ class Debt extends Model
 
     public function getPayoffPercentageAttribute(): float
     {
-        if ($this->total_amount <= 0) return 100.0;
+        if ($this->total_amount <= 0) {
+            return 100.0;
+        }
         $paid = $this->paid_amount;
+
         return min(100, round(($paid / (float) $this->total_amount) * 100, 1));
     }
 
@@ -93,7 +97,10 @@ class Debt extends Model
 
     public function getEstimatedMonthlyInterestAttribute(): float
     {
-        if (!$this->interest_rate || $this->current_balance <= 0) return 0.0;
+        if (! $this->interest_rate || $this->current_balance <= 0) {
+            return 0.0;
+        }
+
         // Monthly interest ~ (current_balance * (APR / 100)) / 12
         return round(((float) $this->current_balance * ((float) $this->interest_rate / 100)) / 12, 2);
     }

@@ -4,15 +4,31 @@ import { Head, router, usePage } from '@inertiajs/react';
 import DeleteUserForm from './Partials/DeleteUserForm';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm';
-import { User, KeyRound, AlertTriangle, Download } from 'lucide-react';
+import ReminderPreferencesForm, { ReminderRule } from './Partials/ReminderPreferencesForm';
+import { User, KeyRound, AlertTriangle, Download, BellRing } from 'lucide-react';
 import { useState } from 'react';
+
+type TabKey = 'profile' | 'security' | 'reminders' | 'data' | 'danger';
+
+function initialTab(): TabKey {
+    try {
+        const tab = new URLSearchParams(window.location.search).get('tab');
+        if (tab === 'profile' || tab === 'security' || tab === 'reminders' || tab === 'data' || tab === 'danger') {
+            return tab;
+        }
+    } catch {
+        /* non-browser render */
+    }
+    return 'profile';
+}
 
 export default function Edit({
     mustVerifyEmail,
     status,
-}: PageProps<{ mustVerifyEmail: boolean; status?: string }>) {
+    reminderRules = [],
+}: PageProps<{ mustVerifyEmail: boolean; status?: string; reminderRules?: ReminderRule[] }>) {
     const user = usePage().props.auth.user;
-    const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'data' | 'danger'>('profile');
+    const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
 
     return (
         <AppLayout header="Profile & Security">
@@ -73,6 +89,17 @@ export default function Edit({
                     </button>
                     <button
                         type="button"
+                        onClick={() => setActiveTab('reminders')}
+                        aria-pressed={activeTab === 'reminders'}
+                        className={`flex-1 py-2.5 px-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                            activeTab === 'reminders' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
+                        }`}
+                    >
+                        <BellRing className="h-4 w-4 shrink-0" />
+                        <span>Reminders</span>
+                    </button>
+                    <button
+                        type="button"
                         onClick={() => setActiveTab('data')}
                         aria-pressed={activeTab === 'data'}
                         className={`flex-1 py-2.5 px-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
@@ -109,6 +136,12 @@ export default function Edit({
                 {activeTab === 'security' && (
                     <div className="border-2 border-slate-900 bg-white p-4 sm:p-6 lg:p-8">
                         <UpdatePasswordForm className="max-w-2xl" />
+                    </div>
+                )}
+
+                {activeTab === 'reminders' && (
+                    <div className="border-2 border-slate-900 bg-white p-4 sm:p-6 lg:p-8">
+                        <ReminderPreferencesForm rules={reminderRules} />
                     </div>
                 )}
 

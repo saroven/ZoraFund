@@ -104,7 +104,7 @@ export default function Index({
     summary,
     accounts = [],
     categories = [],
-    customCategories: propCustomCategories
+    customCategories: propCustomCategories,
 }: Props) {
     const pageProps = usePage().props as any;
     const { url } = usePage();

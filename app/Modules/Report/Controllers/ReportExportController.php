@@ -9,8 +9,8 @@ use App\Modules\Debt\Services\DebtService;
 use App\Modules\Goal\Services\GoalService;
 use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Services\TransactionService;
-use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -47,7 +47,7 @@ class ReportExportController extends Controller
             ]);
         }
 
-        $fileName = 'transactions_' . now()->format('Y_m_d') . '.csv';
+        $fileName = 'transactions_'.now()->format('Y_m_d').'.csv';
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
@@ -88,7 +88,7 @@ class ReportExportController extends Controller
             ]);
         }
 
-        $fileName = 'liabilities_statement_' . now()->format('Y_m_d') . '.csv';
+        $fileName = 'liabilities_statement_'.now()->format('Y_m_d').'.csv';
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
@@ -128,15 +128,15 @@ class ReportExportController extends Controller
         $recentDebts = $this->debtService->getAll();
 
         if ($request->get('export') === 'csv') {
-            $fileName = 'financial_statement_' . now()->format('Y_m_d') . '.csv';
+            $fileName = 'financial_statement_'.now()->format('Y_m_d').'.csv';
             $headers = [
                 'Content-Type' => 'text/csv; charset=UTF-8',
                 'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
             ];
 
-            $callback = function () use ($user, $netWorth, $accounts, $debtSummary, $recentDebts) {
+            $callback = function () use ($user, $netWorth, $accounts, $recentDebts) {
                 $file = fopen('php://output', 'w');
-                
+
                 fputcsv($file, ['STATEMENT OF FINANCIAL POSITION']);
                 fputcsv($file, ['Account Holder', $user?->name ?? 'User']);
                 fputcsv($file, ['Statement Date', now()->format('F d, Y')]);
@@ -176,7 +176,7 @@ class ReportExportController extends Controller
     public function printTaxCertificate(Request $request): SymfonyResponse|Response
     {
         $user = auth()->user();
-        $taxYear = $request->get('tax_year', (now()->year - 1) . '-' . now()->year);
+        $taxYear = $request->get('tax_year', (now()->year - 1).'-'.now()->year);
         $accounts = $this->accountService->getAll();
         $debtSummary = $this->debtService->getSummary();
 
@@ -184,16 +184,16 @@ class ReportExportController extends Controller
         if (preg_match('/^(\d{4})-(\d{4})$/', (string) $taxYear, $matches)) {
             $startYear = (int) $matches[1];
             $endYear = (int) $matches[2];
-            $startDate = \Illuminate\Support\Carbon::createFromDate($startYear, 7, 1)->startOfDay();
-            $endDate = \Illuminate\Support\Carbon::createFromDate($endYear, 6, 30)->endOfDay();
+            $startDate = Carbon::createFromDate($startYear, 7, 1)->startOfDay();
+            $endDate = Carbon::createFromDate($endYear, 6, 30)->endOfDay();
         } elseif (preg_match('/^\d{4}$/', (string) $taxYear)) {
             $year = (int) $taxYear;
-            $startDate = \Illuminate\Support\Carbon::createFromDate($year, 1, 1)->startOfDay();
-            $endDate = \Illuminate\Support\Carbon::createFromDate($year, 12, 31)->endOfDay();
+            $startDate = Carbon::createFromDate($year, 1, 1)->startOfDay();
+            $endDate = Carbon::createFromDate($year, 12, 31)->endOfDay();
         } else {
-            $taxYear = (now()->year - 1) . '-' . now()->year;
-            $startDate = \Illuminate\Support\Carbon::createFromDate(now()->year - 1, 7, 1)->startOfDay();
-            $endDate = \Illuminate\Support\Carbon::createFromDate(now()->year, 6, 30)->endOfDay();
+            $taxYear = (now()->year - 1).'-'.now()->year;
+            $startDate = Carbon::createFromDate(now()->year - 1, 7, 1)->startOfDay();
+            $endDate = Carbon::createFromDate(now()->year, 6, 30)->endOfDay();
         }
 
         $totalIncome = Transaction::where('user_id', auth()->id())
@@ -211,7 +211,7 @@ class ReportExportController extends Controller
         $netWorth = $this->accountService->getNetWorth();
 
         if ($request->get('export') === 'csv') {
-            $fileName = 'income_tax_certificate_' . now()->format('Y_m_d') . '.csv';
+            $fileName = 'income_tax_certificate_'.now()->format('Y_m_d').'.csv';
             $headers = [
                 'Content-Type' => 'text/csv; charset=UTF-8',
                 'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
@@ -219,7 +219,7 @@ class ReportExportController extends Controller
 
             $callback = function () use ($user, $taxYear, $totalIncome, $totalExpense, $liquidAssets, $totalLiabilities, $netWorth) {
                 $file = fopen('php://output', 'w');
-                
+
                 fputcsv($file, ['INCOME TAX & NET WEALTH CERTIFICATE']);
                 fputcsv($file, ['Taxpayer Name', $user?->name ?? 'User']);
                 fputcsv($file, ['Tax Assessment Year', $taxYear]);
@@ -266,7 +266,7 @@ class ReportExportController extends Controller
             ]);
         }
 
-        $fileName = 'budget_performance_' . str_replace('-', '_', $budgetOverview['month']) . '.csv';
+        $fileName = 'budget_performance_'.str_replace('-', '_', $budgetOverview['month']).'.csv';
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
@@ -274,14 +274,14 @@ class ReportExportController extends Controller
 
         $callback = function () use ($budgetOverview, $user) {
             $file = fopen('php://output', 'w');
-            
+
             fputcsv($file, ['BUDGET PERFORMANCE & VARIANCE ANALYSIS']);
             fputcsv($file, ['Account Holder', $user?->name ?? 'User']);
             fputcsv($file, ['Target Period', $budgetOverview['month_label']]);
             fputcsv($file, ['Total Budgeted (BDT)', $budgetOverview['total_budgeted']]);
             fputcsv($file, ['Total Actual Spent (BDT)', $budgetOverview['total_spent']]);
             fputcsv($file, ['Available Balance (BDT)', $budgetOverview['remaining_budget']]);
-            fputcsv($file, ['Overall Utilization %', $budgetOverview['overall_percentage'] . '%']);
+            fputcsv($file, ['Overall Utilization %', $budgetOverview['overall_percentage'].'%']);
             fputcsv($file, []);
 
             fputcsv($file, ['Category Name', 'Allocated Budget (BDT)', 'Actual Spent (BDT)', 'Variance / Remaining (BDT)', '% Used', 'Status']);
@@ -290,8 +290,8 @@ class ReportExportController extends Controller
                     $cat['category_name'],
                     $cat['budget_amount'],
                     $cat['spent_amount'],
-                    $cat['status'] === 'exceeded' ? '-' . ($cat['spent_amount'] - $cat['budget_amount']) : $cat['remaining'],
-                    $cat['budget_amount'] > 0 ? $cat['percentage'] . '%' : 'N/A',
+                    $cat['status'] === 'exceeded' ? '-'.($cat['spent_amount'] - $cat['budget_amount']) : $cat['remaining'],
+                    $cat['budget_amount'] > 0 ? $cat['percentage'].'%' : 'N/A',
                     strtoupper($cat['status']),
                 ]);
             }
@@ -317,7 +317,7 @@ class ReportExportController extends Controller
             ]);
         }
 
-        $fileName = 'goals_progress_' . now()->format('Y_m_d') . '.csv';
+        $fileName = 'goals_progress_'.now()->format('Y_m_d').'.csv';
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
@@ -325,14 +325,14 @@ class ReportExportController extends Controller
 
         $callback = function () use ($goals, $summary, $user) {
             $file = fopen('php://output', 'w');
-            
+
             fputcsv($file, ['FINANCIAL SAVINGS & WEALTH GOALS PROGRESS']);
             fputcsv($file, ['Account Holder', $user?->name ?? 'User']);
             fputcsv($file, ['Export Date', now()->format('F d, Y')]);
             fputcsv($file, ['Active Goals Count', $summary['active'] ?? 0]);
             fputcsv($file, ['Total Target Savings (BDT)', $summary['total_target'] ?? 0]);
             fputcsv($file, ['Total Saved Amount (BDT)', $summary['total_saved'] ?? 0]);
-            fputcsv($file, ['Average Completion Rate %', round($summary['overall_progress'] ?? 0) . '%']);
+            fputcsv($file, ['Average Completion Rate %', round($summary['overall_progress'] ?? 0).'%']);
             fputcsv($file, []);
 
             fputcsv($file, ['Goal Name', 'Priority', 'Target Date', 'Target Amount (BDT)', 'Current Saved (BDT)', 'Remaining (BDT)', '% Progress', 'Status']);
@@ -344,7 +344,7 @@ class ReportExportController extends Controller
                     $goal->target_amount,
                     $goal->current_amount,
                     $goal->remaining_amount,
-                    $goal->progress_percentage . '%',
+                    $goal->progress_percentage.'%',
                     strtoupper($goal->status === 'completed' ? 'completed' : ($goal->is_overdue ? 'overdue' : ($goal->is_on_track ? 'on track' : 'lagging'))),
                 ]);
             }

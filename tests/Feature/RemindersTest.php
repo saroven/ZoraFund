@@ -1,0 +1,180 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Modules\Notification\Models\ReminderRule;
+use App\Modules\Notification\Services\ReminderService;
+use App\Modules\Recurring\Models\RecurringTransaction;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class RemindersTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->user = User::factory()->create();
+    }
+
+    private function createRecurring(array $attributes = []): RecurringTransaction
+    {
+        $userId = $attributes['user_id'] ?? $this->user->id;
+        unset($attributes['user_id']);
+
+        $item = new RecurringTransaction(array_merge([
+            'type' => 'expense',
+            'name' => 'Netflix',
+            'amount' => 1500,
+            'frequency' => 'monthly',
+            'next_due_date' => now()->addDay()->toDateString(),
+            'status' => 'active',
+        ], $attributes));
+        $item->user_id = $userId;
+        $item->save();
+
+        return $item;
+    }
+
+    public function test_due_adapter_respects_window_and_status(): void
+    {
+        $this->createRecurring(['name' => 'Due Soon']);
+        $this->createRecurring(['name' => 'Paused', 'status' => 'paused']);
+        $this->createRecurring(['name' => 'Far Future', 'next_due_date' => now()->addMonths(6)->toDateString()]);
+
+        $service = app(ReminderService::class);
+        $due = $service->dueForUser($this->user->id, 14);
+
+        $this->assertCount(1, $due);
+        $this->assertSame('Due Soon', $due->first()->title);
+    }
+
+    public function test_build_and_notify_is_idempotent(): void
+    {
+        $this->createRecurring(['next_due_date' => now()->addDay()->toDateString()]);
+
+        $service = app(ReminderService::class);
+
+        $this->assertSame(1, $service->buildAndNotify($this->user->id));
+        // Second run: dedupe_key match → no new database notification.
+        $this->assertSame(0, $service->buildAndNotify($this->user->id));
+    }
+
+    public function test_days_before_window_is_honored(): void
+    {
+        $this->createRecurring(['next_due_date' => now()->addDays(10)->toDateString()]);
+
+        $service = app(ReminderService::class);
+        $service->ensureDefaultRules($this->user->id);
+
+        // Default bill_due window is [3,1,0] → 10 days out is excluded.
+        $this->assertCount(0, $service->applyRules($this->user->id, $service->dueForUser($this->user->id, 14)));
+        $this->assertSame(0, $service->buildAndNotify($this->user->id));
+    }
+
+    public function test_recurring_index_renders_action_required_surface(): void
+    {
+        $this->createRecurring(['name' => 'Netflix', 'next_due_date' => now()->addDay()->toDateString()]);
+
+        $this->actingAs($this->user)
+            ->get(route('recurring.index'))
+            ->assertStatus(200)
+            ->assertInertia(fn ($page) => $page
+                ->component('Recurring/Index')
+                ->has('recurringTransactions', 1)
+                ->has('summary'));
+    }
+
+    public function test_profile_page_exposes_reminder_rules(): void
+    {
+        $this->actingAs($this->user)
+            ->get(route('profile.edit'))
+            ->assertStatus(200)
+            ->assertInertia(fn ($page) => $page
+                ->component('Profile/Edit')
+                ->has('reminderRules'));
+    }
+
+    public function test_rule_update_is_scoped_to_owner(): void
+    {
+        $other = User::factory()->create();
+        $service = app(ReminderService::class);
+        $service->ensureDefaultRules($this->user->id);
+
+        $rule = ReminderRule::withoutGlobalScopes()->where('user_id', $this->user->id)->firstOrFail();
+
+        // Global user scope hides other users' rules → 404 (no existence leak).
+        $this->actingAs($other)
+            ->patch(route('reminders.rules.update', $rule), ['enabled' => false])
+            ->assertStatus(404);
+
+        $this->actingAs($this->user)
+            ->patch(route('reminders.rules.update', $rule), ['enabled' => false, 'digest' => 'instant'])
+            ->assertRedirect();
+
+        $this->assertFalse($rule->fresh()->enabled);
+    }
+
+    public function test_rule_update_accepts_empty_arrays(): void
+    {
+        $service = app(ReminderService::class);
+        $service->ensureDefaultRules($this->user->id);
+
+        $rule = ReminderRule::withoutGlobalScopes()->where('user_id', $this->user->id)->firstOrFail();
+
+        $this->actingAs($this->user)
+            ->patch(route('reminders.rules.update', $rule), ['days_before' => [], 'channels' => []])
+            ->assertRedirect();
+
+        $fresh = $rule->fresh();
+        $this->assertSame([], $fresh->days_before);
+        $this->assertSame([], $fresh->channels);
+    }
+
+    public function test_build_and_notify_is_idempotent_even_after_read(): void
+    {
+        $this->createRecurring(['next_due_date' => now()->addDay()->toDateString()]);
+
+        $service = app(ReminderService::class);
+        $this->assertSame(1, $service->buildAndNotify($this->user->id));
+
+        // Mark all notifications read
+        $this->user->unreadNotifications()->update(['read_at' => now()]);
+
+        // Second run: dedupe_key still matches -> no new notification dispatched.
+        $this->assertSame(0, $service->buildAndNotify($this->user->id));
+    }
+
+    public function test_user_notification_controller_actions(): void
+    {
+        $this->createRecurring(['next_due_date' => now()->addDay()->toDateString()]);
+        $service = app(ReminderService::class);
+        $service->buildAndNotify($this->user->id);
+
+        $notification = $this->user->unreadNotifications->first();
+        $this->assertNotNull($notification);
+
+        // Mark single as read
+        $this->actingAs($this->user)
+            ->patch(route('notifications.read', $notification->id))
+            ->assertRedirect();
+
+        $this->assertNotNull($notification->fresh()->read_at);
+
+        // Mark all as read
+        $this->actingAs($this->user)
+            ->post(route('notifications.mark-all-read'))
+            ->assertRedirect();
+
+        // Destroy notification
+        $this->actingAs($this->user)
+            ->delete(route('notifications.destroy', $notification->id))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('notifications', ['id' => $notification->id]);
+    }
+}

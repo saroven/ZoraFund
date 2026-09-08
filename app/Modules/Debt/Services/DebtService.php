@@ -2,9 +2,8 @@
 
 namespace App\Modules\Debt\Services;
 
-use App\Modules\Debt\Models\Debt;
 use App\Modules\Account\Models\Account;
-use App\Modules\Transaction\Models\Transaction;
+use App\Modules\Debt\Models\Debt;
 use App\Services\LedgerService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +31,7 @@ class DebtService
             unset($data['user_id']);
 
             // If current_balance not specified, default to total_amount
-            if (!isset($data['current_balance']) || $data['current_balance'] === null || $data['current_balance'] === '') {
+            if (! isset($data['current_balance']) || $data['current_balance'] === null || $data['current_balance'] === '') {
                 $data['current_balance'] = $data['total_amount'];
             }
 
@@ -67,6 +66,7 @@ class DebtService
         unset($data['current_balance'], $data['account_id'], $data['linked_account_id']);
 
         $debt->update($data);
+
         return $debt->fresh();
     }
 

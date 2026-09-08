@@ -2,7 +2,9 @@
 
 namespace App\Traits;
 
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 trait BelongsToUser
 {
@@ -19,7 +21,7 @@ trait BelongsToUser
 
         static::addGlobalScope('user', function (Builder $builder): void {
             if (auth()->check()) {
-                $builder->where($builder->getModel()->getTable() . '.user_id', auth()->id());
+                $builder->where($builder->getModel()->getTable().'.user_id', auth()->id());
             }
         });
     }
@@ -27,8 +29,8 @@ trait BelongsToUser
     /**
      * Relationship to user.
      */
-    public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function user(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\User::class);
+        return $this->belongsTo(User::class);
     }
 }

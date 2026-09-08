@@ -3,13 +3,13 @@
 namespace App\Modules\Goal\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Account\Models\Account;
 use App\Modules\Goal\Models\Goal;
+use App\Modules\Goal\Requests\DepositGoalRequest;
 use App\Modules\Goal\Requests\StoreGoalRequest;
 use App\Modules\Goal\Requests\UpdateGoalRequest;
-use App\Modules\Goal\Requests\DepositGoalRequest;
 use App\Modules\Goal\Services\GoalService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -25,7 +25,7 @@ class GoalController extends Controller
         return Inertia::render('Goals/Index', [
             'goals' => $this->goalService->getAll(),
             'summary' => $this->goalService->getSummary(),
-            'accounts' => \App\Modules\Account\Models\Account::where('user_id', auth()->id())
+            'accounts' => Account::where('user_id', auth()->id())
                 ->active()->orderBy('name')->get(['id', 'name', 'balance']),
         ]);
     }
@@ -72,7 +72,7 @@ class GoalController extends Controller
         $this->goalService->addDeposit($goal, $requested, $validated['account_id']);
 
         $message = $applied < $requested
-            ? 'Deposit capped at the remaining target (' . number_format($applied) . ') and recorded successfully.'
+            ? 'Deposit capped at the remaining target ('.number_format($applied).') and recorded successfully.'
             : 'Deposit added to goal successfully.';
 
         return redirect()->back()

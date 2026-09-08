@@ -4,9 +4,10 @@ namespace App\Modules\Account\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Account\Models\Account;
-use App\Modules\Account\Services\AccountService;
 use App\Modules\Account\Requests\StoreAccountRequest;
 use App\Modules\Account\Requests\UpdateAccountRequest;
+use App\Modules\Account\Services\AccountService;
+use App\Modules\Transaction\Services\TransactionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -16,7 +17,7 @@ class AccountController extends Controller
 {
     public function __construct(
         private AccountService $accountService,
-        private \App\Modules\Transaction\Services\TransactionService $transactionService
+        private TransactionService $transactionService
     ) {}
 
     public function index(): Response

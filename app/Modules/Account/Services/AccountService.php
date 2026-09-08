@@ -3,9 +3,11 @@
 namespace App\Modules\Account\Services;
 
 use App\Modules\Account\Models\Account;
+use App\Modules\Debt\Models\Debt;
 use App\Modules\Transaction\Models\Transaction;
-use Illuminate\Support\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class AccountService
 {
@@ -46,10 +48,10 @@ class AccountService
             $query->ofType($filters['type']);
         }
 
-        if (isset($filters['search']) && !empty($filters['search'])) {
-            $driver = \Illuminate\Support\Facades\DB::connection()->getDriverName();
+        if (isset($filters['search']) && ! empty($filters['search'])) {
+            $driver = DB::connection()->getDriverName();
             $likeOp = $driver === 'pgsql' ? 'ilike' : 'like';
-            $query->where('name', $likeOp, '%' . $filters['search'] . '%');
+            $query->where('name', $likeOp, '%'.$filters['search'].'%');
         }
 
         return $query->paginate($perPage);
@@ -61,6 +63,7 @@ class AccountService
     public function create(array $data): Account
     {
         $data['balance'] = $data['initial_balance'] ?? 0;
+
         return Account::create($data);
     }
 
@@ -70,6 +73,7 @@ class AccountService
     public function update(Account $account, array $data): Account
     {
         $account->update($data);
+
         return $account->fresh();
     }
 
@@ -116,7 +120,7 @@ class AccountService
             ->includedInNetWorth()
             ->sum('balance');
 
-        $liabilities = (float) \App\Modules\Debt\Models\Debt::withoutGlobalScopes()
+        $liabilities = (float) Debt::withoutGlobalScopes()
             ->where('user_id', $userId)
             ->active()
             ->sum('current_balance');
@@ -165,7 +169,7 @@ class AccountService
      */
     public function recalculateBalance(Account $account): Account
     {
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($account) {
+        return DB::transaction(function () use ($account) {
             $locked = Account::where('user_id', $account->user_id)
                 ->whereKey($account->getKey())
                 ->lockForUpdate()

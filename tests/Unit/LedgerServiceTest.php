@@ -16,13 +16,14 @@ class LedgerServiceTest extends TestCase
     use RefreshDatabase;
 
     private User $user;
+
     private LedgerService $ledgerService;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->user = User::factory()->create();
-        $this->ledgerService = new LedgerService();
+        $this->ledgerService = new LedgerService;
     }
 
     private function createAccount(float $balance = 1000.0): Account

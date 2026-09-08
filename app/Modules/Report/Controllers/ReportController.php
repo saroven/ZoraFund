@@ -3,9 +3,10 @@
 namespace App\Modules\Report\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Transaction\Services\TransactionService;
 use App\Modules\Snapshot\Services\SnapshotService;
+use App\Modules\Transaction\Services\TransactionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -39,8 +40,8 @@ class ReportController extends Controller
                 $from = $request->get('date_from');
                 $to = $request->get('date_to');
                 if ($from && $to) {
-                    $fromCarbon = \Illuminate\Support\Carbon::parse($from);
-                    $toCarbon = \Illuminate\Support\Carbon::parse($to);
+                    $fromCarbon = Carbon::parse($from);
+                    $toCarbon = Carbon::parse($to);
                     if ($toCarbon->gte($fromCarbon)) {
                         $dateFrom = $fromCarbon->toDateString();
                         $dateTo = $toCarbon->toDateString();
@@ -55,7 +56,7 @@ class ReportController extends Controller
             // Month boundaries in the viewer's timezone (server UTC otherwise
             // misattributes late-night Asia/Dhaka transactions to next month).
             $tz = auth()->user()->timezone ?? config('app.timezone');
-            $now = \Illuminate\Support\Carbon::now($tz);
+            $now = Carbon::now($tz);
             $dateTo = $now->copy()->endOfMonth()->toDateString();
             $dateFrom = $now->copy()->subMonths($months - 1)->startOfMonth()->toDateString();
         }

@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Account\Models\Account;
+use App\Modules\Budget\Models\Budget;
 use App\Modules\Transaction\Models\Category;
+use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -13,7 +15,9 @@ class CategoryTest extends TestCase
     use RefreshDatabase;
 
     private User $user;
+
     private User $otherUser;
+
     private Account $account;
 
     protected function setUp(): void
@@ -180,7 +184,7 @@ class CategoryTest extends TestCase
         $userCat->user_id = $this->user->id;
         $userCat->save();
 
-        \App\Modules\Transaction\Models\Transaction::create([
+        Transaction::create([
             'user_id' => $this->user->id,
             'account_id' => $this->account->id,
             'category_id' => $userCat->id,
@@ -189,7 +193,7 @@ class CategoryTest extends TestCase
             'transaction_date' => now()->toDateString(),
         ]);
 
-        \App\Modules\Budget\Models\Budget::create([
+        Budget::create([
             'user_id' => $this->user->id,
             'category_id' => $userCat->id,
             'amount' => 1000,
@@ -239,44 +243,44 @@ class CategoryTest extends TestCase
     {
         // 1. Expense
         $res1 = $this->actingAs($this->user)->post(route('categories.store'), [
-            'name'  => 'Coffee & Snacks',
-            'type'  => 'expense',
+            'name' => 'Coffee & Snacks',
+            'type' => 'expense',
             'color' => '#e11d48',
         ]);
         $res1->assertRedirect();
         $this->assertDatabaseHas('categories', [
             'user_id' => $this->user->id,
-            'name'    => 'Coffee & Snacks',
-            'type'    => 'expense',
-            'color'   => '#e11d48',
+            'name' => 'Coffee & Snacks',
+            'type' => 'expense',
+            'color' => '#e11d48',
         ]);
 
         // 2. Income
         $res2 = $this->actingAs($this->user)->post(route('categories.store'), [
-            'name'  => 'Side Hustle',
-            'type'  => 'income',
+            'name' => 'Side Hustle',
+            'type' => 'income',
             'color' => '#059669',
         ]);
         $res2->assertRedirect();
         $this->assertDatabaseHas('categories', [
             'user_id' => $this->user->id,
-            'name'    => 'Side Hustle',
-            'type'    => 'income',
-            'color'   => '#059669',
+            'name' => 'Side Hustle',
+            'type' => 'income',
+            'color' => '#059669',
         ]);
 
         // 3. Transfer
         $res3 = $this->actingAs($this->user)->post(route('categories.store'), [
-            'name'  => 'DPS Savings Allocation',
-            'type'  => 'transfer',
+            'name' => 'DPS Savings Allocation',
+            'type' => 'transfer',
             'color' => '#2563eb',
         ]);
         $res3->assertRedirect();
         $this->assertDatabaseHas('categories', [
             'user_id' => $this->user->id,
-            'name'    => 'DPS Savings Allocation',
-            'type'    => 'transfer',
-            'color'   => '#2563eb',
+            'name' => 'DPS Savings Allocation',
+            'type' => 'transfer',
+            'color' => '#2563eb',
         ]);
     }
 }

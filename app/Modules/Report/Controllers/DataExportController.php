@@ -3,6 +3,7 @@
 namespace App\Modules\Report\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Account\Models\Account;
 use App\Modules\Budget\Models\Budget;
 use App\Modules\Debt\Models\Debt;
@@ -12,7 +13,6 @@ use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Snapshot\Models\Snapshot;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
-use Illuminate\Http\Request;
 use ZipArchive;
 
 class DataExportController extends Controller
@@ -24,7 +24,7 @@ class DataExportController extends Controller
         $filename = "zorafund_export_{$timestamp}.zip";
 
         $tempFile = tempnam(sys_get_temp_dir(), 'zorafund_export_');
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
 
         if ($zip->open($tempFile, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             abort(500, 'Could not create export archive.');
@@ -91,7 +91,7 @@ class DataExportController extends Controller
 
     private function getUserProfile(string $userId): array
     {
-        $user = \App\Models\User::where('id', $userId)->first(['id', 'name', 'email', 'currency', 'timezone', 'locale', 'created_at', 'updated_at']);
+        $user = User::where('id', $userId)->first(['id', 'name', 'email', 'currency', 'timezone', 'locale', 'created_at', 'updated_at']);
 
         return $user ? $user->toArray() : [];
     }

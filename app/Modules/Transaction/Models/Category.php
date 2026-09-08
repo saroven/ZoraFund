@@ -4,12 +4,13 @@ namespace App\Modules\Transaction\Models;
 
 use App\Traits\BelongsToUser;
 use App\Traits\HasUuid;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
-    use HasUuid, BelongsToUser;
+    use BelongsToUser, HasUuid;
 
     protected static function bootBelongsToUser(): void
     {
@@ -19,12 +20,12 @@ class Category extends Model
             }
         });
 
-        static::addGlobalScope('user', function (\Illuminate\Database\Eloquent\Builder $builder): void {
+        static::addGlobalScope('user', function (Builder $builder): void {
             if (auth()->check()) {
                 $table = $builder->getModel()->getTable();
                 $builder->where(function ($query) use ($table) {
-                    $query->where($table . '.user_id', auth()->id())
-                          ->orWhere($table . '.is_system', true);
+                    $query->where($table.'.user_id', auth()->id())
+                        ->orWhere($table.'.is_system', true);
                 });
             }
         });
@@ -64,7 +65,7 @@ class Category extends Model
     {
         return $query->withoutGlobalScope('user')->where(function ($q) use ($userId) {
             $q->where('is_system', true)
-              ->orWhere('user_id', $userId);
+                ->orWhere('user_id', $userId);
         });
     }
 

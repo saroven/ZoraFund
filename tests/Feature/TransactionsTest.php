@@ -14,7 +14,9 @@ class TransactionsTest extends TestCase
     use RefreshDatabase;
 
     private User $user;
+
     private Account $account;
+
     private Category $category;
 
     protected function setUp(): void

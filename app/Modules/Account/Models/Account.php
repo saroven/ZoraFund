@@ -2,15 +2,16 @@
 
 namespace App\Modules\Account\Models;
 
-use App\Traits\HasUuid;
+use App\Modules\Transaction\Models\Transaction;
 use App\Traits\BelongsToUser;
+use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Account extends Model
 {
-    use HasUuid, BelongsToUser, SoftDeletes;
+    use BelongsToUser, HasUuid, SoftDeletes;
 
     // NOTE: user_id is intentionally NOT fillable. Web creates rely on the
     // BelongsToUser trait; internal creates assign the owner directly.
@@ -41,7 +42,7 @@ class Account extends Model
 
     public function transactions(): HasMany
     {
-        return $this->hasMany(\App\Modules\Transaction\Models\Transaction::class);
+        return $this->hasMany(Transaction::class);
     }
 
     // ─── Scopes ────────────────────────────────────────────
@@ -65,6 +66,6 @@ class Account extends Model
 
     public function getFormattedBalanceAttribute(): string
     {
-        return number_format($this->balance, 2) . ' ' . $this->currency;
+        return number_format($this->balance, 2).' '.$this->currency;
     }
 }

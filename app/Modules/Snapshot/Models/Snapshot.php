@@ -2,15 +2,15 @@
 
 namespace App\Modules\Snapshot\Models;
 
-use App\Traits\HasUuid;
 use App\Traits\BelongsToUser;
+use App\Traits\HasUuid;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
-use Illuminate\Database\Eloquent\Builder;
 
 class Snapshot extends Model
 {
-    use HasUuid, BelongsToUser, Prunable;
+    use BelongsToUser, HasUuid, Prunable;
 
     // NOTE: user_id stays fillable here: rows are created by queue jobs
     // (GenerateDailySnapshotJob) where no auth context exists for the trait.

@@ -2,9 +2,11 @@
 
 namespace App\Modules\Snapshot\Services;
 
-use App\Modules\Snapshot\Models\Snapshot;
 use App\Modules\Account\Models\Account;
+use App\Modules\Account\Services\AccountService;
+use App\Modules\Snapshot\Models\Snapshot;
 use App\Modules\Transaction\Models\Transaction;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 class SnapshotService
@@ -22,7 +24,7 @@ class SnapshotService
             ->where('is_active', true)
             ->get();
 
-        $netWorth = app(\App\Modules\Account\Services\AccountService::class)->getNetWorthFor($userId);
+        $netWorth = app(AccountService::class)->getNetWorthFor($userId);
         $totalBalance = $accounts->sum('balance');
 
         // Monthly income/expense
@@ -94,8 +96,8 @@ class SnapshotService
         abort_unless($targetUserId, 401);
 
         if ($from && $to) {
-            $startDate = \Illuminate\Support\Carbon::parse($from)->startOfDay();
-            $endDate = \Illuminate\Support\Carbon::parse($to)->endOfDay();
+            $startDate = Carbon::parse($from)->startOfDay();
+            $endDate = Carbon::parse($to)->endOfDay();
         } else {
             $endDate = now()->endOfDay();
             $startDate = now()->subMonths($months - 1)->startOfMonth()->startOfDay();

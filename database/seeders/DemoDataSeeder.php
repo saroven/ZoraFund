@@ -6,15 +6,14 @@ use App\Models\User;
 use App\Modules\Account\Models\Account;
 use App\Modules\Budget\Models\Budget;
 use App\Modules\Debt\Models\Debt;
-use App\Modules\Recurring\Models\RecurringTransaction;
-use App\Modules\Transaction\Models\Transaction;
-use App\Modules\Transaction\Models\Category;
 use App\Modules\Goal\Models\Goal;
-use App\Modules\Snapshot\Models\Snapshot;
 use App\Modules\Insight\Models\Insight;
+use App\Modules\Recurring\Models\RecurringTransaction;
+use App\Modules\Snapshot\Models\Snapshot;
+use App\Modules\Transaction\Models\Category;
+use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
-use Carbon\Carbon;
 
 class DemoDataSeeder extends Seeder
 {
@@ -36,7 +35,7 @@ class DemoDataSeeder extends Seeder
                 'currency' => 'BDT',
                 'timezone' => 'Asia/Dhaka',
                 'email_verified_at' => now(),
-            ]
+            ],
         ];
 
         foreach ($users as $userData) {
@@ -251,7 +250,9 @@ class DemoDataSeeder extends Seeder
 
         foreach ($targets as $target) {
             $category = Category::userCategories($user->id)->where('name', $target['category'])->first();
-            if (! $category) continue;
+            if (! $category) {
+                continue;
+            }
 
             Budget::firstOrCreate(
                 ['user_id' => $user->id, 'category_id' => $category->id, 'month' => $month],

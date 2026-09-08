@@ -30,12 +30,12 @@ class RecurringTransactionsTest extends TestCase
         unset($attributes['user_id']);
 
         $item = new RecurringTransaction(array_merge([
-            'type'          => 'expense',
-            'name'          => 'Test Recurring',
-            'amount'        => 1000,
-            'frequency'     => 'monthly',
+            'type' => 'expense',
+            'name' => 'Test Recurring',
+            'amount' => 1000,
+            'frequency' => 'monthly',
             'next_due_date' => now()->toDateString(),
-            'status'        => 'active',
+            'status' => 'active',
         ], $attributes));
         $item->user_id = $userId;
         $item->save();
@@ -47,8 +47,8 @@ class RecurringTransactionsTest extends TestCase
     {
         return Category::create([
             'user_id' => $this->user->id,
-            'name'    => $name,
-            'type'    => 'expense',
+            'name' => $name,
+            'type' => 'expense',
         ]);
     }
 
@@ -56,17 +56,17 @@ class RecurringTransactionsTest extends TestCase
     {
         return Category::create([
             'user_id' => $this->user->id,
-            'name'    => $name,
-            'type'    => 'income',
+            'name' => $name,
+            'type' => 'income',
         ]);
     }
 
     public function test_user_can_view_recurring_index_page(): void
     {
         $this->createRecurring([
-            'category_id'   => $this->expenseCategory()->id,
-            'name'          => 'Netflix Premium',
-            'amount'        => 1500,
+            'category_id' => $this->expenseCategory()->id,
+            'name' => 'Netflix Premium',
+            'amount' => 1500,
             'next_due_date' => now()->addDays(5)->toDateString(),
         ]);
 
@@ -87,12 +87,12 @@ class RecurringTransactionsTest extends TestCase
         $category = $this->expenseCategory('Utilities');
 
         $payload = [
-            'type'          => 'expense',
-            'name'          => 'Fiber Internet',
-            'description'   => '100 Mbps home connection',
-            'amount'        => 2000,
-            'category_id'   => $category->id,
-            'frequency'     => 'monthly',
+            'type' => 'expense',
+            'name' => 'Fiber Internet',
+            'description' => '100 Mbps home connection',
+            'amount' => 2000,
+            'category_id' => $category->id,
+            'frequency' => 'monthly',
             'next_due_date' => now()->addDays(10)->toDateString(),
             'reminder_days' => 5,
         ];
@@ -101,10 +101,10 @@ class RecurringTransactionsTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('recurring_transactions', [
-            'user_id'     => $this->user->id,
-            'type'        => 'expense',
-            'name'        => 'Fiber Internet',
-            'amount'      => 2000,
+            'user_id' => $this->user->id,
+            'type' => 'expense',
+            'name' => 'Fiber Internet',
+            'amount' => 2000,
             'category_id' => $category->id,
         ]);
     }
@@ -114,11 +114,11 @@ class RecurringTransactionsTest extends TestCase
         $category = $this->incomeCategory('Client Retainer');
 
         $payload = [
-            'type'          => 'income',
-            'name'          => 'Design Consultancy Retainer',
-            'amount'        => 45000,
-            'category_id'   => $category->id,
-            'frequency'     => 'monthly',
+            'type' => 'income',
+            'name' => 'Design Consultancy Retainer',
+            'amount' => 45000,
+            'category_id' => $category->id,
+            'frequency' => 'monthly',
             'next_due_date' => now()->addDays(15)->toDateString(),
         ];
 
@@ -126,10 +126,10 @@ class RecurringTransactionsTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('recurring_transactions', [
-            'user_id'     => $this->user->id,
-            'type'        => 'income',
-            'name'        => 'Design Consultancy Retainer',
-            'amount'      => 45000,
+            'user_id' => $this->user->id,
+            'type' => 'income',
+            'name' => 'Design Consultancy Retainer',
+            'amount' => 45000,
             'category_id' => $category->id,
         ]);
     }
@@ -138,40 +138,40 @@ class RecurringTransactionsTest extends TestCase
     {
         $fromAccount = Account::create([
             'user_id' => $this->user->id,
-            'name'    => 'Current Account',
-            'type'    => 'bank',
+            'name' => 'Current Account',
+            'type' => 'bank',
             'balance' => 50000,
         ]);
 
         $toAccount = Account::create([
             'user_id' => $this->user->id,
-            'name'    => 'DPS Account',
-            'type'    => 'bank',
+            'name' => 'DPS Account',
+            'type' => 'bank',
             'balance' => 20000,
         ]);
 
         $payload = [
-            'type'          => 'transfer',
-            'name'          => 'Monthly DPS Savings',
-            'amount'        => 10000,
-            'account_id'    => $fromAccount->id,
+            'type' => 'transfer',
+            'name' => 'Monthly DPS Savings',
+            'amount' => 10000,
+            'account_id' => $fromAccount->id,
             'to_account_id' => $toAccount->id,
-            'frequency'     => 'monthly',
+            'frequency' => 'monthly',
             'next_due_date' => now()->addDays(8)->toDateString(),
-            'total_cycles'  => 24,
+            'total_cycles' => 24,
         ];
 
         $response = $this->actingAs($this->user)->post(route('recurring.store'), $payload);
 
         $response->assertRedirect();
         $this->assertDatabaseHas('recurring_transactions', [
-            'user_id'       => $this->user->id,
-            'type'          => 'transfer',
-            'name'          => 'Monthly DPS Savings',
-            'amount'        => 10000,
-            'account_id'    => $fromAccount->id,
+            'user_id' => $this->user->id,
+            'type' => 'transfer',
+            'name' => 'Monthly DPS Savings',
+            'amount' => 10000,
+            'account_id' => $fromAccount->id,
             'to_account_id' => $toAccount->id,
-            'total_cycles'  => 24,
+            'total_cycles' => 24,
         ]);
     }
 
@@ -180,18 +180,18 @@ class RecurringTransactionsTest extends TestCase
         $otherUser = User::factory()->create();
         $otherAccount = Account::create([
             'user_id' => $otherUser->id,
-            'name'    => 'Other Bank',
-            'type'    => 'bank',
+            'name' => 'Other Bank',
+            'type' => 'bank',
             'balance' => 10000,
         ]);
 
         $response = $this->actingAs($this->user)->post(route('recurring.store'), [
-            'type'          => 'expense',
-            'name'          => 'Sneaky Recurring',
-            'amount'        => 1000,
-            'frequency'     => 'monthly',
+            'type' => 'expense',
+            'name' => 'Sneaky Recurring',
+            'amount' => 1000,
+            'frequency' => 'monthly',
             'next_due_date' => now()->addDays(5)->toDateString(),
-            'account_id'    => $otherAccount->id,
+            'account_id' => $otherAccount->id,
         ]);
 
         $response->assertSessionHasErrors('account_id');
@@ -203,16 +203,16 @@ class RecurringTransactionsTest extends TestCase
         $otherUser = User::factory()->create();
         $otherCategory = Category::create([
             'user_id' => $otherUser->id,
-            'name'    => 'Secret Category',
-            'type'    => 'expense',
+            'name' => 'Secret Category',
+            'type' => 'expense',
         ]);
 
         $response = $this->actingAs($this->user)->post(route('recurring.store'), [
-            'type'          => 'expense',
-            'name'          => 'Sneaky Category',
-            'amount'        => 1000,
-            'category_id'   => $otherCategory->id,
-            'frequency'     => 'monthly',
+            'type' => 'expense',
+            'name' => 'Sneaky Category',
+            'amount' => 1000,
+            'category_id' => $otherCategory->id,
+            'frequency' => 'monthly',
             'next_due_date' => now()->addDays(5)->toDateString(),
         ]);
 
@@ -223,20 +223,20 @@ class RecurringTransactionsTest extends TestCase
     public function test_user_can_update_recurring_transaction(): void
     {
         $item = $this->createRecurring([
-            'name'          => 'Cloud Hosting',
-            'amount'        => 3000,
+            'name' => 'Cloud Hosting',
+            'amount' => 3000,
             'next_due_date' => now()->addDays(12)->toDateString(),
         ]);
 
         $response = $this->actingAs($this->user)->put(route('recurring.update', $item->id), [
-            'name'   => 'Cloud Hosting Pro',
+            'name' => 'Cloud Hosting Pro',
             'amount' => 4500,
         ]);
 
         $response->assertRedirect();
         $this->assertDatabaseHas('recurring_transactions', [
-            'id'     => $item->id,
-            'name'   => 'Cloud Hosting Pro',
+            'id' => $item->id,
+            'name' => 'Cloud Hosting Pro',
             'amount' => 4500,
         ]);
     }
@@ -245,9 +245,9 @@ class RecurringTransactionsTest extends TestCase
     {
         $otherUser = User::factory()->create();
         $item = $this->createRecurring([
-            'user_id'       => $otherUser->id,
-            'name'          => 'Secret Sub',
-            'amount'        => 999,
+            'user_id' => $otherUser->id,
+            'name' => 'Secret Sub',
+            'amount' => 999,
             'next_due_date' => now()->addDays(5)->toDateString(),
         ]);
 
@@ -261,7 +261,7 @@ class RecurringTransactionsTest extends TestCase
             ->assertNotFound();
 
         $this->assertDatabaseHas('recurring_transactions', [
-            'id'   => $item->id,
+            'id' => $item->id,
             'name' => 'Secret Sub',
         ]);
     }
@@ -269,8 +269,8 @@ class RecurringTransactionsTest extends TestCase
     public function test_user_can_delete_recurring_transaction(): void
     {
         $item = $this->createRecurring([
-            'name'          => 'Magazine',
-            'amount'        => 500,
+            'name' => 'Magazine',
+            'amount' => 500,
             'next_due_date' => now()->addDays(3)->toDateString(),
         ]);
 
@@ -284,20 +284,20 @@ class RecurringTransactionsTest extends TestCase
     {
         $account = Account::create([
             'user_id' => $this->user->id,
-            'name'    => 'Checking Bank',
-            'type'    => 'bank',
+            'name' => 'Checking Bank',
+            'type' => 'bank',
             'balance' => 50000,
         ]);
 
         $category = $this->expenseCategory('Gym');
 
         $item = $this->createRecurring([
-            'account_id'    => $account->id,
-            'category_id'   => $category->id,
-            'name'          => 'Gym Membership',
-            'amount'        => 2000,
+            'account_id' => $account->id,
+            'category_id' => $category->id,
+            'name' => 'Gym Membership',
+            'amount' => 2000,
             'next_due_date' => '2026-09-01',
-            'auto_record'   => true,
+            'auto_record' => true,
         ]);
 
         $response = $this->actingAs($this->user)->post(route('recurring.settle', $item->id), [
@@ -306,13 +306,13 @@ class RecurringTransactionsTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('transactions', [
-            'user_id'     => $this->user->id,
-            'account_id'  => $account->id,
+            'user_id' => $this->user->id,
+            'account_id' => $account->id,
             'category_id' => $category->id,
-            'type'        => 'debit',
-            'amount'      => 2000,
-            'is_recurring'=> true,
-            'payee'       => 'Gym Membership',
+            'type' => 'debit',
+            'amount' => 2000,
+            'is_recurring' => true,
+            'payee' => 'Gym Membership',
         ]);
 
         $account->refresh();
@@ -325,21 +325,21 @@ class RecurringTransactionsTest extends TestCase
     {
         $account = Account::create([
             'user_id' => $this->user->id,
-            'name'    => 'Deposit Account',
-            'type'    => 'bank',
+            'name' => 'Deposit Account',
+            'type' => 'bank',
             'balance' => 15000,
         ]);
 
         $category = $this->incomeCategory('Consulting');
 
         $item = $this->createRecurring([
-            'type'          => 'income',
-            'account_id'    => $account->id,
-            'category_id'   => $category->id,
-            'name'          => 'Consulting Retainer',
-            'amount'        => 30000,
+            'type' => 'income',
+            'account_id' => $account->id,
+            'category_id' => $category->id,
+            'name' => 'Consulting Retainer',
+            'amount' => 30000,
             'next_due_date' => '2026-09-05',
-            'auto_record'   => true,
+            'auto_record' => true,
         ]);
 
         $response = $this->actingAs($this->user)->post(route('recurring.settle', $item->id), [
@@ -348,13 +348,13 @@ class RecurringTransactionsTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('transactions', [
-            'user_id'     => $this->user->id,
-            'account_id'  => $account->id,
+            'user_id' => $this->user->id,
+            'account_id' => $account->id,
             'category_id' => $category->id,
-            'type'        => 'credit',
-            'amount'      => 30000,
-            'is_recurring'=> true,
-            'payee'       => 'Consulting Retainer',
+            'type' => 'credit',
+            'amount' => 30000,
+            'is_recurring' => true,
+            'payee' => 'Consulting Retainer',
         ]);
 
         $account->refresh();
@@ -365,26 +365,26 @@ class RecurringTransactionsTest extends TestCase
     {
         $fromAccount = Account::create([
             'user_id' => $this->user->id,
-            'name'    => 'Checking',
-            'type'    => 'bank',
+            'name' => 'Checking',
+            'type' => 'bank',
             'balance' => 40000,
         ]);
 
         $toAccount = Account::create([
             'user_id' => $this->user->id,
-            'name'    => 'Savings Reserve',
-            'type'    => 'bank',
+            'name' => 'Savings Reserve',
+            'type' => 'bank',
             'balance' => 10000,
         ]);
 
         $item = $this->createRecurring([
-            'type'          => 'transfer',
-            'account_id'    => $fromAccount->id,
+            'type' => 'transfer',
+            'account_id' => $fromAccount->id,
             'to_account_id' => $toAccount->id,
-            'name'          => 'Auto Savings Allocation',
-            'amount'        => 5000,
+            'name' => 'Auto Savings Allocation',
+            'amount' => 5000,
             'next_due_date' => '2026-09-10',
-            'auto_record'   => true,
+            'auto_record' => true,
         ]);
 
         $response = $this->actingAs($this->user)->post(route('recurring.settle', $item->id), [
@@ -393,12 +393,12 @@ class RecurringTransactionsTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('transactions', [
-            'user_id'       => $this->user->id,
-            'account_id'    => $fromAccount->id,
+            'user_id' => $this->user->id,
+            'account_id' => $fromAccount->id,
             'to_account_id' => $toAccount->id,
-            'type'          => 'transfer',
-            'amount'        => 5000,
-            'is_recurring'  => true,
+            'type' => 'transfer',
+            'amount' => 5000,
+            'is_recurring' => true,
         ]);
 
         $fromAccount->refresh();
@@ -411,18 +411,18 @@ class RecurringTransactionsTest extends TestCase
     {
         $account = Account::create([
             'user_id' => $this->user->id,
-            'name'    => 'Daily Pass Account',
-            'type'    => 'bank',
+            'name' => 'Daily Pass Account',
+            'type' => 'bank',
             'balance' => 10000,
         ]);
 
         $item = $this->createRecurring([
-            'account_id'    => $account->id,
-            'name'          => 'Daily Commute Pass',
-            'amount'        => 200,
-            'frequency'     => 'daily',
+            'account_id' => $account->id,
+            'name' => 'Daily Commute Pass',
+            'amount' => 200,
+            'frequency' => 'daily',
             'next_due_date' => now()->toDateString(),
-            'auto_record'   => true,
+            'auto_record' => true,
         ]);
 
         $this->actingAs($this->user)->post(route('recurring.settle', $item->id), [
@@ -440,10 +440,10 @@ class RecurringTransactionsTest extends TestCase
     public function test_finite_cycles_complete_when_target_reached(): void
     {
         $item = $this->createRecurring([
-            'name'             => '6 Month Loan EMI',
-            'amount'           => 5000,
-            'next_due_date'    => '2026-09-01',
-            'total_cycles'     => 1,
+            'name' => '6 Month Loan EMI',
+            'amount' => 5000,
+            'next_due_date' => '2026-09-01',
+            'total_cycles' => 1,
             'cycles_completed' => 0,
         ]);
 
@@ -460,8 +460,8 @@ class RecurringTransactionsTest extends TestCase
     public function test_user_can_toggle_recurring_status(): void
     {
         $item = $this->createRecurring([
-            'name'          => 'Spotify Family',
-            'amount'        => 300,
+            'name' => 'Spotify Family',
+            'amount' => 300,
             'next_due_date' => now()->addDays(5)->toDateString(),
         ]);
 
@@ -493,51 +493,51 @@ class RecurringTransactionsTest extends TestCase
     {
         $bank = Account::create([
             'user_id' => $this->user->id,
-            'name'    => 'Operating Bank',
-            'type'    => 'bank',
+            'name' => 'Operating Bank',
+            'type' => 'bank',
             'balance' => 100000,
         ]);
 
         $savings = Account::create([
             'user_id' => $this->user->id,
-            'name'    => 'Emergency Reserve',
-            'type'    => 'bank',
+            'name' => 'Emergency Reserve',
+            'type' => 'bank',
             'balance' => 20000,
         ]);
 
         // Due expense
         $this->createRecurring([
-            'type'          => 'expense',
-            'account_id'    => $bank->id,
-            'name'          => 'Auto Internet',
-            'amount'        => 2000,
+            'type' => 'expense',
+            'account_id' => $bank->id,
+            'name' => 'Auto Internet',
+            'amount' => 2000,
             'next_due_date' => now()->subDay()->toDateString(),
-            'auto_record'   => true,
+            'auto_record' => true,
         ]);
 
         // Due income
         $this->createRecurring([
-            'type'          => 'income',
-            'account_id'    => $bank->id,
-            'name'          => 'Auto Salary',
-            'amount'        => 50000,
+            'type' => 'income',
+            'account_id' => $bank->id,
+            'name' => 'Auto Salary',
+            'amount' => 50000,
             'next_due_date' => now()->toDateString(),
-            'auto_record'   => true,
+            'auto_record' => true,
         ]);
 
         // Due transfer
         $this->createRecurring([
-            'type'          => 'transfer',
-            'account_id'    => $bank->id,
+            'type' => 'transfer',
+            'account_id' => $bank->id,
             'to_account_id' => $savings->id,
-            'name'          => 'Auto Transfer to Savings',
-            'amount'        => 10000,
+            'name' => 'Auto Transfer to Savings',
+            'amount' => 10000,
             'next_due_date' => now()->toDateString(),
-            'auto_record'   => true,
+            'auto_record' => true,
         ]);
 
         $service = app(RecurringTransactionService::class);
-        $job = new ProcessRecurringTransactionsJob();
+        $job = new ProcessRecurringTransactionsJob;
         $job->handle($service);
 
         // Bank balance: 100,000 - 2,000 (expense) + 50,000 (income) - 10,000 (transfer out) = 138,000
@@ -552,24 +552,24 @@ class RecurringTransactionsTest extends TestCase
     public function test_user_can_view_settlement_history_for_recurring_schedule(): void
     {
         $account = Account::create([
-            'user_id'  => $this->user->id,
-            'name'     => 'Checking Account',
-            'type'     => 'bank',
-            'balance'  => 50000,
+            'user_id' => $this->user->id,
+            'name' => 'Checking Account',
+            'type' => 'bank',
+            'balance' => 50000,
             'currency' => 'BDT',
         ]);
 
         $recurring = $this->createRecurring([
             'account_id' => $account->id,
-            'name'       => 'Internet Bill',
-            'amount'     => 1500,
-            'frequency'  => 'monthly',
+            'name' => 'Internet Bill',
+            'amount' => 1500,
+            'frequency' => 'monthly',
         ]);
 
         // Settle the commitment
         $this->actingAs($this->user)->post(route('recurring.settle', $recurring->id), [
-            'settle_date'        => '2026-09-05',
-            'account_id'         => $account->id,
+            'settle_date' => '2026-09-05',
+            'account_id' => $account->id,
             'record_transaction' => true,
         ]);
 
@@ -612,8 +612,8 @@ class RecurringTransactionsTest extends TestCase
         $otherUser = User::factory()->create();
         $otherRecurring = $this->createRecurring([
             'user_id' => $otherUser->id,
-            'name'    => 'Other Person Rent',
-            'amount'  => 25000,
+            'name' => 'Other Person Rent',
+            'amount' => 25000,
         ]);
 
         $response = $this->actingAs($this->user)->getJson(route('recurring.history', $otherRecurring->id));

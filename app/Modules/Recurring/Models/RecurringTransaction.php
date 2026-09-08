@@ -4,15 +4,15 @@ namespace App\Modules\Recurring\Models;
 
 use App\Modules\Account\Models\Account;
 use App\Modules\Transaction\Models\Category;
-use App\Traits\HasUuid;
 use App\Traits\BelongsToUser;
+use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class RecurringTransaction extends Model
 {
-    use HasUuid, BelongsToUser, SoftDeletes;
+    use BelongsToUser, HasUuid, SoftDeletes;
 
     // NOTE: user_id is intentionally NOT fillable (BelongsToUser trait covers web creates).
     protected $fillable = [
@@ -47,16 +47,16 @@ class RecurringTransaction extends Model
     protected function casts(): array
     {
         return [
-            'amount'           => 'decimal:2',
-            'next_due_date'    => 'date',
-            'last_paid_date'   => 'date',
-            'end_date'         => 'date',
-            'total_cycles'     => 'integer',
+            'amount' => 'decimal:2',
+            'next_due_date' => 'date',
+            'last_paid_date' => 'date',
+            'end_date' => 'date',
+            'total_cycles' => 'integer',
             'cycles_completed' => 'integer',
-            'auto_record'      => 'boolean',
-            'billing_day'      => 'integer',
-            'reminder_days'    => 'integer',
-            'metadata'         => 'array',
+            'auto_record' => 'boolean',
+            'billing_day' => 'integer',
+            'reminder_days' => 'integer',
+            'metadata' => 'array',
         ];
     }
 
@@ -119,14 +119,14 @@ class RecurringTransaction extends Model
     public function scopeOverdue($query)
     {
         return $query->where('status', 'active')
-                     ->whereDate('next_due_date', '<', now()->toDateString());
+            ->whereDate('next_due_date', '<', now()->toDateString());
     }
 
     public function scopeDueSoon($query, int $days = 7)
     {
         return $query->where('status', 'active')
-                     ->whereDate('next_due_date', '>=', now()->toDateString())
-                     ->whereDate('next_due_date', '<=', now()->addDays($days)->toDateString());
+            ->whereDate('next_due_date', '>=', now()->toDateString())
+            ->whereDate('next_due_date', '<=', now()->addDays($days)->toDateString());
     }
 
     // ─── Accessors ───────────────────────────────────────────
@@ -143,20 +143,23 @@ class RecurringTransaction extends Model
 
     public function getIsDueSoonAttribute(): bool
     {
-        if ($this->is_overdue) return false;
+        if ($this->is_overdue) {
+            return false;
+        }
+
         return $this->status === 'active' && $this->days_until_due <= $this->reminder_days;
     }
 
     public function getMonthlyAmountAttribute(): float
     {
         return match ($this->frequency) {
-            'daily'       => round((float) $this->amount * 30, 2),
-            'weekly'      => round((float) $this->amount * 4.33, 2),
+            'daily' => round((float) $this->amount * 30, 2),
+            'weekly' => round((float) $this->amount * 4.33, 2),
             'fortnightly' => round((float) $this->amount * 2.17, 2),
-            'monthly'     => (float) $this->amount,
-            'quarterly'   => round((float) $this->amount / 3, 2),
-            'yearly'      => round((float) $this->amount / 12, 2),
-            default       => (float) $this->amount,
+            'monthly' => (float) $this->amount,
+            'quarterly' => round((float) $this->amount / 3, 2),
+            'yearly' => round((float) $this->amount / 12, 2),
+            default => (float) $this->amount,
         };
     }
 
@@ -178,13 +181,13 @@ class RecurringTransaction extends Model
 
         // Advance the calendar date
         $this->next_due_date = match ($this->frequency) {
-            'daily'       => $this->next_due_date->addDay(),
-            'weekly'      => $this->next_due_date->addWeek(),
+            'daily' => $this->next_due_date->addDay(),
+            'weekly' => $this->next_due_date->addWeek(),
             'fortnightly' => $this->next_due_date->addWeeks(2),
-            'monthly'     => $this->next_due_date->addMonth(),
-            'quarterly'   => $this->next_due_date->addMonths(3),
-            'yearly'      => $this->next_due_date->addYear(),
-            default       => $this->next_due_date->addMonth(),
+            'monthly' => $this->next_due_date->addMonth(),
+            'quarterly' => $this->next_due_date->addMonths(3),
+            'yearly' => $this->next_due_date->addYear(),
+            default => $this->next_due_date->addMonth(),
         };
 
         // If end date exceeded, complete the commitment

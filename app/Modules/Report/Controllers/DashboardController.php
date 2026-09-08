@@ -3,15 +3,18 @@
 namespace App\Modules\Report\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Account\Models\Account;
 use App\Modules\Account\Services\AccountService;
-use App\Modules\Transaction\Services\TransactionService;
-use App\Modules\Snapshot\Services\SnapshotService;
-use App\Modules\Goal\Services\GoalService;
+use App\Modules\Debt\Models\Debt;
 use App\Modules\Debt\Services\DebtService;
-use App\Modules\Recurring\Services\RecurringTransactionService;
-use App\Modules\HealthScore\Services\HealthScoreService;
 use App\Modules\Forecast\Services\CashflowForecastService;
+use App\Modules\Goal\Models\Goal;
+use App\Modules\Goal\Services\GoalService;
+use App\Modules\HealthScore\Services\HealthScoreService;
 use App\Modules\Insight\Models\Insight;
+use App\Modules\Recurring\Services\RecurringTransactionService;
+use App\Modules\Snapshot\Services\SnapshotService;
+use App\Modules\Transaction\Services\TransactionService;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,12 +43,12 @@ class DashboardController extends Controller
             'growthTrend' => $this->snapshotService->getGrowthTrend(6),
             'goalsSummary' => $this->goalService->getSummary(),
             'debtSummary' => $this->debtService->getSummary(),
-            'recentDebts' => \App\Modules\Debt\Models\Debt::where('user_id', auth()->id())->active()->latest()->limit(3)->get(),
-            'recentGoals' => \App\Modules\Goal\Models\Goal::where('user_id', auth()->id())->active()->latest()->limit(3)->get(),
+            'recentDebts' => Debt::where('user_id', auth()->id())->active()->latest()->limit(3)->get(),
+            'recentGoals' => Goal::where('user_id', auth()->id())->active()->latest()->limit(3)->get(),
             'unreadInsights' => Insight::unread()->active()->latest()->limit(5)->get(),
             'upcomingRecurring' => $this->recurringService->getUpcoming(5),
             'recurringSummary' => $this->recurringService->getSummary(),
-            'accounts' => \App\Modules\Account\Models\Account::where('user_id', auth()->id())->where('is_active', true)->orderBy('name')->get(['id', 'name', 'type', 'balance', 'currency']),
+            'accounts' => Account::where('user_id', auth()->id())->where('is_active', true)->orderBy('name')->get(['id', 'name', 'type', 'balance', 'currency']),
             'healthScore' => $this->healthScoreService->getScore(),
             'netWorthBreakdown' => $this->accountService->getNetWorthBreakdown(),
             'forecast' => $this->forecastService->getForecast(),

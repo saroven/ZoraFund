@@ -6,7 +6,6 @@ use App\Modules\Budget\Models\Budget;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 
 class BudgetService
 {
@@ -137,7 +136,7 @@ class BudgetService
         $budget = Budget::where('user_id', $userId)
             ->where('category_id', $data['category_id'])
             ->where('month', $month)
-            ->first() ?? new Budget();
+            ->first() ?? new Budget;
         $budget->user_id = $userId;
         $budget->category_id = $data['category_id'];
         $budget->month = $month;

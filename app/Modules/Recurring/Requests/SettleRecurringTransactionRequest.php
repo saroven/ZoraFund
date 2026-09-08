@@ -15,9 +15,9 @@ class SettleRecurringTransactionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'settle_date'        => ['nullable', 'date'],
-            'account_id'         => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
-            'to_account_id'      => ['nullable', 'different:account_id', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
+            'settle_date' => ['nullable', 'date'],
+            'account_id' => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
+            'to_account_id' => ['nullable', 'different:account_id', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
             'record_transaction' => ['nullable', 'boolean'],
         ];
     }

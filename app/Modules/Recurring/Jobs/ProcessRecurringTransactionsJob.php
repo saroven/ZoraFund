@@ -8,8 +8,8 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
@@ -24,7 +24,7 @@ class ProcessRecurringTransactionsJob implements ShouldQueue
 
     public function middleware(): array
     {
-        return [new WithoutOverlapping()];
+        return [new WithoutOverlapping];
     }
 
     public function handle(RecurringTransactionService $recurringTransactionService): void
@@ -41,7 +41,7 @@ class ProcessRecurringTransactionsJob implements ShouldQueue
 
         foreach ($dueRecurring as $recurring) {
             // Transfer type requires destination account
-            if ($recurring->type === 'transfer' && !$recurring->to_account_id) {
+            if ($recurring->type === 'transfer' && ! $recurring->to_account_id) {
                 continue;
             }
 
@@ -66,7 +66,7 @@ class ProcessRecurringTransactionsJob implements ShouldQueue
                         break;
                     }
                 } catch (\Throwable $e) {
-                    Log::error("Failed auto-recording recurring transaction {$recurring->id}: " . $e->getMessage());
+                    Log::error("Failed auto-recording recurring transaction {$recurring->id}: ".$e->getMessage());
                     break;
                 }
             }

@@ -45,7 +45,7 @@ return new class extends Migration
         Schema::table('transactions', function (Blueprint $table) {
             try {
                 $table->dropForeign(['debt_id']);
-            } catch (\Throwable) {
+            } catch (Throwable) {
             }
         });
         Schema::dropIfExists('debts');

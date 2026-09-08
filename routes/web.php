@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QuickSearchController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -17,7 +18,7 @@ Route::get('/', function () {
 // Dashboard route is registered via Report module routes
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/quick-search', [\App\Http\Controllers\QuickSearchController::class, 'search'])
+    Route::get('/quick-search', [QuickSearchController::class, 'search'])
         ->middleware('throttle:30,1')
         ->name('quick-search');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

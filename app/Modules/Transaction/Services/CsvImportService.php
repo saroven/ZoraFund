@@ -2,7 +2,8 @@
 
 namespace App\Modules\Transaction\Services;
 
-use App\Modules\Transaction\Services\TransactionService;
+use App\Modules\Account\Models\Account;
+use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -19,14 +20,14 @@ class CsvImportService
     public function validateAndImport(UploadedFile $file, int|string $accountId): array
     {
         $ext = strtolower($file->getClientOriginalExtension());
-        if (!in_array($ext, ['csv', 'txt'])) {
+        if (! in_array($ext, ['csv', 'txt'])) {
             return [
                 'success' => false,
                 'message' => 'The uploaded file must be a valid CSV file (.csv format).',
             ];
         }
 
-        if (!$file->isValid()) {
+        if (! $file->isValid()) {
             return [
                 'success' => false,
                 'message' => 'Uploaded file is invalid or corrupted.',
@@ -34,7 +35,7 @@ class CsvImportService
         }
 
         $handle = @fopen($file->getPathname(), 'r');
-        if (!$handle) {
+        if (! $handle) {
             return [
                 'success' => false,
                 'message' => 'Unable to read the CSV file.',
@@ -44,6 +45,7 @@ class CsvImportService
         $header = fgetcsv($handle);
         if ($header === false) {
             fclose($handle);
+
             return [
                 'success' => false,
                 'message' => 'The uploaded CSV file is empty.',
@@ -51,7 +53,7 @@ class CsvImportService
         }
 
         // Resolve column indices dynamically from the header row
-        $cleanHeader = array_map(fn($col) => strtolower(trim((string) $col)), $header);
+        $cleanHeader = array_map(fn ($col) => strtolower(trim((string) $col)), $header);
 
         $dateIdx = null;
         $descIdx = null;
@@ -72,6 +74,7 @@ class CsvImportService
 
         if ($dateIdx === null || $descIdx === null || $amountIdx === null) {
             fclose($handle);
+
             return [
                 'success' => false,
                 'message' => 'Invalid CSV header format. Required columns: Date, Description, and Amount.',
@@ -79,9 +82,10 @@ class CsvImportService
         }
 
         // Validate account ownership
-        $account = \App\Modules\Account\Models\Account::where('user_id', auth()->id())->find($accountId);
-        if (!$account) {
+        $account = Account::where('user_id', auth()->id())->find($accountId);
+        if (! $account) {
             fclose($handle);
+
             return [
                 'success' => false,
                 'message' => 'Unauthorized or invalid account specified for import.',
@@ -92,7 +96,9 @@ class CsvImportService
 
         DB::transaction(function () use ($handle, $accountId, $dateIdx, $descIdx, $amountIdx, $typeIdx, &$importedCount) {
             while (($row = fgetcsv($handle)) !== false) {
-                if (empty($row) || count($row) < 3) continue;
+                if (empty($row) || count($row) < 3) {
+                    continue;
+                }
 
                 $dateRaw = trim($row[$dateIdx] ?? '');
                 $description = trim($row[$descIdx] ?? 'Imported Transaction');
@@ -101,7 +107,7 @@ class CsvImportService
 
                 $timestamp = strtotime($dateRaw);
                 // Reject invalid or unparseable dates instead of defaulting to today
-                if (!$timestamp) {
+                if (! $timestamp) {
                     continue;
                 }
                 $date = date('Y-m-d', $timestamp);
@@ -109,10 +115,10 @@ class CsvImportService
                 $type = in_array($typeRaw, ['credit', 'income', 'topup']) ? 'credit' : 'debit';
 
                 if ($amount > 0) {
-                    $refHash = 'CSV-' . md5($accountId . '|' . $date . '|' . $description . '|' . $amount . '|' . $type);
+                    $refHash = 'CSV-'.md5($accountId.'|'.$date.'|'.$description.'|'.$amount.'|'.$type);
 
                     // Skip exact duplicate imports to prevent double-counting ledger balances
-                    if (\App\Modules\Transaction\Models\Transaction::where('account_id', $accountId)->where('reference', $refHash)->exists()) {
+                    if (Transaction::where('account_id', $accountId)->where('reference', $refHash)->exists()) {
                         continue;
                     }
 

@@ -2,10 +2,14 @@
 
 namespace App\Http\Middleware;
 
-use Illuminate\Http\Request;
-use Inertia\Middleware;
+use App\Models\User;
 use App\Modules\Account\Models\Account;
 use App\Modules\Insight\Models\Insight;
+use App\Modules\Notification\Services\ReminderService;
+use App\Modules\Transaction\Models\Category;
+use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
+use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -45,10 +49,10 @@ class HandleInertiaRequests extends Middleware
                 ? Account::active()->select('id', 'name', 'type', 'balance')->get()
                 : [],
             'categories' => fn () => $request->user()
-                ? \App\Modules\Transaction\Models\Category::userCategories($request->user()->id)->get(['id', 'name', 'type', 'color', 'is_system'])
+                ? Category::userCategories($request->user()->id)->get(['id', 'name', 'type', 'color', 'is_system'])
                 : [],
             'customCategories' => fn () => $request->user()
-                ? \App\Modules\Transaction\Models\Category::custom($request->user()->id)->get(['id', 'name', 'type', 'color'])
+                ? Category::custom($request->user()->id)->get(['id', 'name', 'type', 'color'])
                 : [],
             'unreadInsightsCount' => fn () => $request->user()
                 ? Insight::active()->unread()->count()
@@ -56,6 +60,25 @@ class HandleInertiaRequests extends Middleware
             'globalInsights' => fn () => $request->user()
                 ? Insight::active()->orderBy('is_read')->orderBy('created_at', 'desc')->limit(15)->get()
                 : [],
+            'unreadNotificationsCount' => fn () => $request->user()
+                ? DatabaseNotification::where('notifiable_type', User::class)
+                    ->where('notifiable_id', $request->user()->id)
+                    ->whereNull('read_at')->count()
+                : 0,
+            'upcomingDue' => function () use ($request) {
+                if (! $request->user()) {
+                    return [];
+                }
+
+                try {
+                    return app(ReminderService::class)->upcoming(5);
+                } catch (\Throwable $e) {
+                    // Bell preview must never take down a page — but never fail silently either.
+                    report($e);
+
+                    return [];
+                }
+            },
         ];
     }
 }

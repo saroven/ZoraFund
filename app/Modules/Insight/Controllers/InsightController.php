@@ -36,6 +36,7 @@ class InsightController extends Controller
         Gate::authorize('update', $insight);
 
         $insight->markAsRead();
+
         return back()->with('success', 'Insight marked as read.');
     }
 
@@ -54,6 +55,7 @@ class InsightController extends Controller
         Gate::authorize('delete', $insight);
 
         $insight->delete();
+
         return back()->with('success', 'Insight dismissed.');
     }
 }

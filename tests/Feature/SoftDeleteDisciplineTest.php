@@ -14,7 +14,9 @@ class SoftDeleteDisciplineTest extends TestCase
     use RefreshDatabase;
 
     private User $owner;
+
     private User $attacker;
+
     private AccountService $accountService;
 
     protected function setUp(): void

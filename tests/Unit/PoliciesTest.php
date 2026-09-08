@@ -23,6 +23,7 @@ class PoliciesTest extends TestCase
     use RefreshDatabase;
 
     private User $user1;
+
     private User $user2;
 
     protected function setUp(): void
@@ -34,7 +35,7 @@ class PoliciesTest extends TestCase
 
     public function test_goal_policy_authorizes_owner_and_denies_other_user(): void
     {
-        $policy = new GoalPolicy();
+        $policy = new GoalPolicy;
         $goal = new Goal(['name' => 'Emergency Fund', 'target_amount' => 1000]);
         $goal->user_id = $this->user1->id;
 
@@ -53,7 +54,7 @@ class PoliciesTest extends TestCase
 
     public function test_budget_policy_authorizes_owner_and_denies_other_user(): void
     {
-        $policy = new BudgetPolicy();
+        $policy = new BudgetPolicy;
         $budget = new Budget(['amount' => 500, 'month' => '2026-09']);
         $budget->user_id = $this->user1->id;
 
@@ -71,7 +72,7 @@ class PoliciesTest extends TestCase
 
     public function test_debt_policy_authorizes_owner_and_denies_other_user(): void
     {
-        $policy = new DebtPolicy();
+        $policy = new DebtPolicy;
         $debt = new Debt(['name' => 'Car Loan', 'type' => 'car_loan', 'total_amount' => 15000, 'current_balance' => 10000]);
         $debt->user_id = $this->user1->id;
 
@@ -89,7 +90,7 @@ class PoliciesTest extends TestCase
 
     public function test_recurring_transaction_policy_authorizes_owner_and_denies_other_user(): void
     {
-        $policy = new RecurringTransactionPolicy();
+        $policy = new RecurringTransactionPolicy;
         $recurring = new RecurringTransaction(['name' => 'Netflix', 'type' => 'expense', 'amount' => 15, 'frequency' => 'monthly', 'next_due_date' => now()]);
         $recurring->user_id = $this->user1->id;
 
@@ -107,7 +108,7 @@ class PoliciesTest extends TestCase
 
     public function test_insight_policy_authorizes_owner_and_denies_other_user(): void
     {
-        $policy = new InsightPolicy();
+        $policy = new InsightPolicy;
         $insight = new Insight(['type' => 'low_balance', 'title' => 'Warning', 'description' => 'Low funds', 'severity' => 'warning']);
         $insight->user_id = $this->user1->id;
 
@@ -125,7 +126,7 @@ class PoliciesTest extends TestCase
 
     public function test_category_policy_prevents_system_category_mutation_and_protects_custom_categories(): void
     {
-        $policy = new CategoryPolicy();
+        $policy = new CategoryPolicy;
 
         $systemCategory = new Category(['name' => 'Food', 'type' => 'expense', 'is_system' => true]);
         $userCategory = new Category(['name' => 'Hobby', 'type' => 'expense', 'is_system' => false]);

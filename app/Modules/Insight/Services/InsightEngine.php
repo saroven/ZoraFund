@@ -2,10 +2,10 @@
 
 namespace App\Modules\Insight\Services;
 
+use App\Modules\Account\Models\Account;
+use App\Modules\Goal\Models\Goal;
 use App\Modules\Insight\Models\Insight;
 use App\Modules\Transaction\Models\Transaction;
-use App\Modules\Goal\Models\Goal;
-use App\Modules\Account\Models\Account;
 
 class InsightEngine
 {
@@ -42,17 +42,19 @@ class InsightEngine
                 return true;
             }
             $data = is_array($insight->data) ? $insight->data : [];
+
             // Loose compare: null category (uncategorized) vs null, uuid vs string.
             return ($data[$key] ?? null) == $keyValue;
         });
 
         if ($existing) {
             $existing->update($attributes);
+
             return;
         }
 
         $data = $attributes['data'] ?? [];
-        if ($key !== null && !array_key_exists($key, $data)) {
+        if ($key !== null && ! array_key_exists($key, $data)) {
             $data[$key] = $keyValue;
         }
 
@@ -76,7 +78,9 @@ class InsightEngine
             ->whereYear('transaction_date', now()->year)
             ->sum('amount');
 
-        if ($totalExpense <= 0) return;
+        if ($totalExpense <= 0) {
+            return;
+        }
 
         $categorySpending = Transaction::withoutGlobalScopes()
             ->where('user_id', $userId)
@@ -99,7 +103,7 @@ class InsightEngine
                     $spending->category_id,
                     [
                         'title' => "High spending on {$categoryName}",
-                        'description' => "You've spent " . number_format($percentage, 1) . "% of your monthly expenses on {$categoryName} (৳" . number_format($spending->total, 2) . ").",
+                        'description' => "You've spent ".number_format($percentage, 1)."% of your monthly expenses on {$categoryName} (৳".number_format($spending->total, 2).').',
                         'severity' => $percentage > 50 ? 'critical' : 'warning',
                         'data' => [
                             'category_id' => $spending->category_id,
@@ -125,7 +129,7 @@ class InsightEngine
             ->get();
 
         foreach ($goals as $goal) {
-            if (!$goal->is_on_track && !$goal->is_overdue) {
+            if (! $goal->is_on_track && ! $goal->is_overdue) {
                 $this->upsertInsight(
                     $userId,
                     'goal_at_risk',
@@ -184,7 +188,7 @@ class InsightEngine
                     null,
                     [
                         'title' => 'Income has decreased significantly',
-                        'description' => "Your income this month (৳" . number_format($thisMonthIncome, 2) . ") is " . number_format(abs($changePercent), 1) . "% lower than last month.",
+                        'description' => 'Your income this month (৳'.number_format($thisMonthIncome, 2).') is '.number_format(abs($changePercent), 1).'% lower than last month.',
                         'severity' => abs($changePercent) > 50 ? 'critical' : 'warning',
                         'data' => [
                             'this_month' => $thisMonthIncome,
@@ -217,7 +221,7 @@ class InsightEngine
                 $account->id,
                 [
                     'title' => "Low balance in {$account->name}",
-                    'description' => "Your {$account->name} account has only ৳" . number_format($account->balance, 2) . " remaining.",
+                    'description' => "Your {$account->name} account has only ৳".number_format($account->balance, 2).' remaining.',
                     'severity' => $account->balance < 100 ? 'critical' : 'warning',
                     'data' => [
                         'account_id' => $account->id,
@@ -266,7 +270,7 @@ class InsightEngine
                 null,
                 [
                     'title' => 'Unusual spending detected today',
-                    'description' => "You've spent ৳" . number_format($todaySpending, 2) . " today, which is " . number_format($todaySpending / $avgDailySpending, 1) . "x your daily average.",
+                    'description' => "You've spent ৳".number_format($todaySpending, 2).' today, which is '.number_format($todaySpending / $avgDailySpending, 1).'x your daily average.',
                     'severity' => 'info',
                     'data' => [
                         'today' => $todaySpending,

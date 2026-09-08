@@ -4,13 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Account\Models\Account;
-use App\Modules\Budget\Models\Budget;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Goal\Models\Goal;
 use App\Modules\Insight\Models\Insight;
+use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 /**
@@ -27,6 +28,7 @@ class TenantIsolationTest extends TestCase
     use RefreshDatabase;
 
     private User $owner;
+
     private User $attacker;
 
     protected function setUp(): void
@@ -171,7 +173,7 @@ class TenantIsolationTest extends TestCase
 
     public function test_cross_user_recurring_transaction_routes_are_not_found(): void
     {
-        $recurring = new \App\Modules\Recurring\Models\RecurringTransaction([
+        $recurring = new RecurringTransaction([
             'name' => 'Owner Subscription',
             'type' => 'expense',
             'amount' => 50,
@@ -270,7 +272,7 @@ class TenantIsolationTest extends TestCase
     public function test_csv_import_cannot_target_victims_account(): void
     {
         $victimAccount = $this->ownerAccount();
-        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('test.csv', "Date,Type,Amount,Description\n2026-09-01,debit,100,Test\n");
+        $file = UploadedFile::fake()->createWithContent('test.csv', "Date,Type,Amount,Description\n2026-09-01,debit,100,Test\n");
 
         $response = $this->actingAs($this->attacker)->post(route('transactions.import'), [
             'account_id' => $victimAccount->id,
