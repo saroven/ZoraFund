@@ -18,4 +18,15 @@ class ReminderController extends Controller
 
         return redirect()->back()->with('success', 'Reminder preferences updated.');
     }
+
+    public function bulkUpdateRules(\Illuminate\Http\Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'enabled' => ['required', 'boolean'],
+        ]);
+
+        $this->reminders->bulkUpdateUserRules(auth()->id(), $validated['enabled']);
+
+        return redirect()->back()->with('success', 'All reminder preferences updated.');
+    }
 }

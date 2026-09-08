@@ -30,6 +30,17 @@ export default function Edit({
     const user = usePage().props.auth.user;
     const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
 
+    const handleTabChange = (tab: TabKey) => {
+        setActiveTab(tab);
+        try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('tab', tab);
+            window.history.replaceState({}, '', url.toString());
+        } catch {
+            /* non-browser render */
+        }
+    };
+
     return (
         <AppLayout header="Profile & Security">
             <Head title="Profile & Security" />
@@ -64,12 +75,12 @@ export default function Edit({
                 </div>
 
                 {/* Profile Navigation Tabs (Responsive) */}
-                <div className="flex border border-slate-900 text-xs font-mono w-full sm:max-w-lg">
+                <div className="flex border border-slate-900 text-xs font-mono w-full sm:max-w-xl overflow-x-auto scrollbar-none flex-nowrap">
                     <button
                         type="button"
-                        onClick={() => setActiveTab('profile')}
+                        onClick={() => handleTabChange('profile')}
                         aria-pressed={activeTab === 'profile'}
-                        className={`flex-1 py-2.5 px-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`flex-1 min-w-[85px] shrink-0 py-2.5 px-3 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'profile' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
                     >
@@ -78,9 +89,9 @@ export default function Edit({
                     </button>
                     <button
                         type="button"
-                        onClick={() => setActiveTab('security')}
+                        onClick={() => handleTabChange('security')}
                         aria-pressed={activeTab === 'security'}
-                        className={`flex-1 py-2.5 px-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`flex-1 min-w-[85px] shrink-0 py-2.5 px-3 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'security' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
                     >
@@ -89,9 +100,9 @@ export default function Edit({
                     </button>
                     <button
                         type="button"
-                        onClick={() => setActiveTab('reminders')}
+                        onClick={() => handleTabChange('reminders')}
                         aria-pressed={activeTab === 'reminders'}
-                        className={`flex-1 py-2.5 px-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`flex-1 min-w-[85px] shrink-0 py-2.5 px-3 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'reminders' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
                     >
@@ -100,9 +111,9 @@ export default function Edit({
                     </button>
                     <button
                         type="button"
-                        onClick={() => setActiveTab('data')}
+                        onClick={() => handleTabChange('data')}
                         aria-pressed={activeTab === 'data'}
-                        className={`flex-1 py-2.5 px-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`flex-1 min-w-[85px] shrink-0 py-2.5 px-3 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'data' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
                     >
@@ -111,9 +122,9 @@ export default function Edit({
                     </button>
                     <button
                         type="button"
-                        onClick={() => setActiveTab('danger')}
+                        onClick={() => handleTabChange('danger')}
                         aria-pressed={activeTab === 'danger'}
-                        className={`flex-1 py-2.5 px-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`flex-1 min-w-[85px] shrink-0 py-2.5 px-3 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'danger' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
                     >

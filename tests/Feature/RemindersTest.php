@@ -144,6 +144,25 @@ class RemindersTest extends TestCase
         $this->assertSame([], $fresh->channels);
     }
 
+    public function test_bulk_rule_update_updates_all_user_rules(): void
+    {
+        $service = app(ReminderService::class);
+        $service->ensureDefaultRules($this->user->id);
+
+        $other = User::factory()->create();
+        $service->ensureDefaultRules($other->id);
+
+        $this->actingAs($this->user)
+            ->patch(route('reminders.rules.bulk-update'), ['enabled' => false])
+            ->assertRedirect();
+
+        $userRules = ReminderRule::withoutGlobalScopes()->where('user_id', $this->user->id)->get();
+        $otherRules = ReminderRule::withoutGlobalScopes()->where('user_id', $other->id)->get();
+
+        $this->assertTrue($userRules->every(fn ($r) => $r->enabled === false));
+        $this->assertTrue($otherRules->every(fn ($r) => $r->enabled === true));
+    }
+
     public function test_build_and_notify_is_idempotent_even_after_read(): void
     {
         $this->createRecurring(['next_due_date' => now()->addDay()->toDateString()]);

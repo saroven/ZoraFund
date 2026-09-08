@@ -223,4 +223,11 @@ class ReminderService
 
         return $rule->fresh();
     }
+
+    public function bulkUpdateUserRules(string|int $userId, bool $enabled): void
+    {
+        ReminderRule::withoutGlobalScopes()
+            ->where('user_id', $userId)
+            ->update(['enabled' => $enabled]);
+    }
 }
