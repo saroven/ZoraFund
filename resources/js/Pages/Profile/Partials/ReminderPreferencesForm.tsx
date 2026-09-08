@@ -195,7 +195,7 @@ function RuleCard({ rule }: { rule: ReminderRule }) {
                                 {days.length === 0 ? 'Nothing selected' : `${days.length} of 4 selected`}
                             </p>
                         </div>
-                        <div className="grid grid-cols-4 gap-2" role="group" aria-label={`${meta.label} reminder timing`}>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label={`${meta.label} reminder timing`}>
                             {DAY_OPTIONS.map((opt) => {
                                 const on = days.includes(opt.value);
                                 return (

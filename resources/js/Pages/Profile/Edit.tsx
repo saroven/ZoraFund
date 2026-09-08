@@ -74,68 +74,69 @@ export default function Edit({
                     </div>
                 </div>
 
-                {/* Profile Navigation Tabs (Responsive) */}
-                <div className="flex border border-slate-900 text-xs font-mono w-full sm:max-w-xl overflow-x-auto scrollbar-none flex-nowrap">
+                {/* Profile Navigation Tabs (5-Column Grid — 100% Visible on Mobile) */}
+                <div className="grid grid-cols-5 border border-slate-900 text-[10px] sm:text-xs font-mono w-full sm:max-w-2xl divide-x divide-slate-900 bg-white">
                     <button
                         type="button"
                         onClick={() => handleTabChange('profile')}
                         aria-pressed={activeTab === 'profile'}
-                        className={`flex-1 min-w-[85px] shrink-0 py-2.5 px-3 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`py-2 sm:py-2.5 px-1 sm:px-3 font-bold uppercase transition-colors flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-center ${
                             activeTab === 'profile' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
                     >
-                        <User className="h-4 w-4 shrink-0" />
-                        <span>Profile</span>
+                        <User className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                        <span className="truncate">Profile</span>
                     </button>
                     <button
                         type="button"
                         onClick={() => handleTabChange('security')}
                         aria-pressed={activeTab === 'security'}
-                        className={`flex-1 min-w-[85px] shrink-0 py-2.5 px-3 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`py-2 sm:py-2.5 px-1 sm:px-3 font-bold uppercase transition-colors flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-center ${
                             activeTab === 'security' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
                     >
-                        <KeyRound className="h-4 w-4 shrink-0" />
-                        <span>Security</span>
+                        <KeyRound className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                        <span className="truncate">Security</span>
                     </button>
                     <button
                         type="button"
                         onClick={() => handleTabChange('reminders')}
                         aria-pressed={activeTab === 'reminders'}
-                        className={`flex-1 min-w-[85px] shrink-0 py-2.5 px-3 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`py-2 sm:py-2.5 px-1 sm:px-3 font-bold uppercase transition-colors flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-center ${
                             activeTab === 'reminders' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
                     >
-                        <BellRing className="h-4 w-4 shrink-0" />
-                        <span>Reminders</span>
+                        <BellRing className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                        <span className="truncate sm:hidden">Alerts</span>
+                        <span className="hidden sm:inline">Reminders</span>
                     </button>
                     <button
                         type="button"
                         onClick={() => handleTabChange('data')}
                         aria-pressed={activeTab === 'data'}
-                        className={`flex-1 min-w-[85px] shrink-0 py-2.5 px-3 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`py-2 sm:py-2.5 px-1 sm:px-3 font-bold uppercase transition-colors flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-center ${
                             activeTab === 'data' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
                     >
-                        <Download className="h-4 w-4 shrink-0" />
-                        <span>Data</span>
+                        <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                        <span className="truncate">Data</span>
                     </button>
                     <button
                         type="button"
                         onClick={() => handleTabChange('danger')}
                         aria-pressed={activeTab === 'danger'}
-                        className={`flex-1 min-w-[85px] shrink-0 py-2.5 px-3 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`py-2 sm:py-2.5 px-1 sm:px-3 font-bold uppercase transition-colors flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 cursor-pointer text-center ${
                             activeTab === 'danger' ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 hover:bg-slate-50'
                         }`}
                     >
-                        <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
-                        <span>Danger</span>
+                        <AlertTriangle className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-rose-600 shrink-0" />
+                        <span className="truncate">Danger</span>
                     </button>
                 </div>
 
                 {/* Form Sections */}
                 {activeTab === 'profile' && (
-                    <div className="border-2 border-slate-900 bg-white p-4 sm:p-6 lg:p-8">
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-6 lg:p-8">
                         <UpdateProfileInformationForm
                             mustVerifyEmail={mustVerifyEmail}
                             status={status}
@@ -145,19 +146,19 @@ export default function Edit({
                 )}
 
                 {activeTab === 'security' && (
-                    <div className="border-2 border-slate-900 bg-white p-4 sm:p-6 lg:p-8">
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-6 lg:p-8">
                         <UpdatePasswordForm className="max-w-2xl" />
                     </div>
                 )}
 
                 {activeTab === 'reminders' && (
-                    <div className="border-2 border-slate-900 bg-white p-4 sm:p-6 lg:p-8">
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-6 lg:p-8">
                         <ReminderPreferencesForm rules={reminderRules} />
                     </div>
                 )}
 
                 {activeTab === 'data' && (
-                    <div className="border-2 border-slate-900 bg-white p-4 sm:p-6 lg:p-8">
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-6 lg:p-8">
                         <div className="space-y-6 max-w-2xl">
                             <div className="pb-4 border-b border-slate-200">
                                 <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">DATA & PRIVACY</span>
@@ -187,7 +188,7 @@ export default function Edit({
                 )}
 
                 {activeTab === 'danger' && (
-                    <div className="border-2 border-slate-900 bg-white p-4 sm:p-6 lg:p-8">
+                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-6 lg:p-8">
                         <DeleteUserForm className="max-w-2xl" />
                     </div>
                 )}
