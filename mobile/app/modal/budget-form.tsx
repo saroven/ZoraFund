@@ -29,17 +29,20 @@ export default function BudgetFormModal() {
   const currentMonth = new Date().getMonth() + 1;
   const currentYear = new Date().getFullYear();
 
-  const { data: budgets = [] } = useBudgets(currentMonth, currentYear);
-  const { data: categories = [] } = useCategories();
+  const { data: budgets } = useBudgets(currentMonth, currentYear);
+  const { data: categories } = useCategories();
+
+  const budgetsList = Array.isArray(budgets) ? budgets : [];
+  const categoriesList = Array.isArray(categories) ? categories : [];
 
   // Filter expense categories
-  const expenseCategories = categories.filter((c) => c.type === 'expense');
+  const expenseCategories = categoriesList.filter((c) => c.type === 'expense');
 
   // If id is provided, find existing budget
   const existingBudget = params.id
-    ? budgets.find((b) => b.id === params.id)
+    ? budgetsList.find((b) => b.id === params.id)
     : params.categoryId
-    ? budgets.find((b) => b.category_id === params.categoryId)
+    ? budgetsList.find((b) => b.category_id === params.categoryId)
     : undefined;
 
   const isEdit = Boolean(existingBudget?.id || params.id);

@@ -23,7 +23,9 @@ class TransactionResource extends BaseApiResource
             'reference' => $this->reference,
             'is_recurring' => (bool) $this->is_recurring,
             'tags' => $this->tags ?? [],
-            'receipt_url' => $this->metadata['receipt_url'] ?? null,
+            'receipt_url' => ! empty($this->metadata['receipt_path'])
+                ? asset('storage/'.$this->metadata['receipt_path'])
+                : ($this->metadata['receipt_url'] ?? null),
             'has_receipt' => ! empty($this->metadata['receipt_url']),
             'account' => $this->whenLoaded('account', function () {
                 return $this->account ? [

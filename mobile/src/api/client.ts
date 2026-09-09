@@ -314,13 +314,28 @@ export class ZoraFundApiClient {
     });
   }
 
-  uploadReceipt(transactionId: string, fileUri: string, filename = 'receipt.jpg', mimeType = 'image/jpeg') {
+  async uploadReceipt(transactionId: string, fileUri: string, filename = 'receipt.jpg', mimeType = 'image/jpeg') {
     const formData = new FormData();
-    formData.append('receipt', {
-      uri: fileUri,
-      name: filename,
-      type: mimeType,
-    } as any);
+
+    if (Platform.OS === 'web') {
+      try {
+        const response = await fetch(fileUri);
+        const blob = await response.blob();
+        formData.append('receipt', blob, filename);
+      } catch {
+        formData.append('receipt', {
+          uri: fileUri,
+          name: filename,
+          type: mimeType,
+        } as any);
+      }
+    } else {
+      formData.append('receipt', {
+        uri: fileUri,
+        name: filename,
+        type: mimeType,
+      } as any);
+    }
 
     return this.request<Schemas['TransactionSingleResponse']>(
       `/api/v1/transactions/${transactionId}/receipt`,

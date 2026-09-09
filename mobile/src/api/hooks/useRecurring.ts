@@ -1,5 +1,5 @@
-﻿import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, type Schemas } from '../client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api, type Schemas, type Recurring } from '../client';
 
 export const RECURRING_KEY = ['recurring'] as const;
 
@@ -7,7 +7,10 @@ export function useRecurring() {
   return useQuery({
     queryKey: RECURRING_KEY,
     queryFn: () => api.getRecurring(),
-    select: (res) => res.data ?? [],
+    select: (res): Recurring[] => {
+      const raw = res.data as any;
+      return Array.isArray(raw) ? raw : Array.isArray(raw?.recurring) ? raw.recurring : [];
+    },
   });
 }
 

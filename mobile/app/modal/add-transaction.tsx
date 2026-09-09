@@ -10,7 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { X, ArrowDownLeft, ArrowUpRight } from 'lucide-react-native';
+import { X, ArrowDownLeft, ArrowUpRight, AlertCircle } from 'lucide-react-native';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import { useCategories, useCreateTransaction } from '../../src/api/hooks/useTransactions';
 import { Input } from '../../src/components/ui/Input';
@@ -27,23 +27,31 @@ export default function AddTransactionModal() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
   const [tags, setTags] = useState('');
 
+  const [generalError, setGeneralError] = useState<string | null>(null);
+
   const { data: accountsData } = useAccounts();
   const { data: categories } = useCategories();
   const createMutation = useCreateTransaction();
 
   // Set default account and category if available
-  const accounts = accountsData?.accounts || [];
-  const filteredCategories = (categories || []).filter((c) => c.type === type);
+  const accounts: any[] = Array.isArray(accountsData?.accounts)
+    ? accountsData.accounts
+    : [];
+  const categoriesList: any[] = Array.isArray(categories) ? categories : [];
+  const filteredCategories: any[] = categoriesList.filter((c: any) => c.type === type);
 
   const handleSubmit = () => {
+    setGeneralError(null);
     const numericAmount = parseFloat(amount);
     if (isNaN(numericAmount) || numericAmount <= 0) {
+      setGeneralError('Please enter a valid amount greater than zero.');
       Alert.alert('Invalid Amount', 'Please enter a valid amount greater than zero.');
       return;
     }
 
     const accountId = selectedAccountId || accounts[0]?.id;
     if (!accountId) {
+      setGeneralError('Please create or select a funding account.');
       Alert.alert('Account Required', 'Please select a funding account.');
       return;
     }
@@ -67,7 +75,9 @@ export default function AddTransactionModal() {
           router.back();
         },
         onError: (err: any) => {
-          Alert.alert('Failed to Record', err.message || 'An error occurred.');
+          const msg = err.message || 'An error occurred.';
+          setGeneralError(msg);
+          Alert.alert('Failed to Record', msg);
         },
       }
     );
@@ -86,6 +96,13 @@ export default function AddTransactionModal() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        {generalError ? (
+          <View style={styles.errorBanner}>
+            <AlertCircle size={16} color={colors.danger} />
+            <Text style={styles.errorBannerText}>{generalError}</Text>
+          </View>
+        ) : null}
+
         {/* Type Toggle */}
         <View style={styles.typeSelector}>
           <TouchableOpacity
@@ -126,22 +143,34 @@ export default function AddTransactionModal() {
 
         {/* Account Selector Pills */}
         <Text style={styles.inputLabel}>Account</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
-          {accounts.map((acc) => {
-            const isSelected = (selectedAccountId || accounts[0]?.id) === acc.id;
-            return (
-              <TouchableOpacity
-                key={acc.id}
-                style={[styles.pill, isSelected ? styles.pillActive : null]}
-                onPress={() => setSelectedAccountId(acc.id || '')}
-              >
-                <Text style={[styles.pillText, isSelected ? styles.pillTextActive : null]}>
-                  {acc.name}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+        {accounts.length === 0 ? (
+          <View style={styles.noAccountBox}>
+            <Text style={styles.noAccountText}>No accounts found. Create an account to log transactions.</Text>
+            <TouchableOpacity
+              style={styles.createAccountLink}
+              onPress={() => router.push('/modal/account-form')}
+            >
+              <Text style={styles.createAccountLinkText}>+ Add Account</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
+            {accounts.map((acc) => {
+              const isSelected = (selectedAccountId || accounts[0]?.id) === acc.id;
+              return (
+                <TouchableOpacity
+                  key={acc.id}
+                  style={[styles.pill, isSelected ? styles.pillActive : null]}
+                  onPress={() => setSelectedAccountId(acc.id || '')}
+                >
+                  <Text style={[styles.pillText, isSelected ? styles.pillTextActive : null]}>
+                    {acc.name}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        )}
 
         {/* Category Selector Pills */}
         <Text style={styles.inputLabel}>Category</Text>
@@ -301,5 +330,52 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     marginTop: 20,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: `${colors.danger}15`,
+    borderWidth: 1,
+    borderColor: `${colors.danger}40`,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginBottom: 14,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 13,
+    color: colors.danger,
+    fontWeight: '600',
+  },
+  noAccountBox: {
+    backgroundColor: `${colors.warning}10`,
+    borderWidth: 1,
+    borderColor: `${colors.warning}30`,
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  noAccountText: {
+    flex: 1,
+    fontSize: 12,
+    color: colors.textSecondary,
+    fontWeight: '500',
+  },
+  createAccountLink: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+  },
+  createAccountLinkText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#090D16',
   },
 });

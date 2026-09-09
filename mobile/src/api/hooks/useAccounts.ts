@@ -9,9 +9,23 @@ export function useAccounts() {
     queryKey: ['accounts'],
     queryFn: async () => {
       const response = await api.getAccounts();
+      const raw = response.data as any;
+      const accountsList: Schemas['AccountResource'][] = Array.isArray(raw)
+        ? raw
+        : Array.isArray(raw?.accounts)
+        ? raw.accounts
+        : [];
+
       return {
-        accounts: response.data || [],
-        meta: response.meta,
+        accounts: accountsList,
+        summary: raw?.summary || null,
+        net_worth: raw?.net_worth ?? 0,
+        liquid_assets: raw?.liquid_assets ?? 0,
+        meta: response.meta || {
+          total_accounts: accountsList.length,
+          net_worth: raw?.net_worth ?? 0,
+          liquid_balance: raw?.liquid_assets ?? 0,
+        },
       };
     },
     enabled: isAuthenticated,

@@ -1,5 +1,5 @@
-﻿import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, type Schemas } from '../client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api, type Schemas, type Debt } from '../client';
 
 export const DEBTS_KEY = ['debts'] as const;
 
@@ -7,7 +7,10 @@ export function useDebts() {
   return useQuery({
     queryKey: DEBTS_KEY,
     queryFn: () => api.getDebts(),
-    select: (res) => res.data ?? [],
+    select: (res): Debt[] => {
+      const raw = res.data as any;
+      return Array.isArray(raw) ? raw : Array.isArray(raw?.debts) ? raw.debts : [];
+    },
   });
 }
 

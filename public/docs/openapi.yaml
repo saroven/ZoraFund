@@ -12,7 +12,7 @@ info:
     url: 'https://zorafund.com/terms'
 servers:
   -
-    url: 'http://localhost'
+    url: 'http://localhost:8000'
     description: 'Current Environment Server'
   -
     url: /

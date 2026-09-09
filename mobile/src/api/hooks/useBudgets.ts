@@ -9,7 +9,19 @@ export function useBudgets(month?: number, year?: number) {
     queryKey: ['budgets', month, year],
     queryFn: async () => {
       const response = await api.getBudgets(month, year);
-      return response.data || [];
+      const raw = response.data as any;
+      const categoriesList = Array.isArray(raw)
+        ? raw
+        : Array.isArray(raw?.categories)
+        ? raw.categories.map((c: any) => ({
+            ...c,
+            amount: c.budget_amount ?? c.amount ?? 0,
+            spent: c.spent_amount ?? c.spent ?? 0,
+            percentage_used: c.percentage ?? c.percentage_used ?? 0,
+            is_over_budget: c.status === 'danger' || (c.percentage ?? 0) > 100,
+          }))
+        : [];
+      return categoriesList;
     },
     enabled: isAuthenticated,
   });

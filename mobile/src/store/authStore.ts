@@ -77,15 +77,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isAuthenticated: false,
 
   setSession: async (token: string, user: User) => {
-    await storage.setItem(TOKEN_KEY, token);
-    await storage.setItem(USER_KEY, JSON.stringify(user));
-
+    // 1. Update in-memory Zustand state immediately to prevent navigation race conditions
     set({
       token,
       user,
       isAuthenticated: true,
       isLoading: false,
     });
+
+    // 2. Persist to storage
+    await storage.setItem(TOKEN_KEY, token);
+    await storage.setItem(USER_KEY, JSON.stringify(user));
   },
 
   updateUser: (updatedFields: Partial<User>) => {

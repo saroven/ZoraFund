@@ -36,7 +36,8 @@ export default function AccountFormModal() {
 
   const user = useAuthStore((state) => state.user);
   const { data: accountsData } = useAccounts();
-  const existing = accountsData?.accounts?.find((a) => a.id === id);
+  const accounts = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
+  const existing = accounts.find((a) => a.id === id);
 
   const [name, setName] = useState(existing?.name ?? '');
   const [type, setType] = useState<AccountType>((existing?.type as AccountType) ?? 'checking');

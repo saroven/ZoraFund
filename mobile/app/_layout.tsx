@@ -8,6 +8,9 @@ import { useNetworkStore } from '../src/store/networkStore';
 import { api } from '../src/api/client';
 import { OfflineBanner } from '../src/components/common/OfflineBanner';
 import { colors } from '../src/theme/colors';
+import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
+
+setupAlertPolyfill();
 
 const queryClient = new QueryClient({
   defaultOptions: {

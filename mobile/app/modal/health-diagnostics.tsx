@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { X, ShieldAlert, ShieldCheck, Plus, TrendingUp, AlertCircle } from 'lucide-react-native';
+import { X, ShieldAlert, ShieldCheck, Plus, TrendingUp, AlertCircle, Sparkles } from 'lucide-react-native';
 import { useHealthDiagnostics } from '../../src/api/hooks/useHealthDiagnostics';
 import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
@@ -16,7 +16,7 @@ import { colors } from '../../src/theme/colors';
 
 export default function HealthDiagnosticsModal() {
   const router = useRouter();
-  const { data, isLoading, refetch } = useHealthDiagnostics();
+  const { data, isLoading, isError, error, refetch } = useHealthDiagnostics();
 
   if (isLoading && !data) {
     return (
@@ -26,6 +26,7 @@ export default function HealthDiagnosticsModal() {
     );
   }
 
+  const isPlanRestricted = isError && ((error as any)?.status === 403 || (error as any)?.message?.toLowerCase().includes('plan'));
   const hasData = Boolean(data?.has_data);
   const diagnostics = data?.diagnostics || [];
 
@@ -40,7 +41,38 @@ export default function HealthDiagnosticsModal() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {!hasData ? (
+        {isPlanRestricted ? (
+          /* Pro Tier Restriction Card */
+          <Card style={styles.emptyCard}>
+            <View style={[styles.emptyIconContainer, { backgroundColor: `${colors.secondary}15`, borderColor: colors.secondary }]}>
+              <Sparkles size={36} color={colors.secondary} />
+            </View>
+            <View style={[styles.unratedBadge, { borderColor: colors.secondary }]}>
+              <Text style={[styles.unratedBadgeText, { color: colors.secondary }]}>PRO TIER FEATURE</Text>
+            </View>
+            <Text style={styles.emptyTitle}>Detailed Diagnostics</Text>
+            <Text style={styles.emptyDesc}>
+              Financial health ratio breakdowns, debt-to-income diagnostics, and tailored financial guidance require an active Pro or Premium subscription.
+            </Text>
+
+            <View style={styles.actionRow}>
+              <Button
+                title="View Plans"
+                onPress={() => {
+                  router.back();
+                  router.push('/(tabs)/more');
+                }}
+                style={styles.actionBtn}
+              />
+              <Button
+                title="Close"
+                variant="outline"
+                onPress={() => router.back()}
+                style={styles.actionBtn}
+              />
+            </View>
+          </Card>
+        ) : !hasData ? (
           /* Zero-data Neo-brutalist Empty State */
           <Card style={styles.emptyCard}>
             <View style={styles.emptyIconContainer}>

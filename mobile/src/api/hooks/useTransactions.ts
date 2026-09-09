@@ -25,7 +25,8 @@ export function useCategories() {
     queryKey: ['categories'],
     queryFn: async () => {
       const response = await api.getCategories();
-      return response.data || [];
+      const raw = response.data as any;
+      return Array.isArray(raw) ? raw : Array.isArray(raw?.categories) ? raw.categories : [];
     },
     enabled: isAuthenticated,
     staleTime: 1000 * 60 * 10, // 10 minutes

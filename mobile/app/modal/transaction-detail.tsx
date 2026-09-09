@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { X, Trash2, Camera, Paperclip, ArrowDownLeft, ArrowUpRight, Repeat, Calendar, CreditCard, Tag } from 'lucide-react-native';
+import { X, Trash2, Camera, Paperclip, ArrowDownLeft, ArrowUpRight, Repeat, Calendar, CreditCard, Tag, AlertCircle } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useTransaction, useDeleteTransaction, useUploadReceipt, useDeleteReceipt } from '../../src/api/hooks/useTransactions';
 import { Card } from '../../src/components/ui/Card';
@@ -22,6 +22,8 @@ import { formatDate } from '../../src/utils/dates';
 export default function TransactionDetailModal() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
+
+  const [receiptError, setReceiptError] = useState<string | null>(null);
 
   const { data: transaction, isLoading } = useTransaction(id);
   const deleteTxMutation = useDeleteTransaction();
@@ -48,6 +50,7 @@ export default function TransactionDetailModal() {
 
   const handlePickReceipt = async () => {
     if (!id) return;
+    setReceiptError(null);
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
@@ -65,14 +68,21 @@ export default function TransactionDetailModal() {
             mimeType: asset.mimeType || 'image/jpeg',
           },
           {
+            onSuccess: () => {
+              setReceiptError(null);
+            },
             onError: (err: any) => {
-              Alert.alert('Upload Failed', err.message || 'Could not upload receipt image.');
+              const msg = err.message || 'Could not upload receipt image.';
+              setReceiptError(msg);
+              Alert.alert('Upload Failed', msg);
             },
           }
         );
       }
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'Could not access photo library.');
+      const msg = e.message || 'Could not access photo library.';
+      setReceiptError(msg);
+      Alert.alert('Error', msg);
     }
   };
 
@@ -205,6 +215,13 @@ export default function TransactionDetailModal() {
               </TouchableOpacity>
             )}
           </View>
+
+          {receiptError ? (
+            <View style={styles.errorBanner}>
+              <AlertCircle size={16} color={colors.danger} />
+              <Text style={styles.errorBannerText}>{receiptError}</Text>
+            </View>
+          ) : null}
 
           {transaction.receipt_url ? (
             <View style={styles.imageWrapper}>
@@ -428,5 +445,24 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: colors.danger,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: `${colors.danger}15`,
+    borderWidth: 1,
+    borderColor: `${colors.danger}40`,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginTop: 10,
+    marginBottom: 4,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 13,
+    color: colors.danger,
+    fontWeight: '600',
   },
 });
