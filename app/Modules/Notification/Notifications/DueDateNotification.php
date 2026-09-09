@@ -47,6 +47,25 @@ class DueDateNotification extends Notification implements ShouldQueue
             ->action('View schedules', url($this->item->actionUrl));
     }
 
+    /**
+     * Payload for Firebase Cloud Messaging (FCM) push notifications.
+     *
+     * @return array{title: string, body: string, data: array<string, mixed>}
+     */
+    public function toFcm(object $notifiable): array
+    {
+        return [
+            'title' => $this->subjectLine(),
+            'body' => $this->bodyLine(),
+            'data' => [
+                'type' => $this->item->type,
+                'due_date' => $this->item->dueDate->toDateString(),
+                'action_url' => $this->item->actionUrl,
+                'amount' => (string) ($this->item->amount ?? ''),
+            ],
+        ];
+    }
+
     private function subjectLine(): string
     {
         $days = $this->item->daysUntilDue();

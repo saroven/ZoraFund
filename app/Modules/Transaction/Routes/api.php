@@ -13,6 +13,8 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:api'])->group(functio
     Route::get('/transactions/{transaction}', [TransactionApiController::class, 'show'])->name('api.v1.transactions.show');
     Route::put('/transactions/{transaction}', [TransactionApiController::class, 'update'])->middleware(['throttle:api.mutations', 'idempotent'])->name('api.v1.transactions.update');
     Route::delete('/transactions/{transaction}', [TransactionApiController::class, 'destroy'])->middleware('throttle:api.mutations')->name('api.v1.transactions.destroy');
+    Route::post('/transactions/{transaction}/receipt', [TransactionApiController::class, 'uploadReceipt'])->middleware('throttle:api.mutations')->name('api.v1.transactions.receipt.upload');
+    Route::delete('/transactions/{transaction}/receipt', [TransactionApiController::class, 'deleteReceipt'])->middleware('throttle:api.mutations')->name('api.v1.transactions.receipt.destroy');
 
     // Categories
     Route::get('/categories', [CategoryApiController::class, 'index'])->name('api.v1.categories.index');

@@ -46,3 +46,37 @@ export function useCreateTransaction() {
     },
   });
 }
+
+export function useUploadReceipt() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      transactionId,
+      fileUri,
+      filename,
+      mimeType,
+    }: {
+      transactionId: string;
+      fileUri: string;
+      filename?: string;
+      mimeType?: string;
+    }) => api.uploadReceipt(transactionId, fileUri, filename, mimeType),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
+export function useDeleteReceipt() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (transactionId: string) => api.deleteReceipt(transactionId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}

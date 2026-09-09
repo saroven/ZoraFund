@@ -9,10 +9,12 @@ use App\Modules\Transaction\Events\TransactionUpdated;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
 use App\Services\LedgerService;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class TransactionService
 {
@@ -378,5 +380,56 @@ class TransactionService
         }
 
         return $filled->values();
+    }
+
+    /**
+     * Upload and attach a receipt file to a transaction.
+     */
+    public function attachReceipt(Transaction $transaction, UploadedFile $file, string $userId): Transaction
+    {
+        $metadata = $transaction->metadata ?? [];
+
+        // Clean up previous receipt if exists
+        if (! empty($metadata['receipt_path']) && Storage::disk('public')->exists($metadata['receipt_path'])) {
+            Storage::disk('public')->delete($metadata['receipt_path']);
+        }
+
+        $path = $file->store("receipts/{$userId}", 'public');
+
+        $metadata['receipt_path'] = $path;
+        $metadata['receipt_url'] = Storage::disk('public')->url($path);
+        $metadata['receipt_mime'] = $file->getClientMimeType();
+        $metadata['receipt_size'] = $file->getSize();
+        $metadata['receipt_uploaded_at'] = now()->toISOString();
+
+        $transaction->metadata = $metadata;
+        $transaction->save();
+
+        return $transaction;
+    }
+
+    /**
+     * Detach and delete a receipt file from a transaction.
+     */
+    public function detachReceipt(Transaction $transaction): Transaction
+    {
+        $metadata = $transaction->metadata ?? [];
+
+        if (! empty($metadata['receipt_path']) && Storage::disk('public')->exists($metadata['receipt_path'])) {
+            Storage::disk('public')->delete($metadata['receipt_path']);
+        }
+
+        unset(
+            $metadata['receipt_path'],
+            $metadata['receipt_url'],
+            $metadata['receipt_mime'],
+            $metadata['receipt_size'],
+            $metadata['receipt_uploaded_at']
+        );
+
+        $transaction->metadata = $metadata;
+        $transaction->save();
+
+        return $transaction;
     }
 }

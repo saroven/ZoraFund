@@ -4,6 +4,7 @@ namespace App\Modules\Notification\Services;
 
 use App\Models\User;
 use App\Modules\Notification\Adapters\RecurringDueAdapter;
+use App\Modules\Notification\Channels\FcmChannel;
 use App\Modules\Notification\Models\ReminderRule;
 use App\Modules\Notification\Notifications\DueDateNotification;
 use App\Modules\Notification\Notifications\ReminderDigestNotification;
@@ -29,10 +30,10 @@ class ReminderService
     ];
 
     public const DEFAULTS = [
-        'bill_due' => ['days_before' => [3, 1, 0], 'channels' => ['database', 'mail'], 'digest' => 'daily'],
-        'debt_emi' => ['days_before' => [3, 1, 0], 'channels' => ['database', 'mail'], 'digest' => 'daily'],
-        'goal_deadline' => ['days_before' => [7, 3, 1], 'channels' => ['database'], 'digest' => 'daily'],
-        'investment_maturity' => ['days_before' => [7, 3, 1], 'channels' => ['database', 'mail'], 'digest' => 'daily'],
+        'bill_due' => ['days_before' => [3, 1, 0], 'channels' => ['database', 'mail', 'fcm'], 'digest' => 'daily'],
+        'debt_emi' => ['days_before' => [3, 1, 0], 'channels' => ['database', 'mail', 'fcm'], 'digest' => 'daily'],
+        'goal_deadline' => ['days_before' => [7, 3, 1], 'channels' => ['database', 'fcm'], 'digest' => 'daily'],
+        'investment_maturity' => ['days_before' => [7, 3, 1], 'channels' => ['database', 'mail', 'fcm'], 'digest' => 'daily'],
     ];
 
     // ─── Queue-safe core (explicit user id, no auth()) ──────────
@@ -152,6 +153,10 @@ class ReminderService
                 } else {
                     $digestItems->push($item);
                 }
+            }
+
+            if (in_array('fcm', $channels, true) || in_array('push', $channels, true)) {
+                $user->notify(new DueDateNotification($item, [FcmChannel::class]));
             }
         }
 

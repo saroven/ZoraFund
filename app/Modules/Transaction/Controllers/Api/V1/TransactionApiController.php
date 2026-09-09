@@ -113,4 +113,42 @@ class TransactionApiController extends BaseApiController
             'tags' => $this->transactionService->getAllTags(),
         ]);
     }
+
+    /**
+     * Upload and attach a receipt file (image/PDF) to a transaction.
+     */
+    public function uploadReceipt(Request $request, Transaction $transaction): JsonResponse
+    {
+        Gate::authorize('update', $transaction);
+
+        $request->validate([
+            'receipt' => ['required', 'file', 'mimes:jpeg,jpg,png,webp,pdf', 'max:10240'],
+        ]);
+
+        $updated = $this->transactionService->attachReceipt(
+            $transaction,
+            $request->file('receipt'),
+            $request->user()->id
+        );
+
+        return $this->respondSuccess(
+            new TransactionResource($updated->load(['account', 'toAccount', 'category'])),
+            'Receipt uploaded and attached successfully.'
+        );
+    }
+
+    /**
+     * Delete an attached receipt from a transaction.
+     */
+    public function deleteReceipt(Transaction $transaction): JsonResponse
+    {
+        Gate::authorize('update', $transaction);
+
+        $updated = $this->transactionService->detachReceipt($transaction);
+
+        return $this->respondSuccess(
+            new TransactionResource($updated->load(['account', 'toAccount', 'category'])),
+            'Receipt removed successfully.'
+        );
+    }
 }

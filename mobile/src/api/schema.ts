@@ -496,6 +496,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transactions/{transaction}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload and attach a receipt file
+         * @description Uploads a receipt image (JPEG, PNG, WebP) or PDF (up to 10MB) and attaches it to the transaction.
+         */
+        post: operations["transactionsUploadReceipt"];
+        /**
+         * Delete attached receipt
+         * @description Deletes the stored receipt file from storage and detaches it from the transaction.
+         */
+        delete: operations["transactionsDeleteReceipt"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/budgets": {
         parameters: {
             query?: never;
@@ -1505,6 +1529,13 @@ export interface components {
              *     ]
              */
             tags?: string[];
+            /**
+             * Format: uri
+             * @example http://localhost:8000/storage/receipts/user-id/grocery.jpg
+             */
+            receipt_url?: string | null;
+            /** @example true */
+            has_receipt?: boolean;
             account?: components["schemas"]["AccountResource"];
             category?: components["schemas"]["CategoryResource"];
             /** Format: date-time */
@@ -2913,6 +2944,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BaseApiResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    transactionsUploadReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Receipt image or document (JPEG, PNG, WebP, PDF, max 10MB)
+                     */
+                    receipt: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Receipt uploaded and transaction updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionSingleResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    transactionsDeleteReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Receipt deleted and transaction updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionSingleResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];

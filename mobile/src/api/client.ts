@@ -63,6 +63,10 @@ export class ZoraFundApiClient {
       ...((options.headers as Record<string, string>) || {}),
     };
 
+    if (options.body instanceof FormData) {
+      delete headers['Content-Type'];
+    }
+
     if (requireIdempotency && !headers['Idempotency-Key']) {
       headers['Idempotency-Key'] = this.generateUuid();
     }
@@ -231,6 +235,32 @@ export class ZoraFundApiClient {
     return this.request<Schemas['BaseApiResponse']>(`/api/v1/transactions/${transactionId}`, {
       method: 'DELETE',
     });
+  }
+
+  uploadReceipt(transactionId: string, fileUri: string, filename = 'receipt.jpg', mimeType = 'image/jpeg') {
+    const formData = new FormData();
+    formData.append('receipt', {
+      uri: fileUri,
+      name: filename,
+      type: mimeType,
+    } as any);
+
+    return this.request<Schemas['TransactionSingleResponse']>(
+      `/api/v1/transactions/${transactionId}/receipt`,
+      {
+        method: 'POST',
+        body: formData,
+      }
+    );
+  }
+
+  deleteReceipt(transactionId: string) {
+    return this.request<Schemas['TransactionSingleResponse']>(
+      `/api/v1/transactions/${transactionId}/receipt`,
+      {
+        method: 'DELETE',
+      }
+    );
   }
 
   getCategories() {

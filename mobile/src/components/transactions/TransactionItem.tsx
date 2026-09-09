@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { ArrowDownLeft, ArrowUpRight, Repeat } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowUpRight, Repeat, Paperclip } from 'lucide-react-native';
 import type { Transaction } from '../../api/client';
 import { colors } from '../../theme/colors';
 import { formatCurrency } from '../../utils/currency';
@@ -35,9 +35,14 @@ export function TransactionItem({ transaction }: TransactionItemProps) {
       </View>
 
       <View style={styles.details}>
-        <Text style={styles.description} numberOfLines={1}>
-          {transaction.description || transaction.category?.name || 'Transaction'}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Text style={styles.description} numberOfLines={1}>
+            {transaction.description || transaction.category?.name || 'Transaction'}
+          </Text>
+          {(transaction.has_receipt || !!transaction.receipt_url) && (
+            <Paperclip size={12} color={colors.secondary} />
+          )}
+        </View>
         <Text style={styles.subtext} numberOfLines={1}>
           {transaction.category?.name ? `${transaction.category.name} • ` : ''}
           {formatDate(transaction.transaction_date || '')}

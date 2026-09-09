@@ -705,6 +705,63 @@ class OpenApiSpecBuilder
                     ],
                 ],
             ],
+            '/api/v1/transactions/{transaction}/receipt' => [
+                'post' => [
+                    'tags' => ['Transactions'],
+                    'summary' => 'Upload and attach a receipt file',
+                    'description' => 'Uploads a receipt image (JPEG, PNG, WebP) or PDF (up to 10MB) and attaches it to the transaction.',
+                    'operationId' => 'transactionsUploadReceipt',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'transaction', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                    ],
+                    'requestBody' => [
+                        'required' => true,
+                        'content' => [
+                            'multipart/form-data' => [
+                                'schema' => [
+                                    'type' => 'object',
+                                    'required' => ['receipt'],
+                                    'properties' => [
+                                        'receipt' => [
+                                            'type' => 'string',
+                                            'format' => 'binary',
+                                            'description' => 'Receipt image or document (JPEG, PNG, WebP, PDF, max 10MB)',
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Receipt uploaded and transaction updated',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/TransactionSingleResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                        '422' => ['$ref' => '#/components/responses/ValidationError'],
+                    ],
+                ],
+                'delete' => [
+                    'tags' => ['Transactions'],
+                    'summary' => 'Delete attached receipt',
+                    'description' => 'Deletes the stored receipt file from storage and detaches it from the transaction.',
+                    'operationId' => 'transactionsDeleteReceipt',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'transaction', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Receipt deleted and transaction updated',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/TransactionSingleResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -1942,6 +1999,8 @@ class OpenApiSpecBuilder
                     'transaction_date' => ['type' => 'string', 'format' => 'date', 'example' => '2026-09-09'],
                     'description' => ['type' => ['string', 'null'], 'example' => 'Weekly supermarket groceries'],
                     'tags' => ['type' => 'array', 'items' => ['type' => 'string'], 'example' => ['food', 'home']],
+                    'receipt_url' => ['type' => ['string', 'null'], 'format' => 'uri', 'example' => 'http://localhost:8000/storage/receipts/user-id/grocery.jpg'],
+                    'has_receipt' => ['type' => 'boolean', 'example' => true],
                     'account' => ['$ref' => '#/components/schemas/AccountResource'],
                     'category' => ['$ref' => '#/components/schemas/CategoryResource'],
                     'created_at' => ['type' => 'string', 'format' => 'date-time'],

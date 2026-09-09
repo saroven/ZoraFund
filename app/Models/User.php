@@ -8,6 +8,7 @@ use App\Modules\Goal\Models\Goal;
 use App\Modules\Insight\Models\Insight;
 use App\Modules\Snapshot\Models\Snapshot;
 use App\Modules\Transaction\Models\Transaction;
+use App\Modules\User\Models\UserDevice;
 use App\Traits\HasUuid;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -75,5 +76,10 @@ class User extends Authenticatable implements MustVerifyEmail
     public function insights(): HasMany
     {
         return $this->hasMany(Insight::class);
+    }
+
+    public function devices(): HasMany
+    {
+        return $this->hasMany(UserDevice::class);
     }
 }
