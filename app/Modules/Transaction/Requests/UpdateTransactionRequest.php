@@ -35,6 +35,7 @@ class UpdateTransactionRequest extends FormRequest
             'is_recurring' => ['boolean'],
             'tags' => ['nullable', 'array'],
             'tags.*' => ['string', 'max:50'],
+            'receipt' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,pdf', 'max:10240'],
         ];
     }
 }

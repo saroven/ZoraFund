@@ -52,7 +52,11 @@ class TransactionController extends Controller
 
     public function store(StoreTransactionRequest $request): RedirectResponse
     {
-        $this->transactionService->create($request->validated());
+        $transaction = $this->transactionService->create($request->validated());
+
+        if ($request->hasFile('receipt')) {
+            $this->transactionService->attachReceipt($transaction, $request->file('receipt'), auth()->id());
+        }
 
         return redirect()->back()
             ->with('success', 'Transaction recorded successfully.');
@@ -78,6 +82,10 @@ class TransactionController extends Controller
 
         $this->transactionService->update($transaction, $request->validated());
 
+        if ($request->hasFile('receipt')) {
+            $this->transactionService->attachReceipt($transaction, $request->file('receipt'), auth()->id());
+        }
+
         return redirect()->back()
             ->with('success', 'Transaction updated successfully.');
     }
@@ -90,6 +98,16 @@ class TransactionController extends Controller
 
         return redirect()->back()
             ->with('success', 'Transaction deleted successfully.');
+    }
+
+    public function destroyReceipt(Transaction $transaction): RedirectResponse
+    {
+        Gate::authorize('update', $transaction);
+
+        $this->transactionService->detachReceipt($transaction);
+
+        return redirect()->back()
+            ->with('success', 'Receipt removed successfully.');
     }
 
     public function storeCategory(StoreCategoryRequest $request): RedirectResponse

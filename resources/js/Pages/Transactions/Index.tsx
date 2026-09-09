@@ -11,7 +11,9 @@ import {
     X,
     RefreshCw,
     Tag,
-    FileText
+    FileText,
+    Paperclip,
+    ExternalLink
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import Modal from '@/Components/Modal';
@@ -54,6 +56,13 @@ interface Transaction {
     payee: string | null;
     is_recurring: boolean;
     tags: string[] | null;
+    metadata?: {
+        receipt_path?: string;
+        receipt_url?: string;
+        receipt_mime?: string;
+        receipt_size?: number;
+        receipt_uploaded_at?: string;
+    } | null;
     account: Account;
     to_account: Account | null;
     category: Category | null;
@@ -100,6 +109,11 @@ export default function Index({ transactions, accounts = [], categories = [], cu
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+    const [viewingReceipt, setViewingReceipt] = useState<{
+        url: string;
+        mime?: string | null;
+        description: string;
+    } | null>(null);
 
     const activeTab = filters.is_recurring ? 'recurring' : (filters.type || 'all');
     const activeTags: string[] = Array.isArray(filters.tags) ? filters.tags : (filters.tag ? [filters.tag] : []);
@@ -175,6 +189,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
         reference: '',
         notes: '',
         tags: '',
+        receipt: null as File | null,
         is_recurring: false as boolean,
     });
 
@@ -234,6 +249,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
             reference: '',
             notes: '',
             tags: '',
+            receipt: null,
             is_recurring: false,
         });
         setIsModalOpen(true);
@@ -253,6 +269,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
             reference: tx.reference || '',
             notes: tx.notes || '',
             tags: Array.isArray(tx.tags) ? tx.tags.join(', ') : '',
+            receipt: null,
             is_recurring: tx.is_recurring || false,
         });
         clearErrors();
@@ -268,9 +285,19 @@ export default function Index({ transactions, accounts = [], categories = [], cu
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         if (editingTransaction) {
-            put(route('transactions.update', editingTransaction.id), {
-                onSuccess: () => closeModal(),
-            });
+            if (data.receipt) {
+                router.post(route('transactions.update', editingTransaction.id), {
+                    _method: 'put',
+                    ...data,
+                    tags: parseTagInput(data.tags),
+                }, {
+                    onSuccess: () => closeModal(),
+                });
+            } else {
+                put(route('transactions.update', editingTransaction.id), {
+                    onSuccess: () => closeModal(),
+                });
+            }
         } else {
             post(route('transactions.store'), {
                 onSuccess: () => closeModal(),
@@ -320,6 +347,24 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-amber-300 text-amber-900 bg-amber-50 shrink-0">
                                     RECURRING
                                 </span>
+                            )}
+                            {tx.metadata?.receipt_url && (
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setViewingReceipt({
+                                            url: tx.metadata!.receipt_url!,
+                                            mime: tx.metadata?.receipt_mime,
+                                            description: tx.description || tx.payee || 'Transaction Receipt',
+                                        });
+                                    }}
+                                    className="inline-flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-sky-300 text-sky-900 bg-sky-50 hover:bg-sky-100 transition-colors shrink-0 cursor-pointer"
+                                    title="View attached receipt"
+                                >
+                                    <Paperclip className="h-2.5 w-2.5" />
+                                    <span>RECEIPT</span>
+                                </button>
                             )}
                         </div>
                         {tx.reference && <p className="text-[10px] font-mono text-slate-500 mt-0.5">Ref: {tx.reference}</p>}
@@ -439,6 +484,24 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                     <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-amber-300 text-amber-900 bg-amber-50 shrink-0">
                                         RECURRING
                                     </span>
+                                )}
+                                {tx.metadata?.receipt_url && (
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setViewingReceipt({
+                                                url: tx.metadata!.receipt_url!,
+                                                mime: tx.metadata?.receipt_mime,
+                                                description: tx.description || tx.payee || 'Transaction Receipt',
+                                            });
+                                        }}
+                                        className="inline-flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 border border-sky-300 text-sky-900 bg-sky-50 hover:bg-sky-100 transition-colors shrink-0 cursor-pointer"
+                                        title="View attached receipt"
+                                    >
+                                        <Paperclip className="h-2.5 w-2.5" />
+                                        <span>RECEIPT</span>
+                                    </button>
                                 )}
                             </div>
                             <p className="text-[10px] font-mono text-slate-500 mt-0.5">{tx.account.name}</p>
@@ -999,6 +1062,54 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 </>
                             )}
 
+                            {/* Receipt File Upload */}
+                            <div className="md:col-span-2">
+                                <InputLabel htmlFor="receipt" value="Receipt or Invoice (Optional - JPG, PNG, WebP, PDF max 10MB)" />
+                                <div className="mt-1 flex flex-col sm:flex-row sm:items-center gap-3">
+                                    <input
+                                        id="receipt"
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                                        onChange={(e) => setData('receipt', e.target.files ? e.target.files[0] : null)}
+                                        className="w-full border border-slate-300 bg-background p-2 font-mono text-xs font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                    />
+                                    {editingTransaction?.metadata?.receipt_url && !data.receipt && (
+                                        <div className="shrink-0 flex items-center gap-2">
+                                            <a
+                                                href={editingTransaction.metadata.receipt_url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="text-xs font-mono font-bold text-sky-700 hover:text-sky-900 border border-sky-300 bg-sky-50 px-2 py-1.5 inline-flex items-center gap-1"
+                                            >
+                                                <Paperclip className="h-3 w-3" />
+                                                <span>View Current</span>
+                                            </a>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    if (confirm('Remove the attached receipt from this transaction?')) {
+                                                        router.delete(route('transactions.receipt.destroy', editingTransaction.id), {
+                                                            preserveScroll: true,
+                                                            onSuccess: () => {
+                                                                setEditingTransaction((prev) => prev ? {
+                                                                    ...prev,
+                                                                    metadata: { ...prev.metadata, receipt_url: undefined, receipt_path: undefined }
+                                                                } : null);
+                                                            }
+                                                        });
+                                                    }
+                                                }}
+                                                className="text-xs font-mono font-bold text-rose-700 hover:text-rose-900 border border-rose-300 bg-rose-50 px-2 py-1.5 inline-flex items-center gap-1 cursor-pointer"
+                                            >
+                                                <Trash2 className="h-3 w-3" />
+                                                <span>Remove</span>
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                                <InputError message={errors.receipt} className="mt-1.5" />
+                            </div>
+
                         </div>
 
                         <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
@@ -1131,6 +1242,68 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                         </div>
                     </form>
                 </Modal>
+
+                {/* View Receipt Modal */}
+                {viewingReceipt && (
+                    <Modal show={!!viewingReceipt} onClose={() => setViewingReceipt(null)} maxWidth="2xl">
+                        <div className="p-6 space-y-4 bg-white font-sans">
+                            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                                <div>
+                                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-500 block">DOCUMENT PROOF</span>
+                                    <h3 className="font-serif text-xl font-bold text-slate-900">{viewingReceipt.description}</h3>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setViewingReceipt(null)}
+                                    className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
+                                    aria-label="Close receipt modal"
+                                >
+                                    <X className="h-5 w-5" />
+                                </button>
+                            </div>
+
+                            <div className="flex justify-center items-center bg-slate-50 border border-slate-200 p-4 min-h-[300px] max-h-[70vh] overflow-auto">
+                                {viewingReceipt.mime?.includes('pdf') ? (
+                                    <div className="text-center space-y-3 py-6">
+                                        <FileText className="h-16 w-16 text-slate-400 mx-auto" />
+                                        <p className="font-mono text-xs text-slate-600 font-bold">PDF Document Attached</p>
+                                        <a
+                                            href={viewingReceipt.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-900 bg-slate-900 text-white font-mono text-xs font-bold hover:bg-slate-800 transition-colors"
+                                        >
+                                            <ExternalLink className="h-4 w-4" />
+                                            <span>Open PDF in New Tab</span>
+                                        </a>
+                                    </div>
+                                ) : (
+                                    <img
+                                        src={viewingReceipt.url}
+                                        alt="Receipt Document"
+                                        className="max-h-[60vh] max-w-full object-contain border border-slate-200 shadow-sm"
+                                    />
+                                )}
+                            </div>
+
+                            <div className="pt-3 border-t border-slate-200 flex items-center justify-between font-mono text-xs">
+                                <a
+                                    href={viewingReceipt.url}
+                                    download
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-slate-700 hover:text-slate-900 underline inline-flex items-center gap-1"
+                                >
+                                    <Download className="h-3.5 w-3.5" />
+                                    <span>Download Original</span>
+                                </a>
+                                <SecondaryButton type="button" onClick={() => setViewingReceipt(null)}>
+                                    Close
+                                </SecondaryButton>
+                            </div>
+                        </div>
+                    </Modal>
+                )}
             </div>
         </AppLayout>
     );
