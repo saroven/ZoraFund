@@ -2,8 +2,8 @@ import AppLayout from '@/Layouts/AppLayout';
 import { Head, router } from '@inertiajs/react';
 import {
     CreditCard,
-    CheckCircle2,
-    XCircle,
+    Check,
+    X,
     Zap,
     ShieldCheck,
     Clock,
@@ -12,8 +12,7 @@ import {
     FileText,
     Activity,
     FolderCheck,
-    Ban,
-    ArrowUpRight
+    Ban
 } from 'lucide-react';
 import { useState } from 'react';
 import { formatDisplayDate } from '@/lib/formatters';
@@ -130,175 +129,176 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                     )}
                 </div>
 
-                {/* 2. Top Metric Status Overview Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 font-sans">
-                    <div className="border-2 border-slate-900 bg-white p-5 space-y-2 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]">
-                        <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest block">CURRENT MEMBERSHIP</span>
-                        <div className="flex items-center justify-between">
-                            <h3 className="font-serif text-2xl font-bold text-slate-900">
-                                {currentPlan?.name ?? 'Free Baseline'}
-                            </h3>
-                            <span className={`text-[10px] font-mono font-bold px-2 py-0.5 border uppercase ${
-                                currentPlan?.slug === 'premium'
-                                    ? 'bg-purple-100 text-purple-900 border-purple-300'
-                                    : currentPlan?.slug === 'pro'
-                                    ? 'bg-amber-100 text-amber-900 border-amber-300'
-                                    : 'bg-slate-100 text-slate-700 border-slate-300'
+                {/* 2. Active Plan Overview Card */}
+                <div className="border-2 border-slate-900 bg-white p-5 sm:p-6 lg:p-8 space-y-6 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+                        <div className="space-y-1.5">
+                            <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest">CURRENT ACTIVE PLAN</span>
+                            <div className="flex items-center gap-3">
+                                <h3 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900">
+                                    {currentPlan?.name ?? 'Free Baseline'}
+                                </h3>
+                                <span className={`inline-flex items-center px-2 py-0.5 text-xs font-mono font-bold uppercase tracking-wider ${
+                                    currentPlan?.slug === 'premium'
+                                        ? 'bg-purple-100 text-purple-900 border border-purple-300'
+                                        : currentPlan?.slug === 'pro'
+                                        ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                        : 'bg-slate-100 text-slate-700 border border-slate-300'
+                                }`}>
+                                    {activeSubscription?.status ?? 'ACTIVE'}
+                                </span>
+                            </div>
+                            <p className="text-xs font-mono text-slate-500">
+                                {currentPlan?.price ? `$${Number(currentPlan.price).toFixed(2)} / ${currentPlan.billing_period}` : 'Free Forever'}
+                                {activeSubscription?.starts_at && (
+                                    <> &bull; Member since {formatDisplayDate(activeSubscription.starts_at)}</>
+                                )}
+                            </p>
+                        </div>
+
+                        <div className="flex items-center gap-2 font-mono">
+                            <div className="px-4 py-3 bg-slate-50 border border-slate-200 text-left">
+                                <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">Gateway</span>
+                                <span className="text-xs font-bold text-slate-900 uppercase">
+                                    {activeSubscription?.gateway ? activeSubscription.gateway.replace('_', ' ') : 'Direct'}
+                                </span>
+                            </div>
+                            <div className="px-4 py-3 bg-slate-50 border border-slate-200 text-left">
+                                <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">Status</span>
+                                <span className="text-xs font-bold text-emerald-700 uppercase flex items-center gap-1">
+                                    <ShieldCheck className="h-3 w-3" />
+                                    Active
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Entitlement Quotas & Features */}
+                    <div>
+                        <div className="flex items-center justify-between mb-3">
+                            <h4 className="font-serif text-base font-bold text-slate-900 flex items-center gap-2">
+                                <Sparkles className="h-4 w-4 text-amber-600" />
+                                <span>Your Plan Features & Quotas</span>
+                            </h4>
+                            <span className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">
+                                {currentPlan?.slug?.toUpperCase() ?? 'FREE'} TIER ALLOCATIONS
+                            </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
+                            <div className="p-3 border border-slate-200 bg-slate-50/60">
+                                <span className="text-[10px] text-slate-500 uppercase block">Accounts Limit</span>
+                                <span className="text-sm font-bold text-slate-900 mt-0.5 block tabular-nums">
+                                    {currentPlan?.entitlements?.max_accounts === -1 || !currentPlan ? 'Unlimited' : currentPlan.entitlements.max_accounts}
+                                </span>
+                            </div>
+                            <div className="p-3 border border-slate-200 bg-slate-50/60">
+                                <span className="text-[10px] text-slate-500 uppercase block">Goals Limit</span>
+                                <span className="text-sm font-bold text-slate-900 mt-0.5 block tabular-nums">
+                                    {currentPlan?.entitlements?.max_goals === -1 || !currentPlan ? 'Unlimited' : currentPlan.entitlements.max_goals}
+                                </span>
+                            </div>
+                            <div className="p-3 border border-slate-200 bg-slate-50/60">
+                                <span className="text-[10px] text-slate-500 uppercase block">Budgets Limit</span>
+                                <span className="text-sm font-bold text-slate-900 mt-0.5 block tabular-nums">
+                                    {currentPlan?.entitlements?.max_budgets === -1 || !currentPlan ? 'Unlimited' : currentPlan.entitlements.max_budgets}
+                                </span>
+                            </div>
+                            <div className="p-3 border border-slate-200 bg-slate-50/60">
+                                <span className="text-[10px] text-slate-500 uppercase block">Recurring Rules</span>
+                                <span className="text-sm font-bold text-slate-900 mt-0.5 block tabular-nums">
+                                    {currentPlan?.entitlements?.max_recurring === -1 || !currentPlan ? 'Unlimited' : currentPlan.entitlements.max_recurring}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
+                            <div className={`p-3 border flex items-center justify-between ${
+                                currentPlan?.entitlements?.receipt_uploads_enabled
+                                    ? 'bg-emerald-50/60 border-emerald-300 text-emerald-900'
+                                    : 'bg-slate-50 border-slate-200 text-slate-500'
                             }`}>
-                                {activeSubscription?.status ?? 'ACTIVE'}
-                            </span>
-                        </div>
-                    </div>
+                                <div className="flex items-center gap-2">
+                                    <FileText className="h-4 w-4" />
+                                    <span className="text-xs font-mono font-bold">Receipt Uploads</span>
+                                </div>
+                                {currentPlan?.entitlements?.receipt_uploads_enabled ? (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-emerald-200 text-emerald-900">PRO UNLOCKED</span>
+                                ) : (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-slate-200 text-slate-600 flex items-center gap-1">
+                                        <Lock className="h-2.5 w-2.5" /> LOCKED
+                                    </span>
+                                )}
+                            </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-5 space-y-2 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]">
-                        <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest block">BILLING RATE</span>
-                        <div className="text-2xl font-mono font-bold text-slate-900 tabular-nums">
-                            {currentPlan?.price ? `$${Number(currentPlan.price).toFixed(2)}` : '$0.00'}
-                            <span className="text-xs text-slate-500 font-normal uppercase ml-1">/ {currentPlan?.billing_period ?? 'month'}</span>
-                        </div>
-                    </div>
+                            <div className={`p-3 border flex items-center justify-between ${
+                                currentPlan?.entitlements?.health_diagnostics_enabled
+                                    ? 'bg-emerald-50/60 border-emerald-300 text-emerald-900'
+                                    : 'bg-slate-50 border-slate-200 text-slate-500'
+                            }`}>
+                                <div className="flex items-center gap-2">
+                                    <Activity className="h-4 w-4" />
+                                    <span className="text-xs font-mono font-bold">Health Diagnostics</span>
+                                </div>
+                                {currentPlan?.entitlements?.health_diagnostics_enabled ? (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-emerald-200 text-emerald-900">PRO UNLOCKED</span>
+                                ) : (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-slate-200 text-slate-600 flex items-center gap-1">
+                                        <Lock className="h-2.5 w-2.5" /> LOCKED
+                                    </span>
+                                )}
+                            </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-5 space-y-2 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]">
-                        <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest block">BILLING GATEWAY</span>
-                        <div className="text-xl font-mono font-bold text-slate-900 uppercase flex items-center gap-2">
-                            <CreditCard className="h-5 w-5 text-slate-700 shrink-0" />
-                            <span className="truncate">{activeSubscription?.gateway ? activeSubscription.gateway.replace('_', ' ') : 'Direct'}</span>
-                        </div>
-                    </div>
+                            <div className={`p-3 border flex items-center justify-between ${
+                                currentPlan?.entitlements?.ai_insights_enabled
+                                    ? 'bg-emerald-50/60 border-emerald-300 text-emerald-900'
+                                    : 'bg-slate-50 border-slate-200 text-slate-500'
+                            }`}>
+                                <div className="flex items-center gap-2">
+                                    <Sparkles className="h-4 w-4" />
+                                    <span className="text-xs font-mono font-bold">AI Insights</span>
+                                </div>
+                                {currentPlan?.entitlements?.ai_insights_enabled ? (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-emerald-200 text-emerald-900">PRO UNLOCKED</span>
+                                ) : (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-slate-200 text-slate-600 flex items-center gap-1">
+                                        <Lock className="h-2.5 w-2.5" /> LOCKED
+                                    </span>
+                                )}
+                            </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-5 space-y-2 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]">
-                        <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest block">MEMBER SINCE</span>
-                        <div className="text-xl font-mono font-bold text-slate-900 tabular-nums">
-                            {activeSubscription?.starts_at ? formatDisplayDate(activeSubscription.starts_at) : 'Active Account'}
+                            <div className={`p-3 border flex items-center justify-between ${
+                                currentPlan?.entitlements?.report_exports_enabled
+                                    ? 'bg-emerald-50/60 border-emerald-300 text-emerald-900'
+                                    : 'bg-slate-50 border-slate-200 text-slate-500'
+                            }`}>
+                                <div className="flex items-center gap-2">
+                                    <FolderCheck className="h-4 w-4" />
+                                    <span className="text-xs font-mono font-bold">Report Exports</span>
+                                </div>
+                                {currentPlan?.entitlements?.report_exports_enabled ? (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-emerald-200 text-emerald-900">PRO UNLOCKED</span>
+                                ) : (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-slate-200 text-slate-600 flex items-center gap-1">
+                                        <Lock className="h-2.5 w-2.5" /> LOCKED
+                                    </span>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                {/* 3. Active Entitlement Quotas & Features Panel */}
-                <div className="border-2 border-slate-900 bg-white p-6 space-y-6 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]">
-                    <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-                        <div>
-                            <h3 className="font-serif text-lg font-bold text-slate-900">Active Quotas & Feature Entitlements</h3>
-                            <p className="text-xs text-slate-500 font-mono">Capability limits and access permissions currently applied to your account</p>
-                        </div>
-                        <span className="px-2.5 py-1 text-xs font-mono font-bold uppercase bg-slate-100 text-slate-700 border border-slate-300">
-                            {currentPlan?.slug?.toUpperCase() ?? 'FREE'} TIER
-                        </span>
-                    </div>
-
-                    {/* Numerical Quotas */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono text-xs">
-                        <div className="p-4 border-2 border-slate-200 bg-slate-50/60">
-                            <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Liquid Accounts</span>
-                            <span className="text-2xl font-bold text-slate-900 mt-1 block tabular-nums">
-                                {currentPlan?.entitlements?.max_accounts === -1 || !currentPlan ? 'Unlimited' : currentPlan.entitlements.max_accounts}
-                            </span>
-                        </div>
-                        <div className="p-4 border-2 border-slate-200 bg-slate-50/60">
-                            <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Savings Goals</span>
-                            <span className="text-2xl font-bold text-slate-900 mt-1 block tabular-nums">
-                                {currentPlan?.entitlements?.max_goals === -1 || !currentPlan ? 'Unlimited' : currentPlan.entitlements.max_goals}
-                            </span>
-                        </div>
-                        <div className="p-4 border-2 border-slate-200 bg-slate-50/60">
-                            <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Category Budgets</span>
-                            <span className="text-2xl font-bold text-slate-900 mt-1 block tabular-nums">
-                                {currentPlan?.entitlements?.max_budgets === -1 || !currentPlan ? 'Unlimited' : currentPlan.entitlements.max_budgets}
-                            </span>
-                        </div>
-                        <div className="p-4 border-2 border-slate-200 bg-slate-50/60">
-                            <span className="text-[10px] text-slate-500 uppercase tracking-wider block">Recurring Rules</span>
-                            <span className="text-2xl font-bold text-slate-900 mt-1 block tabular-nums">
-                                {currentPlan?.entitlements?.max_recurring === -1 || !currentPlan ? 'Unlimited' : currentPlan.entitlements.max_recurring}
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* Functional Features */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div className={`p-4 border-2 flex items-center justify-between ${
-                            currentPlan?.entitlements?.receipt_uploads_enabled
-                                ? 'bg-emerald-50/60 border-emerald-300 text-emerald-950'
-                                : 'bg-slate-50 border-slate-200 text-slate-500'
-                        }`}>
-                            <div className="flex items-center gap-2.5">
-                                <FileText className="h-4 w-4 shrink-0" />
-                                <span className="text-xs font-mono font-bold">Receipt Uploads</span>
-                            </div>
-                            {currentPlan?.entitlements?.receipt_uploads_enabled ? (
-                                <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-emerald-200 text-emerald-900 uppercase">UNLOCKED</span>
-                            ) : (
-                                <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-slate-200 text-slate-600 flex items-center gap-1 uppercase">
-                                    <Lock className="h-2.5 w-2.5" /> LOCKED
-                                </span>
-                            )}
-                        </div>
-
-                        <div className={`p-4 border-2 flex items-center justify-between ${
-                            currentPlan?.entitlements?.health_diagnostics_enabled
-                                ? 'bg-emerald-50/60 border-emerald-300 text-emerald-950'
-                                : 'bg-slate-50 border-slate-200 text-slate-500'
-                        }`}>
-                            <div className="flex items-center gap-2.5">
-                                <Activity className="h-4 w-4 shrink-0" />
-                                <span className="text-xs font-mono font-bold">Diagnostics</span>
-                            </div>
-                            {currentPlan?.entitlements?.health_diagnostics_enabled ? (
-                                <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-emerald-200 text-emerald-900 uppercase">UNLOCKED</span>
-                            ) : (
-                                <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-slate-200 text-slate-600 flex items-center gap-1 uppercase">
-                                    <Lock className="h-2.5 w-2.5" /> LOCKED
-                                </span>
-                            )}
-                        </div>
-
-                        <div className={`p-4 border-2 flex items-center justify-between ${
-                            currentPlan?.entitlements?.ai_insights_enabled
-                                ? 'bg-emerald-50/60 border-emerald-300 text-emerald-950'
-                                : 'bg-slate-50 border-slate-200 text-slate-500'
-                        }`}>
-                            <div className="flex items-center gap-2.5">
-                                <Sparkles className="h-4 w-4 shrink-0" />
-                                <span className="text-xs font-mono font-bold">AI Insights</span>
-                            </div>
-                            {currentPlan?.entitlements?.ai_insights_enabled ? (
-                                <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-emerald-200 text-emerald-900 uppercase">UNLOCKED</span>
-                            ) : (
-                                <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-slate-200 text-slate-600 flex items-center gap-1 uppercase">
-                                    <Lock className="h-2.5 w-2.5" /> LOCKED
-                                </span>
-                            )}
-                        </div>
-
-                        <div className={`p-4 border-2 flex items-center justify-between ${
-                            currentPlan?.entitlements?.report_exports_enabled
-                                ? 'bg-emerald-50/60 border-emerald-300 text-emerald-950'
-                                : 'bg-slate-50 border-slate-200 text-slate-500'
-                        }`}>
-                            <div className="flex items-center gap-2.5">
-                                <FolderCheck className="h-4 w-4 shrink-0" />
-                                <span className="text-xs font-mono font-bold">Report Exports</span>
-                            </div>
-                            {currentPlan?.entitlements?.report_exports_enabled ? (
-                                <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-emerald-200 text-emerald-900 uppercase">UNLOCKED</span>
-                            ) : (
-                                <span className="text-[10px] font-mono font-bold px-2 py-0.5 bg-slate-200 text-slate-600 flex items-center gap-1 uppercase">
-                                    <Lock className="h-2.5 w-2.5" /> LOCKED
-                                </span>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-                {/* 4. Plan Tiers & Entitlements Comparison Matrix */}
-                <div className="bg-white border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] p-6 space-y-6">
-                    <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+                {/* 3. Plan Comparison / Upgrade Grid (Beloved Design) */}
+                <div className="space-y-4">
+                    <div className="flex items-center justify-between pb-2 border-b border-slate-200">
                         <div>
                             <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">CHOOSE YOUR TIER</span>
-                            <h3 className="font-serif text-lg font-bold text-slate-900">Plan Tiers & Entitlements</h3>
-                            <p className="text-xs text-slate-500 font-mono">Available tiers and entitlement limits configured in system</p>
+                            <h3 className="font-serif text-2xl font-bold text-slate-900">Available Subscription Plans</h3>
+                            <p className="mt-1 text-xs font-mono text-slate-600">
+                                Upgrade anytime to unlock high-capacity ledgers, unlimited goals, and automated analytics.
+                            </p>
                         </div>
-                        <span className="px-2.5 py-1 text-xs font-mono font-bold uppercase bg-slate-100 text-slate-700 border border-slate-300">
+                        <span className="px-2.5 py-1 text-xs font-mono font-bold uppercase bg-slate-100 text-slate-700 border border-slate-300 shrink-0">
                             {plans.length} Tiers Available
                         </span>
                     </div>
@@ -307,111 +307,128 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                         {plans.map((plan) => {
                             const isCurrent = currentPlan?.id === plan.id;
                             const isPro = plan.slug === 'pro';
-                            const ent = plan.entitlements || {};
-                            const priceNum = Number(plan.price ?? 0);
-
-                            const limits = [
-                                {
-                                    label: 'Liquid Accounts',
-                                    value: ent.max_accounts === -1 ? 'Unlimited' : String(ent.max_accounts ?? 3),
-                                },
-                                {
-                                    label: 'Savings Goals',
-                                    value: ent.max_goals === -1 ? 'Unlimited' : String(ent.max_goals ?? 3),
-                                },
-                                {
-                                    label: 'Category Budgets',
-                                    value: ent.max_budgets === -1 ? 'Unlimited' : String(ent.max_budgets ?? 2),
-                                },
-                                {
-                                    label: 'Recurring Rules',
-                                    value: ent.max_recurring === -1 ? 'Unlimited' : String(ent.max_recurring ?? 5),
-                                },
-                            ];
-
-                            const features = [
-                                { label: 'Receipt & Invoice Attachments', enabled: !!ent.receipt_uploads_enabled },
-                                { label: 'Health Score Diagnostics', enabled: !!ent.health_diagnostics_enabled },
-                                { label: 'AI Health Insights', enabled: !!ent.ai_insights_enabled },
-                                { label: 'Report PDF/CSV Exports', enabled: !!ent.report_exports_enabled },
-                            ];
+                            const priceNum = Number(plan.price);
 
                             return (
                                 <div
                                     key={plan.id}
-                                    className={`border-2 bg-white flex flex-col justify-between ${
+                                    className={`relative flex flex-col justify-between border-2 p-6 transition-all ${
                                         isCurrent
-                                            ? 'border-emerald-700 ring-2 ring-emerald-700/20'
+                                            ? 'border-slate-900 bg-white shadow-md ring-2 ring-slate-900/10'
                                             : isPro
-                                            ? 'border-amber-500'
-                                            : 'border-slate-900'
+                                            ? 'border-amber-500 bg-white shadow-sm'
+                                            : 'border-slate-300 bg-white'
                                     }`}
                                 >
+                                    {isPro && (
+                                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-500 text-slate-900 text-[10px] font-mono font-bold px-3 py-0.5 uppercase tracking-wider border border-amber-600">
+                                            Most Popular
+                                        </div>
+                                    )}
+
+                                    {isCurrent && (
+                                        <div className="absolute -top-3 right-4 bg-slate-900 text-white text-[10px] font-mono font-bold px-2.5 py-0.5 uppercase tracking-wider">
+                                            Current Plan
+                                        </div>
+                                    )}
+
                                     <div>
-                                        {/* Card Header */}
-                                        <div className="px-5 pt-5 pb-4 border-b border-slate-200">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest">
-                                                    {plan.billing_period} billing
+                                        {/* Plan Header */}
+                                        <div className="border-b border-slate-200 pb-4">
+                                            <h4 className="font-serif text-2xl font-bold text-slate-900">{plan.name}</h4>
+                                            <div className="mt-2 flex items-baseline gap-1">
+                                                <span className="font-mono text-3xl font-bold text-slate-900">
+                                                    ${priceNum.toFixed(2)}
                                                 </span>
-                                                <div className="flex items-center gap-1.5 shrink-0">
-                                                    {isCurrent && (
-                                                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 uppercase bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                                            ACTIVE PLAN
-                                                        </span>
-                                                    )}
-                                                    {isPro && !isCurrent && (
-                                                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 uppercase bg-amber-100 text-amber-900 border border-amber-300">
-                                                            RECOMMENDED
-                                                        </span>
-                                                    )}
-                                                </div>
+                                                <span className="font-mono text-xs text-slate-500">
+                                                    /{plan.billing_period}
+                                                </span>
                                             </div>
-                                            <h4 className="font-serif text-xl font-bold text-slate-900 mt-1.5">{plan.name}</h4>
-                                            <p className="font-mono text-[11px] text-slate-400 mt-0.5">
-                                                /{plan.slug} · {plan.slug === 'free' ? 'Individual baseline' : plan.slug === 'pro' ? 'Advanced wealth analytics' : 'Institutional wealth power'}
+                                            <p className="mt-2 text-xs font-mono text-slate-500 leading-relaxed">
+                                                {plan.slug === 'free'
+                                                    ? 'Essential wealth tracking for individuals getting started.'
+                                                    : plan.slug === 'pro'
+                                                    ? 'Power tools, receipt attachment, and advanced diagnostics.'
+                                                    : 'Enterprise-grade wealth tracking, priority AI, and unlimited capacity.'}
                                             </p>
                                         </div>
 
-                                        {/* Price Banner */}
-                                        <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/60">
-                                            <div className="flex items-baseline gap-1.5">
-                                                <span className="font-mono text-4xl font-bold text-slate-900 tabular-nums tracking-tight">
-                                                    ${priceNum.toFixed(2)}
+                                        {/* Features List */}
+                                        <ul className="mt-5 space-y-3 font-mono text-xs text-slate-700">
+                                            <li className="flex items-center gap-2.5">
+                                                <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                <span>
+                                                    {plan.entitlements?.max_accounts === -1 ? 'Unlimited Accounts' : `${plan.entitlements?.max_accounts ?? 3} Accounts`}
                                                 </span>
-                                                <span className="font-mono text-xs text-slate-500 uppercase">
-                                                    / {plan.billing_period}
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                <span>
+                                                    {plan.entitlements?.max_goals === -1 ? 'Unlimited Savings Goals' : `${plan.entitlements?.max_goals ?? 3} Savings Goals`}
                                                 </span>
-                                            </div>
-                                        </div>
-
-                                        {/* Limits & Feature Entitlements */}
-                                        <div className="px-5 py-4 space-y-0 font-mono text-xs flex-1">
-                                            {limits.map((item) => (
-                                                <div key={item.label} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
-                                                    <span className="text-slate-500">{item.label}</span>
-                                                    <span className="font-bold text-slate-900 tabular-nums">{item.value}</span>
-                                                </div>
-                                            ))}
-                                            {features.map((item) => (
-                                                <div key={item.label} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
-                                                    <span className="text-slate-500">{item.label}</span>
-                                                    <span className={`inline-flex items-center gap-1 font-bold ${item.enabled ? 'text-emerald-700' : 'text-slate-400'}`}>
-                                                        {item.enabled ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
-                                                        {item.enabled ? 'Included' : 'Excluded'}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                        </div>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                <span>
+                                                    {plan.entitlements?.max_budgets === -1 ? 'Unlimited Category Budgets' : `${plan.entitlements?.max_budgets ?? 2} Category Budgets`}
+                                                </span>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                <span>
+                                                    {plan.entitlements?.max_recurring === -1 ? 'Unlimited Recurring Schedules' : `${plan.entitlements?.max_recurring ?? 5} Recurring Schedules`}
+                                                </span>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                {plan.entitlements?.receipt_uploads_enabled ? (
+                                                    <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                ) : (
+                                                    <X className="h-4 w-4 text-slate-300 shrink-0" />
+                                                )}
+                                                <span className={plan.entitlements?.receipt_uploads_enabled ? 'font-bold text-slate-900' : 'text-slate-400'}>
+                                                    Receipt & Invoice Attachments
+                                                </span>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                {plan.entitlements?.health_diagnostics_enabled ? (
+                                                    <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                ) : (
+                                                    <X className="h-4 w-4 text-slate-300 shrink-0" />
+                                                )}
+                                                <span className={plan.entitlements?.health_diagnostics_enabled ? 'font-bold text-slate-900' : 'text-slate-400'}>
+                                                    Health Score Diagnostics
+                                                </span>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                {plan.entitlements?.ai_insights_enabled ? (
+                                                    <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                ) : (
+                                                    <X className="h-4 w-4 text-slate-300 shrink-0" />
+                                                )}
+                                                <span className={plan.entitlements?.ai_insights_enabled ? 'font-bold text-slate-900' : 'text-slate-400'}>
+                                                    AI Predictive Insights
+                                                </span>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                {plan.entitlements?.report_exports_enabled ? (
+                                                    <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                ) : (
+                                                    <X className="h-4 w-4 text-slate-300 shrink-0" />
+                                                )}
+                                                <span className={plan.entitlements?.report_exports_enabled ? 'font-bold text-slate-900' : 'text-slate-400'}>
+                                                    Audit-Ready Statement Exports
+                                                </span>
+                                            </li>
+                                        </ul>
                                     </div>
 
-                                    {/* Action Footer */}
-                                    <div className="px-5 py-3.5 border-t border-slate-200 flex items-center justify-end font-mono">
+                                    {/* Action Button */}
+                                    <div className="mt-8 pt-4 border-t border-slate-100">
                                         {isCurrent ? (
                                             <button
                                                 type="button"
                                                 disabled
-                                                className="w-full py-2.5 text-xs font-bold uppercase border border-slate-300 text-slate-500 bg-slate-100 cursor-default text-center"
+                                                className="w-full py-2.5 bg-slate-100 border border-slate-300 text-slate-500 font-mono text-xs font-bold uppercase tracking-wider cursor-default text-center"
                                             >
                                                 Active Plan
                                             </button>
@@ -420,10 +437,10 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                                                 type="button"
                                                 onClick={() => handleSubscribe(plan)}
                                                 disabled={submittingPlanId === plan.id}
-                                                className={`w-full py-2.5 text-xs font-bold uppercase border transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 ${
+                                                className={`w-full py-2.5 font-mono text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer ${
                                                     isPro
-                                                        ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 border-amber-600 shadow-xs'
-                                                        : 'border-slate-900 text-white bg-slate-900 hover:bg-slate-800'
+                                                        ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 border border-amber-600 shadow-xs'
+                                                        : 'bg-slate-900 hover:bg-slate-800 text-white border-2 border-slate-900'
                                                 }`}
                                             >
                                                 {submittingPlanId === plan.id ? (
@@ -447,11 +464,11 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                     </div>
                 </div>
 
-                {/* 5. Subscription History Table */}
-                <div className="border-2 border-slate-900 bg-white shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] overflow-hidden">
-                    <div className="p-5 sm:p-6 border-b border-slate-200 flex items-center justify-between">
+                {/* 4. Billing History Section */}
+                <div className="border-2 border-slate-900 bg-white p-5 sm:p-6 lg:p-8 space-y-4 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                         <div className="flex items-center gap-2">
-                            <Clock className="h-4 w-4 text-slate-700" />
+                            <Clock className="h-4 w-4 text-slate-600" />
                             <h3 className="font-serif text-lg font-bold text-slate-900">Subscription History</h3>
                         </div>
                         <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest">
@@ -460,62 +477,50 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                     </div>
 
                     {history.length === 0 ? (
-                        <div className="p-8 text-center font-mono text-xs text-slate-500">
-                            No subscription transaction history recorded.
+                        <div className="py-8 text-center font-mono text-xs text-slate-500 border border-dashed border-slate-200">
+                            No subscription history recorded yet.
                         </div>
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse">
-                                <thead className="bg-background border-b border-slate-200">
-                                    <tr>
-                                        <th className="px-4 sm:px-6 py-3 text-[10px] sm:text-[11px] font-mono font-bold text-slate-500 uppercase tracking-widest">
-                                            Plan Tier
-                                        </th>
-                                        <th className="px-4 sm:px-6 py-3 text-[10px] sm:text-[11px] font-mono font-bold text-slate-500 uppercase tracking-widest">
-                                            Rate & Frequency
-                                        </th>
-                                        <th className="px-4 sm:px-6 py-3 text-[10px] sm:text-[11px] font-mono font-bold text-slate-500 uppercase tracking-widest">
-                                            Gateway
-                                        </th>
-                                        <th className="px-4 sm:px-6 py-3 text-[10px] sm:text-[11px] font-mono font-bold text-slate-500 uppercase tracking-widest">
-                                            Effective Date
-                                        </th>
-                                        <th className="px-4 sm:px-6 py-3 text-[10px] sm:text-[11px] font-mono font-bold text-slate-500 uppercase tracking-widest">
-                                            Canceled / Expired
-                                        </th>
-                                        <th className="px-4 sm:px-6 py-3 text-[10px] sm:text-[11px] font-mono font-bold text-slate-500 uppercase tracking-widest text-right">
-                                            Status
-                                        </th>
+                            <table className="w-full text-left font-mono text-xs border-collapse">
+                                <thead>
+                                    <tr className="border-b-2 border-slate-900 text-[10px] uppercase text-slate-500 bg-slate-50/60">
+                                        <th className="py-2.5 px-3">Plan</th>
+                                        <th className="py-2.5 px-3">Rate</th>
+                                        <th className="py-2.5 px-3">Gateway</th>
+                                        <th className="py-2.5 px-3">Started</th>
+                                        <th className="py-2.5 px-3">Ended / Canceled</th>
+                                        <th className="py-2.5 px-3 text-right">Status</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-200 font-sans">
+                                <tbody className="divide-y divide-slate-100">
                                     {history.map((item) => (
-                                        <tr key={item.id} className="hover:bg-background transition-colors">
-                                            <td className="px-4 sm:px-6 py-3.5 text-xs font-mono font-bold text-slate-900">
+                                        <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
+                                            <td className="py-3 px-3 font-bold text-slate-900">
                                                 {item.plan_name}
                                             </td>
-                                            <td className="px-4 sm:px-6 py-3.5 text-xs font-mono text-slate-700 tabular-nums">
+                                            <td className="py-3 px-3 text-slate-600 tabular-nums">
                                                 ${Number(item.price).toFixed(2)} / {item.billing_period}
                                             </td>
-                                            <td className="px-4 sm:px-6 py-3.5 text-xs font-mono uppercase text-slate-500">
+                                            <td className="py-3 px-3 uppercase text-slate-500 text-[11px]">
                                                 {item.gateway ? item.gateway.replace('_', ' ') : 'Direct'}
                                             </td>
-                                            <td className="px-4 sm:px-6 py-3.5 text-xs font-mono text-slate-600 tabular-nums">
+                                            <td className="py-3 px-3 text-slate-600 tabular-nums">
                                                 {item.starts_at ? formatDisplayDate(item.starts_at) : '—'}
                                             </td>
-                                            <td className="px-4 sm:px-6 py-3.5 text-xs font-mono text-slate-500 tabular-nums">
+                                            <td className="py-3 px-3 text-slate-500 tabular-nums">
                                                 {item.canceled_at
                                                     ? formatDisplayDate(item.canceled_at)
                                                     : item.ends_at
                                                     ? formatDisplayDate(item.ends_at)
                                                     : '—'}
                                             </td>
-                                            <td className="px-4 sm:px-6 py-3.5 text-xs font-mono text-right">
+                                            <td className="py-3 px-3 text-right">
                                                 <span className={`inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                                                     item.status === 'active'
                                                         ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
                                                         : item.status === 'canceled'
-                                                        ? 'bg-slate-100 text-slate-600 border border-slate-300'
+                                                        ? 'bg-slate-100 text-slate-600 border border-slate-200'
                                                         : 'bg-amber-100 text-amber-900 border border-amber-300'
                                                 }`}>
                                                     {item.status}
