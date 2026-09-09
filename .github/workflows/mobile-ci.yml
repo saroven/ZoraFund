@@ -1,4 +1,4 @@
-﻿name: Mobile CI
+name: Mobile CI
 
 on:
   push:
@@ -62,7 +62,7 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Setup Expo
-        uses: expo/expo-github-action@v8
+        uses: expo/expo-github-action@v9
         with:
           expo-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
@@ -94,7 +94,7 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Setup Expo + EAS
-        uses: expo/expo-github-action@v8
+        uses: expo/expo-github-action@v9
         with:
           expo-version: latest
           eas-version: latest
