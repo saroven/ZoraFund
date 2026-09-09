@@ -11,11 +11,14 @@ export function setupAlertPolyfill() {
         style?: 'default' | 'cancel' | 'destructive';
       }>
     ) => {
-      const fullMessage = title
-        ? message
-          ? `${title}\n\n${message}`
-          : title
-        : message || '';
+      let fullMessage = '';
+      if (title && message) {
+        fullMessage = title + '\n\n' + message;
+      } else if (title) {
+        fullMessage = title;
+      } else if (message) {
+        fullMessage = message;
+      }
 
       if (!buttons || buttons.length <= 1) {
         window.alert(fullMessage);
