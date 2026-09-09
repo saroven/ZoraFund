@@ -335,7 +335,7 @@ export default function Index({ users, filters, summary, userPermissions }: User
                     <AdminKpi label="SOFT-DELETED RECORDS" value={summaryCounts.softDeleted} sub="Pending Permanent Purge" icon={Trash2} valueTone="text-rose-800" />
                 </div>
 
-                {/* Status Filter Tabs Bar matching Accounts/Transactions */}
+                {/* Status Filter Tabs */}
                 <div className="border-b border-slate-200 pb-3">
                     <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
                         {statusTabs.map((tab) => (
@@ -356,7 +356,6 @@ export default function Index({ users, filters, summary, userPermissions }: User
                     </div>
                 </div>
 
-                {/* DataView Component */}
                 <DataView<UserItem>
                     data={filteredUsers}
                     columns={columns}

@@ -77,7 +77,6 @@ export default function Dashboard({ stats, recentUsers, ops }: DashboardProps) {
                 {/* LEVEL 1: Platform Pulse Hero */}
                 <section className="border-2 border-slate-900 bg-white p-5 sm:p-8 lg:p-10 min-w-0">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start min-w-0">
-                        {/* Left: Master Metric */}
                         <div className="lg:col-span-7 space-y-3 sm:space-y-4 min-w-0">
                             <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">
                                 TOTAL REGISTERED ACCOUNTS
@@ -91,7 +90,6 @@ export default function Dashboard({ stats, recentUsers, ops }: DashboardProps) {
                                 {stats.trashedUsers.toLocaleString('en-US')} pending purge
                             </p>
 
-                            {/* Account Composition Bar */}
                             {hasComposition && (
                                 <div className="pt-4 space-y-3">
                                     <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest block">
@@ -126,7 +124,6 @@ export default function Dashboard({ stats, recentUsers, ops }: DashboardProps) {
                                 </div>
                             )}
 
-                            {/* Ledger Throughput Strip */}
                             <div className="pt-3 space-y-2">
                                 <div className="flex justify-between text-xs font-mono text-slate-500 border-t border-slate-100 pt-1.5">
                                     <span>LEDGER THROUGHPUT</span>
@@ -137,7 +134,6 @@ export default function Dashboard({ stats, recentUsers, ops }: DashboardProps) {
                             </div>
                         </div>
 
-                        {/* Right: Revenue & Ops Breakdown */}
                         <div className="lg:col-span-5 border-t lg:border-t-0 lg:border-l-2 border-slate-200 pt-6 lg:pt-0 lg:pl-10 space-y-6">
                             <div className="space-y-1">
                                 <span className="text-xs font-mono font-semibold text-slate-500 uppercase tracking-wider block">

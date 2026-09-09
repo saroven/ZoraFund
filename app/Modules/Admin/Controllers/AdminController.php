@@ -179,10 +179,9 @@ class AdminController extends Controller
         abort_if($user->id === $request->user()->id, 403, 'You cannot delete your own account.');
         $this->guardAgainstAdminTarget($request, $user);
 
-        // Step 1: Backend soft-delete enforcement
+        // Backend soft-delete enforcement
         abort_if(! $user->trashed(), 422, 'User must be soft-deleted before permanent deletion.');
 
-        // Step 2: Validate password + target-email confirmation
         $request->validate([
             'password' => ['required', 'string'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255'],
@@ -194,18 +193,15 @@ class AdminController extends Controller
             ]);
         }
 
-        // Step 3: Validate password against acting admin
         if (! Hash::check($request->password, $request->user()->password)) {
             throw ValidationException::withMessages([
                 'password' => ['The provided password does not match our records.'],
             ]);
         }
 
-        // Step 4: Execute permanent delete
         $userId = $user->id;
         $user->forceDelete();
 
-        // Step 5: Log action
         $this->logger->log($request, 'user.force_delete', User::class, $userId);
 
         return redirect()->route('admin.users.index')->with('success', 'User permanently deleted.');

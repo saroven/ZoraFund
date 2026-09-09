@@ -94,7 +94,6 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
         };
     }, []);
 
-    // Grant Plan Modal State
     const [grantModalOpen, setGrantModalOpen] = useState(false);
     const [selectedUserForGrant, setSelectedUserForGrant] = useState<SubscriberUser | null>(null);
 
@@ -104,7 +103,6 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
         grant_reason: '',
     });
 
-    // Create/Edit Plan Modal State (dual mode via editingPlan)
     const [planModalOpen, setPlanModalOpen] = useState(false);
     const [editingPlan, setEditingPlan] = useState<Plan | null>(null);
     const planForm = useForm({
@@ -166,7 +164,6 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
         setPlanModalOpen(true);
     };
 
-    // Cancel Subscription Modal State
     const [cancelTarget, setCancelTarget] = useState<SubscriberUser | null>(null);
     const cancelForm = useForm({ cancel_reason: '' });
 
@@ -503,7 +500,6 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                         plan.is_default ? 'border-emerald-700' : 'border-slate-900'
                                     }`}
                                 >
-                                    {/* Tier header */}
                                     <div className="px-5 pt-5 pb-4 border-b border-slate-200">
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest">
@@ -522,7 +518,6 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                         </p>
                                     </div>
 
-                                    {/* Price hero */}
                                     <div className="px-5 py-5 border-b border-slate-200 bg-slate-50/60">
                                         <div className="flex items-baseline gap-1.5">
                                             <span className="font-mono text-4xl font-bold text-slate-900 tabular-nums tracking-tight">
@@ -534,7 +529,6 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                         </div>
                                     </div>
 
-                                    {/* Entitlements */}
                                     <div className="px-5 py-4 space-y-0 font-mono text-xs flex-1">
                                         {limits.map((item) => (
                                             <div key={item.label} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
@@ -553,7 +547,6 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                         ))}
                                     </div>
 
-                                    {/* Tier actions */}
                                     <div className="px-5 py-3 border-t border-slate-200 flex items-center justify-end gap-2 font-mono">
                                         <button
                                             type="button"

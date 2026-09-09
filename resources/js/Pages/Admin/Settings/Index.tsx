@@ -219,7 +219,6 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                         </h2>
                     </div>
 
-                    {/* Search Bar matching system standard */}
                     <div className="relative w-full sm:w-72">
                         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                         <input
@@ -300,7 +299,6 @@ export default function SettingsIndex({ groupedSettings }: Props) {
 
                                     return (
                                         <div key={setting.key} className="pt-6 first:pt-0 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between font-sans">
-                                            {/* Meta & Descriptions */}
                                             <div className="max-w-xl space-y-1">
                                                 <div className="flex items-center gap-2 flex-wrap">
                                                     <span className="font-bold text-sm text-slate-900">{setting.label}</span>
@@ -330,7 +328,6 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                                                 </div>
                                             </div>
 
-                                            {/* Control Widgets & Action Buttons */}
                                             <div className="flex flex-col items-end gap-2.5 w-full lg:w-72">
                                                 {setting.type === 'boolean' && (
                                                     <div className="flex items-center gap-3">
@@ -391,7 +388,6 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                                                     </p>
                                                 )}
 
-                                                {/* Actions: History & Reset */}
                                                 <div className="flex items-center gap-3 font-mono text-[11px]">
                                                     <button
                                                         type="button"
@@ -488,7 +484,6 @@ export default function SettingsIndex({ groupedSettings }: Props) {
             <Modal show={!!historyModalTarget} onClose={() => setHistoryModalTarget(null)} maxWidth="xl">
                 {historyModalTarget && (
                     <div className="p-6 sm:p-8 space-y-6 bg-white font-sans">
-                        {/* Header */}
                         <div className="flex items-start justify-between pb-4 border-b-2 border-slate-900">
                             <div className="space-y-1">
                                 <div className="flex items-center gap-2">
@@ -513,7 +508,6 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                             </button>
                         </div>
 
-                        {/* History Body */}
                         {loadingHistory ? (
                             <div className="py-16 text-center font-mono text-xs text-slate-500 space-y-2">
                                 <Clock className="mx-auto h-8 w-8 animate-spin text-slate-400" />
@@ -542,7 +536,6 @@ export default function SettingsIndex({ groupedSettings }: Props) {
 
                                     return (
                                         <div key={item.id} className="border-2 border-slate-900 bg-white p-5 space-y-3 font-sans">
-                                            {/* Item Header Bar */}
                                             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                                                 <div className="flex items-center gap-2">
                                                     <span className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 border ${
@@ -562,7 +555,6 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                                                 </span>
                                             </div>
 
-                                            {/* Operator Metadata */}
                                             <div className="flex items-center justify-between text-xs font-mono text-slate-600 bg-slate-50 p-2.5 border border-slate-200">
                                                 <div className="flex items-center gap-2">
                                                     <div className="h-5 w-5 bg-slate-200 text-slate-900 font-serif font-bold text-[10px] flex items-center justify-center border border-slate-400 shrink-0">
@@ -573,7 +565,6 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                                                 <span className="text-[11px] text-slate-500">IP: {item.ip_address || 'N/A'}</span>
                                             </div>
 
-                                            {/* Side-by-side Value Diff Box */}
                                             <div className="grid grid-cols-2 gap-3 pt-1">
                                                 <div className="border border-rose-300 bg-rose-50/70 p-3 space-y-1">
                                                     <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-800 block">
@@ -599,7 +590,6 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                             </div>
                         )}
 
-                        {/* Modal Footer Action */}
                         <div className="pt-2 flex items-center justify-between border-t border-slate-200 font-mono text-xs">
                             <span className="text-slate-500 text-[11px]">Showing up to 15 latest revisions</span>
                             <button
