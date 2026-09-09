@@ -44,6 +44,7 @@ class UserForceDeleteTest extends TestCase
 
         $response = $this->actingAs($this->admin)->delete(route('admin.users.force-destroy', $targetUser), [
             'password' => 'wrong-password',
+            'email' => $targetUser->email,
         ]);
 
         $response->assertStatus(302);
@@ -59,6 +60,7 @@ class UserForceDeleteTest extends TestCase
 
         $response = $this->actingAs($this->admin)->delete(route('admin.users.force-destroy', $targetUserId), [
             'password' => 'secret-admin-password',
+            'email' => $targetUser->email,
         ]);
 
         $response->assertRedirect('/admin/users');

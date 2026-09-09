@@ -123,7 +123,8 @@ class AdminController extends Controller
      */
     public function showUser(User $user): Response
     {
-        $user->load(['roles', 'accounts', 'goals'])
+        // Only roles + counts: the view renders aggregates, not relations.
+        $user->load(['roles'])
             ->loadCount(['transactions', 'accounts', 'goals']);
 
         return Inertia::render('Admin/Users/Show', [

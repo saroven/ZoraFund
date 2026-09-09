@@ -1,22 +1,21 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Head, useForm, router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import {
-    CreditCard,
     TrendingUp,
     Users as UsersIcon,
     DollarSign,
     RefreshCw,
     Shield,
     Plus,
+    Award,
     CheckCircle2,
     XCircle,
-    Search,
-    Award,
-    Sparkles,
-    FileText,
 } from 'lucide-react';
 import { Dialog, DialogPanel, DialogTitle, DialogBackdrop } from '@headlessui/react';
+import DataView, { Column } from '@/Components/DataView';
+import { WidgetShell, WidgetRow } from '@/Components/Dashboard/WidgetParts';
+import { AdminKpi, StatusBadge } from '@/Components/Admin/AdminWidgets';
 
 interface Plan {
     id: number;
@@ -80,6 +79,13 @@ interface PageProps {
 export default function SubscriptionsIndex({ metrics, plans, subscribers, filters }: PageProps) {
     const [search, setSearch] = useState(filters.search || '');
     const [selectedPlanFilter, setSelectedPlanFilter] = useState(filters.plan || '');
+    const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (searchTimer.current) clearTimeout(searchTimer.current);
+        };
+    }, []);
 
     // Grant Plan Modal State
     const [grantModalOpen, setGrantModalOpen] = useState(false);
@@ -109,13 +115,24 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
         },
     });
 
-    const handleFilterSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
+    const pushFilters = (nextSearch: string, nextPlan: string) => {
         router.get(
             route('admin.subscriptions.index'),
-            { search, plan: selectedPlanFilter },
+            { search: nextSearch || undefined, plan: nextPlan || undefined },
             { preserveState: true, replace: true }
         );
+    };
+
+    const handleSearch = (query: string) => {
+        setSearch(query);
+        if (searchTimer.current) clearTimeout(searchTimer.current);
+        searchTimer.current = setTimeout(() => pushFilters(query, selectedPlanFilter), 400);
+    };
+
+    const handlePlanFilterChange = (planSlug: string) => {
+        setSelectedPlanFilter(planSlug);
+        if (searchTimer.current) clearTimeout(searchTimer.current);
+        pushFilters(search, planSlug);
     };
 
     const openGrantModal = (user: SubscriberUser) => {
@@ -148,6 +165,108 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
             },
         });
     };
+
+    const planBadge = (user: SubscriberUser) => {
+        const plan = user.active_subscription?.plan;
+        if (!plan) return <StatusBadge tone="suspended">No Plan Assigned</StatusBadge>;
+        return (
+            <StatusBadge tone="neutral">
+                {plan.name} (${Number(plan.price ?? 0).toFixed(2)})
+            </StatusBadge>
+        );
+    };
+
+    const statusBadge = (user: SubscriberUser) => (
+        <StatusBadge tone={user.active_subscription?.status === 'active' ? 'active' : 'deleted'}>
+            {user.active_subscription?.status || 'inactive'}
+        </StatusBadge>
+    );
+
+    const grantButton = (user: SubscriberUser, compact = false) => (
+        <button
+            onClick={() => openGrantModal(user)}
+            className={`${compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1 text-xs'} bg-slate-900 hover:bg-slate-800 text-white font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer`}
+        >
+            Grant Plan Override
+        </button>
+    );
+
+    const subscriberColumns: Column<SubscriberUser>[] = [
+        {
+            key: 'user',
+            header: 'User Details',
+            render: (user) => (
+                <div>
+                    <div className="font-bold text-slate-900">{user.name}</div>
+                    <div className="font-mono text-[11px] text-slate-500">{user.email}</div>
+                </div>
+            ),
+        },
+        {
+            key: 'plan',
+            header: 'Active Plan Tier',
+            render: (user) => planBadge(user),
+        },
+        {
+            key: 'status',
+            header: 'Status & Gateway',
+            render: (user) => (
+                <div className="flex items-center gap-1.5 font-mono">
+                    {statusBadge(user)}
+                    <span className="text-[10px] text-slate-400 uppercase">
+                        ({user.active_subscription?.gateway || 'none'})
+                    </span>
+                </div>
+            ),
+        },
+        {
+            key: 'grant',
+            header: 'Grant Reason / Active Since',
+            render: (user) => (
+                <div>
+                    <div className="text-slate-700 text-xs italic">
+                        {user.active_subscription?.grant_reason || 'Standard assignment'}
+                    </div>
+                    {user.active_subscription?.starts_at && (
+                        <div className="font-mono text-[10px] text-slate-400">
+                            Since {new Date(user.active_subscription.starts_at).toLocaleDateString()}
+                        </div>
+                    )}
+                </div>
+            ),
+        },
+        {
+            key: 'actions',
+            header: 'Actions',
+            align: 'right',
+            render: (user) => <div className="flex justify-end">{grantButton(user, true)}</div>,
+        },
+    ];
+
+    const renderSubscriberCard = (user: SubscriberUser) => (
+        <WidgetShell eyebrow="SUBSCRIBER" title={user.name} actionNode={planBadge(user)}>
+            <div className="space-y-3">
+                <WidgetRow
+                    icon={UsersIcon}
+                    label={user.email}
+                    meta={`Gateway: ${user.active_subscription?.gateway || 'none'}`}
+                    value={user.active_subscription?.status || 'inactive'}
+                    valueTone={user.active_subscription?.status === 'active' ? 'text-emerald-800' : 'text-rose-800'}
+                />
+                <WidgetRow
+                    icon={Award}
+                    label={user.active_subscription?.grant_reason || 'Standard assignment'}
+                    meta={
+                        user.active_subscription?.starts_at
+                            ? `Since ${new Date(user.active_subscription.starts_at).toLocaleDateString()}`
+                            : 'No active subscription'
+                    }
+                    value={`$${Number(user.active_subscription?.plan?.price ?? 0).toFixed(2)}`}
+                />
+                <div className="pt-3 border-t border-slate-200 flex justify-end">{grantButton(user)}</div>
+            </div>
+        </WidgetShell>
+    );
 
     return (
         <AdminLayout header="SaaS Subscriptions & Entitlement Management">
@@ -184,73 +303,31 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
 
                 {/* 2. Financial Metrics Cards Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                    {/* MRR */}
-                    <div className="bg-white p-6 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] space-y-2">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-mono font-bold uppercase text-slate-500 tracking-wider">
-                                Monthly Recurring (MRR)
-                            </span>
-                            <div className="p-2 bg-emerald-50 border border-emerald-300 text-emerald-700">
-                                <DollarSign className="h-4 w-4" />
-                            </div>
-                        </div>
-                        <div className="text-3xl font-mono font-bold text-slate-900">
-                            ${metrics.mrr.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                        </div>
-                        <p className="text-[11px] font-mono text-slate-500">Active monthly subscriptions total</p>
-                    </div>
-
-                    {/* ARR */}
-                    <div className="bg-white p-6 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] space-y-2">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-mono font-bold uppercase text-slate-500 tracking-wider">
-                                Annualized Revenue (ARR)
-                            </span>
-                            <div className="p-2 bg-blue-50 border border-blue-300 text-blue-700">
-                                <TrendingUp className="h-4 w-4" />
-                            </div>
-                        </div>
-                        <div className="text-3xl font-mono font-bold text-slate-900">
-                            ${metrics.arr.toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                        </div>
-                        <p className="text-[11px] font-mono text-slate-500">Run-rate projection (MRR × 12)</p>
-                    </div>
-
-                    {/* ARPU */}
-                    <div className="bg-white p-6 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] space-y-2">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-mono font-bold uppercase text-slate-500 tracking-wider">
-                                Avg Rev / User (ARPU)
-                            </span>
-                            <div className="p-2 bg-indigo-50 border border-indigo-300 text-indigo-700">
-                                <UsersIcon className="h-4 w-4" />
-                            </div>
-                        </div>
-                        <div className="text-3xl font-mono font-bold text-slate-900">
-                            ${metrics.arpu.toFixed(2)}
-                        </div>
-                        <p className="text-[11px] font-mono text-slate-500">
-                            Across {metrics.active_subscribers_count} active user(s)
-                        </p>
-                    </div>
-
-                    {/* Churn Rate */}
-                    <div className="bg-white p-6 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] space-y-2">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-mono font-bold uppercase text-slate-500 tracking-wider">
-                                Trailing 30D Churn
-                            </span>
-                            <div className="p-2 bg-rose-50 border border-rose-300 text-rose-700">
-                                <RefreshCw className="h-4 w-4" />
-                            </div>
-                        </div>
-                        <div className="text-3xl font-mono font-bold text-slate-900">
-                            {metrics.churn_rate}%
-                        </div>
-                        <p className="text-[11px] font-mono text-slate-500">
-                            {metrics.canceled_last_30_days} canceled in past 30 days
-                        </p>
-                    </div>
+                    <AdminKpi
+                        label="Monthly Recurring (MRR)"
+                        value={`$${metrics.mrr.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+                        sub="Active monthly subscriptions total"
+                        icon={DollarSign}
+                    />
+                    <AdminKpi
+                        label="Annualized Revenue (ARR)"
+                        value={`$${metrics.arr.toLocaleString('en-US', { minimumFractionDigits: 2 })}`}
+                        sub="Run-rate projection (MRR × 12)"
+                        icon={TrendingUp}
+                    />
+                    <AdminKpi
+                        label="Avg Rev / User (ARPU)"
+                        value={`$${metrics.arpu.toFixed(2)}`}
+                        sub={`Across ${metrics.active_subscribers_count} active user(s)`}
+                        icon={UsersIcon}
+                    />
+                    <AdminKpi
+                        label="Trailing 30D Churn"
+                        value={`${metrics.churn_rate}%`}
+                        sub={`${metrics.canceled_last_30_days} canceled in past 30 days`}
+                        icon={RefreshCw}
+                        valueTone={metrics.churn_rate > 0 ? 'text-rose-800' : 'text-slate-900'}
+                    />
                 </div>
 
                 {/* 3. Plan Tiers & Entitlements Matrix */}
@@ -268,75 +345,77 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         {plans.map((plan) => {
                             const ent = plan.entitlements || {};
+                            const limits = [
+                                {
+                                    label: 'Liquid Accounts',
+                                    value: ent.max_accounts === -1 ? 'Unlimited' : String(ent.max_accounts ?? 3),
+                                },
+                                {
+                                    label: 'Savings Goals',
+                                    value: ent.max_goals === -1 ? 'Unlimited' : String(ent.max_goals ?? 3),
+                                },
+                                {
+                                    label: 'Category Budgets',
+                                    value: ent.max_budgets === -1 ? 'Unlimited' : String(ent.max_budgets ?? 2),
+                                },
+                            ];
+                            const features = [
+                                { label: 'AI Health Insights', enabled: !!ent.ai_insights_enabled },
+                                { label: 'Report PDF/CSV Exports', enabled: !!ent.report_exports_enabled },
+                            ];
                             return (
                                 <div
                                     key={plan.id}
-                                    className={`border-2 p-5 space-y-4 flex flex-col justify-between ${
-                                        plan.is_default
-                                            ? 'border-emerald-600 bg-emerald-50/20'
-                                            : 'border-slate-900 bg-white'
+                                    className={`border-2 bg-white flex flex-col ${
+                                        plan.is_default ? 'border-emerald-700' : 'border-slate-900'
                                     }`}
                                 >
-                                    <div className="space-y-3">
-                                        <div className="flex items-center justify-between">
-                                            <span className="font-serif text-lg font-bold text-slate-900">
-                                                {plan.name}
+                                    {/* Tier header */}
+                                    <div className="px-5 pt-5 pb-4 border-b border-slate-200">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest">
+                                                {plan.billing_period} billing
                                             </span>
-                                            <div className="flex items-center gap-1.5">
-                                                {plan.is_default && (
-                                                    <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-600 text-white">
-                                                        DEFAULT
-                                                    </span>
-                                                )}
-                                                <span
-                                                    className={`px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider border ${
-                                                        plan.is_active
-                                                            ? 'bg-slate-100 text-slate-800 border-slate-300'
-                                                            : 'bg-rose-100 text-rose-800 border-rose-300'
-                                                    }`}
-                                                >
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                                {plan.is_default && <StatusBadge tone="active">DEFAULT</StatusBadge>}
+                                                <StatusBadge tone={plan.is_active ? 'neutral' : 'deleted'}>
                                                     {plan.is_active ? 'ACTIVE' : 'INACTIVE'}
-                                                </span>
+                                                </StatusBadge>
                                             </div>
                                         </div>
+                                        <h4 className="font-serif text-xl font-bold text-slate-900 mt-1.5">{plan.name}</h4>
+                                        <p className="font-mono text-[11px] text-slate-400 mt-0.5">/{plan.slug}</p>
+                                    </div>
 
-                                        <div className="flex items-baseline gap-1 font-mono">
-                                            <span className="text-2xl font-bold text-slate-900">${Number(plan.price).toFixed(2)}</span>
-                                            <span className="text-xs text-slate-500 uppercase">/ {plan.billing_period}</span>
+                                    {/* Price hero */}
+                                    <div className="px-5 py-5 border-b border-slate-200 bg-slate-50/60">
+                                        <div className="flex items-baseline gap-1.5">
+                                            <span className="font-mono text-4xl font-bold text-slate-900 tabular-nums tracking-tight">
+                                                ${Number(plan.price ?? 0).toFixed(2)}
+                                            </span>
+                                            <span className="font-mono text-xs text-slate-500 uppercase">
+                                                / {plan.billing_period}
+                                            </span>
                                         </div>
+                                    </div>
 
-                                        <div className="pt-3 border-t border-slate-200 space-y-2 text-xs font-sans">
-                                            <div className="flex items-center justify-between font-mono">
-                                                <span className="text-slate-600">Max Liquid Accounts:</span>
-                                                <span className="font-bold text-slate-900">
-                                                    {ent.max_accounts === -1 ? 'Unlimited (∞)' : ent.max_accounts ?? '3'}
+                                    {/* Entitlements */}
+                                    <div className="px-5 py-4 space-y-0 font-mono text-xs flex-1">
+                                        {limits.map((item) => (
+                                            <div key={item.label} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+                                                <span className="text-slate-500">{item.label}</span>
+                                                <span className="font-bold text-slate-900 tabular-nums">{item.value}</span>
+                                            </div>
+                                        ))}
+                                        {features.map((item) => (
+                                            <div key={item.label} className="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
+                                                <span className="text-slate-500">{item.label}</span>
+                                                <span className={`inline-flex items-center gap-1 font-bold ${item.enabled ? 'text-emerald-700' : 'text-slate-400'}`}>
+                                                    {item.enabled ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
+                                                    {item.enabled ? 'Included' : 'Excluded'}
                                                 </span>
                                             </div>
-                                            <div className="flex items-center justify-between font-mono">
-                                                <span className="text-slate-600">Max Savings Goals:</span>
-                                                <span className="font-bold text-slate-900">
-                                                    {ent.max_goals === -1 ? 'Unlimited (∞)' : ent.max_goals ?? '3'}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center justify-between font-mono">
-                                                <span className="text-slate-600">Max Category Budgets:</span>
-                                                <span className="font-bold text-slate-900">
-                                                    {ent.max_budgets === -1 ? 'Unlimited (∞)' : ent.max_budgets ?? '2'}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center justify-between font-mono">
-                                                <span className="text-slate-600">AI Health Insights:</span>
-                                                <span className={`font-bold ${ent.ai_insights_enabled ? 'text-emerald-700' : 'text-slate-400'}`}>
-                                                    {ent.ai_insights_enabled ? 'Included' : 'Disabled'}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center justify-between font-mono">
-                                                <span className="text-slate-600">Report PDF/CSV Exports:</span>
-                                                <span className={`font-bold ${ent.report_exports_enabled ? 'text-emerald-700' : 'text-slate-400'}`}>
-                                                    {ent.report_exports_enabled ? 'Included' : 'Disabled'}
-                                                </span>
-                                            </div>
-                                        </div>
+                                        ))}
                                     </div>
                                 </div>
                             );
@@ -344,157 +423,41 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                     </div>
                 </div>
 
-                {/* 4. Subscriber Directory Table */}
-                <div className="bg-white border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] p-6 space-y-6">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-                        <div>
-                            <h3 className="font-serif text-lg font-bold text-slate-900">Subscriber Directory & Active Subscriptions</h3>
-                            <p className="text-xs text-slate-500 font-mono">Manage active user plans and perform override grants</p>
-                        </div>
-
-                        {/* Search & Filter Form */}
-                        <form onSubmit={handleFilterSubmit} className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                            <div className="relative flex-1 sm:w-64">
-                                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                                <input
-                                    type="text"
-                                    placeholder="Search name or email..."
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                    className="w-full pl-9 pr-3 py-1.5 border border-slate-300 text-xs font-mono focus:border-slate-900 focus:outline-hidden"
-                                />
-                            </div>
-
-                            <select
-                                value={selectedPlanFilter}
-                                onChange={(e) => setSelectedPlanFilter(e.target.value)}
-                                className="px-3 py-1.5 border border-slate-300 text-xs font-mono focus:border-slate-900 focus:outline-hidden"
-                            >
-                                <option value="">All Tiers</option>
-                                {plans.map((p) => (
-                                    <option key={p.slug} value={p.slug}>
-                                        {p.name}
-                                    </option>
-                                ))}
-                            </select>
-
-                            <button
-                                type="submit"
-                                className="px-3 py-1.5 bg-slate-900 text-white font-mono text-xs font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors cursor-pointer"
-                            >
-                                Filter
-                            </button>
-                        </form>
-                    </div>
-
-                    {/* Table */}
-                    <div className="overflow-x-auto border border-slate-200">
-                        <table className="w-full text-left text-xs font-sans">
-                            <thead className="bg-slate-900 text-white font-mono text-[11px] uppercase tracking-wider">
-                                <tr>
-                                    <th className="p-3">User Details</th>
-                                    <th className="p-3">Active Plan Tier</th>
-                                    <th className="p-3">Status & Gateway</th>
-                                    <th className="p-3">Grant Reason / Active Since</th>
-                                    <th className="p-3 text-right">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-200">
-                                {subscribers.data.length === 0 ? (
-                                    <tr>
-                                        <td colSpan={5} className="p-6 text-center text-slate-500 font-mono">
-                                            No subscribers found matching your criteria.
-                                        </td>
-                                    </tr>
-                                ) : (
-                                    subscribers.data.map((user) => {
-                                        const sub = user.active_subscription;
-                                        const plan = sub?.plan;
-
-                                        return (
-                                            <tr key={user.id} className="hover:bg-slate-50 transition-colors">
-                                                <td className="p-3">
-                                                    <div className="font-bold text-slate-900">{user.name}</div>
-                                                    <div className="font-mono text-[11px] text-slate-500">{user.email}</div>
-                                                </td>
-                                                <td className="p-3">
-                                                    {plan ? (
-                                                        <span className="inline-flex items-center gap-1 px-2 py-1 bg-slate-100 border border-slate-300 font-mono font-bold text-slate-800">
-                                                            <Award className="h-3 w-3 text-emerald-600" />
-                                                            {plan.name} (${Number(plan.price).toFixed(2)})
-                                                        </span>
-                                                    ) : (
-                                                        <span className="inline-flex items-center px-2 py-1 bg-amber-50 border border-amber-300 font-mono text-amber-800">
-                                                            No Plan Assigned
-                                                        </span>
-                                                    )}
-                                                </td>
-                                                <td className="p-3 font-mono">
-                                                    <div className="flex items-center gap-1.5">
-                                                        <span
-                                                            className={`px-2 py-0.5 text-[10px] font-bold uppercase border ${
-                                                                sub?.status === 'active'
-                                                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                                                                    : 'bg-rose-50 text-rose-800 border-rose-300'
-                                                            }`}
-                                                        >
-                                                            {sub?.status || 'inactive'}
-                                                        </span>
-                                                        <span className="text-[10px] text-slate-400 uppercase">
-                                                            ({sub?.gateway || 'none'})
-                                                        </span>
-                                                    </div>
-                                                </td>
-                                                <td className="p-3">
-                                                    <div className="text-slate-700 text-xs italic">
-                                                        {sub?.grant_reason || 'Standard assignment'}
-                                                    </div>
-                                                    {sub?.starts_at && (
-                                                        <div className="font-mono text-[10px] text-slate-400">
-                                                            Since {new Date(sub.starts_at).toLocaleDateString()}
-                                                        </div>
-                                                    )}
-                                                </td>
-                                                <td className="p-3 text-right">
-                                                    <button
-                                                        onClick={() => openGrantModal(user)}
-                                                        className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white font-mono text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
-                                                    >
-                                                        Grant Plan Override
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-
-                    {/* Pagination */}
-                    {subscribers.last_page > 1 && (
-                        <div className="flex items-center justify-between pt-4 border-t border-slate-200 font-mono text-xs">
-                            <span className="text-slate-500">
-                                Showing page {subscribers.current_page} of {subscribers.last_page} ({subscribers.total} total users)
-                            </span>
-                            <div className="flex items-center gap-1">
-                                {subscribers.links.map((link, idx) => (
-                                    <button
-                                        key={idx}
-                                        disabled={!link.url}
-                                        onClick={() => link.url && router.get(link.url, {}, { preserveState: true })}
-                                        dangerouslySetInnerHTML={{ __html: link.label }}
-                                        className={`px-2.5 py-1 border text-xs font-mono transition-colors cursor-pointer ${
-                                            link.active
-                                                ? 'bg-slate-900 text-white border-slate-900 font-bold'
-                                                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-                                        } ${!link.url ? 'opacity-40 cursor-not-allowed' : ''}`}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                </div>
+                {/* 4. Subscriber Directory */}
+                <DataView<SubscriberUser>
+                    data={subscribers.data}
+                    columns={subscriberColumns}
+                    cardRenderer={renderSubscriberCard}
+                    keyExtractor={(u) => u.id}
+                    title="Subscriber Directory & Active Subscriptions"
+                    subtitle="MANAGE PLANS & OVERRIDE GRANTS"
+                    searchable={true}
+                    searchValue={search}
+                    onSearchChange={handleSearch}
+                    searchPlaceholder="Search name or email..."
+                    emptyMessage="No subscribers found matching your criteria."
+                    pagination={{
+                        current_page: subscribers.current_page,
+                        last_page: subscribers.last_page,
+                        links: subscribers.links,
+                    }}
+                    defaultView="list"
+                    headerActions={
+                        <select
+                            value={selectedPlanFilter}
+                            onChange={(e) => handlePlanFilterChange(e.target.value)}
+                            className="px-3 py-1.5 border border-slate-300 text-xs font-mono focus:border-slate-900 focus:outline-hidden bg-white"
+                            aria-label="Filter by plan tier"
+                        >
+                            <option value="">All Tiers</option>
+                            {plans.map((p) => (
+                                <option key={p.slug} value={p.slug}>
+                                    {p.name}
+                                </option>
+                            ))}
+                        </select>
+                    }
+                />
 
                 {/* Grant Plan Override Modal */}
                 <Dialog open={grantModalOpen} onClose={() => setGrantModalOpen(false)} className="relative z-50">
@@ -521,12 +484,12 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                     </label>
                                     <select
                                         value={grantForm.data.plan_id}
-                                        onChange={(e) => grantForm.setData('plan_id', e.target.value)}
+                                        onChange={(e) => grantForm.setData('plan_id', Number(e.target.value))}
                                         className="w-full px-3 py-2 border border-slate-300 font-mono text-xs focus:border-slate-900 focus:outline-hidden"
                                     >
                                         {plans.map((plan) => (
                                             <option key={plan.id} value={plan.id}>
-                                                {plan.name} — ${Number(plan.price).toFixed(2)} ({plan.billing_period})
+                                                {plan.name} — ${Number(plan.price ?? 0).toFixed(2)} ({plan.billing_period})
                                             </option>
                                         ))}
                                     </select>
@@ -596,7 +559,12 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                             onChange={(e) => {
                                                 const name = e.target.value;
                                                 const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-                                                createPlanForm.setData({ ...createPlanForm.data, name, slug });
+                                                // Never overwrite a valid manual slug with an empty auto-slug.
+                                                createPlanForm.setData({
+                                                    ...createPlanForm.data,
+                                                    name,
+                                                    slug: slug || createPlanForm.data.slug,
+                                                });
                                             }}
                                             className="w-full px-3 py-2 border border-slate-300 font-mono focus:border-slate-900 focus:outline-hidden"
                                             required
