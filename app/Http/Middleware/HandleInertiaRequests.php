@@ -91,6 +91,17 @@ class HandleInertiaRequests extends Middleware
                     return [];
                 }
             },
+            'system_settings' => function () {
+                try {
+                    if (\Illuminate\Support\Facades\Schema::hasTable('system_settings')) {
+                        return app(\App\Modules\Admin\Services\SystemSettingService::class)->getPublicSettings();
+                    }
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+
+                return [];
+            },
         ];
     }
 }

@@ -15,7 +15,7 @@ interface AppLayoutProps {
 }
 
 export default function AppLayout({ children, header }: PropsWithChildren<AppLayoutProps>) {
-    const { auth, unreadInsightsCount = 0, unreadNotificationsCount = 0 } = usePage().props as any;
+    const { auth, unreadInsightsCount = 0, unreadNotificationsCount = 0, system_settings } = usePage().props as any;
     const user = auth?.user;
     const totalUnread = (unreadInsightsCount || 0) + (unreadNotificationsCount || 0);
 
@@ -23,7 +23,7 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
     const [quickActionTab, setQuickActionTab] = useState<QuickActionType>('expense');
     const [isNotificationDrawerOpen, setIsNotificationDrawerOpen] = useState(false);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-
+    const [isBannerDismissed, setIsBannerDismissed] = useState(false);
 
     const handleOpenQuickAction = (type: QuickActionType = 'expense') => {
         setQuickActionTab(type);
@@ -41,6 +41,29 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
 
             {/* Main Wrapper */}
             <div className="flex-1 flex flex-col min-w-0 lg:pl-64 pb-20 lg:pb-8">
+                {/* Global Announcement Banner */}
+                {system_settings?.announcement_enabled && !isBannerDismissed && (
+                    <div className={`px-4 py-2 text-xs font-sans border-b flex items-center justify-between transition-all ${
+                        system_settings.announcement_type === 'warning' ? 'bg-amber-50 text-amber-900 border-amber-300' :
+                        system_settings.announcement_type === 'danger' ? 'bg-rose-50 text-rose-900 border-rose-300' :
+                        system_settings.announcement_type === 'success' ? 'bg-emerald-50 text-emerald-900 border-emerald-300' :
+                        'bg-slate-900 text-white border-slate-900'
+                    }`}>
+                        <div className="flex items-center gap-2 mx-auto">
+                            <span className="font-medium">{system_settings.announcement_text}</span>
+                        </div>
+                        {system_settings.announcement_dismissible && (
+                            <button
+                                type="button"
+                                onClick={() => setIsBannerDismissed(true)}
+                                className="font-mono text-[10px] uppercase font-bold border border-current px-1.5 py-0.5 opacity-80 hover:opacity-100 cursor-pointer"
+                            >
+                                Dismiss [X]
+                            </button>
+                        )}
+                    </div>
+                )}
+
                 {/* Top Command Header */}
                 <header className="sticky top-0 z-20 h-16 lg:h-20 bg-white border-b border-slate-200 px-3 sm:px-6 lg:px-8 flex items-center justify-between">
                     <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">

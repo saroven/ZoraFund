@@ -26,6 +26,7 @@ class AdminRolesAndPermissionsSeeder extends Seeder
             'manage-subscriptions',
             'view-activity-logs',
             'view-system-health',
+            'manage-settings',
         ];
 
         $permissionModels = [];

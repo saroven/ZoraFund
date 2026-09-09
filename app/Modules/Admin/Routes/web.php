@@ -31,4 +31,20 @@ Route::prefix('admin')
         Route::get('/health', [AdminController::class, 'health'])
             ->middleware('permission:view-system-health')
             ->name('health.index');
+
+        Route::get('/settings', [AdminController::class, 'settings'])
+            ->middleware('permission:manage-settings')
+            ->name('settings.index');
+
+        Route::post('/settings', [AdminController::class, 'updateSettings'])
+            ->middleware('permission:manage-settings')
+            ->name('settings.update');
+
+        Route::post('/settings/{key}/reset', [AdminController::class, 'resetSetting'])
+            ->middleware('permission:manage-settings')
+            ->name('settings.reset');
+
+        Route::get('/settings/{key}/history', [AdminController::class, 'settingHistory'])
+            ->middleware('permission:manage-settings')
+            ->name('settings.history');
     });

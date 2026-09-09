@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Admin\Models\AdminActivityLog;
 use App\Modules\Admin\Services\AdminActivityLogger;
 use App\Modules\Admin\Services\SystemHealthService;
+use App\Modules\Admin\Services\SystemSettingService;
 use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,8 @@ class AdminController extends Controller
 {
     public function __construct(
         protected AdminActivityLogger $logger,
-        protected SystemHealthService $healthService
+        protected SystemHealthService $healthService,
+        protected SystemSettingService $settingService
     ) {}
 
     /**
@@ -215,6 +217,84 @@ class AdminController extends Controller
 
         return Inertia::render('Admin/Health/Index', [
             'telemetry' => $telemetry,
+        ]);
+    }
+
+    /**
+     * Display System Settings Hub.
+     */
+    public function settings(Request $request): Response
+    {
+        return Inertia::render('Admin/Settings/Index', [
+            'groupedSettings' => $this->settingService->getGroupedSettings(),
+        ]);
+    }
+
+    /**
+     * Update system settings batch.
+     */
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $input = $request->except(['_token', '_method']);
+
+        try {
+            $changed = $this->settingService->updateSettings($input, $request);
+
+            $count = count($changed);
+            $message = $count > 0 ? "Successfully updated {$count} system setting(s)." : 'No settings were changed.';
+
+            return back()->with('success', $message);
+        } catch (ValidationException $e) {
+            throw $e;
+        }
+    }
+
+    /**
+     * Reset a setting back to factory default.
+     */
+    public function resetSetting(Request $request, string $key): RedirectResponse
+    {
+        $reset = $this->settingService->resetSetting($key, $request);
+
+        if ($reset) {
+            return back()->with('success', "Setting '{$key}' reset to factory default.");
+        }
+
+        return back()->with('error', "Setting '{$key}' could not be found.");
+    }
+
+    /**
+     * Get revision audit history for a specific setting key.
+     */
+    public function settingHistory(Request $request, string $key): \Illuminate\Http\JsonResponse
+    {
+        $logs = AdminActivityLog::with('adminUser')
+            ->whereIn('action', ['admin.settings_updated', 'admin.setting_reset'])
+            ->orderBy('created_at', 'desc')
+            ->limit(50)
+            ->get()
+            ->filter(function ($log) use ($key) {
+                $details = $log->details;
+                if (! is_array($details)) {
+                    return false;
+                }
+
+                if (isset($details['key']) && $details['key'] === $key) {
+                    return true;
+                }
+
+                if (isset($details['updated_keys']) && is_array($details['updated_keys']) && in_array($key, $details['updated_keys'])) {
+                    return true;
+                }
+
+                return false;
+            })
+            ->values()
+            ->take(15);
+
+        return response()->json([
+            'key' => $key,
+            'history' => $logs,
         ]);
     }
 }

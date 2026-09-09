@@ -1,14 +1,40 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { PropsWithChildren, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import SecurityModal from '@/Components/SecurityModal';
 import ApplicationLogo from '@/Components/ApplicationLogo';
 
 export default function GuestLayout({ children }: PropsWithChildren) {
+    const { system_settings } = usePage().props as any;
     const [securityModalOpen, setSecurityModalOpen] = useState(false);
+    const [isBannerDismissed, setIsBannerDismissed] = useState(false);
 
     return (
-        <div className="min-h-screen bg-background text-slate-900 flex flex-col lg:flex-row font-sans antialiased">
+        <div className="min-h-screen bg-background text-slate-900 flex flex-col font-sans antialiased">
+            {/* Global Announcement Banner */}
+            {system_settings?.announcement_enabled && !isBannerDismissed && (
+                <div className={`px-4 py-2 text-xs font-sans border-b flex items-center justify-between transition-all ${
+                    system_settings.announcement_type === 'warning' ? 'bg-amber-50 text-amber-900 border-amber-300' :
+                    system_settings.announcement_type === 'danger' ? 'bg-rose-50 text-rose-900 border-rose-300' :
+                    system_settings.announcement_type === 'success' ? 'bg-emerald-50 text-emerald-900 border-emerald-300' :
+                    'bg-slate-900 text-white border-slate-900'
+                }`}>
+                    <div className="flex items-center gap-2 mx-auto">
+                        <span className="font-medium">{system_settings.announcement_text}</span>
+                    </div>
+                    {system_settings.announcement_dismissible && (
+                        <button
+                            type="button"
+                            onClick={() => setIsBannerDismissed(true)}
+                            className="font-mono text-[10px] uppercase font-bold border border-current px-1.5 py-0.5 opacity-80 hover:opacity-100 cursor-pointer"
+                        >
+                            Dismiss [X]
+                        </button>
+                    )}
+                </div>
+            )}
+
+            <div className="flex-1 flex flex-col lg:flex-row">
             
             {/* Mobile Header Bar (Visible only on mobile/tablet) */}
             <div className="lg:hidden bg-slate-900 text-white p-6 flex items-center justify-between border-b border-slate-800">
@@ -105,6 +131,7 @@ export default function GuestLayout({ children }: PropsWithChildren) {
                 onClose={() => setSecurityModalOpen(false)}
             />
 
+            </div>
         </div>
     );
 }

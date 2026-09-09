@@ -3,11 +3,14 @@ import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Lock } from 'lucide-react';
 
 export default function Register() {
+    const { system_settings } = usePage().props as any;
+    const isRegistrationDisabled = system_settings?.allow_registration === false;
+
     const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
         email: '',
@@ -17,6 +20,7 @@ export default function Register() {
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
+        if (isRegistrationDisabled) return;
 
         post(route('register'), {
             onFinish: () => reset('password', 'password_confirmation'),
@@ -34,6 +38,17 @@ export default function Register() {
                 <h2 className="font-serif text-3xl font-normal text-slate-900 tracking-tight">Create Wealth Account</h2>
                 <p className="text-xs text-slate-600 font-sans">Start consolidating accounts, net worth, and spending insights</p>
             </div>
+
+            {isRegistrationDisabled && (
+                <div className="border border-amber-300 bg-amber-50 p-4 text-xs font-mono text-amber-900 space-y-1">
+                    <div className="font-bold uppercase tracking-wider flex items-center gap-1.5">
+                        <Lock className="h-4 w-4 text-amber-700" /> Registrations Closed
+                    </div>
+                    <p className="font-sans font-normal text-amber-800">
+                        New account registrations are currently disabled by the system administrator. If you already have an account, please sign in below.
+                    </p>
+                </div>
+            )}
 
             <form onSubmit={submit} className="space-y-5 font-mono text-xs">
                 <div>
@@ -111,7 +126,7 @@ export default function Register() {
                 <div className="pt-2 space-y-4">
                     <PrimaryButton
                         className="w-full"
-                        disabled={processing}
+                        disabled={processing || isRegistrationDisabled}
                     >
                         <span>Create Account</span>
                         <ArrowRight className="h-4 w-4 ml-2" />
