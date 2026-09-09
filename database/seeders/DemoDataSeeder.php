@@ -26,7 +26,7 @@ class DemoDataSeeder extends Seeder
             [
                 'name' => 'Test User',
                 'email' => 'test@example.com',
-                'password' => bcrypt('password'),
+                'password' => 'password',
                 'currency' => 'BDT',
                 'timezone' => 'Asia/Dhaka',
                 'email_verified_at' => now(),
@@ -34,7 +34,7 @@ class DemoDataSeeder extends Seeder
             [
                 'name' => 'Demo User',
                 'email' => 'demo@pwms.test',
-                'password' => bcrypt('password'),
+                'password' => 'password',
                 'currency' => 'BDT',
                 'timezone' => 'Asia/Dhaka',
                 'email_verified_at' => now(),

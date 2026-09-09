@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import type { components } from '../api/schema';
@@ -18,6 +19,57 @@ interface AuthState {
 const TOKEN_KEY = 'zorafund_auth_token';
 const USER_KEY = 'zorafund_auth_user';
 
+const storage = {
+  async getItem(key: string): Promise<string | null> {
+    if (Platform.OS === 'web') {
+      try {
+        return typeof window !== 'undefined' && window.localStorage
+          ? window.localStorage.getItem(key)
+          : null;
+      } catch {
+        return null;
+      }
+    }
+    try {
+      return await SecureStore.getItemAsync(key);
+    } catch {
+      return null;
+    }
+  },
+
+  async setItem(key: string, value: string): Promise<void> {
+    if (Platform.OS === 'web') {
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(key, value);
+        }
+      } catch {}
+      return;
+    }
+    try {
+      await SecureStore.setItemAsync(key, value);
+    } catch (e) {
+      console.warn('SecureStore write failed:', e);
+    }
+  },
+
+  async deleteItem(key: string): Promise<void> {
+    if (Platform.OS === 'web') {
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.removeItem(key);
+        }
+      } catch {}
+      return;
+    }
+    try {
+      await SecureStore.deleteItemAsync(key);
+    } catch (e) {
+      console.warn('SecureStore delete failed:', e);
+    }
+  },
+};
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   token: null,
@@ -25,12 +77,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isAuthenticated: false,
 
   setSession: async (token: string, user: User) => {
-    try {
-      await SecureStore.setItemAsync(TOKEN_KEY, token);
-      await SecureStore.setItemAsync(USER_KEY, JSON.stringify(user));
-    } catch (e) {
-      console.warn('SecureStore write failed:', e);
-    }
+    await storage.setItem(TOKEN_KEY, token);
+    await storage.setItem(USER_KEY, JSON.stringify(user));
 
     set({
       token,
@@ -45,16 +93,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!currentUser) return;
     const newUser = { ...currentUser, ...updatedFields };
     set({ user: newUser });
-    SecureStore.setItemAsync(USER_KEY, JSON.stringify(newUser)).catch(() => {});
+    storage.setItem(USER_KEY, JSON.stringify(newUser)).catch(() => {});
   },
 
   logout: async () => {
-    try {
-      await SecureStore.deleteItemAsync(TOKEN_KEY);
-      await SecureStore.deleteItemAsync(USER_KEY);
-    } catch (e) {
-      console.warn('SecureStore delete failed:', e);
-    }
+    await storage.deleteItem(TOKEN_KEY);
+    await storage.deleteItem(USER_KEY);
 
     set({
       user: null,
@@ -66,8 +110,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   initializeAuth: async () => {
     try {
-      const token = await SecureStore.getItemAsync(TOKEN_KEY);
-      const userJson = await SecureStore.getItemAsync(USER_KEY);
+      const token = await storage.getItem(TOKEN_KEY);
+      const userJson = await storage.getItem(USER_KEY);
 
       if (token && userJson) {
         const user = JSON.parse(userJson) as User;

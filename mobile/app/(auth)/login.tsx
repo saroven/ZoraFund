@@ -10,7 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Shield, Sparkles } from 'lucide-react-native';
+import { Shield, Sparkles, AlertCircle } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useLogin } from '../../src/api/hooks/useAuth';
@@ -21,11 +21,13 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [generalError, setGeneralError] = useState<string | null>(null);
 
   const loginMutation = useLogin();
 
   const handleLogin = async () => {
     setFieldErrors({});
+    setGeneralError(null);
 
     if (!email.trim()) {
       setFieldErrors((prev) => ({ ...prev, email: 'Email address is required.' }));
@@ -40,9 +42,13 @@ export default function LoginScreen() {
       {
         email: email.trim(),
         password,
-        device_name: `${Platform.OS === 'android' ? 'Android' : 'iOS'} Mobile App`,
+        device_name: `${Platform.OS === 'android' ? 'Android' : Platform.OS === 'ios' ? 'iOS' : 'Web'} Mobile App`,
       },
       {
+        onSuccess: () => {
+          setGeneralError(null);
+          router.replace('/(tabs)');
+        },
         onError: (error: any) => {
           if (error.errors) {
             const mapped: Record<string, string> = {};
@@ -50,8 +56,11 @@ export default function LoginScreen() {
               mapped[key] = error.errors[key][0];
             }
             setFieldErrors(mapped);
-          } else {
-            Alert.alert('Login Failed', error.message || 'Invalid email or password.');
+          }
+          const msg = error.message || 'Invalid email or password.';
+          setGeneralError(msg);
+          if (Platform.OS !== 'web') {
+            Alert.alert('Login Failed', msg);
           }
         },
       }
@@ -75,6 +84,13 @@ export default function LoginScreen() {
         <View style={styles.formCard}>
           <Text style={styles.cardTitle}>Welcome Back</Text>
           <Text style={styles.cardSubtitle}>Sign in to access your finances and budgets</Text>
+
+          {generalError ? (
+            <View style={styles.errorBanner}>
+              <AlertCircle size={16} color={colors.danger} />
+              <Text style={styles.errorBannerText}>{generalError}</Text>
+            </View>
+          ) : null}
 
           <Input
             label="Email Address"
@@ -108,6 +124,16 @@ export default function LoginScreen() {
             loading={loginMutation.isPending}
             style={styles.submitButton}
           />
+
+          <TouchableOpacity
+            style={styles.demoFillBtn}
+            onPress={() => {
+              setEmail('demo@pwms.test');
+              setPassword('password');
+            }}
+          >
+            <Text style={styles.demoFillText}>Quick Fill Demo: demo@pwms.test</Text>
+          </TouchableOpacity>
 
           <View style={styles.registerPrompt}>
             <Text style={styles.registerPromptText}>Don't have an account? </Text>
@@ -180,6 +206,25 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginBottom: 18,
   },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: `${colors.danger}15`,
+    borderWidth: 1,
+    borderColor: `${colors.danger}40`,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginBottom: 14,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 13,
+    color: colors.danger,
+    fontWeight: '600',
+    lineHeight: 18,
+  },
   forgotButton: {
     alignSelf: 'flex-end',
     marginVertical: 8,
@@ -191,6 +236,21 @@ const styles = StyleSheet.create({
   },
   submitButton: {
     marginTop: 10,
+  },
+  demoFillBtn: {
+    alignItems: 'center',
+    paddingVertical: 10,
+    marginTop: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.primary,
+    backgroundColor: `${colors.primary}10`,
+  },
+  demoFillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
   },
   registerPrompt: {
     flexDirection: 'row',

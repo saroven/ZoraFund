@@ -10,7 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft, AlertCircle } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useRegister } from '../../src/api/hooks/useAuth';
@@ -24,11 +24,13 @@ export default function RegisterScreen() {
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [currency, setCurrency] = useState('BDT');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [generalError, setGeneralError] = useState<string | null>(null);
 
   const registerMutation = useRegister();
 
   const handleRegister = () => {
     setFieldErrors({});
+    setGeneralError(null);
 
     if (!name.trim()) {
       setFieldErrors((prev) => ({ ...prev, name: 'Name is required.' }));
@@ -54,9 +56,13 @@ export default function RegisterScreen() {
         password,
         password_confirmation: passwordConfirmation,
         currency,
-        device_name: `${Platform.OS === 'android' ? 'Android' : 'iOS'} Mobile App`,
+        device_name: `${Platform.OS === 'android' ? 'Android' : Platform.OS === 'ios' ? 'iOS' : 'Web'} Mobile App`,
       },
       {
+        onSuccess: () => {
+          setGeneralError(null);
+          router.replace('/(tabs)');
+        },
         onError: (error: any) => {
           if (error.errors) {
             const mapped: Record<string, string> = {};
@@ -64,8 +70,11 @@ export default function RegisterScreen() {
               mapped[key] = error.errors[key][0];
             }
             setFieldErrors(mapped);
-          } else {
-            Alert.alert('Registration Error', error.message || 'Could not register account.');
+          }
+          const msg = error.message || 'Could not register account.';
+          setGeneralError(msg);
+          if (Platform.OS !== 'web') {
+            Alert.alert('Registration Error', msg);
           }
         },
       }
@@ -86,6 +95,13 @@ export default function RegisterScreen() {
         <Text style={styles.subtitle}>Start mastering your personal wealth with ZoraFund</Text>
 
         <View style={styles.formCard}>
+          {generalError ? (
+            <View style={styles.errorBanner}>
+              <AlertCircle size={16} color={colors.danger} />
+              <Text style={styles.errorBannerText}>{generalError}</Text>
+            </View>
+          ) : null}
+
           <Input
             label="Full Name"
             placeholder="John Doe"
@@ -194,6 +210,25 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 20,
     padding: 20,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: `${colors.danger}15`,
+    borderWidth: 1,
+    borderColor: `${colors.danger}40`,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginBottom: 14,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 13,
+    color: colors.danger,
+    fontWeight: '600',
+    lineHeight: 18,
   },
   currencySection: {
     marginVertical: 10,
