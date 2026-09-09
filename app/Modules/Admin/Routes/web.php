@@ -27,4 +27,8 @@ Route::prefix('admin')
         Route::get('/logs', [AdminController::class, 'logs'])
             ->middleware('permission:view-activity-logs')
             ->name('logs.index');
+
+        Route::get('/health', [AdminController::class, 'health'])
+            ->middleware('permission:view-system-health')
+            ->name('health.index');
     });

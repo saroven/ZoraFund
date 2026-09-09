@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Admin\Models\AdminActivityLog;
 use App\Modules\Admin\Services\AdminActivityLogger;
+use App\Modules\Admin\Services\SystemHealthService;
 use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,8 @@ use Inertia\Response;
 class AdminController extends Controller
 {
     public function __construct(
-        protected AdminActivityLogger $logger
+        protected AdminActivityLogger $logger,
+        protected SystemHealthService $healthService
     ) {}
 
     /**
@@ -201,6 +203,18 @@ class AdminController extends Controller
                 'search' => $search,
                 'action' => $actionFilter,
             ],
+        ]);
+    }
+
+    /**
+     * Display real-time system health and infrastructure telemetry.
+     */
+    public function health(Request $request): Response
+    {
+        $telemetry = $this->healthService->getSystemHealthData();
+
+        return Inertia::render('Admin/Health/Index', [
+            'telemetry' => $telemetry,
         ]);
     }
 }

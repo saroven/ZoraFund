@@ -25,6 +25,7 @@ class AdminRolesAndPermissionsSeeder extends Seeder
             'delete-users',
             'manage-subscriptions',
             'view-activity-logs',
+            'view-system-health',
         ];
 
         $permissionModels = [];
@@ -44,6 +45,7 @@ class AdminRolesAndPermissionsSeeder extends Seeder
             'view-admin-panel',
             'view-users',
             'view-activity-logs',
+            'view-system-health',
         ]);
     }
 }
