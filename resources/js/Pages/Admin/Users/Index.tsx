@@ -63,6 +63,7 @@ export default function Index({ users, filters, summary, userPermissions }: User
 
     const { data, setData, delete: destroy, processing, errors, reset } = useForm({
         password: '',
+        email: '',
     });
 
     const handleSearch = (query: string) => {
@@ -471,6 +472,20 @@ export default function Index({ users, filters, summary, userPermissions }: User
                             You are about to permanently delete <strong className="text-slate-900">{forceDeleteTarget.name}</strong> ({forceDeleteTarget.email}).
                             This will permanently remove all associated accounts, transactions, and user records.
                         </p>
+
+                        <div className="space-y-2 font-mono text-xs">
+                            <InputLabel htmlFor="email" value="Type Target User Email to Confirm" />
+                            <TextInput
+                                id="email"
+                                type="email"
+                                value={data.email}
+                                onChange={(e) => setData('email', e.target.value)}
+                                required
+                                className="w-full font-mono text-xs mt-1"
+                                placeholder={forceDeleteTarget.email}
+                            />
+                            <InputError message={errors.email} className="mt-1" />
+                        </div>
 
                         <div className="space-y-2 font-mono text-xs">
                             <InputLabel htmlFor="password" value="Re-enter Admin Password to Confirm" />

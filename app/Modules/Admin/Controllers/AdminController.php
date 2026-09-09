@@ -156,10 +156,17 @@ class AdminController extends Controller
         // Step 1: Backend soft-delete enforcement
         abort_if(! $user->trashed(), 422, 'User must be soft-deleted before permanent deletion.');
 
-        // Step 2: Validate password field presence
+        // Step 2: Validate password + target-email confirmation
         $request->validate([
             'password' => ['required', 'string'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255'],
         ]);
+
+        if (strtolower($request->input('email')) !== strtolower($user->email)) {
+            throw ValidationException::withMessages([
+                'email' => ['The confirmation email does not match the target user.'],
+            ]);
+        }
 
         // Step 3: Validate password against acting admin
         if (! Hash::check($request->password, $request->user()->password)) {

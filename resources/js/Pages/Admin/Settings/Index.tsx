@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Head, useForm, router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Modal from '@/Components/Modal';
@@ -67,20 +67,62 @@ export default function SettingsIndex({ groupedSettings }: Props) {
     const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
     const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
 
-    // Flatten initial values for Inertia form state
-    const initialFormState: Record<string, any> = {};
+    // Flatten server values for Inertia form state. Memoized so we can
+    // detect when a save/reset returns fresh props.
+    const serverSnapshot = useMemo(() => {
+        const snapshot: Record<string, any> = {};
+        Object.values(groupedSettings).forEach((group) => {
+            group.forEach((setting) => {
+                snapshot[setting.key] = setting.value;
+            });
+        });
+        return snapshot;
+    }, [groupedSettings]);
+
     let totalSettingsCount = 0;
     let publicSettingsCount = 0;
 
     Object.values(groupedSettings).forEach((group) => {
         group.forEach((setting) => {
-            initialFormState[setting.key] = setting.value;
             totalSettingsCount++;
             if (setting.is_public) publicSettingsCount++;
         });
     });
 
-    const { data, setData, post, processing, isDirty, errors, reset } = useForm(initialFormState);
+    const { data, setData, setDefaults, post, processing, isDirty, errors, reset } = useForm(serverSnapshot);
+
+    // Sync form when the server returns fresh values (after save/reset)
+    // without clobbering keys the admin is actively editing.
+    const prevSnapshotRef = useRef<Record<string, any>>(serverSnapshot);
+    useEffect(() => {
+        const prev = prevSnapshotRef.current;
+        const patch: Record<string, any> = {};
+        let hasChanges = false;
+
+        Object.entries(serverSnapshot).forEach(([key, value]) => {
+            if (prev[key] !== value && data[key] === prev[key]) {
+                patch[key] = value;
+                hasChanges = true;
+            }
+        });
+
+        // Drop form keys for settings deleted server-side.
+        Object.keys(prev).forEach((key) => {
+            if (!(key in serverSnapshot) && key in data) {
+                patch[key] = undefined;
+                hasChanges = true;
+            }
+        });
+
+        setDefaults(serverSnapshot);
+        if (hasChanges) {
+            Object.entries(patch).forEach(([key, value]) => {
+                setData(key as any, value);
+            });
+        }
+        prevSnapshotRef.current = serverSnapshot;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [serverSnapshot]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();

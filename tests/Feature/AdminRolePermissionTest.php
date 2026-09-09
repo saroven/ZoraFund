@@ -71,6 +71,7 @@ class AdminRolePermissionTest extends TestCase
         $responseForce = $this->actingAs($this->supportUser)
             ->delete(route('admin.users.force-destroy', $this->targetUser), [
                 'password' => 'secret-support-password',
+                'email' => $this->targetUser->email,
             ]);
 
         $responseForce->assertStatus(403);
@@ -93,9 +94,24 @@ class AdminRolePermissionTest extends TestCase
         $this->actingAs($this->superadmin)
             ->delete(route('admin.users.force-destroy', $this->targetUser), [
                 'password' => 'secret-admin-password',
+                'email' => $this->targetUser->email,
             ])
             ->assertRedirect();
 
         $this->assertDatabaseMissing('users', ['id' => $this->targetUser->id]);
+    }
+
+    public function test_force_delete_rejects_mismatched_confirmation_email(): void
+    {
+        $this->targetUser->delete(); // soft delete manually
+
+        $this->actingAs($this->superadmin)
+            ->delete(route('admin.users.force-destroy', $this->targetUser), [
+                'password' => 'secret-admin-password',
+                'email' => 'wrong@example.com',
+            ])
+            ->assertSessionHasErrors('email');
+
+        $this->assertDatabaseHas('users', ['id' => $this->targetUser->id]);
     }
 }
