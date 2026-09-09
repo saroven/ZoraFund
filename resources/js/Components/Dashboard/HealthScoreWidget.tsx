@@ -11,6 +11,15 @@ interface SubScore {
 interface HealthData {
     composite: number;
     grade: 'excellent' | 'good' | 'fair' | 'critical';
+    delta?: {
+        points: number;
+        direction: 'up' | 'down' | 'same';
+    };
+    history?: Array<{
+        date: string;
+        score: number;
+        grade: string;
+    }>;
     subs: {
         savings_rate: SubScore;
         emergency_fund: SubScore;
@@ -118,8 +127,65 @@ function ScoreRing({ score, grade, size = 120 }: { score: number; grade: HealthD
     );
 }
 
+function DeltaBadge({ delta }: { delta?: HealthData['delta'] }) {
+    if (!delta || delta.points === 0) {
+        return (
+            <span className="text-[10px] font-mono text-slate-500 border border-slate-200 px-2 py-0.5 uppercase tracking-wider bg-slate-50">
+                Stable
+            </span>
+        );
+    }
+
+    if (delta.direction === 'up') {
+        return (
+            <span className="text-[10px] font-mono font-bold text-emerald-800 border border-emerald-300 bg-emerald-50 px-2 py-0.5 uppercase tracking-wider">
+                ▲ +{delta.points} pts
+            </span>
+        );
+    }
+
+    return (
+        <span className="text-[10px] font-mono font-bold text-rose-800 border border-rose-300 bg-rose-50 px-2 py-0.5 uppercase tracking-wider">
+            ▼ -{delta.points} pts
+        </span>
+    );
+}
+
+function Sparkline({ history, width = 110, height = 28 }: { history?: HealthData['history']; width?: number; height?: number }) {
+    if (!history || history.length < 2) return null;
+
+    const scores = history.map((h) => h.score);
+    const min = Math.min(...scores, 0);
+    const max = Math.max(...scores, 100);
+    const range = max - min || 1;
+
+    const points = history
+        .map((h, i) => {
+            const x = (i / (history.length - 1)) * width;
+            const y = height - ((h.score - min) / range) * (height - 6) - 3;
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
+        })
+        .join(' ');
+
+    return (
+        <div className="hidden md:flex flex-col items-end">
+            <span className="text-[9px] font-mono text-slate-400 uppercase tracking-widest mb-1">30d Velocity</span>
+            <svg width={width} height={height} className="overflow-visible">
+                <polyline
+                    fill="none"
+                    stroke="#0f172a"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    points={points}
+                />
+            </svg>
+        </div>
+    );
+}
+
 export default function HealthScoreWidget({ healthScore, onViewDiagnostics }: Props) {
-    const { composite, grade, subs } = healthScore;
+    const { composite, grade, delta, history, subs } = healthScore;
     const cfg = GRADE_CONFIG[grade];
 
     const focusKey = FACTOR_ORDER.reduce((a, b) => (subs[a].score <= subs[b].score ? a : b));
@@ -156,6 +222,7 @@ export default function HealthScoreWidget({ healthScore, onViewDiagnostics }: Pr
                         <span className={`text-[10px] font-mono font-bold border px-2 py-0.5 uppercase tracking-wider ${cfg.badge}`}>
                             {cfg.label}
                         </span>
+                        <DeltaBadge delta={delta} />
                         <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">
                             4 factors · protection 60 / growth 40
                         </span>
@@ -164,13 +231,16 @@ export default function HealthScoreWidget({ healthScore, onViewDiagnostics }: Pr
                         {cfg.headline}
                     </p>
                 </div>
-                <div className="sm:text-right shrink-0 border-t sm:border-t-0 border-slate-100 pt-3 sm:pt-0">
-                    <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400">
-                        Strongest
-                    </p>
-                    <p className="text-xs font-mono font-bold text-emerald-800 mt-1">
-                        {strongMeta.label} · {strong.score}/100
-                    </p>
+                <div className="sm:text-right shrink-0 border-t sm:border-t-0 border-slate-100 pt-3 sm:pt-0 flex flex-col items-start sm:items-end justify-between">
+                    <div>
+                        <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400">
+                            Strongest
+                        </p>
+                        <p className="text-xs font-mono font-bold text-emerald-800 mt-0.5">
+                            {strongMeta.label} · {strong.score}/100
+                        </p>
+                    </div>
+                    <Sparkline history={history} />
                 </div>
             </div>
 

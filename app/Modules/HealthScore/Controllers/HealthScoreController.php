@@ -5,6 +5,7 @@ namespace App\Modules\HealthScore\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\HealthScore\Services\HealthScoreService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class HealthScoreController extends Controller
 {
@@ -14,7 +15,7 @@ class HealthScoreController extends Controller
 
     /**
      * GET /api/health-score
-     * Returns composite score, grade, and sub-scores.
+     * Returns composite score, grade, sub-scores, delta, and history.
      */
     public function score(): JsonResponse
     {
@@ -33,6 +34,21 @@ class HealthScoreController extends Controller
 
         return response()->json([
             'diagnostics' => $this->healthScoreService->getDiagnostics(),
+        ]);
+    }
+
+    /**
+     * GET /api/health-score/history
+     * Returns historical health score snapshots for custom date ranges.
+     */
+    public function history(Request $request): JsonResponse
+    {
+        $days = (int) $request->query('days', 30);
+        $user = auth()->user();
+
+        return response()->json([
+            'history' => $this->healthScoreService->getHistory($user, $days),
+            'delta' => $this->healthScoreService->getDelta($user, $this->healthScoreService->getScore($user)['composite']),
         ]);
     }
 }

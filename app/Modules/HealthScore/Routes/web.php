@@ -10,4 +10,5 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'verified'])->prefix('api')->group(function () {
     Route::get('health-score', [HealthScoreController::class, 'score'])->name('api.health-score');
     Route::get('health-score/diagnostics', [HealthScoreController::class, 'diagnostics'])->name('api.health-score.diagnostics');
+    Route::get('health-score/history', [HealthScoreController::class, 'history'])->name('api.health-score.history');
 });
