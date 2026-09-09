@@ -33,7 +33,14 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow ZoraFund to access your photos to attach receipts and invoices.",
+          "cameraPermission": "Allow ZoraFund to access your camera to photograph receipts and documents."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
