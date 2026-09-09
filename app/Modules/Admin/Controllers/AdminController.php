@@ -211,6 +211,30 @@ class AdminController extends Controller
     }
 
     /**
+     * Distinct log actions as a plain array. Only arrays are ever cached,
+     * and any stale non-array entry is discarded and recomputed, so the
+     * frontend always receives a shape it can `.map()` over.
+     */
+    protected function cachedDistinctActions(): array
+    {
+        $cached = \Illuminate\Support\Facades\Cache::get('admin.logs.actions');
+        if (is_array($cached)) {
+            return array_values($cached);
+        }
+
+        $fresh = AdminActivityLog::select('action')
+            ->distinct()
+            ->orderBy('action')
+            ->pluck('action')
+            ->values()
+            ->all();
+
+        \Illuminate\Support\Facades\Cache::put('admin.logs.actions', $fresh, 300);
+
+        return $fresh;
+    }
+
+    /**
      * Prevent non-superadmins from acting on panel users, and prevent
      * anyone from acting on another superadmin (avoids lockout / escalation).
      */
@@ -261,11 +285,7 @@ class AdminController extends Controller
             'userActionsCount' => AdminActivityLog::where('action', 'like', 'user.%')->count(),
         ]);
 
-        $distinctActions = \Illuminate\Support\Facades\Cache::remember(
-            'admin.logs.actions',
-            300,
-            fn () => AdminActivityLog::select('action')->distinct()->orderBy('action')->pluck('action')
-        );
+        $distinctActions = $this->cachedDistinctActions();
 
         return Inertia::render('Admin/Logs/Index', [
             'logs' => $logs,

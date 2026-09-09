@@ -9,6 +9,8 @@ import InputError from '@/Components/InputError';
 import SecondaryButton from '@/Components/SecondaryButton';
 import DangerButton from '@/Components/DangerButton';
 import DataView, { Column } from '@/Components/DataView';
+import { WidgetShell, WidgetRow } from '@/Components/Dashboard/WidgetParts';
+import { AdminKpi, StatusBadge } from '@/Components/Admin/AdminWidgets';
 import { formatDisplayDate } from '@/lib/formatters';
 
 interface Role {
@@ -148,17 +150,12 @@ export default function Index({ users, filters, summary, userPermissions }: User
             render: (user) => (
                 <div className="flex flex-wrap gap-1 font-mono">
                     {user.roles.length === 0 ? (
-                        <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 border border-slate-300 text-slate-600 bg-slate-100">
-                            User
-                        </span>
+                        <StatusBadge>User</StatusBadge>
                     ) : (
                         user.roles.map((r) => (
-                            <span
-                                key={r.id}
-                                className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 border border-slate-900 text-slate-900 bg-white"
-                            >
+                            <StatusBadge key={r.id} tone="neutral">
                                 {r.name}
-                            </span>
+                            </StatusBadge>
                         ))
                     )}
                 </div>
@@ -170,17 +167,11 @@ export default function Index({ users, filters, summary, userPermissions }: User
             render: (user) => (
                 <div className="font-mono">
                     {user.deleted_at ? (
-                        <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 border border-rose-300 text-rose-800 bg-rose-50">
-                            Soft-Deleted
-                        </span>
+                        <StatusBadge tone="deleted">Soft-Deleted</StatusBadge>
                     ) : user.is_suspended ? (
-                        <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 border border-amber-300 text-amber-900 bg-amber-50">
-                            Suspended
-                        </span>
+                        <StatusBadge tone="suspended">Suspended</StatusBadge>
                     ) : (
-                        <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 border border-emerald-300 text-emerald-800 bg-emerald-50">
-                            Active
-                        </span>
+                        <StatusBadge tone="active">Active</StatusBadge>
                     )}
                 </div>
             )
@@ -253,96 +244,74 @@ export default function Index({ users, filters, summary, userPermissions }: User
     ];
 
     const renderUserCard = (user: UserItem) => (
-        <div className="border-2 border-slate-900 bg-white p-5 space-y-4 flex flex-col justify-between h-full font-sans">
+        <WidgetShell
+            eyebrow="USER RECORD"
+            title={user.name}
+            actionNode={
+                user.deleted_at ? (
+                    <StatusBadge tone="deleted">Deleted</StatusBadge>
+                ) : user.is_suspended ? (
+                    <StatusBadge tone="suspended">Suspended</StatusBadge>
+                ) : (
+                    <StatusBadge tone="active">Active</StatusBadge>
+                )
+            }
+        >
             <div className="space-y-3">
-                <div className="flex items-start justify-between border-b border-slate-200 pb-3">
-                    <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 bg-slate-100 text-slate-900 font-serif font-bold flex items-center justify-center text-sm border border-slate-300 shrink-0">
-                            {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
-                        </div>
-                        <div>
-                            <h4 className="font-bold text-slate-900 text-sm">{user.name}</h4>
-                            <p className="font-mono text-xs text-slate-500">{user.email}</p>
-                        </div>
-                    </div>
+                <WidgetRow
+                    icon={Users}
+                    label={user.email}
+                    meta={`Joined ${formatDisplayDate(user.created_at)}`}
+                    value={user.roles.length === 0 ? 'User' : user.roles.map((r) => r.name).join(', ')}
+                />
 
-                    <div className="font-mono">
-                        {user.deleted_at ? (
-                            <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 border border-rose-300 text-rose-800 bg-rose-50">
-                                Deleted
-                            </span>
-                        ) : user.is_suspended ? (
-                            <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 border border-amber-300 text-amber-900 bg-amber-50">
-                                Suspended
-                            </span>
-                        ) : (
-                            <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 border border-emerald-300 text-emerald-800 bg-emerald-50">
-                                Active
-                            </span>
-                        )}
-                    </div>
-                </div>
+                <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2 font-mono">
+                    <Link
+                        href={route('admin.users.show', user.id)}
+                        className="px-3 py-1 text-xs font-bold uppercase border border-slate-300 text-slate-900 hover:bg-slate-900 hover:text-white transition-colors"
+                    >
+                        Details
+                    </Link>
 
-                <div className="font-mono text-xs space-y-1">
-                    <div className="flex items-center justify-between text-slate-500">
-                        <span>Joined:</span>
-                        <span className="text-slate-900">{formatDisplayDate(user.created_at)}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-slate-500">
-                        <span>Roles:</span>
-                        <span className="text-slate-900">
-                            {user.roles.length === 0 ? 'User' : user.roles.map((r) => r.name).join(', ')}
-                        </span>
-                    </div>
+                    {canSuspend && !user.deleted_at && (
+                        <button
+                            type="button"
+                            onClick={() => handleSuspendToggle(user)}
+                            className={`px-3 py-1 text-xs font-bold uppercase border transition-colors cursor-pointer ${
+                                user.is_suspended
+                                    ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-900 hover:text-white'
+                                    : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-900 hover:text-white'
+                            }`}
+                        >
+                            {user.is_suspended ? 'Unsuspend' : 'Suspend'}
+                        </button>
+                    )}
+
+                    {canDelete && !user.deleted_at && (
+                        <button
+                            type="button"
+                            onClick={() => handleSoftDelete(user)}
+                            className="px-3 py-1 text-xs font-bold uppercase border border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-800 hover:text-white transition-colors cursor-pointer"
+                        >
+                            Delete
+                        </button>
+                    )}
+
+                    {canDelete && user.deleted_at && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setForceDeleteTarget(user);
+                                reset();
+                            }}
+                            className="px-3 py-1 text-xs font-bold uppercase border border-rose-700 bg-rose-700 text-white hover:bg-rose-900 transition-colors cursor-pointer"
+                        >
+                            Purge
+                        </button>
+                    )}
                 </div>
             </div>
-
-            <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2 font-mono">
-                <Link
-                    href={route('admin.users.show', user.id)}
-                    className="px-3 py-1 text-xs font-bold uppercase border border-slate-300 text-slate-900 hover:bg-slate-900 hover:text-white transition-colors"
-                >
-                    Details
-                </Link>
-
-                {canSuspend && !user.deleted_at && (
-                    <button
-                        type="button"
-                        onClick={() => handleSuspendToggle(user)}
-                        className={`px-3 py-1 text-xs font-bold uppercase border transition-colors cursor-pointer ${
-                            user.is_suspended
-                                ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-900 hover:text-white'
-                                : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-900 hover:text-white'
-                        }`}
-                    >
-                        {user.is_suspended ? 'Unsuspend' : 'Suspend'}
-                    </button>
-                )}
-
-                {canDelete && !user.deleted_at && (
-                    <button
-                        type="button"
-                        onClick={() => handleSoftDelete(user)}
-                        className="px-3 py-1 text-xs font-bold uppercase border border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-800 hover:text-white transition-colors cursor-pointer"
-                    >
-                        Delete
-                    </button>
-                )}
-
-                {canDelete && user.deleted_at && (
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setForceDeleteTarget(user);
-                            reset();
-                        }}
-                        className="px-3 py-1 text-xs font-bold uppercase border border-rose-700 bg-rose-700 text-white hover:bg-rose-900 transition-colors cursor-pointer"
-                    >
-                        Purge
-                    </button>
-                )}
-            </div>
-        </div>
+        </WidgetShell>
     );
 
     return (
@@ -358,55 +327,12 @@ export default function Index({ users, filters, summary, userPermissions }: User
                     </div>
                 </div>
 
-                {/* 4-KPI Grid matching Accounts/Transactions summary bar */}
+                {/* 4-KPI Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            TOTAL REGISTERED
-                        </span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
-                            {summaryCounts.total}
-                        </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
-                            Total Loaded Accounts
-                        </span>
-                    </div>
-
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            ACTIVE ACCOUNTS
-                        </span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-emerald-800 tabular-nums truncate">
-                            {summaryCounts.active}
-                        </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
-                            Unrestricted Users
-                        </span>
-                    </div>
-
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            SUSPENDED ACCOUNTS
-                        </span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-amber-800 tabular-nums truncate">
-                            {summaryCounts.suspended}
-                        </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
-                            Access Blocked
-                        </span>
-                    </div>
-
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            SOFT-DELETED RECORDS
-                        </span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-rose-800 tabular-nums truncate">
-                            {summaryCounts.softDeleted}
-                        </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
-                            Pending Permanent Purge
-                        </span>
-                    </div>
+                    <AdminKpi label="TOTAL REGISTERED" value={summaryCounts.total} sub="System-Wide Accounts" icon={Users} />
+                    <AdminKpi label="ACTIVE ACCOUNTS" value={summaryCounts.active} sub="Unrestricted Users" icon={UserCheck} valueTone="text-emerald-800" />
+                    <AdminKpi label="SUSPENDED ACCOUNTS" value={summaryCounts.suspended} sub="Access Blocked" icon={UserX} valueTone="text-amber-800" />
+                    <AdminKpi label="SOFT-DELETED RECORDS" value={summaryCounts.softDeleted} sub="Pending Permanent Purge" icon={Trash2} valueTone="text-rose-800" />
                 </div>
 
                 {/* Status Filter Tabs Bar matching Accounts/Transactions */}

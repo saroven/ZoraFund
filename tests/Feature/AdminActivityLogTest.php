@@ -82,4 +82,22 @@ class AdminActivityLogTest extends TestCase
 
         $responseSearch->assertStatus(200);
     }
+
+    public function test_logs_props_are_frontend_safe_shapes(): void
+    {
+        $log = new AdminActivityLog;
+        $log->admin_user_id = $this->superadmin->id;
+        $log->action = 'user.suspend';
+        $log->save();
+
+        // Prime the cache, then assert the second (cached) response too.
+        foreach (['first', 'cached'] as $pass) {
+            $this->actingAs($this->superadmin)
+                ->get(route('admin.logs.index'))
+                ->assertStatus(200)
+                ->assertInertia(fn ($page) => $page
+                    ->where('distinctActions', ['user.suspend'])
+                    ->where('stats.totalLogs', 1));
+        }
+    }
 }
