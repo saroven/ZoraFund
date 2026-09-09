@@ -9,14 +9,24 @@ interface DiagnosticItem {
     recommendation: string;
 }
 
+interface HistoryItem {
+    date: string;
+    score: number;
+    grade: string;
+}
+
+interface DeltaItem {
+    points: number;
+    direction: 'up' | 'down' | 'same';
+}
+
 interface Props {
     isOpen: boolean;
     onClose: () => void;
     enabled: boolean;
 }
 
-/* Slug-keyed icon map — matches the `key` field from the backend,
-   eliminating fragile Unicode character matching. */
+/* Slug-keyed icon map — matches the `key` field from the backend. */
 const ICON_MAP: Record<string, LucideIcon> = {
     savings_rate: TrendingUp,
     emergency_fund: Wallet,
@@ -31,17 +41,60 @@ const bandColor = (score: number) =>
         ? { bar: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-200' }
         : { bar: 'bg-rose-600', text: 'text-rose-700', bg: 'bg-rose-50', border: 'border-rose-200' };
 
-/**
- * Read the XSRF-TOKEN cookie so we can send it as a header.
- * Laravel's session driver sets this cookie automatically.
- */
 function getCsrfToken(): string {
     const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : '';
 }
 
+function TrendAreaChart({ history }: { history: HistoryItem[] }) {
+    if (!history || history.length < 2) return null;
+
+    const width = 360;
+    const height = 90;
+    const padding = 12;
+
+    const scores = history.map((h) => h.score);
+    const minScore = Math.max(0, Math.min(...scores) - 10);
+    const maxScore = Math.min(100, Math.max(...scores) + 10);
+    const range = maxScore - minScore || 1;
+
+    const points = history.map((h, i) => {
+        const x = padding + (i / (history.length - 1)) * (width - 2 * padding);
+        const y = height - padding - ((h.score - minScore) / range) * (height - 2 * padding);
+        return { x, y, score: h.score, date: h.date };
+    });
+
+    const pathD = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+    const areaD = `${pathD} L ${points[points.length - 1].x.toFixed(1)} ${height - padding} L ${points[0].x.toFixed(1)} ${height - padding} Z`;
+    const lastPoint = points[points.length - 1];
+
+    return (
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-full overflow-visible">
+            <defs>
+                <linearGradient id="scoreTrendGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#0f172a" stopOpacity="0.25" />
+                    <stop offset="100%" stopColor="#0f172a" stopOpacity="0.0" />
+                </linearGradient>
+            </defs>
+
+            {/* Grid line */}
+            <line x1={padding} y1={padding} x2={width - padding} y2={padding} stroke="#e2e8f0" strokeDasharray="3 3" />
+            <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="#cbd5e1" />
+
+            {/* Area & Line */}
+            <path d={areaD} fill="url(#scoreTrendGradient)" />
+            <path d={pathD} fill="none" stroke="#0f172a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+
+            {/* Current value point */}
+            <circle cx={lastPoint.x} cy={lastPoint.y} r="4" fill="#0f172a" stroke="#ffffff" strokeWidth="2" />
+        </svg>
+    );
+}
+
 export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled }: Props) {
     const [diagnostics, setDiagnostics] = useState<DiagnosticItem[]>([]);
+    const [history, setHistory] = useState<HistoryItem[]>([]);
+    const [delta, setDelta] = useState<DeltaItem | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -51,18 +104,26 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled }: Pro
         setLoading(true);
         setError(null);
 
-        fetch('/api/health-score/diagnostics', {
-            headers: {
-                Accept: 'application/json',
-                'X-XSRF-TOKEN': getCsrfToken(),
-            },
-            credentials: 'same-origin',
-        })
-            .then((res) => {
+        const headers = {
+            Accept: 'application/json',
+            'X-XSRF-TOKEN': getCsrfToken(),
+        };
+
+        Promise.all([
+            fetch('/api/health-score/diagnostics', { headers, credentials: 'same-origin' }).then((res) => {
                 if (!res.ok) throw new Error('Failed to load diagnostics');
                 return res.json();
+            }),
+            fetch('/api/health-score/history?days=30', { headers, credentials: 'same-origin' }).then((res) => {
+                if (!res.ok) return { history: [], delta: null };
+                return res.json();
+            }),
+        ])
+            .then(([diagData, histData]) => {
+                setDiagnostics(diagData.diagnostics || []);
+                setHistory(histData.history || []);
+                setDelta(histData.delta || null);
             })
-            .then((data) => setDiagnostics(data.diagnostics || []))
             .catch((err) => setError(err.message))
             .finally(() => setLoading(false));
     }, [isOpen, enabled]);
@@ -125,48 +186,85 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled }: Pro
                             {error}
                         </div>
                     ) : (
-                        diagnostics.map((item) => {
-                            const band = bandColor(item.score);
-                            const Icon = ICON_MAP[item.key] || Activity;
-                            return (
-                                <div key={item.key} className="border-2 border-slate-900 bg-white p-5 space-y-3">
+                        <>
+                            {/* 30-Day Trend Chart */}
+                            {history.length >= 2 && (
+                                <div className="border-2 border-slate-900 bg-slate-50 p-4 space-y-3">
                                     <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
-                                                <Icon className={`h-4 w-4 ${band.text}`} />
-                                            </div>
-                                            <span className="text-sm font-semibold text-slate-900">{item.label}</span>
+                                        <div>
+                                            <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest block">
+                                                30-Day Velocity
+                                            </span>
+                                            <p className="text-sm font-serif font-bold text-slate-900">Score Trajectory</p>
                                         </div>
-                                        <span className={`text-xl font-mono font-bold tabular-nums ${band.text}`}>
-                                            {item.score}<span className="text-xs font-normal text-slate-400">/100</span>
-                                        </span>
+                                        {delta && (
+                                            <span
+                                                className={`text-[10px] font-mono font-bold border px-2 py-0.5 uppercase tracking-wider ${
+                                                    delta.direction === 'up'
+                                                        ? 'border-emerald-300 bg-emerald-100 text-emerald-800'
+                                                        : delta.direction === 'down'
+                                                        ? 'border-rose-300 bg-rose-100 text-rose-800'
+                                                        : 'border-slate-300 bg-white text-slate-700'
+                                                }`}
+                                            >
+                                                {delta.direction === 'up'
+                                                    ? `▲ +${delta.points} pts`
+                                                    : delta.direction === 'down'
+                                                    ? `▼ -${delta.points} pts`
+                                                    : '● Stable'}
+                                            </span>
+                                        )}
                                     </div>
-
-                                    {/* Score bar */}
-                                    <div className="w-full bg-slate-100 h-2 border border-slate-200">
-                                        <div
-                                            className={`h-full transition-all duration-500 ${band.bar}`}
-                                            style={{ width: `${Math.min(100, item.score)}%` }}
-                                        />
-                                    </div>
-
-                                    {/* Value */}
-                                    <p className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">
-                                        Current: {item.value}
-                                    </p>
-
-                                    {/* Recommendation */}
-                                    <div className={`border ${band.border} ${band.bg} p-3`}>
-                                        <div className="flex items-start gap-2">
-                                            <Lightbulb className={`h-4 w-4 shrink-0 mt-0.5 ${band.text}`} />
-                                            <p className="text-xs font-sans text-slate-700 leading-relaxed">
-                                                {item.recommendation}
-                                            </p>
-                                        </div>
+                                    <div className="h-24 w-full pt-1">
+                                        <TrendAreaChart history={history} />
                                     </div>
                                 </div>
-                            );
-                        })
+                            )}
+
+                            {/* Factor Diagnostic Items */}
+                            {diagnostics.map((item) => {
+                                const band = bandColor(item.score);
+                                const Icon = ICON_MAP[item.key] || Activity;
+                                return (
+                                    <div key={item.key} className="border-2 border-slate-900 bg-white p-5 space-y-3">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
+                                                    <Icon className={`h-4 w-4 ${band.text}`} />
+                                                </div>
+                                                <span className="text-sm font-semibold text-slate-900">{item.label}</span>
+                                            </div>
+                                            <span className={`text-xl font-mono font-bold tabular-nums ${band.text}`}>
+                                                {item.score}<span className="text-xs font-normal text-slate-400">/100</span>
+                                            </span>
+                                        </div>
+
+                                        {/* Score bar */}
+                                        <div className="w-full bg-slate-100 h-2 border border-slate-200">
+                                            <div
+                                                className={`h-full transition-all duration-500 ${band.bar}`}
+                                                style={{ width: `${Math.min(100, item.score)}%` }}
+                                            />
+                                        </div>
+
+                                        {/* Value */}
+                                        <p className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">
+                                            Current: {item.value}
+                                        </p>
+
+                                        {/* Recommendation */}
+                                        <div className={`border ${band.border} ${band.bg} p-3`}>
+                                            <div className="flex items-start gap-2">
+                                                <Lightbulb className={`h-4 w-4 shrink-0 mt-0.5 ${band.text}`} />
+                                                <p className="text-xs font-sans text-slate-700 leading-relaxed">
+                                                    {item.recommendation}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </>
                     )}
                 </div>
             </div>

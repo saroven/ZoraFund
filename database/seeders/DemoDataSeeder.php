@@ -7,6 +7,7 @@ use App\Modules\Account\Models\Account;
 use App\Modules\Budget\Models\Budget;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Goal\Models\Goal;
+use App\Modules\HealthScore\Models\HealthScoreSnapshot;
 use App\Modules\Insight\Models\Insight;
 use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Snapshot\Models\Snapshot;
@@ -56,6 +57,7 @@ class DemoDataSeeder extends Seeder
             $this->seedTransactions($user);
             $this->seedGoals($user);
             $this->seedSnapshots($user);
+            $this->seedHealthScoreSnapshots($user);
             $this->seedInsights($user);
         }
 
@@ -880,6 +882,48 @@ class DemoDataSeeder extends Seeder
                     'expires_at' => now()->addDays(7),
                 ])
             );
+        }
+    }
+
+    private function seedHealthScoreSnapshots(User $user): void
+    {
+        $baseScore = 60;
+
+        for ($day = 60; $day >= 0; $day--) {
+            $dateStr = now()->subDays($day)->format('Y-m-d');
+
+            // Progressive upward trend with slight variance
+            $variance = rand(-3, 4);
+            $progress = (int) round((60 - $day) * 0.25);
+            $score = max(30, min(95, $baseScore + $progress + $variance));
+
+            $grade = match (true) {
+                $score >= 80 => 'excellent',
+                $score >= 60 => 'good',
+                $score >= 30 => 'fair',
+                default => 'critical',
+            };
+
+            $existing = HealthScoreSnapshot::withoutGlobalScopes()
+                ->where('user_id', $user->id)
+                ->where('period_type', 'daily')
+                ->where('snapshot_date', $dateStr)
+                ->first();
+
+            if (! $existing) {
+                HealthScoreSnapshot::create([
+                    'id' => Str::uuid()->toString(),
+                    'user_id' => $user->id,
+                    'snapshot_date' => $dateStr,
+                    'period_type' => 'daily',
+                    'score' => $score,
+                    'grade' => $grade,
+                    'savings_rate_score' => max(20, min(100, $score + rand(-10, 10))),
+                    'emergency_fund_score' => max(20, min(100, $score + rand(-15, 15))),
+                    'debt_to_income_score' => max(20, min(100, $score + rand(-5, 5))),
+                    'goal_progress_score' => max(20, min(100, $score + rand(-12, 8))),
+                ]);
+            }
         }
     }
 }
