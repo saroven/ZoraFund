@@ -56,6 +56,8 @@ class DemoDataSeeder extends Seeder
             $this->seedSnapshots($user);
             $this->seedInsights($user);
         }
+
+        User::where('email', 'demo@pwms.test')->first()?->assignRole('superadmin');
     }
 
     private function seedCategories(User $user): void

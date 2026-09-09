@@ -22,6 +22,7 @@ class ModuleServiceProvider extends ServiceProvider
         'Debt',
         'Recurring',
         'Notification',
+        'Admin',
     ];
 
     /**
