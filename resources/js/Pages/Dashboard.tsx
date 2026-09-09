@@ -42,13 +42,13 @@ interface Props {
 }
 
 export default function Dashboard({
-    netWorth,
-    accountsSummary,
-    monthlyTotals,
-    categoryBreakdown,
-    recentTransactions,
-    monthlyTrend,
-    growthTrend,
+    netWorth = 0,
+    accountsSummary = [],
+    monthlyTotals = { income: 0, expense: 0, net: 0 },
+    categoryBreakdown = [],
+    recentTransactions = [],
+    monthlyTrend = [],
+    growthTrend = [],
     goalsSummary,
     debtSummary,
     recentDebts = [],

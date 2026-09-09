@@ -7,10 +7,10 @@ interface Props {
     accountsSummary: any[];
 }
 
-export default function AccountsPortfolio({ accountsSummary }: Props) {
+export default function AccountsPortfolio({ accountsSummary = [] }: Props) {
 
-    const getAccountIcon = (type: string) => {
-        switch (type.toLowerCase()) {
+    const getAccountIcon = (type: unknown) => {
+        switch (String(type ?? '').toLowerCase()) {
             case 'bank':
                 return Building2;
             case 'wallet':
@@ -34,13 +34,13 @@ export default function AccountsPortfolio({ accountsSummary }: Props) {
                 />
             ) : (
                 <div className="space-y-3">
-                    {accountsSummary.map((acc) => (
+                    {accountsSummary.map((acc, idx) => (
                         <WidgetRow
-                            key={acc.type}
-                            icon={getAccountIcon(acc.type)}
-                            label={<span className="capitalize">{acc.type} Accounts</span>}
-                            meta={`${acc.count} active ${acc.count === 1 ? 'account' : 'accounts'}`}
-                            value={formatCurrency(acc.total_balance)}
+                            key={`${acc?.type ?? 'unknown'}-${idx}`}
+                            icon={getAccountIcon(acc?.type)}
+                            label={<span className="capitalize">{acc?.type ?? 'Unknown'} Accounts</span>}
+                            meta={`${acc?.count ?? 0} active ${(acc?.count ?? 0) === 1 ? 'account' : 'accounts'}`}
+                            value={formatCurrency(acc?.total_balance ?? 0)}
                         />
                     ))}
                 </div>

@@ -26,7 +26,7 @@ interface Props {
     onQuickAction?: (type: QuickActionType) => void;
 }
 
-export default function TransactionLedgerWidget({ recentTransactions, onQuickAction }: Props) {
+export default function TransactionLedgerWidget({ recentTransactions = [], onQuickAction }: Props) {
     const [search, setSearch] = useState('');
     const [filterType, setFilterType] = useState<'all' | 'credit' | 'debit'>('all');
 

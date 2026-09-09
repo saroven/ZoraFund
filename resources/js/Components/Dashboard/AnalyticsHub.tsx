@@ -18,9 +18,8 @@ interface Props {
     monthlyTrend: any[];
 }
 
-export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
+export default function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
     const [activeTab, setActiveTab] = useState<'cashflow' | 'wealth'>('cashflow');
-    const [timeframe, setTimeframe] = useState('This Year');
 
     const formatAxisCurrency = (val: number) => {
         if (val === 0) return '0';
@@ -85,18 +84,6 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                             <span>Trajectory</span>
                         </button>
                     </div>
-
-                    {/* Timeframe Select */}
-                    <select
-                        value={timeframe}
-                        onChange={(e) => setTimeframe(e.target.value)}
-                        aria-label="Select analytics timeframe"
-                        className="form-select w-full sm:w-auto"
-                    >
-                        <option value="This Year">This Year</option>
-                        <option value="Last 6 Months">Last 6 Months</option>
-                        <option value="This Month">This Month</option>
-                    </select>
                 </div>
             </div>
 
@@ -201,7 +188,7 @@ export default function AnalyticsHub({ growthTrend, monthlyTrend }: Props) {
                         <span className="font-bold text-slate-700">OUTFLOW / EXPENSE</span>
                     </div>
                 </div>
-                <span className="uppercase">Audited Dataset ({timeframe})</span>
+                <span className="uppercase">Audited Dataset · Last {Math.max(monthlyTrend.length, growthTrend.length, 1)} Periods</span>
             </div>
         </section>
     );

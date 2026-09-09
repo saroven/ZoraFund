@@ -38,10 +38,11 @@ const TYPE_COLORS: Record<string, string> = {
     other: '#cbd5e1',
 };
 
-export default function FinancialHero({ netWorth, monthlyTotals, breakdown = [], onQuickAction }: Props) {
+export default function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, net: 0 }, breakdown = [], onQuickAction }: Props) {
     const user = usePage().props.auth.user as any;
-    const absNetWorth = Math.abs(netWorth);
+    const absNetWorth = Math.abs(netWorth ?? 0);
     const hasBreakdown = breakdown.length > 0 && absNetWorth > 0;
+    const totals = monthlyTotals ?? { income: 0, expense: 0, net: 0 };
 
     return (
         <section className="space-y-6">
@@ -57,7 +58,7 @@ export default function FinancialHero({ netWorth, monthlyTotals, breakdown = [],
                             {formatCurrency(netWorth)}
                         </div>
                         <p className="text-xs text-slate-500 font-sans">
-                            Audited personal balance sheet for <strong className="text-slate-900">{user.name}</strong>
+                            Audited personal balance sheet for <strong className="text-slate-900">{user?.name ?? 'your accounts'}</strong>
                         </p>
 
                         {/* Asset Allocation Bar */}
@@ -127,7 +128,7 @@ export default function FinancialHero({ netWorth, monthlyTotals, breakdown = [],
                                 MONTHLY INFLOW (INCOME)
                             </span>
                             <div className="text-2xl font-mono font-bold text-emerald-800 tabular-nums">
-                                {formatCurrency(monthlyTotals.income)}
+                                {formatCurrency(totals.income)}
                             </div>
                         </div>
 
@@ -136,7 +137,7 @@ export default function FinancialHero({ netWorth, monthlyTotals, breakdown = [],
                                 MONTHLY OUTFLOW (EXPENSES)
                             </span>
                             <div className="text-2xl font-mono font-bold text-slate-700 tabular-nums">
-                                {formatCurrency(monthlyTotals.expense)}
+                                {formatCurrency(totals.expense)}
                             </div>
                         </div>
 
@@ -145,7 +146,7 @@ export default function FinancialHero({ netWorth, monthlyTotals, breakdown = [],
                                 NET MONTHLY CASHFLOW
                             </span>
                             <div className="text-xl font-mono font-bold text-slate-900 tabular-nums">
-                                {formatCurrency(monthlyTotals.net)} / month
+                                {formatCurrency(totals.net)} / month
                             </div>
                         </div>
                     </div>

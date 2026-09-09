@@ -46,12 +46,16 @@ const BAND_STYLE: Record<Band, { bar: string; tone: string }> = {
     risk: { bar: 'bg-rose-600', tone: 'text-rose-700' },
 };
 
-const GRADE_CONFIG = {
+const GRADE_CONFIG: Record<string, { ring: string; badge: string; label: string; headline: string }> = {
     excellent: { ring: '#065f46', badge: 'border-emerald-700 bg-emerald-700 text-white', label: 'Excellent', headline: 'Resilient across the board — keep the rhythm.' },
     good: { ring: '#059669', badge: 'border-emerald-600 bg-emerald-50 text-emerald-900', label: 'Good', headline: 'Solid foundation — one area needs tightening.' },
     fair: { ring: '#d97706', badge: 'border-amber-400 bg-amber-50 text-amber-900', label: 'Fair', headline: 'Fragile in places — start with the focus fix below.' },
     critical: { ring: '#dc2626', badge: 'border-rose-400 bg-rose-50 text-rose-900', label: 'Critical', headline: 'Needs attention now — tackle the focus fix first.' },
 };
+
+const FALLBACK_GRADE = { ring: '#64748b', badge: 'border-slate-400 bg-slate-100 text-slate-700', label: 'Unrated', headline: 'Score data is incomplete — check back after more activity.' };
+
+const FALLBACK_SUB: SubScore = { value: 0, score: 0, label: 'No data yet' };
 
 const FACTOR_META: Record<FactorKey, { label: string; icon: LucideIcon; tip: string; cta: string; href: string }> = {
     savings_rate: {
@@ -91,8 +95,8 @@ const FOCUS_TONE: Record<Band, string> = {
     risk: 'border-rose-400 bg-rose-50 text-rose-900',
 };
 
-function ScoreRing({ score, grade, size = 120 }: { score: number; grade: HealthData['grade']; size?: number }) {
-    const cfg = GRADE_CONFIG[grade];
+function ScoreRing({ score, grade, size = 120 }: { score: number; grade: string; size?: number }) {
+    const cfg = GRADE_CONFIG[grade] ?? FALLBACK_GRADE;
     const clamped = Math.min(100, Math.max(0, score));
     const stroke = size >= 100 ? 7 : 6;
     const radius = size / 2 - stroke - 1;
@@ -185,8 +189,15 @@ function Sparkline({ history, width = 110, height = 28 }: { history?: HealthData
 }
 
 export default function HealthScoreWidget({ healthScore, onViewDiagnostics }: Props) {
-    const { composite, grade, delta, history, subs } = healthScore;
-    const cfg = GRADE_CONFIG[grade];
+    const { composite = 0, grade = 'unknown', delta, history } = healthScore;
+    // Tolerate partial payloads: missing factors render as zeroed tiles, not crashes.
+    const subs: HealthData['subs'] = {
+        savings_rate: healthScore.subs?.savings_rate ?? FALLBACK_SUB,
+        emergency_fund: healthScore.subs?.emergency_fund ?? FALLBACK_SUB,
+        debt_to_income: healthScore.subs?.debt_to_income ?? FALLBACK_SUB,
+        goal_progress: healthScore.subs?.goal_progress ?? FALLBACK_SUB,
+    };
+    const cfg = GRADE_CONFIG[grade] ?? FALLBACK_GRADE;
 
     const focusKey = FACTOR_ORDER.reduce((a, b) => (subs[a].score <= subs[b].score ? a : b));
     const focus = subs[focusKey];

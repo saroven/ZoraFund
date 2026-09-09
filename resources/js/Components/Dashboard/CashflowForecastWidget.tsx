@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { WidgetShell } from '@/Components/Dashboard/WidgetParts';
+import { WidgetShell, WidgetEmpty } from '@/Components/Dashboard/WidgetParts';
 import {
     ComposedChart,
     Bar,
@@ -46,7 +46,9 @@ const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 function formatFullMonth(val: string) {
     if (!val) return '';
     const [y, m] = val.split('-');
-    return `${MONTHS_FULL[parseInt(m, 10) - 1]} ${y}`;
+    const idx = parseInt(m, 10) - 1;
+    if (!y || Number.isNaN(idx) || idx < 0 || idx > 11) return val;
+    return `${MONTHS_FULL[idx]} ${y}`;
 }
 
 function CashflowTooltip({ active, payload, label }: any) {
@@ -89,9 +91,22 @@ function CashflowTooltip({ active, payload, label }: any) {
 }
 
 export default function CashflowForecastWidget({ forecast }: Props) {
-    const { series, summary } = forecast;
+    const series = forecast?.series ?? [];
+    const summary = forecast?.summary;
     const [activeView, setActiveView] = useState<'cashflow' | 'net'>('cashflow');
-    const hasData = series.length > 0;
+
+    // Hooks above must run unconditionally; bail out before any math on empty data.
+    if (series.length === 0 || !summary) {
+        return (
+            <WidgetShell eyebrow="Forward Projection" title="Cashflow Forecast">
+                <WidgetEmpty
+                    message="Not enough history yet to project cashflow."
+                    actionLabel="View Recurring"
+                    actionHref={route('recurring.index')}
+                />
+            </WidgetShell>
+        );
+    }
 
     const firstProjectedIdx = series.findIndex((s) => s.is_projected);
     const firstProjectedMonth = firstProjectedIdx >= 0 ? series[firstProjectedIdx]?.month : null;
@@ -200,9 +215,8 @@ export default function CashflowForecastWidget({ forecast }: Props) {
                     </button>
                 </div>
 
-                {/* Charts */}
-                {hasData && (
-                    <div className="h-[260px] sm:h-[320px] w-full min-w-0">
+                {/* Charts (series guaranteed non-empty by the guard above) */}
+                <div className="h-[260px] sm:h-[320px] w-full min-w-0">
                         <ResponsiveContainer width="100%" height="100%">
                             {activeView === 'cashflow' ? (
                                 <ComposedChart data={series} margin={{ top: 10, right: 15, left: 5, bottom: 0 }}>
@@ -314,7 +328,6 @@ export default function CashflowForecastWidget({ forecast }: Props) {
                             )}
                         </ResponsiveContainer>
                     </div>
-                )}
 
                 {/* Legend */}
                 <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between text-[10px] font-mono text-slate-500 gap-2">
@@ -343,7 +356,7 @@ export default function CashflowForecastWidget({ forecast }: Props) {
                             </>
                         )}
                     </div>
-                    <span className="uppercase">6-Month Forward Projection</span>
+                    <span className="uppercase">{series.length}-Month Forward Projection</span>
                 </div>
             </div>
         </WidgetShell>
