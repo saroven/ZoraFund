@@ -38,6 +38,16 @@ class RecurringTransactionController extends Controller
     {
         Gate::authorize('create', RecurringTransaction::class);
 
+        $user = $request->user();
+        $limit = $user->getEntitlementLimit('max_recurring', 5);
+
+        if ($limit !== -1 && RecurringTransaction::where('user_id', $user->id)->where('status', 'active')->count() >= $limit) {
+            $planName = $user->currentPlan()?->name ?? 'Free';
+
+            return redirect()->back()
+                ->with('error', "Your current plan ({$planName}) is limited to {$limit} active recurring schedules. Please upgrade your subscription for unlimited recurring schedules.");
+        }
+
         $this->recurringTransactionService->create($request->validated());
 
         return redirect()->back()

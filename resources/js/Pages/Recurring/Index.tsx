@@ -110,6 +110,11 @@ export default function Index({
     const { url } = usePage();
     const customCategories: Category[] = propCustomCategories || pageProps.customCategories || [];
 
+    const subscription = pageProps.subscription;
+    const maxRecurring = subscription?.entitlements?.max_recurring ?? 5;
+    const activeSchedulesCount = summary?.active_count ?? recurringTransactions.filter((r) => r.status === 'active').length;
+    const isLimitReached = maxRecurring !== -1 && activeSchedulesCount >= maxRecurring;
+
     const [search, setSearch] = useState(() =>
         typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : ''
     );
@@ -664,6 +669,22 @@ export default function Index({
                         </button>
                     </div>
                 </div>
+
+                {isLimitReached && (
+                    <div className="p-4 bg-amber-50 border-2 border-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono">
+                        <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 bg-amber-200 text-amber-900 font-bold uppercase tracking-wider text-[10px]">
+                                TIER LIMIT REACHED
+                            </span>
+                            <span className="text-slate-800 font-bold">
+                                You have used {activeSchedulesCount} of {maxRecurring} allowed active recurring schedules on your current {subscription?.plan_name || 'Free'} plan.
+                            </span>
+                        </div>
+                        <span className="text-slate-600 text-[11px] italic">
+                            Upgrade to Pro for unlimited recurring commitments.
+                        </span>
+                    </div>
+                )}
 
                 {/* Top 4-KPI Cashflow Grid matching Transaction Stream */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
