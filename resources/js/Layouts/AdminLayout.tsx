@@ -1,6 +1,6 @@
 import { usePage, Link } from '@inertiajs/react';
 import { PropsWithChildren, ReactNode, useState } from 'react';
-import { LayoutDashboard, Users, ShieldAlert, ArrowLeft, Menu, X, FileText, Activity, Sliders } from 'lucide-react';
+import { LayoutDashboard, Users, ShieldAlert, ArrowLeft, Menu, X, FileText, Activity, Sliders, CreditCard } from 'lucide-react';
 import { Dialog, DialogPanel, DialogBackdrop, DialogTitle } from '@headlessui/react';
 import ToastContainer from '@/Components/ToastContainer';
 import ApplicationLogo from '@/Components/ApplicationLogo';
@@ -27,6 +27,12 @@ export default function AdminLayout({ children, header }: PropsWithChildren<Admi
             href: route('admin.users.index'),
             active: route().current('admin.users.*'),
             icon: Users,
+        },
+        {
+            name: 'Subscriptions & Plans',
+            href: route('admin.subscriptions.index'),
+            active: route().current('admin.subscriptions.*'),
+            icon: CreditCard,
         },
         {
             name: 'Audit Activity Logs',

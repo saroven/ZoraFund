@@ -86,7 +86,7 @@ export default function Maintenance({ message, status }: Props) {
 
             {/* Right Column: Interactive Editorial Maintenance Notice */}
             <div className="flex-1 flex items-center justify-center p-6 sm:p-12 lg:p-16">
-                <div className="w-full max-w-lg bg-white border-2 border-slate-900 p-8 sm:p-12 space-y-8 shadow-[4px_4px_0px_0px_rgba(15,23,42,1)]">
+                <div className="w-full max-w-lg bg-white border-2 border-slate-900 p-8 sm:p-12 space-y-8 shadow-xl">
                     {/* Header Icon + Title */}
                     <div className="space-y-4 text-center sm:text-left">
                         <div className="inline-flex items-center justify-center h-14 w-14 bg-amber-50 border-2 border-slate-900 text-amber-800">

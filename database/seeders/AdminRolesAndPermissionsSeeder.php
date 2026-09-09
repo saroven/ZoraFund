@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\AdminPermission;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -17,21 +18,10 @@ class AdminRolesAndPermissionsSeeder extends Seeder
         // Reset cached roles and permissions
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
-        // Create permissions
-        $permissions = [
-            'view-admin-panel',
-            'view-users',
-            'suspend-users',
-            'delete-users',
-            'manage-subscriptions',
-            'view-activity-logs',
-            'view-system-health',
-            'manage-settings',
-        ];
-
+        // Create permissions using AdminPermission enum cases as single source of truth
         $permissionModels = [];
-        foreach ($permissions as $permissionName) {
-            $permissionModels[] = Permission::findOrCreate($permissionName, 'web');
+        foreach (AdminPermission::cases() as $permissionEnum) {
+            $permissionModels[] = Permission::findOrCreate($permissionEnum->value, 'web');
         }
 
         // Reset cache so spatie registry sees created models
@@ -43,10 +33,10 @@ class AdminRolesAndPermissionsSeeder extends Seeder
 
         $supportRole = Role::findOrCreate('support', 'web');
         $supportRole->syncPermissions([
-            'view-admin-panel',
-            'view-users',
-            'view-activity-logs',
-            'view-system-health',
+            AdminPermission::VIEW_ADMIN_PANEL->value,
+            AdminPermission::VIEW_USERS->value,
+            AdminPermission::VIEW_ACTIVITY_LOGS->value,
+            AdminPermission::VIEW_SYSTEM_HEALTH->value,
         ]);
     }
 }

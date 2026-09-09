@@ -1,0 +1,178 @@
+<?php
+
+namespace App\Modules\Billing\Services;
+
+use App\Models\User;
+use App\Modules\Admin\Services\AdminActivityLogger;
+use App\Modules\Billing\Models\Subscription;
+use App\Modules\Billing\Models\SubscriptionPlan;
+use Illuminate\Http\Request;
+use InvalidArgumentException;
+
+class SubscriptionService
+{
+    public function __construct(
+        protected AdminActivityLogger $activityLogger
+    ) {}
+
+    public function getFinancialMetrics(): array
+    {
+        $activeSubscriptions = Subscription::with('plan')
+            ->where('status', 'active')
+            ->get();
+
+        $mrr = 0.0;
+        foreach ($activeSubscriptions as $sub) {
+            if ($sub->plan) {
+                $mrr += (float) $sub->plan->price;
+            }
+        }
+
+        $arr = $mrr * 12;
+        $activeSubscribersCount = $activeSubscriptions->pluck('user_id')->unique()->count();
+        $arpu = $activeSubscribersCount > 0 ? round($mrr / $activeSubscribersCount, 2) : 0.0;
+
+        $thirtyDaysAgo = now()->subDays(30);
+
+        $canceledLast30DaysCount = Subscription::where('status', 'canceled')
+            ->where('canceled_at', '>=', $thirtyDaysAgo)
+            ->count();
+
+        $activeSubscribersBefore30DaysCount = Subscription::where('status', 'active')
+            ->where('created_at', '<=', $thirtyDaysAgo)
+            ->count();
+
+        $churnRate = $activeSubscribersBefore30DaysCount > 0
+            ? round(($canceledLast30DaysCount / $activeSubscribersBefore30DaysCount) * 100, 2)
+            : 0.0;
+
+        return [
+            'mrr' => round($mrr, 2),
+            'arr' => round($arr, 2),
+            'arpu' => $arpu,
+            'churn_rate' => $churnRate,
+            'active_subscribers_count' => $activeSubscribersCount,
+            'canceled_last_30_days' => $canceledLast30DaysCount,
+            'currency' => 'USD',
+        ];
+    }
+
+    public function grantUserPlan(User $user, SubscriptionPlan $plan, string $reason, ?Request $request = null): Subscription
+    {
+        if (empty(trim($reason))) {
+            throw new InvalidArgumentException('A grant reason is mandatory when modifying user plan assignments.');
+        }
+
+        // Cancel any existing active subscriptions for this user
+        Subscription::where('user_id', $user->id)
+            ->where('status', 'active')
+            ->update([
+                'status' => 'canceled',
+                'ends_at' => now(),
+                'canceled_at' => now(),
+            ]);
+
+        // Create new active subscription
+        $subscription = Subscription::create([
+            'user_id' => $user->id,
+            'plan_id' => $plan->id,
+            'status' => 'active',
+            'gateway' => 'manual_admin',
+            'grant_reason' => $reason,
+            'starts_at' => now(),
+        ]);
+
+        if ($request && $request->user()) {
+            $this->activityLogger->log(
+                $request,
+                'user.subscription_granted',
+                User::class,
+                (string) $user->id,
+                [
+                    'plan_id' => $plan->id,
+                    'plan_slug' => $plan->slug,
+                    'grant_reason' => $reason,
+                ]
+            );
+        }
+
+        return $subscription;
+    }
+
+    public function assignDefaultPlan(User $user): ?Subscription
+    {
+        $defaultPlan = SubscriptionPlan::where('is_default', true)->where('is_active', true)->first()
+            ?? SubscriptionPlan::where('slug', 'free')->first();
+
+        if (! $defaultPlan) {
+            return null;
+        }
+
+        Subscription::where('user_id', $user->id)
+            ->where('status', 'active')
+            ->update([
+                'status' => 'canceled',
+                'ends_at' => now(),
+                'canceled_at' => now(),
+            ]);
+
+        return Subscription::create([
+            'user_id' => $user->id,
+            'plan_id' => $defaultPlan->id,
+            'status' => 'active',
+            'gateway' => 'manual_admin',
+            'grant_reason' => 'Default system registration grant',
+            'starts_at' => now(),
+        ]);
+    }
+
+    public function getSubscribersDirectory(Request $request)
+    {
+        $query = User::with(['activeSubscription.plan', 'subscriptions.plan']);
+
+        if ($search = $request->input('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        if ($planSlug = $request->input('plan')) {
+            $query->whereHas('activeSubscription.plan', function ($q) use ($planSlug) {
+                $q->where('slug', $planSlug);
+            });
+        }
+
+        return $query->latest()->paginate(15)->withQueryString();
+    }
+
+    public function storePlan(array $data, ?Request $request = null): SubscriptionPlan
+    {
+        if (! empty($data['is_default'])) {
+            SubscriptionPlan::where('is_default', true)->update(['is_default' => false]);
+        }
+
+        $plan = SubscriptionPlan::create([
+            'name' => $data['name'],
+            'slug' => $data['slug'],
+            'price' => $data['price'],
+            'currency' => $data['currency'] ?? 'USD',
+            'billing_period' => $data['billing_period'] ?? 'monthly',
+            'entitlements' => $data['entitlements'] ?? [],
+            'is_active' => $data['is_active'] ?? true,
+            'is_default' => $data['is_default'] ?? false,
+        ]);
+
+        if ($request && $request->user()) {
+            $this->activityLogger->log(
+                $request,
+                'subscription_plan.created',
+                SubscriptionPlan::class,
+                (string) $plan->id,
+                ['name' => $plan->name, 'slug' => $plan->slug]
+            );
+        }
+
+        return $plan;
+    }
+}

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Modules\Account\Models\Account;
+use App\Modules\Billing\Traits\HasSubscription;
 use App\Modules\Goal\Models\Goal;
 use App\Modules\Insight\Models\Insight;
 use App\Modules\Snapshot\Models\Snapshot;
@@ -24,7 +25,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, HasUuid, Notifiable, SoftDeletes;
+    use HasFactory, HasRoles, HasSubscription, HasUuid, Notifiable, SoftDeletes;
 
     /**
      * Get the attributes that should be cast.
