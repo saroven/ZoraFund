@@ -494,80 +494,129 @@ export default function SettingsIndex({ groupedSettings }: Props) {
             </div>
 
             {/* Setting Change Audit History Modal */}
-            <Modal show={!!historyModalTarget} onClose={() => setHistoryModalTarget(null)} maxWidth="lg">
+            <Modal show={!!historyModalTarget} onClose={() => setHistoryModalTarget(null)} maxWidth="xl">
                 {historyModalTarget && (
                     <div className="p-6 sm:p-8 space-y-6 bg-white font-sans">
-                        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-                            <div>
-                                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">SETTING REVISION HISTORY</span>
-                                <h3 className="font-serif text-2xl font-bold text-slate-900">
+                        {/* Header */}
+                        <div className="flex items-start justify-between pb-4 border-b-2 border-slate-900">
+                            <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-500 block">
+                                        SETTING REVISION TIMELINE
+                                    </span>
+                                    <span className="font-mono text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 border border-slate-300">
+                                        {historyModalTarget.key}
+                                    </span>
+                                </div>
+                                <h3 className="font-serif text-2xl font-bold text-slate-900 tracking-tight">
                                     {historyModalTarget.label}
                                 </h3>
-                                <p className="font-mono text-xs text-slate-500 mt-0.5">{historyModalTarget.key}</p>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setHistoryModalTarget(null)}
-                                className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
+                                className="p-1.5 border border-slate-300 text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
                                 aria-label="Close modal"
                             >
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
 
+                        {/* History Body */}
                         {loadingHistory ? (
-                            <div className="py-12 text-center font-mono text-xs text-slate-500">
-                                <Clock className="mx-auto h-6 w-6 animate-spin mb-2 text-slate-400" />
-                                Loading revision history...
+                            <div className="py-16 text-center font-mono text-xs text-slate-500 space-y-2">
+                                <Clock className="mx-auto h-8 w-8 animate-spin text-slate-400" />
+                                <p className="font-bold">Fetching setting audit trail...</p>
                             </div>
                         ) : historyItems.length === 0 ? (
-                            <div className="py-10 text-center font-mono text-xs text-slate-500">
-                                No revision history recorded for this setting.
+                            <div className="py-12 text-center font-mono text-xs text-slate-500 border-2 border-dashed border-slate-300 p-8">
+                                <Info className="mx-auto h-8 w-8 text-slate-400 mb-2" />
+                                No revision history recorded for this setting key yet.
                             </div>
                         ) : (
-                            <div className="space-y-4 max-h-96 overflow-y-auto pr-1">
-                                {historyItems.map((item) => (
-                                    <div key={item.id} className="border border-slate-200 bg-slate-50 p-4 font-mono text-xs space-y-2">
-                                        <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                                            <span className="font-bold text-slate-900 uppercase">{item.action}</span>
-                                            <span className="text-[11px] text-slate-500">{formatDisplayDate(item.created_at)}</span>
-                                        </div>
+                            <div className="space-y-4 max-h-[460px] overflow-y-auto pr-1">
+                                {historyItems.map((item, index) => {
+                                    const diffData = item.details?.diff && item.details.diff[historyModalTarget.key];
+                                    const isResetAction = item.action === 'admin.setting_reset';
 
-                                        <div className="grid grid-cols-2 gap-2 text-[11px]">
-                                            <div>
-                                                <span className="text-slate-400 block uppercase">Operator</span>
-                                                <span className="text-slate-800 font-semibold">{item.admin_user?.email || 'System'}</span>
+                                    const formatVal = (val: any) => {
+                                        if (val === true) return 'ENABLED';
+                                        if (val === false) return 'DISABLED';
+                                        if (val === null || val === undefined) return 'NULL';
+                                        return String(val);
+                                    };
+
+                                    const oldValueStr = diffData ? formatVal(diffData.old) : (item.details?.old_value !== undefined ? formatVal(item.details.old_value) : 'N/A');
+                                    const newValueStr = diffData ? formatVal(diffData.new) : (item.details?.default_value !== undefined ? formatVal(item.details.default_value) : 'N/A');
+
+                                    return (
+                                        <div key={item.id} className="border-2 border-slate-900 bg-white p-5 space-y-3 font-sans">
+                                            {/* Item Header Bar */}
+                                            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                                                <div className="flex items-center gap-2">
+                                                    <span className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 border ${
+                                                        isResetAction
+                                                            ? 'border-amber-300 text-amber-900 bg-amber-50'
+                                                            : 'border-emerald-300 text-emerald-900 bg-emerald-50'
+                                                    }`}>
+                                                        {isResetAction ? 'RESET TO DEFAULT' : 'SETTING UPDATED'}
+                                                    </span>
+                                                    <span className="font-mono text-[10px] text-slate-400 font-bold">
+                                                        Revision #{historyItems.length - index}
+                                                    </span>
+                                                </div>
+
+                                                <span className="font-mono text-xs text-slate-500 font-medium">
+                                                    {formatDisplayDate(item.created_at)} at {new Date(item.created_at).toLocaleTimeString()}
+                                                </span>
                                             </div>
-                                            <div>
-                                                <span className="text-slate-400 block uppercase">IP Address</span>
-                                                <span className="text-slate-800">{item.ip_address || '127.0.0.1'}</span>
+
+                                            {/* Operator Metadata */}
+                                            <div className="flex items-center justify-between text-xs font-mono text-slate-600 bg-slate-50 p-2.5 border border-slate-200">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="h-5 w-5 bg-slate-200 text-slate-900 font-serif font-bold text-[10px] flex items-center justify-center border border-slate-400 shrink-0">
+                                                        {item.admin_user?.name ? item.admin_user.name.charAt(0).toUpperCase() : 'S'}
+                                                    </div>
+                                                    <span className="font-bold text-slate-900">{item.admin_user?.email || 'System Operator'}</span>
+                                                </div>
+                                                <span className="text-[11px] text-slate-500">IP: {item.ip_address || '127.0.0.1'}</span>
+                                            </div>
+
+                                            {/* Side-by-side Value Diff Box */}
+                                            <div className="grid grid-cols-2 gap-3 pt-1">
+                                                <div className="border border-rose-300 bg-rose-50/70 p-3 space-y-1">
+                                                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-800 block">
+                                                        PREVIOUS VALUE
+                                                    </span>
+                                                    <p className="font-mono text-xs font-bold text-rose-950 truncate">
+                                                        {oldValueStr}
+                                                    </p>
+                                                </div>
+
+                                                <div className="border border-emerald-300 bg-emerald-50/70 p-3 space-y-1">
+                                                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-800 block">
+                                                        NEW APPLIED VALUE
+                                                    </span>
+                                                    <p className="font-mono text-xs font-bold text-emerald-950 truncate">
+                                                        {newValueStr}
+                                                    </p>
+                                                </div>
                                             </div>
                                         </div>
-
-                                        {item.details?.diff && item.details.diff[historyModalTarget.key] && (
-                                            <div className="pt-2 border-t border-slate-200 text-[11px] grid grid-cols-2 gap-2">
-                                                <div className="bg-rose-50 text-rose-900 p-2 border border-rose-200">
-                                                    <span className="text-[9px] uppercase font-bold block text-rose-700">OLD VALUE</span>
-                                                    <span>{String(item.details.diff[historyModalTarget.key].old)}</span>
-                                                </div>
-                                                <div className="bg-emerald-50 text-emerald-900 p-2 border border-emerald-200">
-                                                    <span className="text-[9px] uppercase font-bold block text-emerald-700">NEW VALUE</span>
-                                                    <span>{String(item.details.diff[historyModalTarget.key].new)}</span>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         )}
 
-                        <div className="pt-2 flex justify-end font-mono">
+                        {/* Modal Footer Action */}
+                        <div className="pt-2 flex items-center justify-between border-t border-slate-200 font-mono text-xs">
+                            <span className="text-slate-500 text-[11px]">Showing up to 15 latest revisions</span>
                             <button
                                 type="button"
                                 onClick={() => setHistoryModalTarget(null)}
-                                className="px-4 py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold uppercase transition-colors"
+                                className="px-5 py-2 bg-slate-900 text-white hover:bg-slate-800 font-bold uppercase tracking-wider transition-colors cursor-pointer"
                             >
-                                Close
+                                Close History
                             </button>
                         </div>
                     </div>
