@@ -418,9 +418,6 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                     <div>
                         <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">REVENUE OPERATIONS</span>
                         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Subscription & Plan Governance</h2>
-                        <p className="text-xs text-slate-500 font-sans mt-1 max-w-2xl">
-                            Monitor recurring revenue metrics, manage plan tier entitlements, and execute administrative plan overrides with mandatory audit logging.
-                        </p>
                     </div>
                     <button
                         onClick={() => openCreatePlanModal()}

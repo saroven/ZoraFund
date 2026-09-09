@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { usePage } from '@inertiajs/react';
 import { Plus, Send, ArrowDownLeft, Clock, ArrowUpRight } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
@@ -29,7 +30,7 @@ const TYPE_COLORS: Record<string, string> = {
     other: '#cbd5e1',
 };
 
-export default function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, net: 0 }, breakdown = [], onQuickAction }: Props) {
+function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, net: 0 }, breakdown = [], onQuickAction }: Props) {
     const user = usePage().props.auth.user as any;
     const absNetWorth = Math.abs(netWorth ?? 0);
     const hasBreakdown = breakdown.length > 0 && absNetWorth > 0;
@@ -194,3 +195,5 @@ export default function FinancialHero({ netWorth = 0, monthlyTotals = { income: 
         </section>
     );
 }
+
+export default memo(FinancialHero);

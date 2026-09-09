@@ -1,6 +1,7 @@
+import { memo, useMemo } from 'react';
 import { Link } from '@inertiajs/react';
 import { Plus, Banknote, Building2, CreditCard, Smartphone } from 'lucide-react';
-import { formatCurrency } from '@/lib/formatters';
+import { formatCurrency, formatNullableCurrency } from '@/lib/formatters';
 import { WidgetEmpty, WidgetRow, WidgetShell } from '@/Components/Dashboard/WidgetParts';
 import type { AccountSummaryItem } from '@/types/dashboard';
 
@@ -8,22 +9,24 @@ interface Props {
     accountsSummary?: AccountSummaryItem[];
 }
 
-export default function AccountsPortfolio({ accountsSummary = [] }: Props) {
+function getAccountIcon(type: unknown) {
+    switch (String(type ?? '').toLowerCase()) {
+        case 'bank':
+            return Building2;
+        case 'wallet':
+            return Smartphone;
+        case 'credit':
+            return CreditCard;
+        default:
+            return Banknote;
+    }
+}
 
-    const getAccountIcon = (type: unknown) => {
-        switch (String(type ?? '').toLowerCase()) {
-            case 'bank':
-                return Building2;
-            case 'wallet':
-                return Smartphone;
-            case 'credit':
-                return CreditCard;
-            default:
-                return Banknote;
-        }
-    };
-
-    const totalPortfolio = accountsSummary.reduce((acc, curr) => acc + (Number(curr.total_balance) || 0), 0);
+function AccountsPortfolio({ accountsSummary = [] }: Props) {
+    const totalPortfolio = useMemo(
+        () => accountsSummary.reduce((acc, curr) => acc + (Number(curr.total_balance) || 0), 0),
+        [accountsSummary]
+    );
 
     return (
         <WidgetShell eyebrow="ASSET BREAKDOWN" title="Accounts Portfolio" actionHref={route('accounts.index')}>
@@ -41,7 +44,7 @@ export default function AccountsPortfolio({ accountsSummary = [] }: Props) {
                             icon={getAccountIcon(acc?.type)}
                             label={<span className="capitalize">{acc?.type ?? 'Unknown'} Accounts</span>}
                             meta={`${acc?.count ?? 0} active ${(acc?.count ?? 0) === 1 ? 'account' : 'accounts'}`}
-                            value={formatCurrency(acc?.total_balance ?? 0)}
+                            value={formatNullableCurrency(acc?.total_balance)}
                         />
                     ))}
                 </div>
@@ -63,3 +66,5 @@ export default function AccountsPortfolio({ accountsSummary = [] }: Props) {
         </WidgetShell>
     );
 }
+
+export default memo(AccountsPortfolio);

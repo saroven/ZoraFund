@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import {
     AreaChart,
     Area,
@@ -19,7 +19,7 @@ interface Props {
     monthlyTrend?: MonthlyTrendPoint[];
 }
 
-export default function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
+function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
     const [activeTab, setActiveTab] = useState<'cashflow' | 'wealth'>('cashflow');
 
     const formatAxisCurrency = useCallback((val: number) => {
@@ -45,10 +45,7 @@ export default function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Pr
         }
     }, []);
 
-    const periodCount = useMemo(
-        () => Math.max(monthlyTrend.length, growthTrend.length, 1),
-        [monthlyTrend.length, growthTrend.length]
-    );
+    const periodCount = Math.max(monthlyTrend.length, growthTrend.length, 1);
 
     return (
         <section className="border-2 border-slate-900 bg-white p-5 sm:p-8 space-y-4 sm:space-y-6 min-w-0">
@@ -199,3 +196,5 @@ export default function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Pr
         </section>
     );
 }
+
+export default memo(AnalyticsHub);

@@ -9,24 +9,9 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import DatePicker from '@/Components/DatePicker';
 import { formatCurrency, formatDisplayDate, formatISODate } from '@/lib/formatters';
+import type { SettleAccountOption, SettleRecurringItem } from '@/types/dashboard';
 
-export interface SettleRecurringItem {
-    id: string;
-    name: string;
-    type: 'expense' | 'income' | 'transfer';
-    amount: number;
-    frequency: string;
-    next_due_date: string;
-    account_id?: string | null;
-    to_account_id?: string | null;
-    category?: { id: string; name: string; color?: string | null } | null;
-}
-
-export interface SettleAccountOption {
-    id: string;
-    name: string;
-    type: string;
-}
+export type { SettleAccountOption, SettleRecurringItem };
 
 interface SettleRecurringModalProps {
     isOpen: boolean;

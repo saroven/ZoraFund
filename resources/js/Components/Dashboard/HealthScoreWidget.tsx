@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react';
 import { Link } from '@inertiajs/react';
 import { TrendingUp, Wallet, Target, AlertTriangle, ArrowRight, LucideIcon } from 'lucide-react';
 import { WidgetShell } from '@/Components/Dashboard/WidgetParts';
@@ -36,29 +37,29 @@ const FACTOR_META: Record<FactorKey, { label: string; icon: LucideIcon; tip: str
     savings_rate: {
         label: 'Savings Rate',
         icon: TrendingUp,
-        tip: 'Spend less than you earn — trim your top expense category first.',
-        cta: 'Review spending',
-        href: route('transactions.index'),
+        tip: 'Boost the gap between income and expense — aim for 20%+.',
+        cta: 'Review budgets',
+        href: route('budgets.index'),
     },
     emergency_fund: {
         label: 'Emergency Fund',
         icon: Wallet,
-        tip: 'Build a cash buffer that covers 6 months of expenses.',
-        cta: 'Build buffer',
+        tip: 'Build liquid savings to cover 3 to 6 months of essential outflow.',
+        cta: 'Top up reserve',
         href: route('accounts.index'),
     },
     debt_to_income: {
-        label: 'Debt-to-Income',
+        label: 'Debt Load',
         icon: AlertTriangle,
-        tip: 'Attack minimum payments to free up monthly cashflow.',
-        cta: 'Pay down debt',
+        tip: 'Keep monthly minimum debt payments below 35% of income.',
+        cta: 'Manage liabilities',
         href: route('debts.index'),
     },
     goal_progress: {
         label: 'Goal Progress',
         icon: Target,
-        tip: 'Small, steady deposits keep every goal on track.',
-        cta: 'Fund goals',
+        tip: 'Fund active targets regularly to keep pace with milestones.',
+        cta: 'Track goals',
         href: route('goals.index'),
     },
 };
@@ -71,36 +72,39 @@ const FOCUS_TONE: Record<Band, string> = {
 };
 
 function ScoreRing({ score, grade, size = 120 }: { score: number; grade: string; size?: number }) {
-    const cfg = GRADE_CONFIG[grade] ?? FALLBACK_GRADE;
-    const clamped = Math.min(100, Math.max(0, score));
-    const stroke = size >= 100 ? 7 : 6;
-    const radius = size / 2 - stroke - 1;
+    const strokeWidth = 8;
+    const radius = (size - strokeWidth) / 2;
     const circumference = 2 * Math.PI * radius;
-    const offset = circumference - (clamped / 100) * circumference;
-    const center = size / 2;
+    const offset = circumference - (Math.max(0, Math.min(100, score)) / 100) * circumference;
+    const ringColor = GRADE_CONFIG[grade]?.ring ?? FALLBACK_GRADE.ring;
 
     return (
-        <div
-            role="img"
-            aria-label={`Financial health score ${score} out of 100, graded ${cfg.label}`}
-            className="relative flex items-center justify-center shrink-0"
-        >
-            <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-                <circle cx={center} cy={center} r={radius} fill="none" stroke="#e2e8f0" strokeWidth={stroke} />
+        <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+            <svg width={size} height={size} className="-rotate-90">
                 <circle
-                    cx={center} cy={center} r={radius}
+                    cx={size / 2}
+                    cy={size / 2}
+                    r={radius}
+                    stroke="#e2e8f0"
+                    strokeWidth={strokeWidth}
                     fill="none"
-                    stroke={cfg.ring}
-                    strokeWidth={stroke}
+                />
+                <circle
+                    cx={size / 2}
+                    cy={size / 2}
+                    r={radius}
+                    stroke={ringColor}
+                    strokeWidth={strokeWidth}
                     strokeDasharray={circumference}
                     strokeDashoffset={offset}
-                    strokeLinecap="round"
-                    className="transition-all duration-700"
+                    strokeLinecap="butt"
+                    fill="none"
+                    className="transition-all duration-700 ease-out"
                 />
             </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className={`${size >= 100 ? 'text-3xl' : 'text-2xl'} font-mono font-bold text-slate-900 tabular-nums`}>{score}</span>
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500">/ 100</span>
+            <div className="absolute inset-0 flex flex-col items-center justify-center font-mono">
+                <span className="text-3xl font-bold tracking-tight text-slate-900 tabular-nums">{score}</span>
+                <span className="text-[10px] text-slate-400 uppercase tracking-widest">/ 100</span>
             </div>
         </div>
     );
@@ -110,22 +114,19 @@ function DeltaBadge({ delta }: { delta?: HealthScoreData['delta'] }) {
     if (!delta || delta.points === 0) {
         return (
             <span className="text-[10px] font-mono text-slate-500 border border-slate-200 px-2 py-0.5 uppercase tracking-wider bg-slate-50">
-                Stable
+                Score Unchanged
             </span>
         );
     }
 
-    if (delta.direction === 'up') {
-        return (
-            <span className="text-[10px] font-mono font-bold text-emerald-800 border border-emerald-300 bg-emerald-50 px-2 py-0.5 uppercase tracking-wider">
-                ▲ +{delta.points} pts
-            </span>
-        );
-    }
+    const isUp = delta.direction === 'up';
+    const isDown = delta.direction === 'down';
+    const tone = isUp ? 'text-emerald-700 border-emerald-300 bg-emerald-50' : isDown ? 'text-rose-700 border-rose-300 bg-rose-50' : 'text-slate-600 border-slate-200 bg-slate-50';
+    const symbol = isUp ? '+' : isDown ? '-' : '';
 
     return (
-        <span className="text-[10px] font-mono font-bold text-rose-800 border border-rose-300 bg-rose-50 px-2 py-0.5 uppercase tracking-wider">
-            ▼ -{delta.points} pts
+        <span className={`text-[10px] font-mono font-bold border px-2 py-0.5 uppercase tracking-wider ${tone}`}>
+            {symbol}{Math.abs(delta.points)} pts vs 30d avg
         </span>
     );
 }
@@ -134,28 +135,28 @@ function Sparkline({ history, width = 110, height = 28 }: { history?: HealthScor
     if (!history || history.length < 2) return null;
 
     const scores = history.map((h) => h.score);
-    const min = Math.min(...scores, 0);
-    const max = Math.max(...scores, 100);
+    const min = Math.min(...scores);
+    const max = Math.max(...scores);
     const range = max - min || 1;
 
     const points = history
         .map((h, i) => {
-            const x = (i / (history.length - 1)) * width;
-            const y = height - ((h.score - min) / range) * (height - 6) - 3;
+            const x = (i / (history.length - 1)) * (width - 4) + 2;
+            const y = height - 2 - ((h.score - min) / range) * (height - 4);
             return `${x.toFixed(1)},${y.toFixed(1)}`;
         })
         .join(' ');
 
     return (
-        <div className="hidden md:flex flex-col items-end">
-            <span className="text-[9px] font-mono text-slate-400 uppercase tracking-widest mb-1">30d Velocity</span>
-            <svg width={width} height={height} className="overflow-visible">
+        <div className="flex items-center gap-2">
+            <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">30d</span>
+            <svg width={width} height={height} className="overflow-visible" aria-label="30-day health score trend">
                 <polyline
                     fill="none"
                     stroke="#0f172a"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
+                    strokeWidth="1.75"
                     strokeLinejoin="round"
+                    strokeLinecap="round"
                     points={points}
                 />
             </svg>
@@ -163,15 +164,15 @@ function Sparkline({ history, width = 110, height = 28 }: { history?: HealthScor
     );
 }
 
-export default function HealthScoreWidget({ healthScore, onViewDiagnostics }: Props) {
+const HealthScoreWidget = memo(function HealthScoreWidget({ healthScore, onViewDiagnostics }: Props) {
     const { composite = 0, grade = 'unknown', delta, history } = healthScore;
     // Tolerate partial payloads: missing factors render as zeroed tiles, not crashes.
-    const subs: Record<FactorKey, HealthSubScore> = {
+    const subs: Record<FactorKey, HealthSubScore> = useMemo(() => ({
         savings_rate: healthScore.subs?.savings_rate ?? FALLBACK_SUB,
         emergency_fund: healthScore.subs?.emergency_fund ?? FALLBACK_SUB,
         debt_to_income: healthScore.subs?.debt_to_income ?? FALLBACK_SUB,
         goal_progress: healthScore.subs?.goal_progress ?? FALLBACK_SUB,
-    };
+    }), [healthScore.subs]);
     const cfg = GRADE_CONFIG[grade] ?? FALLBACK_GRADE;
 
     const focusKey = FACTOR_ORDER.reduce((a, b) => (subs[a].score <= subs[b].score ? a : b));
@@ -288,4 +289,6 @@ export default function HealthScoreWidget({ healthScore, onViewDiagnostics }: Pr
             </div>
         </WidgetShell>
     );
-}
+});
+
+export default HealthScoreWidget;

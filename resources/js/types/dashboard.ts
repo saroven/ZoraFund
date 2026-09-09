@@ -1,5 +1,3 @@
-import type { SettleAccountOption, SettleRecurringItem } from '@/Components/SettleRecurringModal';
-
 /**
  * Shared contracts for the user dashboard (Dashboard page + widgets).
  * These mirror the payloads built by DashboardController and its services.
@@ -92,11 +90,13 @@ export interface RecentGoal {
     target_date?: string | null;
 }
 
+export type InsightSeverity = 'critical' | 'warning' | 'info' | (string & {});
+
 export interface DashboardInsight {
     id: string;
     title: string;
     description: string;
-    severity: string;
+    severity: InsightSeverity;
     is_actionable?: boolean;
     action_url?: string;
 }
@@ -109,9 +109,11 @@ export interface HealthSubScore {
 
 export type HealthFactorKey = 'savings_rate' | 'emergency_fund' | 'debt_to_income' | 'goal_progress';
 
+export type HealthScoreGrade = 'excellent' | 'good' | 'fair' | 'critical' | (string & {});
+
 export interface HealthScoreData {
     composite: number;
-    grade: string;
+    grade: HealthScoreGrade;
     delta?: {
         points: number;
         direction: 'up' | 'down' | 'same';
@@ -148,6 +150,24 @@ export interface ForecastData {
     summary: ForecastSummary;
 }
 
+export interface SettleAccountOption {
+    id: string;
+    name: string;
+    type: string;
+}
+
+export interface SettleRecurringItem {
+    id: string;
+    name: string;
+    type: 'expense' | 'income' | 'transfer';
+    amount: number;
+    frequency: string;
+    next_due_date: string;
+    account_id?: string | null;
+    to_account_id?: string | null;
+    category?: { id: string; name: string; color?: string | null } | null;
+}
+
 export interface RecurringItem extends SettleRecurringItem {
     days_until_due: number;
     is_overdue: boolean;
@@ -164,8 +184,6 @@ export interface RecurringSummary {
     monthly_outflow: number;
     net_monthly: number;
 }
-
-export type { SettleAccountOption };
 
 export interface DashboardPageProps {
     netWorth?: number;
@@ -184,6 +202,7 @@ export interface DashboardPageProps {
     recurringSummary?: RecurringSummary;
     accounts?: SettleAccountOption[];
     healthScore?: HealthScoreData;
+    healthDiagnosticsEnabled?: boolean;
     netWorthBreakdown?: NetWorthBreakdownItem[];
     forecast?: ForecastData;
 }

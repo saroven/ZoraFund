@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { Search, Plus, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
@@ -11,21 +11,23 @@ interface Props {
     onQuickAction?: (type: QuickActionType) => void;
 }
 
-export default function TransactionLedgerWidget({ recentTransactions = [], onQuickAction }: Props) {
+function TransactionLedgerWidget({ recentTransactions = [], onQuickAction }: Props) {
     const [search, setSearch] = useState('');
     const [filterType, setFilterType] = useState<'all' | 'credit' | 'debit'>('all');
 
-    const filteredTransactions = recentTransactions.filter((tx) => {
-        const title = (tx.description || tx.payee || '').toLowerCase();
-        const account = (tx.account?.name || '').toLowerCase();
-        const category = (tx.category?.name || '').toLowerCase();
-        const query = search.toLowerCase();
+    const filteredTransactions = useMemo(() => {
+        const query = search.trim().toLowerCase();
+        return recentTransactions.filter((tx) => {
+            const title = (tx.description || tx.payee || '').toLowerCase();
+            const account = (tx.account?.name || '').toLowerCase();
+            const category = (tx.category?.name || '').toLowerCase();
 
-        const matchesSearch = title.includes(query) || account.includes(query) || category.includes(query);
-        const matchesType = filterType === 'all' ? true : tx.type === filterType;
+            const matchesSearch = !query || title.includes(query) || account.includes(query) || category.includes(query);
+            const matchesType = filterType === 'all' ? true : tx.type === filterType;
 
-        return matchesSearch && matchesType;
-    });
+            return matchesSearch && matchesType;
+        });
+    }, [recentTransactions, search, filterType]);
 
     return (
         <div className="border-2 border-slate-900 bg-white p-6 space-y-4 h-full flex flex-col justify-between">
@@ -154,3 +156,5 @@ export default function TransactionLedgerWidget({ recentTransactions = [], onQui
         </div>
     );
 }
+
+export default memo(TransactionLedgerWidget);

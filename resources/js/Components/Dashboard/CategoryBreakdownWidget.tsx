@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { Link } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
@@ -24,7 +24,7 @@ const FALLBACK_GRAY = '#6b7280';
 
 const displayName = (item: CategoryBreakdownItem): string => item.category_name?.trim() || 'Uncategorized';
 
-export default function CategoryBreakdownWidget({ categoryBreakdown = [] }: Props) {
+function CategoryBreakdownWidget({ categoryBreakdown = [] }: Props) {
     // Defensive aggregation: rows that resolve to the same display name
     // (e.g. several category_ids whose category is missing/deleted and all
     // render as "Uncategorized") are merged into one slice. Without this the
@@ -80,9 +80,9 @@ export default function CategoryBreakdownWidget({ categoryBreakdown = [] }: Prop
         });
     }, [categoryBreakdown]);
 
-    const totalExpenseSum = slices.reduce((sum, s) => sum + s.total, 0);
-    const topSlices = slices.slice(0, 5);
-    const overflowCount = Math.max(0, slices.length - topSlices.length);
+    const totalExpenseSum = useMemo(() => slices.reduce((sum, s) => sum + s.total, 0), [slices]);
+    const topSlices = useMemo(() => slices.slice(0, 5), [slices]);
+    const overflowCount = useMemo(() => Math.max(0, slices.length - topSlices.length), [slices.length, topSlices.length]);
 
     return (
         <div className="border-2 border-slate-900 bg-white p-6 space-y-4 h-full flex flex-col justify-between">
@@ -194,3 +194,5 @@ function BreakdownTooltip({ active, payload, total }: any) {
         </div>
     );
 }
+
+export default memo(CategoryBreakdownWidget);

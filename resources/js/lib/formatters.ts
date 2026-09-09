@@ -213,16 +213,45 @@ export function formatRelativeDate(dateStrOrObj?: string | Date | number | null)
 export function formatCurrency(
     val: number | string | null | undefined,
     currency: string = 'BDT',
-    locale: string = 'en-BD'
+    locale: string = 'en-BD',
+    fallback?: string
 ): string {
     const num = parseNumeric(val);
-    if (num === null) return `${currency} 0`;
+    if (num === null) return fallback !== undefined ? fallback : `${currency} 0`;
 
     return new Intl.NumberFormat(locale, {
         style: 'currency',
         currency: currency,
         maximumFractionDigits: 0,
     }).format(num);
+}
+
+/**
+ * Formats nullable currency values. If the value is null, undefined, or empty string,
+ * returns the fallback string (defaults to '—'), preserving real zeros as formatted currency (e.g. "BDT 0").
+ */
+export function formatNullableCurrency(
+    val: number | string | null | undefined,
+    fallback: string = '—',
+    currency: string = 'BDT',
+    locale: string = 'en-BD'
+): string {
+    return formatCurrency(val, currency, locale, fallback);
+}
+
+/**
+ * Formats a nullable percentage (e.g. interest rate or APR).
+ * Returns fallback (defaults to '—') when null/undefined/empty,
+ * but formats real zeros (e.g. 0 -> '0%').
+ */
+export function formatNullablePercent(
+    val: number | string | null | undefined,
+    fallback: string = '—',
+    suffix: string = '%'
+): string {
+    const num = parseNumeric(val);
+    if (num === null) return fallback;
+    return `${num}${suffix}`;
 }
 
 /**

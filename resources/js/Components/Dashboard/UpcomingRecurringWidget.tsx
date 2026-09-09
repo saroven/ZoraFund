@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import {
     ArrowUpRight,
@@ -8,7 +8,7 @@ import {
     Check
 } from 'lucide-react';
 import SettleRecurringModal from '@/Components/SettleRecurringModal';
-import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
+import { formatCurrency, formatDisplayDate, formatNullableCurrency } from '@/lib/formatters';
 import { WidgetShell, WidgetEmpty } from '@/Components/Dashboard/WidgetParts';
 import type { RecurringItem, RecurringSummary, SettleAccountOption } from '@/types/dashboard';
 
@@ -18,7 +18,18 @@ interface Props {
     accounts?: SettleAccountOption[];
 }
 
-export default function UpcomingRecurringWidget({
+function getTypeIcon(type: string) {
+    switch (type) {
+        case 'income':
+            return ArrowDownLeft;
+        case 'transfer':
+            return RefreshCw;
+        default:
+            return ArrowUpRight;
+    }
+}
+
+function UpcomingRecurringWidget({
     upcoming = [],
     summary,
     accounts = [],
@@ -26,26 +37,15 @@ export default function UpcomingRecurringWidget({
     const [settleModalOpen, setSettleModalOpen] = useState(false);
     const [settleItem, setSettleItem] = useState<RecurringItem | null>(null);
 
-    const openSettleModal = (item: RecurringItem) => {
+    const openSettleModal = useCallback((item: RecurringItem) => {
         setSettleItem(item);
         setSettleModalOpen(true);
-    };
+    }, []);
 
-    const closeSettleModal = () => {
+    const closeSettleModal = useCallback(() => {
         setSettleModalOpen(false);
         setSettleItem(null);
-    };
-
-    const getTypeIcon = (type: string) => {
-        switch (type) {
-            case 'income':
-                return ArrowDownLeft;
-            case 'transfer':
-                return RefreshCw;
-            default:
-                return ArrowUpRight;
-        }
-    };
+    }, []);
 
     return (
         <WidgetShell
@@ -154,7 +154,7 @@ export default function UpcomingRecurringWidget({
                 <div className="flex items-center justify-between text-xs font-mono mb-3">
                     <span className="text-slate-500 uppercase">Monthly Commitment</span>
                     <span className="font-bold text-slate-900 tabular-nums">
-                        {formatCurrency(summary?.monthly_outflow || 0)}
+                        {formatNullableCurrency(summary?.monthly_outflow)}
                     </span>
                 </div>
                 <Link
@@ -176,3 +176,5 @@ export default function UpcomingRecurringWidget({
         </WidgetShell>
     );
 }
+
+export default memo(UpcomingRecurringWidget);

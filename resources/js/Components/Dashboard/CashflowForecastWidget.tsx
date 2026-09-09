@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useState } from 'react';
 import { WidgetShell, WidgetEmpty } from '@/Components/Dashboard/WidgetParts';
 import {
     ComposedChart,
@@ -21,6 +21,7 @@ interface Props {
 }
 
 const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function formatFullMonth(val: string) {
     if (!val) return '';
@@ -28,6 +29,24 @@ function formatFullMonth(val: string) {
     const idx = parseInt(m, 10) - 1;
     if (!y || Number.isNaN(idx) || idx < 0 || idx > 11) return val;
     return `${MONTHS_FULL[idx]} ${y}`;
+}
+
+function formatMonth(val: string) {
+    if (!val) return '';
+    const [, m] = val.split('-');
+    return MONTHS_SHORT[parseInt(m, 10) - 1] || val;
+}
+
+function formatAxisCurrency(val: number) {
+    if (val === 0) return '0';
+    if (Math.abs(val) >= 100000) {
+        const lakhs = val / 100000;
+        return `${lakhs % 1 === 0 ? lakhs.toFixed(0) : lakhs.toFixed(1)}L`;
+    }
+    if (Math.abs(val) >= 1000) {
+        return `${(val / 1000).toFixed(0)}k`;
+    }
+    return `${val}`;
 }
 
 function CashflowTooltip({ active, payload, label }: any) {
@@ -43,7 +62,7 @@ function CashflowTooltip({ active, payload, label }: any) {
                 <div className="flex items-center justify-between gap-4 text-[12px] font-mono py-0.5">
                     <span className="text-slate-300 flex items-center gap-1.5">
                         <span className="h-2 w-2 bg-slate-900 border border-slate-600 inline-block" />
-                        Income
+                        <span>Income:</span>
                     </span>
                     <span className="text-white font-bold tabular-nums">{formatCurrency(Number(income.value) || 0)}</span>
                 </div>
@@ -52,14 +71,14 @@ function CashflowTooltip({ active, payload, label }: any) {
                 <div className="flex items-center justify-between gap-4 text-[12px] font-mono py-0.5">
                     <span className="text-slate-300 flex items-center gap-1.5">
                         <span className="h-2 w-2 bg-slate-400 inline-block" />
-                        Expense
+                        <span>Expense:</span>
                     </span>
                     <span className="text-white font-bold tabular-nums">{formatCurrency(Number(expense.value) || 0)}</span>
                 </div>
             )}
             {net && (
-                <div className="flex items-center justify-between gap-4 text-[12px] font-mono py-0.5 mt-1 pt-1 border-t border-slate-700">
-                    <span className="text-slate-300">Net</span>
+                <div className="flex items-center justify-between gap-4 text-[12px] font-mono py-0.5 border-t border-slate-700 mt-1 pt-1">
+                    <span className="text-slate-300">Net:</span>
                     <span className={`font-bold tabular-nums ${(Number(net.value) || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                         {(Number(net.value) || 0) >= 0 ? '+' : ''}{formatCurrency(Number(net.value) || 0)}
                     </span>
@@ -69,12 +88,11 @@ function CashflowTooltip({ active, payload, label }: any) {
     );
 }
 
-export default function CashflowForecastWidget({ forecast }: Props) {
+function CashflowForecastWidget({ forecast }: Props) {
     const series = forecast?.series ?? [];
     const summary = forecast?.summary;
     const [activeView, setActiveView] = useState<'cashflow' | 'net'>('cashflow');
 
-    // Hooks above must run unconditionally; bail out before any math on empty data.
     if (series.length === 0 || !summary) {
         return (
             <WidgetShell eyebrow="Forward Projection" title="Cashflow Forecast">
@@ -94,25 +112,6 @@ export default function CashflowForecastWidget({ forecast }: Props) {
     const netChangePct = summary.current_net_worth !== 0
         ? ((netChange / Math.abs(summary.current_net_worth)) * 100)
         : 0;
-
-    const formatAxisCurrency = (val: number) => {
-        if (val === 0) return '0';
-        if (Math.abs(val) >= 100000) {
-            const lakhs = val / 100000;
-            return `${lakhs % 1 === 0 ? lakhs.toFixed(0) : lakhs.toFixed(1)}L`;
-        }
-        if (Math.abs(val) >= 1000) {
-            return `${(val / 1000).toFixed(0)}k`;
-        }
-        return `${val}`;
-    };
-
-    const formatMonth = (val: string) => {
-        if (!val) return '';
-        const [, m] = val.split('-');
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        return months[parseInt(m, 10) - 1] || val;
-    };
 
     const netMin = Math.min(...series.map((s) => s.net));
     const netMax = Math.max(...series.map((s) => s.net));
@@ -341,3 +340,5 @@ export default function CashflowForecastWidget({ forecast }: Props) {
         </WidgetShell>
     );
 }
+
+export default memo(CashflowForecastWidget);

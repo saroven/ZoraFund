@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, router } from '@inertiajs/react';
 import { DashboardSkeleton } from '@/Components/Dashboard/WidgetParts';
@@ -15,10 +15,6 @@ import TransactionLedgerWidget from '@/Components/Dashboard/TransactionLedgerWid
 import UpcomingRecurringWidget from '@/Components/Dashboard/UpcomingRecurringWidget';
 import QuickActionModal, { QuickActionType } from '@/Components/QuickActionModal';
 import type { DashboardPageProps } from '@/types/dashboard';
-
-interface Props extends DashboardPageProps {
-    healthDiagnosticsEnabled?: boolean;
-}
 
 export default function Dashboard({
     netWorth = 0,
@@ -40,7 +36,7 @@ export default function Dashboard({
     healthDiagnosticsEnabled = false,
     netWorthBreakdown = [],
     forecast,
-}: Props) {
+}: DashboardPageProps) {
     const [quickActionModalOpen, setQuickActionModalOpen] = useState(false);
     const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
     const [quickActionType, setQuickActionType] = useState<QuickActionType>('transfer');
@@ -63,10 +59,22 @@ export default function Dashboard({
         };
     }, []);
 
-    const handleOpenQuickAction = (type: QuickActionType) => {
+    const handleOpenQuickAction = useCallback((type: QuickActionType) => {
         setQuickActionType(type);
         setQuickActionModalOpen(true);
-    };
+    }, []);
+
+    const handleOpenDiagnostics = useCallback(() => {
+        setDiagnosticsOpen(true);
+    }, []);
+
+    const handleCloseDiagnostics = useCallback(() => {
+        setDiagnosticsOpen(false);
+    }, []);
+
+    const handleCloseQuickAction = useCallback(() => {
+        setQuickActionModalOpen(false);
+    }, []);
 
     return (
         <AppLayout header="Overview & Velocity">
@@ -85,75 +93,75 @@ export default function Dashboard({
                     <DashboardSkeleton />
                 ) : (
                     <>
-                {/* Priority Financial Intelligence Alerts */}
-                {unreadInsights && unreadInsights.length > 0 && (
-                    <PriorityInsightsWidget unreadInsights={unreadInsights} />
-                )}
+                        {/* Priority Financial Intelligence Alerts */}
+                        {unreadInsights && unreadInsights.length > 0 && (
+                            <PriorityInsightsWidget unreadInsights={unreadInsights} />
+                        )}
 
-                {/* LEVEL 1: Financial Command Hero (Primary Financial Position & Quick Velocity) */}
-                <FinancialHero
-                    netWorth={netWorth}
-                    monthlyTotals={monthlyTotals}
-                    breakdown={netWorthBreakdown}
-                    onQuickAction={handleOpenQuickAction}
-                />
-
-                {/* LEVEL 1.5: Financial Health Score */}
-                {healthScore && (
-                    <HealthScoreWidget
-                        healthScore={healthScore}
-                        onViewDiagnostics={() => setDiagnosticsOpen(true)}
-                    />
-                )}
-
-                {/* LEVEL 2: Financial Performance & Analytics Engine */}
-                <AnalyticsHub
-                    growthTrend={growthTrend}
-                    monthlyTrend={monthlyTrend}
-                />
-
-                {/* LEVEL 3: 2D Grid Layout for Pixel-Perfect Height Alignment */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                    {/* Top Row: Activity Ledger & Portfolio */}
-                    <div className="lg:col-span-7 flex flex-col">
-                        <TransactionLedgerWidget
-                            recentTransactions={recentTransactions}
+                        {/* LEVEL 1: Financial Command Hero (Primary Financial Position & Quick Velocity) */}
+                        <FinancialHero
+                            netWorth={netWorth}
+                            monthlyTotals={monthlyTotals}
+                            breakdown={netWorthBreakdown}
                             onQuickAction={handleOpenQuickAction}
                         />
-                    </div>
-                    <div className="lg:col-span-5 flex flex-col">
-                        <AccountsPortfolio accountsSummary={accountsSummary} />
-                    </div>
 
-                    {/* Bottom Row: Category Breakdown & Wealth Targets (Goals / Liabilities) */}
-                    <div className="lg:col-span-7 flex flex-col">
-                        <CategoryBreakdownWidget categoryBreakdown={categoryBreakdown} />
-                    </div>
-                    <div className="lg:col-span-5 flex flex-col">
-                        <WealthTargetsWidget
-                            goalsSummary={goalsSummary}
-                            debtSummary={debtSummary}
-                            recentDebts={recentDebts}
-                            recentGoals={recentGoals}
+                        {/* LEVEL 1.5: Financial Health Score */}
+                        {healthScore && (
+                            <HealthScoreWidget
+                                healthScore={healthScore}
+                                onViewDiagnostics={handleOpenDiagnostics}
+                            />
+                        )}
+
+                        {/* LEVEL 2: Financial Performance & Analytics Engine */}
+                        <AnalyticsHub
+                            growthTrend={growthTrend}
+                            monthlyTrend={monthlyTrend}
                         />
-                    </div>
 
-                    {/* Third Row: Upcoming Due Commitments & Recurring Velocity */}
-                    <div className="lg:col-span-12 flex flex-col">
-                        <UpcomingRecurringWidget
-                            upcoming={upcomingRecurring}
-                            summary={recurringSummary}
-                            accounts={accounts}
-                        />
-                    </div>
+                        {/* LEVEL 3: 2D Grid Layout for Pixel-Perfect Height Alignment */}
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                            {/* Top Row: Activity Ledger & Portfolio */}
+                            <div className="lg:col-span-7 flex flex-col">
+                                <TransactionLedgerWidget
+                                    recentTransactions={recentTransactions}
+                                    onQuickAction={handleOpenQuickAction}
+                                />
+                            </div>
+                            <div className="lg:col-span-5 flex flex-col">
+                                <AccountsPortfolio accountsSummary={accountsSummary} />
+                            </div>
 
-                    {/* Fourth Row: Cashflow Forecast */}
-                    {forecast && (
-                        <div className="lg:col-span-12 flex flex-col">
-                            <CashflowForecastWidget forecast={forecast} />
+                            {/* Bottom Row: Category Breakdown & Wealth Targets (Goals / Liabilities) */}
+                            <div className="lg:col-span-7 flex flex-col">
+                                <CategoryBreakdownWidget categoryBreakdown={categoryBreakdown} />
+                            </div>
+                            <div className="lg:col-span-5 flex flex-col">
+                                <WealthTargetsWidget
+                                    goalsSummary={goalsSummary}
+                                    debtSummary={debtSummary}
+                                    recentDebts={recentDebts}
+                                    recentGoals={recentGoals}
+                                />
+                            </div>
+
+                            {/* Third Row: Upcoming Due Commitments & Recurring Velocity */}
+                            <div className="lg:col-span-12 flex flex-col">
+                                <UpcomingRecurringWidget
+                                    upcoming={upcomingRecurring}
+                                    summary={recurringSummary}
+                                    accounts={accounts}
+                                />
+                            </div>
+
+                            {/* Fourth Row: Cashflow Forecast */}
+                            {forecast && (
+                                <div className="lg:col-span-12 flex flex-col">
+                                    <CashflowForecastWidget forecast={forecast} />
+                                </div>
+                            )}
                         </div>
-                    )}
-                </div>
                     </>
                 )}
             </div>
@@ -161,13 +169,13 @@ export default function Dashboard({
             {/* Quick Action Modal Triggered from Hero */}
             <HealthDiagnosticsPanel
                 isOpen={diagnosticsOpen}
-                onClose={() => setDiagnosticsOpen(false)}
+                onClose={handleCloseDiagnostics}
                 enabled={healthDiagnosticsEnabled}
             />
 
             <QuickActionModal
                 isOpen={quickActionModalOpen}
-                onClose={() => setQuickActionModalOpen(false)}
+                onClose={handleCloseQuickAction}
                 initialTab={quickActionType}
             />
         </AppLayout>

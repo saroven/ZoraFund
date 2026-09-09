@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Link } from '@inertiajs/react';
 import { AlertCircle, AlertTriangle, Info, ArrowUpRight } from 'lucide-react';
 import type { DashboardInsight } from '@/types/dashboard';
@@ -6,7 +7,7 @@ interface Props {
     unreadInsights?: DashboardInsight[];
 }
 
-export default function PriorityInsightsWidget({ unreadInsights = [] }: Props) {
+function PriorityInsightsWidget({ unreadInsights = [] }: Props) {
     if (!unreadInsights || unreadInsights.length === 0) {
         return null;
     }
@@ -66,3 +67,5 @@ export default function PriorityInsightsWidget({ unreadInsights = [] }: Props) {
         </div>
     );
 }
+
+export default memo(PriorityInsightsWidget);

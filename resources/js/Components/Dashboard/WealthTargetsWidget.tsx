@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { ArrowRight, CreditCard, Target } from 'lucide-react';
-import { formatCurrency } from '@/lib/formatters';
+import { formatCurrency, formatNullableCurrency, formatNullablePercent } from '@/lib/formatters';
 import { WidgetRow } from '@/Components/Dashboard/WidgetParts';
 import type { DebtSummary, GoalsSummary, RecentDebt, RecentGoal } from '@/types/dashboard';
 
@@ -12,7 +12,7 @@ interface Props {
     recentGoals?: RecentGoal[];
 }
 
-export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentDebts = [], recentGoals = [] }: Props) {
+function WealthTargetsWidget({ goalsSummary, debtSummary, recentDebts = [], recentGoals = [] }: Props) {
     const [activeTab, setActiveTab] = useState<'debts' | 'goals'>('debts');
 
     const totalLiabilities = debtSummary?.total_liabilities || 0;
@@ -99,8 +99,8 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                                             key={debt.id}
                                             label={debt.name}
                                             meta={debt.lender_name || debt.type}
-                                            value={formatCurrency(debt.current_balance)}
-                                            sub={debt.interest_rate ? `${debt.interest_rate}% APR` : '0% Interest'}
+                                            value={formatNullableCurrency(debt.current_balance)}
+                                            sub={debt.interest_rate != null ? (Number(debt.interest_rate) === 0 ? '0% Interest' : `${debt.interest_rate}% APR`) : '—'}
                                             valueTone="text-rose-800"
                                             bar={{ pct: debt.payoff_percentage ?? 0, colorClass: 'bg-rose-600' }}
                                             barLabel={`${debt.name} payoff progress`}
@@ -154,7 +154,7 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                                 <div className="space-y-2">
                                     {recentGoals.map((goal: RecentGoal) => {
                                         const progress = goal.progress_percentage ?? 0;
-                                        const remaining = goal.remaining_amount ?? 0;
+                                        const remaining = goal.remaining_amount;
                                         const overdue = goal.is_overdue;
                                         const timing = overdue
                                             ? 'Overdue'
@@ -169,7 +169,7 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                                                 label={goal.title || goal.name}
                                                 meta={timing}
                                                 value={`${progress}%`}
-                                                sub={`${formatCurrency(remaining)} left`}
+                                                sub={remaining != null ? `${formatCurrency(remaining)} left` : '—'}
                                                 valueTone={overdue ? 'text-rose-700' : 'text-emerald-800'}
                                                 bar={{ pct: progress, colorClass: overdue ? 'bg-rose-600' : 'bg-emerald-600' }}
                                                 barLabel={`${goal.title || goal.name} progress`}
@@ -219,3 +219,5 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
         </div>
     );
 }
+
+export default memo(WealthTargetsWidget);
