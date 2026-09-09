@@ -19,4 +19,16 @@ Route::prefix('admin')
         Route::post('/subscriptions/plans', [SubscriptionController::class, 'storePlan'])
             ->middleware('permission:'.AdminPermission::MANAGE_SUBSCRIPTIONS->value)
             ->name('subscriptions.plans.store');
+
+        Route::patch('/subscriptions/plans/{plan}', [SubscriptionController::class, 'updatePlan'])
+            ->middleware('permission:'.AdminPermission::MANAGE_SUBSCRIPTIONS->value)
+            ->name('subscriptions.plans.update');
+
+        Route::patch('/subscriptions/plans/{plan}/toggle-active', [SubscriptionController::class, 'togglePlanActive'])
+            ->middleware('permission:'.AdminPermission::MANAGE_SUBSCRIPTIONS->value)
+            ->name('subscriptions.plans.toggle-active');
+
+        Route::post('/subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancelSubscription'])
+            ->middleware('permission:'.AdminPermission::MANAGE_SUBSCRIPTIONS->value)
+            ->name('subscriptions.cancel');
     });

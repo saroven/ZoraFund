@@ -184,4 +184,81 @@ class SubscriptionService
 
         return $plan;
     }
+
+    public function updatePlan(SubscriptionPlan $plan, array $data, ?Request $request = null): SubscriptionPlan
+    {
+        if (array_key_exists('is_active', $data) && ! $data['is_active'] && $plan->is_default) {
+            abort(422, 'The default plan cannot be deactivated. Assign a new default first.');
+        }
+
+        if (array_key_exists('is_default', $data) && ! $data['is_default'] && $plan->is_default) {
+            $otherDefaultExists = SubscriptionPlan::where('is_default', true)
+                ->where('id', '!=', $plan->id)
+                ->exists();
+            abort_unless($otherDefaultExists, 422, 'Cannot unset the default plan without assigning a new default.');
+        }
+
+        if (! empty($data['is_default'])) {
+            SubscriptionPlan::where('is_default', true)
+                ->where('id', '!=', $plan->id)
+                ->update(['is_default' => false]);
+        }
+
+        $before = $plan->only(['name', 'slug', 'price', 'billing_period', 'is_active', 'is_default']);
+
+        $plan->update([
+            'name' => $data['name'] ?? $plan->name,
+            'slug' => $data['slug'] ?? $plan->slug,
+            'price' => $data['price'] ?? $plan->price,
+            'currency' => $data['currency'] ?? $plan->currency,
+            'billing_period' => $data['billing_period'] ?? $plan->billing_period,
+            'entitlements' => $data['entitlements'] ?? $plan->entitlements,
+            'is_active' => $data['is_active'] ?? $plan->is_active,
+            'is_default' => $data['is_default'] ?? $plan->is_default,
+        ]);
+
+        if ($request && $request->user()) {
+            $this->activityLogger->log(
+                $request,
+                'subscription_plan.updated',
+                SubscriptionPlan::class,
+                (string) $plan->id,
+                ['before' => $before, 'after' => $plan->fresh()->only(['name', 'slug', 'price', 'billing_period', 'is_active', 'is_default'])]
+            );
+        }
+
+        return $plan->fresh();
+    }
+
+    public function cancelSubscription(Subscription $subscription, string $reason, ?Request $request = null): Subscription
+    {
+        if (empty(trim($reason))) {
+            throw new InvalidArgumentException('A cancel reason is mandatory when canceling a subscription.');
+        }
+
+        abort_if($subscription->status !== 'active', 422, 'Only active subscriptions can be canceled.');
+
+        $subscription->update([
+            'status' => 'canceled',
+            'ends_at' => now(),
+            'canceled_at' => now(),
+            'grant_reason' => 'Canceled: '.trim($reason),
+        ]);
+
+        if ($request && $request->user()) {
+            $this->activityLogger->log(
+                $request,
+                'user.subscription_canceled',
+                User::class,
+                (string) $subscription->user_id,
+                [
+                    'subscription_id' => $subscription->id,
+                    'plan_id' => $subscription->plan_id,
+                    'cancel_reason' => trim($reason),
+                ]
+            );
+        }
+
+        return $subscription->fresh();
+    }
 }

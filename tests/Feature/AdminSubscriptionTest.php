@@ -244,4 +244,101 @@ class AdminSubscriptionTest extends TestCase
         $response->assertSessionHas('error');
         $this->assertEquals(1, $this->regularUser->accounts()->count());
     }
+
+    public function test_admin_can_update_plan_price_and_entitlements(): void
+    {
+        $response = $this->actingAs($this->adminUser)->patch(route('admin.subscriptions.plans.update', $this->proPlan), [
+            'name' => 'Pro Wealth Plus',
+            'slug' => 'pro',
+            'price' => 19.99,
+            'billing_period' => 'monthly',
+            'entitlements' => ['max_accounts' => 10],
+            'is_active' => true,
+            'is_default' => false,
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('subscription_plans', [
+            'id' => $this->proPlan->id,
+            'name' => 'Pro Wealth Plus',
+            'price' => 19.99,
+        ]);
+    }
+
+    public function test_admin_cannot_deactivate_default_plan(): void
+    {
+        $response = $this->actingAs($this->adminUser)->patch(
+            route('admin.subscriptions.plans.toggle-active', $this->freePlan)
+        );
+
+        $response->assertStatus(422);
+        $this->assertTrue($this->freePlan->fresh()->is_active);
+    }
+
+    public function test_admin_can_cancel_active_subscription_with_reason(): void
+    {
+        $subscription = Subscription::create([
+            'user_id' => $this->regularUser->id,
+            'plan_id' => $this->proPlan->id,
+            'status' => 'active',
+            'starts_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->adminUser)->post(
+            route('admin.subscriptions.cancel', $subscription),
+            ['cancel_reason' => 'Fraud review case #42']
+        );
+
+        $response->assertRedirect();
+        $this->assertEquals('canceled', $subscription->fresh()->status);
+        $this->assertNotNull($subscription->fresh()->canceled_at);
+    }
+
+    public function test_cancel_requires_reason_and_active_status(): void
+    {
+        $subscription = Subscription::create([
+            'user_id' => $this->regularUser->id,
+            'plan_id' => $this->proPlan->id,
+            'status' => 'active',
+            'starts_at' => now(),
+        ]);
+
+        $this->actingAs($this->adminUser)
+            ->post(route('admin.subscriptions.cancel', $subscription), [])
+            ->assertSessionHasErrors('cancel_reason');
+
+        $this->actingAs($this->adminUser)->post(
+            route('admin.subscriptions.cancel', $subscription),
+            ['cancel_reason' => 'First cancel']
+        )->assertRedirect();
+
+        // Second cancel on the same (now canceled) subscription → 422.
+        $this->actingAs($this->adminUser)->post(
+            route('admin.subscriptions.cancel', $subscription->fresh()),
+            ['cancel_reason' => 'Again']
+        )->assertStatus(422);
+    }
+
+    public function test_regular_user_is_forbidden_from_managing_subscriptions(): void
+    {
+        $this->actingAs($this->regularUser)
+            ->patch(route('admin.subscriptions.plans.update', $this->proPlan), [
+                'name' => 'Hacked',
+                'slug' => 'pro',
+                'price' => 0,
+                'billing_period' => 'monthly',
+            ])
+            ->assertStatus(403);
+
+        $subscription = Subscription::create([
+            'user_id' => $this->regularUser->id,
+            'plan_id' => $this->proPlan->id,
+            'status' => 'active',
+            'starts_at' => now(),
+        ]);
+
+        $this->actingAs($this->regularUser)
+            ->post(route('admin.subscriptions.cancel', $subscription), ['cancel_reason' => 'x'])
+            ->assertStatus(403);
+    }
 }

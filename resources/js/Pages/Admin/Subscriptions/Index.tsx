@@ -11,6 +11,9 @@ import {
     Award,
     CheckCircle2,
     XCircle,
+    Pencil,
+    Power,
+    Ban,
 } from 'lucide-react';
 import { Dialog, DialogPanel, DialogTitle, DialogBackdrop } from '@headlessui/react';
 import DataView, { Column } from '@/Components/DataView';
@@ -97,9 +100,10 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
         grant_reason: '',
     });
 
-    // Create Plan Modal State
-    const [createPlanModalOpen, setCreatePlanModalOpen] = useState(false);
-    const createPlanForm = useForm({
+    // Create/Edit Plan Modal State (dual mode via editingPlan)
+    const [planModalOpen, setPlanModalOpen] = useState(false);
+    const [editingPlan, setEditingPlan] = useState<Plan | null>(null);
+    const planForm = useForm({
         name: '',
         slug: '',
         price: '9.99',
@@ -114,6 +118,53 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
             report_exports_enabled: true,
         },
     });
+
+    const openCreatePlanModal = () => {
+        setEditingPlan(null);
+        planForm.setData({
+            name: '',
+            slug: '',
+            price: '9.99',
+            billing_period: 'monthly',
+            is_active: true,
+            is_default: false,
+            entitlements: {
+                max_accounts: 5,
+                max_goals: 5,
+                max_budgets: 3,
+                ai_insights_enabled: true,
+                report_exports_enabled: true,
+            },
+        });
+        planForm.clearErrors();
+        setPlanModalOpen(true);
+    };
+
+    const openEditPlanModal = (plan: Plan) => {
+        const ent = plan.entitlements || {};
+        setEditingPlan(plan);
+        planForm.setData({
+            name: plan.name,
+            slug: plan.slug,
+            price: String(plan.price ?? 0),
+            billing_period: plan.billing_period,
+            is_active: plan.is_active,
+            is_default: plan.is_default,
+            entitlements: {
+                max_accounts: ent.max_accounts ?? 5,
+                max_goals: ent.max_goals ?? 5,
+                max_budgets: ent.max_budgets ?? 3,
+                ai_insights_enabled: !!ent.ai_insights_enabled,
+                report_exports_enabled: !!ent.report_exports_enabled,
+            },
+        });
+        planForm.clearErrors();
+        setPlanModalOpen(true);
+    };
+
+    // Cancel Subscription Modal State
+    const [cancelTarget, setCancelTarget] = useState<SubscriberUser | null>(null);
+    const cancelForm = useForm({ cancel_reason: '' });
 
     const pushFilters = (nextSearch: string, nextPlan: string) => {
         router.get(
@@ -156,12 +207,39 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
         });
     };
 
-    const handleCreatePlanSubmit = (e: React.FormEvent) => {
+    const handlePlanSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        createPlanForm.post(route('admin.subscriptions.plans.store'), {
+        if (editingPlan) {
+            planForm.patch(route('admin.subscriptions.plans.update', editingPlan.id), {
+                onSuccess: () => {
+                    setPlanModalOpen(false);
+                    setEditingPlan(null);
+                },
+            });
+        } else {
+            planForm.post(route('admin.subscriptions.plans.store'), {
+                onSuccess: () => {
+                    setPlanModalOpen(false);
+                    planForm.reset();
+                },
+            });
+        }
+    };
+
+    const handleTogglePlanActive = (plan: Plan) => {
+        const action = plan.is_active ? 'deactivate' : 'activate';
+        if (!confirm(`Are you sure you want to ${action} the "${plan.name}" tier?`)) return;
+        router.patch(route('admin.subscriptions.plans.toggle-active', plan.id), {}, { preserveScroll: true });
+    };
+
+    const handleCancelSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        const subId = cancelTarget?.active_subscription?.id;
+        if (!subId) return;
+        cancelForm.post(route('admin.subscriptions.cancel', subId), {
             onSuccess: () => {
-                setCreatePlanModalOpen(false);
-                createPlanForm.reset();
+                setCancelTarget(null);
+                cancelForm.reset();
             },
         });
     };
@@ -185,8 +263,9 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
     const grantButton = (user: SubscriberUser, compact = false) => (
         <button
             onClick={() => openGrantModal(user)}
-            className={`${compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1 text-xs'} bg-slate-900 hover:bg-slate-800 text-white font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer`}
+            className={`${compact ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1 text-xs'} bg-slate-900 hover:bg-slate-800 text-white font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer inline-flex items-center gap-1.5`}
         >
+            <Award className="h-3 w-3" />
             Grant Plan Override
         </button>
     );
@@ -239,7 +318,24 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
             key: 'actions',
             header: 'Actions',
             align: 'right',
-            render: (user) => <div className="flex justify-end">{grantButton(user, true)}</div>,
+            render: (user) => (
+                <div className="flex justify-end gap-1.5">
+                    {user.active_subscription?.status === 'active' && (
+                        <button
+                            onClick={() => {
+                                setCancelTarget(user);
+                                cancelForm.reset();
+                                cancelForm.clearErrors();
+                            }}
+                            className="px-2.5 py-1 text-[11px] font-mono font-bold uppercase border border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-800 hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1"
+                        >
+                            <Ban className="h-3 w-3" />
+                            Cancel
+                        </button>
+                    )}
+                    {grantButton(user, true)}
+                </div>
+            ),
         },
     ];
 
@@ -263,7 +359,22 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                     }
                     value={`$${Number(user.active_subscription?.plan?.price ?? 0).toFixed(2)}`}
                 />
-                <div className="pt-3 border-t border-slate-200 flex justify-end">{grantButton(user)}</div>
+                <div className="pt-3 border-t border-slate-200 flex justify-end gap-2">
+                    {user.active_subscription?.status === 'active' && (
+                        <button
+                            onClick={() => {
+                                setCancelTarget(user);
+                                cancelForm.reset();
+                                cancelForm.clearErrors();
+                            }}
+                            className="px-3 py-1 text-xs font-mono font-bold uppercase border border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-800 hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                        >
+                            <Ban className="h-3 w-3" />
+                            Cancel
+                        </button>
+                    )}
+                    {grantButton(user)}
+                </div>
             </div>
         </WidgetShell>
     );
@@ -273,28 +384,18 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
             <Head title="Admin - Subscriptions & Plans" />
 
             <div className="space-y-8 font-sans">
-                {/* 1. Header Banner */}
-                <div className="bg-slate-900 text-white p-6 sm:p-8 border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                    <div className="space-y-2">
-                        <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest bg-emerald-400 text-slate-900">
-                                REVENUE OPS
-                            </span>
-                            <span className="text-xs font-mono text-slate-400 uppercase tracking-widest">
-                                SINGLE CURRENCY USD AUDIT
-                            </span>
-                        </div>
-                        <h2 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
-                            Subscription & Plan Governance
-                        </h2>
-                        <p className="text-sm font-sans text-slate-300 max-w-2xl">
-                            Monitor real-time SaaS recurring revenue metrics, manage plan tier entitlements, and execute administrative plan overrides with mandatory audit logging.
+                {/* Page Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                    <div>
+                        <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">REVENUE OPERATIONS</span>
+                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Subscription & Plan Governance</h2>
+                        <p className="text-xs text-slate-500 font-sans mt-1 max-w-2xl">
+                            Monitor recurring revenue metrics, manage plan tier entitlements, and execute administrative plan overrides with mandatory audit logging.
                         </p>
                     </div>
-
                     <button
-                        onClick={() => setCreatePlanModalOpen(true)}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-mono text-xs font-bold uppercase tracking-wider transition-colors border border-emerald-400 cursor-pointer shrink-0"
+                        onClick={() => openCreatePlanModal()}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer shrink-0"
                     >
                         <Plus className="h-4 w-4" />
                         <span>Create New Plan Tier</span>
@@ -417,6 +518,30 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                             </div>
                                         ))}
                                     </div>
+
+                                    {/* Tier actions */}
+                                    <div className="px-5 py-3 border-t border-slate-200 flex items-center justify-end gap-2 font-mono">
+                                        <button
+                                            type="button"
+                                            onClick={() => openEditPlanModal(plan)}
+                                            className="px-3 py-1 text-xs font-bold uppercase border border-slate-300 text-slate-900 bg-white hover:bg-slate-900 hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                                        >
+                                            <Pencil className="h-3 w-3" />
+                                            Edit
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleTogglePlanActive(plan)}
+                                            className={`px-3 py-1 text-xs font-bold uppercase border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                                                plan.is_active
+                                                    ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-900 hover:text-white'
+                                                    : 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-900 hover:text-white'
+                                            }`}
+                                        >
+                                            <Power className="h-3 w-3" />
+                                            {plan.is_active ? 'Deactivate' : 'Activate'}
+                                        </button>
+                                    </div>
                                 </div>
                             );
                         })}
@@ -536,17 +661,77 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                     </div>
                 </Dialog>
 
-                {/* Create Plan Tier Modal */}
-                <Dialog open={createPlanModalOpen} onClose={() => setCreatePlanModalOpen(false)} className="relative z-50">
+                {/* Cancel Subscription Modal */}
+                <Dialog open={!!cancelTarget} onClose={() => setCancelTarget(null)} className="relative z-50">
+                    <DialogBackdrop className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" />
+                    <div className="fixed inset-0 overflow-y-auto p-4 sm:p-6 flex items-center justify-center">
+                        <DialogPanel className="bg-white border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] max-w-lg w-full p-6 space-y-6">
+                            <DialogTitle className="font-serif text-xl font-bold text-slate-900 border-b border-slate-200 pb-3">
+                                Cancel Active Subscription
+                            </DialogTitle>
+
+                            {cancelTarget && (
+                                <div className="p-3 bg-slate-100 border border-slate-300 font-mono text-xs space-y-1">
+                                    <div><span className="text-slate-500 uppercase">Target User:</span> <strong className="text-slate-900">{cancelTarget.name}</strong> ({cancelTarget.email})</div>
+                                    <div><span className="text-slate-500 uppercase">Current Tier:</span> {cancelTarget.active_subscription?.plan?.name || 'None'}</div>
+                                </div>
+                            )}
+
+                            <p className="text-xs text-slate-600 font-sans">
+                                The subscription ends immediately and the user drops to free-baseline access.
+                                This is logged with your reason.
+                            </p>
+
+                            <form onSubmit={handleCancelSubmit} className="space-y-4 font-sans text-xs">
+                                <div className="space-y-1.5">
+                                    <label className="font-mono font-bold uppercase tracking-wider text-slate-700 block">
+                                        Mandatory Cancel Reason <span className="text-rose-500">*</span>
+                                    </label>
+                                    <textarea
+                                        rows={3}
+                                        placeholder="e.g. Fraud review, user request #1234, duplicate account..."
+                                        value={cancelForm.data.cancel_reason}
+                                        onChange={(e) => cancelForm.setData('cancel_reason', e.target.value)}
+                                        className="w-full px-3 py-2 border border-slate-300 font-mono text-xs focus:border-slate-900 focus:outline-hidden"
+                                        required
+                                    />
+                                    {cancelForm.errors.cancel_reason && (
+                                        <p className="text-rose-600 font-mono text-[11px]">{cancelForm.errors.cancel_reason}</p>
+                                    )}
+                                </div>
+
+                                <div className="pt-4 border-t border-slate-200 flex justify-end gap-3 font-mono">
+                                    <button
+                                        type="button"
+                                        onClick={() => setCancelTarget(null)}
+                                        className="px-4 py-2 border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold uppercase cursor-pointer"
+                                    >
+                                        Keep Active
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={cancelForm.processing}
+                                        className="px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50"
+                                    >
+                                        {cancelForm.processing ? 'Canceling...' : 'Confirm Cancel'}
+                                    </button>
+                                </div>
+                            </form>
+                        </DialogPanel>
+                    </div>
+                </Dialog>
+
+                {/* Create/Edit Plan Tier Modal */}
+                <Dialog open={planModalOpen} onClose={() => setPlanModalOpen(false)} className="relative z-50">
                     <DialogBackdrop className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" />
                     <div className="fixed inset-0 overflow-y-auto p-4 sm:p-6 flex items-center justify-center">
                         <DialogPanel className="bg-white border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(15,23,42,1)] max-w-xl w-full p-6 space-y-6">
                             <DialogTitle className="font-serif text-xl font-bold text-slate-900 border-b border-slate-200 pb-3 flex items-center gap-2">
                                 <Plus className="h-5 w-5 text-emerald-600" />
-                                Create New Plan Tier
+                                {editingPlan ? `Edit Plan Tier — ${editingPlan.name}` : 'Create New Plan Tier'}
                             </DialogTitle>
 
-                            <form onSubmit={handleCreatePlanSubmit} className="space-y-4 font-sans text-xs">
+                            <form onSubmit={handlePlanSubmit} className="space-y-4 font-sans text-xs">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="space-y-1.5">
                                         <label className="font-mono font-bold uppercase text-slate-700 block">
@@ -555,22 +740,22 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                         <input
                                             type="text"
                                             placeholder="e.g. Pro Plus"
-                                            value={createPlanForm.data.name}
+                                            value={planForm.data.name}
                                             onChange={(e) => {
                                                 const name = e.target.value;
                                                 const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
                                                 // Never overwrite a valid manual slug with an empty auto-slug.
-                                                createPlanForm.setData({
-                                                    ...createPlanForm.data,
+                                                planForm.setData({
+                                                    ...planForm.data,
                                                     name,
-                                                    slug: slug || createPlanForm.data.slug,
+                                                    slug: slug || planForm.data.slug,
                                                 });
                                             }}
                                             className="w-full px-3 py-2 border border-slate-300 font-mono focus:border-slate-900 focus:outline-hidden"
                                             required
                                         />
-                                        {createPlanForm.errors.name && (
-                                            <p className="text-rose-600 font-mono text-[11px]">{createPlanForm.errors.name}</p>
+                                        {planForm.errors.name && (
+                                            <p className="text-rose-600 font-mono text-[11px]">{planForm.errors.name}</p>
                                         )}
                                     </div>
 
@@ -581,13 +766,13 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                         <input
                                             type="text"
                                             placeholder="e.g. pro-plus"
-                                            value={createPlanForm.data.slug}
-                                            onChange={(e) => createPlanForm.setData('slug', e.target.value)}
+                                            value={planForm.data.slug}
+                                            onChange={(e) => planForm.setData('slug', e.target.value)}
                                             className="w-full px-3 py-2 border border-slate-300 font-mono focus:border-slate-900 focus:outline-hidden"
                                             required
                                         />
-                                        {createPlanForm.errors.slug && (
-                                            <p className="text-rose-600 font-mono text-[11px]">{createPlanForm.errors.slug}</p>
+                                        {planForm.errors.slug && (
+                                            <p className="text-rose-600 font-mono text-[11px]">{planForm.errors.slug}</p>
                                         )}
                                     </div>
                                 </div>
@@ -601,8 +786,8 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                             type="number"
                                             step="0.01"
                                             min="0"
-                                            value={createPlanForm.data.price}
-                                            onChange={(e) => createPlanForm.setData('price', e.target.value)}
+                                            value={planForm.data.price}
+                                            onChange={(e) => planForm.setData('price', e.target.value)}
                                             className="w-full px-3 py-2 border border-slate-300 font-mono focus:border-slate-900 focus:outline-hidden"
                                             required
                                         />
@@ -613,8 +798,8 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                             Billing Cycle
                                         </label>
                                         <select
-                                            value={createPlanForm.data.billing_period}
-                                            onChange={(e) => createPlanForm.setData('billing_period', e.target.value)}
+                                            value={planForm.data.billing_period}
+                                            onChange={(e) => planForm.setData('billing_period', e.target.value)}
                                             className="w-full px-3 py-2 border border-slate-300 font-mono focus:border-slate-900 focus:outline-hidden"
                                         >
                                             <option value="monthly">Monthly</option>
@@ -634,10 +819,10 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                             <label className="font-mono text-[11px] text-slate-600 block">Accounts Limit</label>
                                             <input
                                                 type="number"
-                                                value={createPlanForm.data.entitlements.max_accounts}
+                                                value={planForm.data.entitlements.max_accounts}
                                                 onChange={(e) =>
-                                                    createPlanForm.setData('entitlements', {
-                                                        ...createPlanForm.data.entitlements,
+                                                    planForm.setData('entitlements', {
+                                                        ...planForm.data.entitlements,
                                                         max_accounts: parseInt(e.target.value) || -1,
                                                     })
                                                 }
@@ -648,10 +833,10 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                             <label className="font-mono text-[11px] text-slate-600 block">Goals Limit</label>
                                             <input
                                                 type="number"
-                                                value={createPlanForm.data.entitlements.max_goals}
+                                                value={planForm.data.entitlements.max_goals}
                                                 onChange={(e) =>
-                                                    createPlanForm.setData('entitlements', {
-                                                        ...createPlanForm.data.entitlements,
+                                                    planForm.setData('entitlements', {
+                                                        ...planForm.data.entitlements,
                                                         max_goals: parseInt(e.target.value) || -1,
                                                     })
                                                 }
@@ -662,10 +847,10 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                             <label className="font-mono text-[11px] text-slate-600 block">Budgets Limit</label>
                                             <input
                                                 type="number"
-                                                value={createPlanForm.data.entitlements.max_budgets}
+                                                value={planForm.data.entitlements.max_budgets}
                                                 onChange={(e) =>
-                                                    createPlanForm.setData('entitlements', {
-                                                        ...createPlanForm.data.entitlements,
+                                                    planForm.setData('entitlements', {
+                                                        ...planForm.data.entitlements,
                                                         max_budgets: parseInt(e.target.value) || -1,
                                                     })
                                                 }
@@ -678,10 +863,10 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                         <label className="flex items-center gap-2 cursor-pointer">
                                             <input
                                                 type="checkbox"
-                                                checked={createPlanForm.data.entitlements.ai_insights_enabled}
+                                                checked={planForm.data.entitlements.ai_insights_enabled}
                                                 onChange={(e) =>
-                                                    createPlanForm.setData('entitlements', {
-                                                        ...createPlanForm.data.entitlements,
+                                                    planForm.setData('entitlements', {
+                                                        ...planForm.data.entitlements,
                                                         ai_insights_enabled: e.target.checked,
                                                     })
                                                 }
@@ -692,10 +877,10 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                         <label className="flex items-center gap-2 cursor-pointer">
                                             <input
                                                 type="checkbox"
-                                                checked={createPlanForm.data.entitlements.report_exports_enabled}
+                                                checked={planForm.data.entitlements.report_exports_enabled}
                                                 onChange={(e) =>
-                                                    createPlanForm.setData('entitlements', {
-                                                        ...createPlanForm.data.entitlements,
+                                                    planForm.setData('entitlements', {
+                                                        ...planForm.data.entitlements,
                                                         report_exports_enabled: e.target.checked,
                                                     })
                                                 }
@@ -705,21 +890,43 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                     </div>
                                 </div>
 
-                                <div className="pt-4 border-t border-slate-200 flex justify-end gap-3 font-mono">
-                                    <button
-                                        type="button"
-                                        onClick={() => setCreatePlanModalOpen(false)}
-                                        className="px-4 py-2 border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold uppercase cursor-pointer"
-                                    >
-                                        Cancel
-                                    </button>
-                                    <button
-                                        type="submit"
-                                        disabled={createPlanForm.processing}
-                                        className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50"
-                                    >
-                                        {createPlanForm.processing ? 'Saving...' : 'Create Plan Tier'}
-                                    </button>
+                                <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 font-mono">
+                                    <div className="flex items-center gap-6 text-xs">
+                                        <label className="flex items-center gap-2 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={planForm.data.is_active}
+                                                onChange={(e) => planForm.setData('is_active', e.target.checked)}
+                                            />
+                                            <span>Plan Active</span>
+                                        </label>
+
+                                        <label className="flex items-center gap-2 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={planForm.data.is_default}
+                                                onChange={(e) => planForm.setData('is_default', e.target.checked)}
+                                            />
+                                            <span>Default Plan</span>
+                                        </label>
+                                    </div>
+
+                                    <div className="flex items-center gap-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => setPlanModalOpen(false)}
+                                            className="px-4 py-2 border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold uppercase cursor-pointer"
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            type="submit"
+                                            disabled={planForm.processing}
+                                            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50"
+                                        >
+                                            {planForm.processing ? 'Saving...' : editingPlan ? 'Save Changes' : 'Create Plan Tier'}
+                                        </button>
+                                    </div>
                                 </div>
                             </form>
                         </DialogPanel>
