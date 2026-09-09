@@ -1,6 +1,7 @@
 import AdminLayout from '@/Layouts/AdminLayout';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, User, Mail, Shield, Calendar, CreditCard, Target, Activity } from 'lucide-react';
+import { ArrowLeft, Shield, Calendar, Activity, CreditCard, Target, ArrowLeftRight } from 'lucide-react';
+import { formatDisplayDate } from '@/lib/formatters';
 
 interface UserDetailProps {
     user: {
@@ -20,60 +21,64 @@ interface UserDetailProps {
 
 export default function Show({ user }: UserDetailProps) {
     return (
-        <AdminLayout header={`User Details - ${user.name}`}>
+        <AdminLayout header={`User Profile - ${user.name}`}>
             <Head title={`Admin - User ${user.name}`} />
 
             <div className="space-y-6">
                 <Link
                     href={route('admin.users.index')}
-                    className="inline-flex items-center gap-2 text-xs font-mono text-slate-400 hover:text-white"
+                    className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-mono text-xs font-bold uppercase transition-colors"
                 >
                     <ArrowLeft className="h-4 w-4" />
-                    <span>Back to User List</span>
+                    <span>Back to Directory</span>
                 </Link>
 
-                <div className="bg-slate-900 border border-slate-800 rounded-lg p-6 space-y-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6">
+                {/* Primary Overview Container */}
+                <div className="border-2 border-slate-900 bg-white p-6 space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-6">
                         <div className="flex items-center gap-4">
-                            <div className="h-12 w-12 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-serif font-bold text-lg flex items-center justify-center">
+                            <div className="h-14 w-14 bg-slate-100 text-slate-900 font-serif font-bold text-2xl flex items-center justify-center border-2 border-slate-900 shrink-0">
                                 {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
                             </div>
                             <div>
-                                <h2 className="font-mono text-lg font-bold text-white">{user.name}</h2>
-                                <p className="font-mono text-xs text-slate-400">{user.email}</p>
+                                <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest block">USER GOVERNANCE PROFILE</span>
+                                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">{user.name}</h2>
+                                <p className="font-mono text-xs text-slate-600 mt-0.5">{user.email}</p>
                             </div>
                         </div>
 
                         <div className="flex items-center gap-2">
                             {user.deleted_at ? (
-                                <span className="px-3 py-1 rounded text-xs font-mono bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                                    Soft-Deleted
+                                <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-3 py-1 border border-rose-300 text-rose-800 bg-rose-50">
+                                    Soft-Deleted Account
                                 </span>
                             ) : user.is_suspended ? (
-                                <span className="px-3 py-1 rounded text-xs font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                                    Suspended
+                                <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-3 py-1 border border-amber-300 text-amber-900 bg-amber-50">
+                                    Suspended Account
                                 </span>
                             ) : (
-                                <span className="px-3 py-1 rounded text-xs font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-3 py-1 border border-emerald-300 text-emerald-800 bg-emerald-50">
                                     Active Account
                                 </span>
                             )}
                         </div>
                     </div>
 
-                    {/* Meta Cards Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
-                        <div className="bg-slate-950 p-4 rounded border border-slate-800">
-                            <div className="flex items-center gap-2 text-slate-400 mb-1">
-                                <Shield className="h-4 w-4 text-amber-400" />
-                                <span>Assigned Roles</span>
+                    {/* Metadata & Metric Cards Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 font-mono text-xs">
+                        <div className="border border-slate-200 bg-slate-50 p-5 space-y-3">
+                            <div className="flex items-center gap-2 text-slate-900 font-bold uppercase tracking-wider border-b border-slate-200 pb-2">
+                                <Shield className="h-4 w-4 text-slate-700" />
+                                <span>Security Roles</span>
                             </div>
-                            <div className="mt-2 flex flex-wrap gap-1">
+                            <div className="flex flex-wrap gap-1.5 pt-1">
                                 {user.roles.length === 0 ? (
-                                    <span className="text-slate-500">Standard User</span>
+                                    <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border border-slate-300 text-slate-600 bg-white">
+                                        Standard User
+                                    </span>
                                 ) : (
                                     user.roles.map((r) => (
-                                        <span key={r.id} className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 uppercase font-bold text-[10px]">
+                                        <span key={r.id} className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border border-slate-900 text-slate-900 bg-white">
                                             {r.name}
                                         </span>
                                     ))
@@ -81,24 +86,35 @@ export default function Show({ user }: UserDetailProps) {
                             </div>
                         </div>
 
-                        <div className="bg-slate-950 p-4 rounded border border-slate-800">
-                            <div className="flex items-center gap-2 text-slate-400 mb-1">
-                                <Calendar className="h-4 w-4 text-slate-400" />
-                                <span>Account Metadata</span>
+                        <div className="border border-slate-200 bg-slate-50 p-5 space-y-3">
+                            <div className="flex items-center gap-2 text-slate-900 font-bold uppercase tracking-wider border-b border-slate-200 pb-2">
+                                <Calendar className="h-4 w-4 text-slate-700" />
+                                <span>Audit Metadata</span>
                             </div>
-                            <p className="text-slate-300 mt-1">Joined: {new Date(user.created_at).toLocaleString()}</p>
-                            <p className="text-slate-500 text-[10px] mt-1">ID: {user.id}</p>
+                            <div className="space-y-1 text-slate-700 pt-1">
+                                <p><span className="text-slate-500">Joined:</span> {formatDisplayDate(user.created_at)}</p>
+                                <p className="text-[10px] text-slate-500 truncate mt-1">UUID: {user.id}</p>
+                            </div>
                         </div>
 
-                        <div className="bg-slate-950 p-4 rounded border border-slate-800">
-                            <div className="flex items-center gap-2 text-slate-400 mb-1">
-                                <Activity className="h-4 w-4 text-emerald-400" />
-                                <span>Platform Metrics</span>
+                        <div className="border border-slate-200 bg-slate-50 p-5 space-y-3">
+                            <div className="flex items-center gap-2 text-slate-900 font-bold uppercase tracking-wider border-b border-slate-200 pb-2">
+                                <Activity className="h-4 w-4 text-slate-700" />
+                                <span>Activity Summary</span>
                             </div>
-                            <div className="space-y-1 mt-1 text-slate-300">
-                                <p>Accounts: <strong className="text-white">{user.accounts_count}</strong></p>
-                                <p>Transactions: <strong className="text-white">{user.transactions_count}</strong></p>
-                                <p>Goals: <strong className="text-white">{user.goals_count}</strong></p>
+                            <div className="grid grid-cols-3 gap-2 text-center pt-1">
+                                <div className="bg-white border border-slate-200 p-2">
+                                    <span className="text-[9px] text-slate-500 uppercase block">ACCOUNTS</span>
+                                    <span className="font-bold text-slate-900 text-base">{user.accounts_count}</span>
+                                </div>
+                                <div className="bg-white border border-slate-200 p-2">
+                                    <span className="text-[9px] text-slate-500 uppercase block">TXS</span>
+                                    <span className="font-bold text-slate-900 text-base">{user.transactions_count}</span>
+                                </div>
+                                <div className="bg-white border border-slate-200 p-2">
+                                    <span className="text-[9px] text-slate-500 uppercase block">GOALS</span>
+                                    <span className="font-bold text-slate-900 text-base">{user.goals_count}</span>
+                                </div>
                             </div>
                         </div>
                     </div>
