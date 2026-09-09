@@ -271,7 +271,7 @@ class AdminSubscriptionTest extends TestCase
             route('admin.subscriptions.plans.toggle-active', $this->freePlan)
         );
 
-        $response->assertStatus(422);
+        $response->assertSessionHasErrors('is_active');
         $this->assertTrue($this->freePlan->fresh()->is_active);
     }
 
@@ -312,11 +312,11 @@ class AdminSubscriptionTest extends TestCase
             ['cancel_reason' => 'First cancel']
         )->assertRedirect();
 
-        // Second cancel on the same (now canceled) subscription → 422.
+        // Second cancel on the same (now canceled) subscription → inline error.
         $this->actingAs($this->adminUser)->post(
             route('admin.subscriptions.cancel', $subscription->fresh()),
             ['cancel_reason' => 'Again']
-        )->assertStatus(422);
+        )->assertSessionHasErrors('subscription');
     }
 
     public function test_regular_user_is_forbidden_from_managing_subscriptions(): void
@@ -349,7 +349,7 @@ class AdminSubscriptionTest extends TestCase
             'user_id' => $suspended->id,
             'plan_id' => $this->proPlan->id,
             'grant_reason' => 'Should fail',
-        ])->assertStatus(422);
+        ])->assertSessionHasErrors('user_id');
 
         $trashed = User::factory()->create();
         $trashed->delete();
@@ -357,7 +357,7 @@ class AdminSubscriptionTest extends TestCase
             'user_id' => $trashed->id,
             'plan_id' => $this->proPlan->id,
             'grant_reason' => 'Should fail',
-        ])->assertStatus(422);
+        ])->assertSessionHasErrors('user_id');
 
         $inactivePlan = SubscriptionPlan::create([
             'name' => 'Retired', 'slug' => 'retired', 'price' => 5.00,
@@ -368,7 +368,7 @@ class AdminSubscriptionTest extends TestCase
             'user_id' => $this->regularUser->id,
             'plan_id' => $inactivePlan->id,
             'grant_reason' => 'Should fail',
-        ])->assertStatus(422);
+        ])->assertSessionHasErrors('plan_id');
 
         // None of the rejected grants created a subscription.
         $this->assertEquals(0, Subscription::where('user_id', $suspended->id)->count());
@@ -410,7 +410,7 @@ class AdminSubscriptionTest extends TestCase
         // Default plan can never be deleted.
         $this->actingAs($this->adminUser)
             ->delete(route('admin.subscriptions.plans.destroy', $this->freePlan))
-            ->assertStatus(422);
+            ->assertSessionHasErrors('plan');
         $this->assertDatabaseHas('subscription_plans', ['id' => $this->freePlan->id]);
 
         // Plan with subscription history (even canceled) is preserved.
@@ -424,7 +424,29 @@ class AdminSubscriptionTest extends TestCase
 
         $this->actingAs($this->adminUser)
             ->delete(route('admin.subscriptions.plans.destroy', $this->proPlan))
-            ->assertStatus(422);
+            ->assertSessionHasErrors('plan');
         $this->assertDatabaseHas('subscription_plans', ['id' => $this->proPlan->id]);
+    }
+
+    public function test_grant_overrides_do_not_pollute_churn(): void
+    {
+        $user = User::factory()->create();
+        Subscription::create([
+            'user_id' => $user->id,
+            'plan_id' => $this->proPlan->id,
+            'status' => 'active',
+            'gateway' => 'stripe',
+            'starts_at' => now()->subDays(40),
+            'created_at' => now()->subDays(40),
+        ]);
+
+        // Admin override supersedes the row — must not count as churn.
+        app(\App\Modules\Billing\Services\SubscriptionService::class)
+            ->grantUserPlan($user, $this->freePlan, 'Test override', null);
+
+        $metrics = app(\App\Modules\Billing\Services\SubscriptionService::class)->getFinancialMetrics();
+
+        $this->assertEquals(0, $metrics['canceled_last_30_days']);
+        $this->assertEquals(0.0, $metrics['churn_rate']);
     }
 }

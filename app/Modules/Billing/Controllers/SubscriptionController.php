@@ -23,7 +23,9 @@ class SubscriptionController extends Controller
     {
         return Inertia::render('Admin/Subscriptions/Index', [
             'metrics' => $this->subscriptionService->getFinancialMetrics(),
-            'plans' => SubscriptionPlan::orderBy('price', 'asc')->get(),
+            'plans' => SubscriptionPlan::withCount(['subscriptions as active_subscribers_count' => fn ($q) => $q->where('status', 'active')])
+                ->orderBy('price', 'asc')
+                ->get(),
             'subscribers' => $this->subscriptionService->getSubscribersDirectory($request),
             'filters' => $request->only(['search', 'plan']),
         ]);
@@ -48,9 +50,10 @@ class SubscriptionController extends Controller
     public function storePlan(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100', 'unique:subscription_plans,name'],
             'slug' => ['required', 'string', 'max:50', 'unique:subscription_plans,slug'],
             'price' => ['required', 'numeric', 'min:0'],
+            'currency' => ['sometimes', 'string', 'in:USD'],
             'billing_period' => ['required', 'string', 'in:monthly,yearly,lifetime'],
             'entitlements' => ['nullable', 'array'],
             'is_active' => ['boolean'],
@@ -65,9 +68,10 @@ class SubscriptionController extends Controller
     public function updatePlan(Request $request, SubscriptionPlan $plan): RedirectResponse
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100', Rule::unique('subscription_plans', 'name')->ignore($plan->id)],
             'slug' => ['required', 'string', 'max:50', Rule::unique('subscription_plans', 'slug')->ignore($plan->id)],
             'price' => ['required', 'numeric', 'min:0'],
+            'currency' => ['sometimes', 'string', 'in:USD'],
             'billing_period' => ['required', 'string', 'in:monthly,yearly,lifetime'],
             'entitlements' => ['nullable', 'array'],
             'is_active' => ['boolean'],

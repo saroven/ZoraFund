@@ -7,6 +7,9 @@ use App\Modules\Admin\Services\AdminActivityLogger;
 use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\Models\SubscriptionPlan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 class SubscriptionService
@@ -42,13 +45,18 @@ class SubscriptionService
 
         $thirtyDaysAgo = now()->subDays(30);
 
+        // Genuine customer churn only: rows superseded by an admin grant
+        // override are operations, not customers leaving.
         $canceledLast30DaysCount = Subscription::where('status', 'canceled')
             ->where('canceled_at', '>=', $thirtyDaysAgo)
-            ->count();
+            ->where('grant_reason', 'not like', 'Superseded by%')
+            ->distinct('user_id')
+            ->count('user_id');
 
         $activeSubscribersBefore30DaysCount = Subscription::where('status', 'active')
             ->where('created_at', '<=', $thirtyDaysAgo)
-            ->count();
+            ->distinct('user_id')
+            ->count('user_id');
 
         $churnRate = $activeSubscribersBefore30DaysCount > 0
             ? round(($canceledLast30DaysCount / $activeSubscribersBefore30DaysCount) * 100, 2)
@@ -71,9 +79,17 @@ class SubscriptionService
             throw new InvalidArgumentException('A grant reason is mandatory when modifying user plan assignments.');
         }
 
-        abort_if($user->trashed(), 422, 'Cannot grant a plan to a deleted user.');
-        abort_if((bool) ($user->is_suspended ?? false), 422, 'Cannot grant a plan to a suspended user. Unsuspend the account first.');
-        abort_if(! $plan->is_active, 422, 'Cannot grant a deactivated plan tier. Activate it first.');
+        if ($user->trashed()) {
+            throw ValidationException::withMessages(['user_id' => 'Cannot grant a plan to a deleted user.']);
+        }
+
+        if ((bool) ($user->is_suspended ?? false)) {
+            throw ValidationException::withMessages(['user_id' => 'Cannot grant a plan to a suspended user. Unsuspend the account first.']);
+        }
+
+        if (! $plan->is_active) {
+            throw ValidationException::withMessages(['plan_id' => 'Cannot grant a deactivated plan tier. Activate it first.']);
+        }
 
         // Same privilege boundary as user suspension/deletion: only
         // superadmins may touch panel users, never another superadmin.
@@ -83,40 +99,45 @@ class SubscriptionService
             abort_if($user->hasRole('superadmin'), 403, 'Superadmin subscriptions cannot be modified from the panel.');
         }
 
-        // Cancel any existing active subscriptions for this user
-        Subscription::where('user_id', $user->id)
-            ->where('status', 'active')
-            ->update([
-                'status' => 'canceled',
-                'ends_at' => now(),
-                'canceled_at' => now(),
+        return DB::transaction(function () use ($user, $plan, $reason, $request) {
+            // Cancel any existing active subscriptions for this user
+            Subscription::where('user_id', $user->id)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->get()
+                ->each(fn (Subscription $existing) => $existing->update([
+                    'status' => 'canceled',
+                    'ends_at' => now(),
+                    'canceled_at' => now(),
+                    'grant_reason' => "Superseded by {$plan->slug} grant: {$reason}",
+                ]));
+
+            // Create new active subscription
+            $subscription = Subscription::create([
+                'user_id' => $user->id,
+                'plan_id' => $plan->id,
+                'status' => 'active',
+                'gateway' => 'manual_admin',
+                'grant_reason' => $reason,
+                'starts_at' => now(),
             ]);
 
-        // Create new active subscription
-        $subscription = Subscription::create([
-            'user_id' => $user->id,
-            'plan_id' => $plan->id,
-            'status' => 'active',
-            'gateway' => 'manual_admin',
-            'grant_reason' => $reason,
-            'starts_at' => now(),
-        ]);
+            if ($request && $request->user()) {
+                $this->activityLogger->log(
+                    $request,
+                    'user.subscription_granted',
+                    User::class,
+                    (string) $user->id,
+                    [
+                        'plan_id' => $plan->id,
+                        'plan_slug' => $plan->slug,
+                        'grant_reason' => $reason,
+                    ]
+                );
+            }
 
-        if ($request && $request->user()) {
-            $this->activityLogger->log(
-                $request,
-                'user.subscription_granted',
-                User::class,
-                (string) $user->id,
-                [
-                    'plan_id' => $plan->id,
-                    'plan_slug' => $plan->slug,
-                    'grant_reason' => $reason,
-                ]
-            );
-        }
-
-        return $subscription;
+            return $subscription;
+        });
     }
 
     public function assignDefaultPlan(User $user): ?Subscription
@@ -125,30 +146,38 @@ class SubscriptionService
             ?? SubscriptionPlan::where('slug', 'free')->first();
 
         if (! $defaultPlan) {
+            Log::warning('No default or free subscription plan found during registration grant.', ['user_id' => $user->id]);
+
             return null;
         }
 
-        Subscription::where('user_id', $user->id)
-            ->where('status', 'active')
-            ->update([
-                'status' => 'canceled',
-                'ends_at' => now(),
-                'canceled_at' => now(),
-            ]);
+        return DB::transaction(function () use ($user, $defaultPlan) {
+            Subscription::where('user_id', $user->id)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->get()
+                ->each(fn (Subscription $existing) => $existing->update([
+                    'status' => 'canceled',
+                    'ends_at' => now(),
+                    'canceled_at' => now(),
+                    'grant_reason' => "Superseded by {$defaultPlan->slug} grant: Default system registration grant",
+                ]));
 
-        return Subscription::create([
-            'user_id' => $user->id,
-            'plan_id' => $defaultPlan->id,
-            'status' => 'active',
-            'gateway' => 'manual_admin',
-            'grant_reason' => 'Default system registration grant',
-            'starts_at' => now(),
-        ]);
+            return Subscription::create([
+                'user_id' => $user->id,
+                'plan_id' => $defaultPlan->id,
+                'status' => 'active',
+                'gateway' => 'manual_admin',
+                'grant_reason' => 'Default system registration grant',
+                'starts_at' => now(),
+            ]);
+        });
     }
 
     public function getSubscribersDirectory(Request $request)
     {
-        $query = User::with(['activeSubscription.plan', 'subscriptions.plan']);
+        // Only the active subscription is rendered; history stays out of the list query.
+        $query = User::with(['activeSubscription.plan']);
 
         if ($search = $request->input('search')) {
             $escaped = addcslashes($search, '%_\\');
@@ -200,14 +229,16 @@ class SubscriptionService
     public function updatePlan(SubscriptionPlan $plan, array $data, ?Request $request = null): SubscriptionPlan
     {
         if (array_key_exists('is_active', $data) && ! $data['is_active'] && $plan->is_default) {
-            abort(422, 'The default plan cannot be deactivated. Assign a new default first.');
+            throw ValidationException::withMessages(['is_active' => 'The default plan cannot be deactivated. Assign a new default first.']);
         }
 
         if (array_key_exists('is_default', $data) && ! $data['is_default'] && $plan->is_default) {
             $otherDefaultExists = SubscriptionPlan::where('is_default', true)
                 ->where('id', '!=', $plan->id)
                 ->exists();
-            abort_unless($otherDefaultExists, 422, 'Cannot unset the default plan without assigning a new default.');
+            if (! $otherDefaultExists) {
+                throw ValidationException::withMessages(['is_default' => 'Cannot unset the default plan without assigning a new default.']);
+            }
         }
 
         if (! empty($data['is_default'])) {
@@ -248,7 +279,16 @@ class SubscriptionService
             throw new InvalidArgumentException('A cancel reason is mandatory when canceling a subscription.');
         }
 
-        abort_if($subscription->status !== 'active', 422, 'Only active subscriptions can be canceled.');
+        if ($subscription->status !== 'active') {
+            throw ValidationException::withMessages(['subscription' => 'Only active subscriptions can be canceled.']);
+        }
+
+        $target = $subscription->user;
+        if ($target && $target->can('view-admin-panel')) {
+            $actor = $request?->user();
+            abort_unless($actor && $actor->hasRole('superadmin'), 403, 'Only superadmins can manage admin subscriptions.');
+            abort_if($target->hasRole('superadmin'), 403, 'Superadmin subscriptions cannot be modified from the panel.');
+        }
 
         $subscription->update([
             'status' => 'canceled',
@@ -281,10 +321,14 @@ class SubscriptionService
      */
     public function deletePlan(SubscriptionPlan $plan, ?Request $request = null): void
     {
-        abort_if($plan->is_default, 422, 'The default plan cannot be deleted. Assign a new default first.');
+        if ($plan->is_default) {
+            throw ValidationException::withMessages(['plan' => 'The default plan cannot be deleted. Assign a new default first.']);
+        }
 
         $referenceCount = Subscription::where('plan_id', $plan->id)->count();
-        abort_if($referenceCount > 0, 422, "Cannot delete a plan with subscription history ({$referenceCount} record(s)). Deactivate it instead.");
+        if ($referenceCount > 0) {
+            throw ValidationException::withMessages(['plan' => "Cannot delete a plan with subscription history ({$referenceCount} record(s)). Deactivate it instead."]);
+        }
 
         $snapshot = $plan->only(['name', 'slug', 'price', 'billing_period']);
         $plan->delete();

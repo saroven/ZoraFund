@@ -31,6 +31,7 @@ interface Plan {
     entitlements: Record<string, any> | null;
     is_active: boolean;
     is_default: boolean;
+    active_subscribers_count?: number;
 }
 
 interface Subscription {
@@ -49,6 +50,8 @@ interface SubscriberUser {
     id: string;
     name: string;
     email: string;
+    is_suspended?: boolean;
+    deleted_at?: string | null;
     created_at: string;
     active_subscription?: Subscription | null;
     subscriptions?: Subscription[];
@@ -97,7 +100,7 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
 
     const grantForm = useForm({
         user_id: '',
-        plan_id: plans[0]?.id || '',
+        plan_id: plans.find((p) => p.is_active)?.id || '',
         grant_reason: '',
     });
 
@@ -189,14 +192,20 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
 
     const openGrantModal = (user: SubscriberUser) => {
         setSelectedUserForGrant(user);
+        const currentId = user.active_subscription?.plan_id;
+        const currentActive = plans.some((p) => p.id === currentId && p.is_active);
         grantForm.setData({
             user_id: user.id,
-            plan_id: user.active_subscription?.plan_id || plans[0]?.id || '',
+            // Never preselect a deactivated tier (stale plan_id fails validation).
+            plan_id: currentActive ? currentId : plans.find((p) => p.is_active)?.id || '',
             grant_reason: '',
         });
         grantForm.clearErrors();
         setGrantModalOpen(true);
     };
+
+    // Inactive tiers can't be granted — but keep the preselected one visible if stale.
+    const grantablePlans = plans.filter((p) => p.is_active || String(p.id) === String(grantForm.data.plan_id));
 
     const handleGrantSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -239,7 +248,13 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
             return;
         }
         if (!confirm(`Permanently delete the "${plan.name}" tier? Only plans with no subscription history can be removed.`)) return;
-        router.delete(route('admin.subscriptions.plans.destroy', plan.id), { preserveScroll: true });
+        router.delete(route('admin.subscriptions.plans.destroy', plan.id), {
+            preserveScroll: true,
+            onError: (errors) => {
+                const message = Object.values(errors).flat().join('\n');
+                alert(message || 'The plan could not be deleted.');
+            },
+        });
     };
 
     const handleCancelSubmit = (e: React.FormEvent) => {
@@ -286,7 +301,14 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
             header: 'User Details',
             render: (user) => (
                 <div>
-                    <div className="font-bold text-slate-900">{user.name}</div>
+                    <div className="flex items-center gap-2">
+                        <div className="font-bold text-slate-900">{user.name}</div>
+                        {user.deleted_at ? (
+                            <StatusBadge tone="deleted">Deleted</StatusBadge>
+                        ) : user.is_suspended ? (
+                            <StatusBadge tone="suspended">Suspended</StatusBadge>
+                        ) : null}
+                    </div>
                     <div className="font-mono text-[11px] text-slate-500">{user.email}</div>
                 </div>
             ),
@@ -495,7 +517,9 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                             </div>
                                         </div>
                                         <h4 className="font-serif text-xl font-bold text-slate-900 mt-1.5">{plan.name}</h4>
-                                        <p className="font-mono text-[11px] text-slate-400 mt-0.5">/{plan.slug}</p>
+                                        <p className="font-mono text-[11px] text-slate-400 mt-0.5">
+                                            /{plan.slug} · {plan.active_subscribers_count ?? 0} active subscriber{(plan.active_subscribers_count ?? 0) === 1 ? '' : 's'}
+                                        </p>
                                     </div>
 
                                     {/* Price hero */}
@@ -624,6 +648,11 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                             )}
 
                             <form onSubmit={handleGrantSubmit} className="space-y-4 font-sans text-xs">
+                                {grantForm.errors.user_id && (
+                                    <p className="p-3 bg-rose-50 border border-rose-300 text-rose-800 font-mono text-[11px] font-bold">
+                                        {grantForm.errors.user_id}
+                                    </p>
+                                )}
                                 <div className="space-y-1.5">
                                     <label className="font-mono font-bold uppercase tracking-wider text-slate-700 block">
                                         Select Target Subscription Plan Tier <span className="text-rose-500">*</span>
@@ -633,9 +662,9 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                         onChange={(e) => grantForm.setData('plan_id', Number(e.target.value))}
                                         className="w-full px-3 py-2 border border-slate-300 font-mono text-xs focus:border-slate-900 focus:outline-hidden"
                                     >
-                                        {plans.map((plan) => (
-                                            <option key={plan.id} value={plan.id}>
-                                                {plan.name} — ${Number(plan.price ?? 0).toFixed(2)} ({plan.billing_period})
+                                        {grantablePlans.map((plan) => (
+                                            <option key={plan.id} value={plan.id} disabled={!plan.is_active}>
+                                                {plan.name} — ${Number(plan.price ?? 0).toFixed(2)} ({plan.billing_period}){!plan.is_active ? ' [DEACTIVATED]' : ''}
                                             </option>
                                         ))}
                                     </select>
@@ -704,6 +733,11 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                             </p>
 
                             <form onSubmit={handleCancelSubmit} className="space-y-4 font-sans text-xs">
+                                {(cancelForm.errors as any).subscription && (
+                                    <p className="p-3 bg-rose-50 border border-rose-300 text-rose-800 font-mono text-[11px] font-bold">
+                                        {(cancelForm.errors as any).subscription}
+                                    </p>
+                                )}
                                 <div className="space-y-1.5">
                                     <label className="font-mono font-bold uppercase tracking-wider text-slate-700 block">
                                         Mandatory Cancel Reason <span className="text-rose-500">*</span>
@@ -751,6 +785,12 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                 <Plus className="h-5 w-5 text-emerald-600" />
                                 {editingPlan ? `Edit Plan Tier — ${editingPlan.name}` : 'Create New Plan Tier'}
                             </DialogTitle>
+
+                            {editingPlan && (
+                                <p className="p-3 bg-amber-50 border border-amber-300 text-amber-900 font-mono text-[11px]">
+                                    Price or billing changes apply immediately to {editingPlan.active_subscribers_count ?? 0} active subscriber{(editingPlan.active_subscribers_count ?? 0) === 1 ? '' : 's'}.
+                                </p>
+                            )}
 
                             <form onSubmit={handlePlanSubmit} className="space-y-4 font-sans text-xs">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -931,6 +971,11 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                             <span>Default Plan</span>
                                         </label>
                                     </div>
+                                    {(planForm.errors.is_active || planForm.errors.is_default) && (
+                                        <p className="text-rose-600 font-mono text-[11px]">
+                                            {planForm.errors.is_active || planForm.errors.is_default}
+                                        </p>
+                                    )}
 
                                     <div className="flex items-center gap-3">
                                         <button
