@@ -5,12 +5,14 @@ namespace App\Modules\Admin\Services;
 use App\Modules\Admin\Models\SystemSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class SystemSettingService
 {
     private const CACHE_PREFIX = 'system_setting_';
+
     private const PUBLIC_CACHE_KEY = 'system_settings_public';
 
     public function __construct(
@@ -57,7 +59,7 @@ class SystemSettingService
     {
         try {
             return Cache::rememberForever(self::CACHE_PREFIX.$key, function () use ($key, $default) {
-                if (! \Illuminate\Support\Facades\Schema::hasTable('system_settings')) {
+                if (! Schema::hasTable('system_settings')) {
                     return $default;
                 }
 

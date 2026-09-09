@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use App\Modules\Account\Models\Account;
+use App\Modules\Billing\Models\Subscription;
+use App\Modules\Billing\Models\SubscriptionPlan;
 use App\Modules\Budget\Models\Budget;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Goal\Models\Goal;
@@ -13,8 +15,6 @@ use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Snapshot\Models\Snapshot;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
-use App\Modules\Billing\Models\Subscription;
-use App\Modules\Billing\Models\SubscriptionPlan;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 

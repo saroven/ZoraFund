@@ -12,7 +12,7 @@ class DiagnosticsServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new DiagnosticsService();
+        $this->service = new DiagnosticsService;
     }
 
     private function makeRaw(

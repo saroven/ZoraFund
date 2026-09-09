@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\Models\SubscriptionPlan;
+use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -13,12 +14,13 @@ class HealthScoreTest extends TestCase
     use RefreshDatabase;
 
     private User $proUser;
+
     private User $freeUser;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(\Database\Seeders\SubscriptionPlanSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
 
         // Pro user — health_diagnostics_enabled = true
         $this->proUser = User::factory()->create();
@@ -46,25 +48,25 @@ class HealthScoreTest extends TestCase
     public function test_guest_is_redirected_from_health_score(): void
     {
         $this->get('/api/health-score')
-             ->assertRedirect(route('login'));
+            ->assertRedirect(route('login'));
     }
 
     public function test_authenticated_user_can_access_health_score(): void
     {
         $response = $this->actingAs($this->freeUser)
-                         ->getJson('/api/health-score');
+            ->getJson('/api/health-score');
 
         $response->assertOk()
-                 ->assertJsonStructure([
-                     'composite',
-                     'grade',
-                     'subs' => [
-                         'savings_rate',
-                         'emergency_fund',
-                         'debt_to_income',
-                         'goal_progress',
-                     ],
-                 ]);
+            ->assertJsonStructure([
+                'composite',
+                'grade',
+                'subs' => [
+                    'savings_rate',
+                    'emergency_fund',
+                    'debt_to_income',
+                    'goal_progress',
+                ],
+            ]);
     }
 
     /* ──── Diagnostics Endpoint (entitlement-guarded) ──── */
@@ -72,21 +74,21 @@ class HealthScoreTest extends TestCase
     public function test_pro_user_can_access_diagnostics(): void
     {
         $response = $this->actingAs($this->proUser)
-                         ->getJson('/api/health-score/diagnostics');
+            ->getJson('/api/health-score/diagnostics');
 
         $response->assertOk()
-                 ->assertJsonStructure([
-                     'diagnostics' => [
-                         '*' => ['key', 'label', 'value', 'score', 'recommendation'],
-                     ],
-                 ]);
+            ->assertJsonStructure([
+                'diagnostics' => [
+                    '*' => ['key', 'label', 'value', 'score', 'recommendation'],
+                ],
+            ]);
     }
 
     public function test_free_user_cannot_access_diagnostics(): void
     {
         $this->actingAs($this->freeUser)
-             ->getJson('/api/health-score/diagnostics')
-             ->assertStatus(403);
+            ->getJson('/api/health-score/diagnostics')
+            ->assertStatus(403);
     }
 
     /* ──── Dashboard Integration ──── */
@@ -94,26 +96,26 @@ class HealthScoreTest extends TestCase
     public function test_dashboard_includes_health_diagnostics_enabled_flag(): void
     {
         $response = $this->actingAs($this->proUser)
-                         ->get(route('dashboard'));
+            ->get(route('dashboard'));
 
         $response->assertOk()
-                 ->assertInertia(fn ($page) => $page
-                     ->component('Dashboard')
-                     ->has('healthScore')
-                     ->where('healthDiagnosticsEnabled', true)
-                 );
+            ->assertInertia(fn ($page) => $page
+                ->component('Dashboard')
+                ->has('healthScore')
+                ->where('healthDiagnosticsEnabled', true)
+            );
     }
 
     public function test_dashboard_diagnostics_disabled_for_free_user(): void
     {
         $response = $this->actingAs($this->freeUser)
-                         ->get(route('dashboard'));
+            ->get(route('dashboard'));
 
         $response->assertOk()
-                 ->assertInertia(fn ($page) => $page
-                     ->component('Dashboard')
-                     ->has('healthScore')
-                     ->where('healthDiagnosticsEnabled', false)
-                 );
+            ->assertInertia(fn ($page) => $page
+                ->component('Dashboard')
+                ->has('healthScore')
+                ->where('healthDiagnosticsEnabled', false)
+            );
     }
 }

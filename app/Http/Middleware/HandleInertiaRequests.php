@@ -4,10 +4,12 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Modules\Account\Models\Account;
+use App\Modules\Admin\Services\SystemSettingService;
 use App\Modules\Notification\Services\ReminderService;
 use App\Modules\Transaction\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -93,8 +95,8 @@ class HandleInertiaRequests extends Middleware
             },
             'system_settings' => function () {
                 try {
-                    if (\Illuminate\Support\Facades\Schema::hasTable('system_settings')) {
-                        return app(\App\Modules\Admin\Services\SystemSettingService::class)->getPublicSettings();
+                    if (Schema::hasTable('system_settings')) {
+                        return app(SystemSettingService::class)->getPublicSettings();
                     }
                 } catch (\Throwable $e) {
                     report($e);

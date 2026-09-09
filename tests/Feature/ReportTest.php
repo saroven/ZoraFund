@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Billing\Models\Subscription;
+use App\Modules\Billing\Models\SubscriptionPlan;
+use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -15,13 +18,13 @@ class ReportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(\Database\Seeders\SubscriptionPlanSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
 
         $this->user = User::factory()->create();
 
         // Assign Pro plan to test user so report_exports_enabled is true
-        $proPlan = \App\Modules\Billing\Models\SubscriptionPlan::where('slug', 'pro')->first();
-        \App\Modules\Billing\Models\Subscription::create([
+        $proPlan = SubscriptionPlan::where('slug', 'pro')->first();
+        Subscription::create([
             'user_id' => $this->user->id,
             'plan_id' => $proPlan->id,
             'status' => 'active',
@@ -169,8 +172,8 @@ class ReportTest extends TestCase
     public function test_free_tier_user_is_redirected_when_attempting_report_export(): void
     {
         $freeUser = User::factory()->create();
-        $freePlan = \App\Modules\Billing\Models\SubscriptionPlan::where('slug', 'free')->first();
-        \App\Modules\Billing\Models\Subscription::create([
+        $freePlan = SubscriptionPlan::where('slug', 'free')->first();
+        Subscription::create([
             'user_id' => $freeUser->id,
             'plan_id' => $freePlan->id,
             'status' => 'active',

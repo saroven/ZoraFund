@@ -34,7 +34,7 @@ class SystemHealthService
 
             switch (strtolower($driver)) {
                 case 'pgsql':
-                    $sizeResult = DB::select("SELECT pg_size_pretty(pg_database_size(current_database())) as size_pretty");
+                    $sizeResult = DB::select('SELECT pg_size_pretty(pg_database_size(current_database())) as size_pretty');
                     if (! empty($sizeResult)) {
                         $dbSize = $sizeResult[0]->size_pretty ?? 'N/A';
                     }
@@ -48,12 +48,12 @@ class SystemHealthService
                 case 'mysql':
                 case 'mariadb':
                     $databaseName = config("database.connections.{$connectionName}.database");
-                    $sizeResult = DB::select("SELECT SUM(data_length + index_length) as size_bytes FROM information_schema.tables WHERE table_schema = ?", [$databaseName]);
+                    $sizeResult = DB::select('SELECT SUM(data_length + index_length) as size_bytes FROM information_schema.tables WHERE table_schema = ?', [$databaseName]);
                     if (! empty($sizeResult) && isset($sizeResult[0]->size_bytes)) {
                         $dbSize = $this->formatBytes((float) $sizeResult[0]->size_bytes);
                     }
 
-                    $tableCountResult = DB::select("SELECT COUNT(*) as count FROM information_schema.tables WHERE table_schema = ?", [$databaseName]);
+                    $tableCountResult = DB::select('SELECT COUNT(*) as count FROM information_schema.tables WHERE table_schema = ?', [$databaseName]);
                     if (! empty($tableCountResult)) {
                         $tableCount = (int) ($tableCountResult[0]->count ?? 0);
                     }
@@ -62,8 +62,8 @@ class SystemHealthService
                 case 'sqlite':
                     $dbPath = config("database.connections.{$connectionName}.database");
                     if ($dbPath === ':memory:' || empty($dbPath)) {
-                        $pageSize = DB::select("PRAGMA page_size");
-                        $pageCount = DB::select("PRAGMA page_count");
+                        $pageSize = DB::select('PRAGMA page_size');
+                        $pageCount = DB::select('PRAGMA page_count');
                         if (! empty($pageSize) && ! empty($pageCount)) {
                             $sizeInBytes = (float) (($pageSize[0]->page_size ?? 0) * ($pageCount[0]->page_count ?? 0));
                             $dbSize = $this->formatBytes($sizeInBytes).' (In-Memory)';
@@ -83,7 +83,7 @@ class SystemHealthService
                     break;
 
                 case 'sqlsrv':
-                    $sizeResult = DB::select("SELECT SUM(size * 8 * 1024) as size_bytes FROM sys.database_files");
+                    $sizeResult = DB::select('SELECT SUM(size * 8 * 1024) as size_bytes FROM sys.database_files');
                     if (! empty($sizeResult) && isset($sizeResult[0]->size_bytes)) {
                         $dbSize = $this->formatBytes((float) $sizeResult[0]->size_bytes);
                     }

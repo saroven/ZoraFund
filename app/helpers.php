@@ -10,7 +10,7 @@ if (! function_exists('setting')) {
     {
         try {
             return app(SystemSettingService::class)->get($key, $default);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return $default;
         }
     }

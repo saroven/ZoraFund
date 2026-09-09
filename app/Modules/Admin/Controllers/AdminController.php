@@ -9,6 +9,7 @@ use App\Modules\Admin\Services\AdminActivityLogger;
 use App\Modules\Admin\Services\SystemHealthService;
 use App\Modules\Admin\Services\SystemSettingService;
 use App\Modules\Transaction\Models\Transaction;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -266,7 +267,7 @@ class AdminController extends Controller
     /**
      * Get revision audit history for a specific setting key.
      */
-    public function settingHistory(Request $request, string $key): \Illuminate\Http\JsonResponse
+    public function settingHistory(Request $request, string $key): JsonResponse
     {
         $logs = AdminActivityLog::with('adminUser')
             ->whereIn('action', ['admin.settings_updated', 'admin.setting_reset'])

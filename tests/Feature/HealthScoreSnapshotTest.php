@@ -14,6 +14,7 @@ class HealthScoreSnapshotTest extends TestCase
     use RefreshDatabase;
 
     private User $user;
+
     private HealthScoreService $service;
 
     protected function setUp(): void

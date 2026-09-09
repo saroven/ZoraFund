@@ -12,7 +12,7 @@ class AdminActivityLogger
      */
     public function log(Request $request, string $action, ?string $targetType = null, ?string $targetId = null, array $details = []): AdminActivityLog
     {
-        $log = new AdminActivityLog();
+        $log = new AdminActivityLog;
         $log->admin_user_id = $request->user()?->id;
         $log->action = $action;
         $log->target_type = $targetType;

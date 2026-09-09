@@ -60,13 +60,13 @@ class AdminActivityLogTest extends TestCase
 
     public function test_activity_logs_can_be_filtered_by_action_and_search(): void
     {
-        $log1 = new AdminActivityLog();
+        $log1 = new AdminActivityLog;
         $log1->admin_user_id = $this->superadmin->id;
         $log1->action = 'user.suspend';
         $log1->ip_address = '192.168.1.50';
         $log1->save();
 
-        $log2 = new AdminActivityLog();
+        $log2 = new AdminActivityLog;
         $log2->admin_user_id = $this->superadmin->id;
         $log2->action = 'user.soft_delete';
         $log2->ip_address = '10.0.0.1';

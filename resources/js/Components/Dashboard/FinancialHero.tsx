@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { Plus, Send, ArrowDownLeft, Clock } from 'lucide-react';
+import { Plus, Send, ArrowDownLeft, Clock, ArrowUpRight } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
 import { formatCurrency } from '@/lib/formatters';
 
@@ -189,13 +189,13 @@ export default function FinancialHero({ netWorth, monthlyTotals, breakdown = [],
                 </button>
 
                 <button
-                    onClick={() => onQuickAction('transaction')}
+                    onClick={() => onQuickAction('expense')}
                     className="p-4 border border-slate-300 hover:border-slate-900 bg-white hover:bg-slate-50 text-slate-900 transition-colors flex items-center gap-3 cursor-pointer"
                 >
-                    <Clock className="h-4 w-4 text-slate-700 shrink-0" />
+                    <ArrowUpRight className="h-4 w-4 text-rose-700 shrink-0" />
                     <div className="text-left">
-                        <span className="text-xs font-mono font-bold uppercase tracking-wider block">Ledger</span>
-                        <span className="text-[10px] text-slate-500">View transactions</span>
+                        <span className="text-xs font-mono font-bold uppercase tracking-wider block">Record Expense</span>
+                        <span className="text-[10px] text-slate-500">Log spending</span>
                     </div>
                 </button>
             </div>

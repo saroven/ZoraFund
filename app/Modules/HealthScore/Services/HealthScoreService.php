@@ -98,11 +98,11 @@ class HealthScoreService
                 ->where('period_type', 'daily')
                 ->where(function ($q) use ($today) {
                     $q->where('snapshot_date', $today)
-                      ->orWhere('snapshot_date', $today . ' 00:00:00');
+                        ->orWhere('snapshot_date', $today.' 00:00:00');
                 })
                 ->exists();
 
-            if (!$exists) {
+            if (! $exists) {
                 $this->recordSnapshot($targetUser);
             }
 
@@ -147,7 +147,7 @@ class HealthScoreService
             ->where('period_type', $periodType)
             ->where(function ($q) use ($snapshotDate) {
                 $q->where('snapshot_date', $snapshotDate)
-                  ->orWhere('snapshot_date', $snapshotDate . ' 00:00:00');
+                    ->orWhere('snapshot_date', $snapshotDate.' 00:00:00');
             })
             ->first();
 
@@ -163,6 +163,7 @@ class HealthScoreService
 
         if ($snapshot) {
             $snapshot->update($attributes);
+
             return $snapshot;
         }
 
@@ -201,7 +202,7 @@ class HealthScoreService
             ->orderBy('snapshot_date', 'desc')
             ->first();
 
-        if (!$previous) {
+        if (! $previous) {
             return ['points' => 0, 'direction' => 'same'];
         }
 
@@ -217,7 +218,7 @@ class HealthScoreService
      * Compute the weighted composite score.
      * Keys must match WEIGHTS keys (string-keyed to avoid PHP float-key truncation).
      *
-     * @param array<string, int> $scores factor_key => component score
+     * @param  array<string, int>  $scores  factor_key => component score
      * @return int rounded composite score (0-100)
      */
     private function computeComposite(array $scores): int
@@ -226,6 +227,7 @@ class HealthScoreService
         foreach (self::WEIGHTS as $key => $weight) {
             $total += $weight * ($scores[$key] ?? 0);
         }
+
         return (int) round($total);
     }
 

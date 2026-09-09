@@ -18,7 +18,7 @@ class DiagnosticsService
     /**
      * Build diagnostic items from pre-fetched raw financial data.
      *
-     * @param array $raw ['monthly' => [...], 'debtSummary' => [...], 'goalSummary' => [...], 'liquidAssets' => float]
+     * @param  array  $raw  ['monthly' => [...], 'debtSummary' => [...], 'goalSummary' => [...], 'liquidAssets' => float]
      * @return array<int, array{key:string, label:string, value:string, score:int, recommendation:string}>
      */
     public function buildDiagnostics(array $raw): array

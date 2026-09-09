@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Modules\Admin\Models\AdminActivityLog;
 use App\Modules\Admin\Models\SystemSetting;
 use App\Modules\Admin\Services\SystemSettingService;
 use Database\Seeders\AdminRolesAndPermissionsSeeder;

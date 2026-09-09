@@ -60,7 +60,7 @@ class AdminHealthTest extends TestCase
 
     public function test_system_health_service_returns_valid_telemetry_structure(): void
     {
-        $service = new SystemHealthService();
+        $service = new SystemHealthService;
         $telemetry = $service->getSystemHealthData();
 
         $this->assertArrayHasKey('database', $telemetry);
