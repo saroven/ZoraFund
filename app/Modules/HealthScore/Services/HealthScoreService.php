@@ -38,7 +38,7 @@ class HealthScoreService
     /**
      * Fetch raw financial data once — used by both getScore() and getDiagnostics().
      */
-    private function fetchRawData(): array
+    public function fetchRawData(): array
     {
         $monthly = $this->transactionService->getMonthlyTotals();
         $debtSummary = $this->debtService->getSummary();
@@ -53,9 +53,48 @@ class HealthScoreService
         ];
     }
 
+    /**
+     * Check if the raw data contains enough user activity to calculate a meaningful score.
+     */
+    public function hasFinancialData(array $raw): bool
+    {
+        return ($raw['monthly']['income'] ?? 0) > 0
+            || ($raw['monthly']['expense'] ?? 0) > 0
+            || ($raw['liquidAssets'] ?? 0) > 0
+            || ($raw['debtSummary']['total_debts'] ?? 0) > 0
+            || ($raw['debtSummary']['total_liabilities'] ?? 0) > 0
+            || ($raw['goalSummary']['total'] ?? 0) > 0;
+    }
+
     public function getScore(?User $user = null): array
     {
         $raw = $this->fetchRawData();
+        $targetUser = $user ?? auth()->user();
+
+        if (! $this->hasFinancialData($raw)) {
+            $result = [
+                'composite' => 0,
+                'grade' => 'unrated',
+                'has_data' => false,
+                'subs' => [
+                    'savings_rate' => ['value' => 0, 'score' => 0, 'label' => 'Awaiting data'],
+                    'emergency_fund' => ['value' => 0, 'score' => 0, 'label' => 'Awaiting data'],
+                    'debt_to_income' => ['value' => 0, 'score' => 0, 'label' => 'Awaiting data'],
+                    'goal_progress' => ['value' => 0, 'score' => 0, 'label' => 'Awaiting data'],
+                ],
+                'delta' => ['points' => 0, 'direction' => 'same'],
+                'history' => [],
+            ];
+
+            if ($targetUser) {
+                $result['history'] = $this->getHistory($targetUser, 30);
+                if (! empty($result['history'])) {
+                    $result['delta'] = $this->getDelta($targetUser, 0);
+                }
+            }
+
+            return $result;
+        }
 
         $savingsRate = $this->computeSavingsRate($raw['monthly']['income'], $raw['monthly']['expense']);
         $emergencyFund = $this->computeEmergencyFund($raw['liquidAssets'], $raw['monthly']['expense']);
@@ -80,6 +119,7 @@ class HealthScoreService
         $result = [
             'composite' => $composite,
             'grade' => $grade,
+            'has_data' => true,
             'subs' => [
                 'savings_rate' => $savingsRate,
                 'emergency_fund' => $emergencyFund,
@@ -90,7 +130,6 @@ class HealthScoreService
             'history' => [],
         ];
 
-        $targetUser = $user ?? auth()->user();
         if ($targetUser) {
             $today = now()->format('Y-m-d');
             $exists = HealthScoreSnapshot::withoutGlobalScopes()
@@ -120,25 +159,34 @@ class HealthScoreService
     {
         $raw = $this->fetchRawData();
 
-        $savingsRate = $this->computeSavingsRate($raw['monthly']['income'], $raw['monthly']['expense']);
-        $emergencyFund = $this->computeEmergencyFund($raw['liquidAssets'], $raw['monthly']['expense']);
-        $debtToIncome = $this->computeDebtToIncome($raw['debtSummary']['monthly_minimums'], $raw['monthly']['income']);
-        $goalProgress = $this->computeGoalProgress($raw['goalSummary']['overall_progress']);
+        if (! $this->hasFinancialData($raw)) {
+            $composite = 0;
+            $grade = 'unrated';
+            $savingsRate = ['score' => 0];
+            $emergencyFund = ['score' => 0];
+            $debtToIncome = ['score' => 0];
+            $goalProgress = ['score' => 0];
+        } else {
+            $savingsRate = $this->computeSavingsRate($raw['monthly']['income'], $raw['monthly']['expense']);
+            $emergencyFund = $this->computeEmergencyFund($raw['liquidAssets'], $raw['monthly']['expense']);
+            $debtToIncome = $this->computeDebtToIncome($raw['debtSummary']['monthly_minimums'], $raw['monthly']['income']);
+            $goalProgress = $this->computeGoalProgress($raw['goalSummary']['overall_progress']);
 
-        $scores = [
-            'savings_rate' => $savingsRate['score'],
-            'emergency_fund' => $emergencyFund['score'],
-            'debt_to_income' => $debtToIncome['score'],
-            'goal_progress' => $goalProgress['score'],
-        ];
-        $composite = $this->computeComposite($scores);
+            $scores = [
+                'savings_rate' => $savingsRate['score'],
+                'emergency_fund' => $emergencyFund['score'],
+                'debt_to_income' => $debtToIncome['score'],
+                'goal_progress' => $goalProgress['score'],
+            ];
+            $composite = $this->computeComposite($scores);
 
-        $grade = match (true) {
-            $composite >= 80 => 'excellent',
-            $composite >= 60 => 'good',
-            $composite >= 30 => 'fair',
-            default => 'critical',
-        };
+            $grade = match (true) {
+                $composite >= 80 => 'excellent',
+                $composite >= 60 => 'good',
+                $composite >= 30 => 'fair',
+                default => 'critical',
+            };
+        }
 
         $snapshotDate = $date ? $date->format('Y-m-d') : now()->format('Y-m-d');
 
@@ -238,6 +286,39 @@ class HealthScoreService
     public function getDiagnostics(): array
     {
         $raw = $this->fetchRawData();
+
+        if (! $this->hasFinancialData($raw)) {
+            return [
+                [
+                    'key' => 'savings_rate',
+                    'label' => 'Savings Rate',
+                    'value' => 'No records',
+                    'score' => 0,
+                    'recommendation' => 'Awaiting income and expense records to evaluate your savings habit.',
+                ],
+                [
+                    'key' => 'emergency_fund',
+                    'label' => 'Emergency Fund',
+                    'value' => 'No records',
+                    'score' => 0,
+                    'recommendation' => 'Awaiting account balances to calculate your runway buffer.',
+                ],
+                [
+                    'key' => 'debt_to_income',
+                    'label' => 'Debt-to-Income',
+                    'value' => 'No records',
+                    'score' => 0,
+                    'recommendation' => 'Awaiting income and liability details to calculate your debt load.',
+                ],
+                [
+                    'key' => 'goal_progress',
+                    'label' => 'Goal Progress',
+                    'value' => 'No records',
+                    'score' => 0,
+                    'recommendation' => 'Create your first financial target to track progress here.',
+                ],
+            ];
+        }
 
         return $this->diagnosticsService->buildDiagnostics($raw);
     }

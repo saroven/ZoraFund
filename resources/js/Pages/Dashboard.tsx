@@ -171,6 +171,7 @@ export default function Dashboard({
                 isOpen={diagnosticsOpen}
                 onClose={handleCloseDiagnostics}
                 enabled={healthDiagnosticsEnabled}
+                hasData={healthScore?.has_data}
             />
 
             <QuickActionModal

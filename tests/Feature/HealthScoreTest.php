@@ -78,10 +78,26 @@ class HealthScoreTest extends TestCase
 
         $response->assertOk()
             ->assertJsonStructure([
+                'has_data',
                 'diagnostics' => [
                     '*' => ['key', 'label', 'value', 'score', 'recommendation'],
                 ],
             ]);
+    }
+
+    public function test_pro_user_with_no_financial_data_receives_unrated_diagnostics(): void
+    {
+        $response = $this->actingAs($this->proUser)
+            ->getJson('/api/health-score/diagnostics');
+
+        $response->assertOk()
+            ->assertJson([
+                'has_data' => false,
+            ]);
+
+        $dti = collect($response->json('diagnostics'))->firstWhere('key', 'debt_to_income');
+        $this->assertSame(0, $dti['score']);
+        $this->assertSame('No records', $dti['value']);
     }
 
     public function test_free_user_cannot_access_diagnostics(): void

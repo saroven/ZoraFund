@@ -109,11 +109,12 @@ export interface HealthSubScore {
 
 export type HealthFactorKey = 'savings_rate' | 'emergency_fund' | 'debt_to_income' | 'goal_progress';
 
-export type HealthScoreGrade = 'excellent' | 'good' | 'fair' | 'critical' | (string & {});
+export type HealthScoreGrade = 'excellent' | 'good' | 'fair' | 'critical' | 'unrated' | (string & {});
 
 export interface HealthScoreData {
     composite: number;
     grade: HealthScoreGrade;
+    has_data?: boolean;
     delta?: {
         points: number;
         direction: 'up' | 'down' | 'same';

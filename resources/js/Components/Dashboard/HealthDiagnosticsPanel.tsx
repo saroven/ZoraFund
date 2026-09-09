@@ -24,6 +24,7 @@ interface Props {
     isOpen: boolean;
     onClose: () => void;
     enabled: boolean;
+    hasData?: boolean;
 }
 
 /* Slug-keyed icon map — matches the `key` field from the backend. */
@@ -34,12 +35,21 @@ const ICON_MAP: Record<string, LucideIcon> = {
     goal_progress: Target,
 };
 
-const bandColor = (score: number) =>
-    score >= 60
+const bandColor = (score: number, isUnrated = false) => {
+    if (isUnrated) {
+        return {
+            bar: 'bg-slate-300',
+            text: 'text-slate-600',
+            bg: 'bg-slate-50',
+            border: 'border-slate-200',
+        };
+    }
+    return score >= 60
         ? { bar: 'bg-emerald-600', text: 'text-emerald-800', bg: 'bg-emerald-50', border: 'border-emerald-200' }
         : score >= 30
         ? { bar: 'bg-amber-500', text: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-200' }
         : { bar: 'bg-rose-600', text: 'text-rose-700', bg: 'bg-rose-50', border: 'border-rose-200' };
+};
 
 function getCsrfToken(): string {
     const match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
@@ -91,12 +101,19 @@ function TrendAreaChart({ history }: { history: HistoryItem[] }) {
     );
 }
 
-export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled }: Props) {
+export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled, hasData }: Props) {
     const [diagnostics, setDiagnostics] = useState<DiagnosticItem[]>([]);
     const [history, setHistory] = useState<HistoryItem[]>([]);
     const [delta, setDelta] = useState<DeltaItem | null>(null);
+    const [isDataAvailable, setIsDataAvailable] = useState<boolean>(hasData ?? true);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (typeof hasData === 'boolean') {
+            setIsDataAvailable(hasData);
+        }
+    }, [hasData]);
 
     useEffect(() => {
         if (!isOpen || !enabled) return;
@@ -121,6 +138,9 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled }: Pro
         ])
             .then(([diagData, histData]) => {
                 setDiagnostics(diagData.diagnostics || []);
+                if (typeof diagData.has_data === 'boolean') {
+                    setIsDataAvailable(diagData.has_data);
+                }
                 setHistory(histData.history || []);
                 setDelta(histData.delta || null);
             })
@@ -148,7 +168,7 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled }: Pro
                     </div>
                     <button
                         onClick={onClose}
-                        className="p-1.5 border border-slate-300 hover:bg-slate-100 transition-colors"
+                        className="p-1.5 border border-slate-300 hover:bg-slate-100 transition-colors cursor-pointer"
                     >
                         <X className="h-4 w-4 text-slate-600" />
                     </button>
@@ -187,8 +207,35 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled }: Pro
                         </div>
                     ) : (
                         <>
+                            {/* Awaiting Activity Notice when user has no data */}
+                            {!isDataAvailable && (
+                                <div className="border-2 border-slate-900 bg-slate-50 p-5 space-y-3">
+                                    <div className="flex items-center gap-2">
+                                        <Activity className="h-5 w-5 text-slate-700" />
+                                        <p className="font-serif text-base font-bold text-slate-900">Awaiting Financial Activity</p>
+                                    </div>
+                                    <p className="text-xs font-sans text-slate-600 leading-relaxed">
+                                        Detailed diagnostics, velocity trends, and personalized recommendations activate once your first account or transaction is recorded.
+                                    </p>
+                                    <div className="flex items-center gap-2 pt-1">
+                                        <a
+                                            href="/accounts"
+                                            className="px-3 py-1.5 border border-slate-900 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors"
+                                        >
+                                            Add Account
+                                        </a>
+                                        <a
+                                            href="/transactions"
+                                            className="px-3 py-1.5 border border-slate-300 bg-white text-slate-800 text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-100 transition-colors"
+                                        >
+                                            Add Transaction
+                                        </a>
+                                    </div>
+                                </div>
+                            )}
+
                             {/* 30-Day Trend Chart */}
-                            {history.length >= 2 && (
+                            {isDataAvailable && history.length >= 2 && (
                                 <div className="border-2 border-slate-900 bg-slate-50 p-4 space-y-3">
                                     <div className="flex items-center justify-between">
                                         <div>
@@ -223,10 +270,10 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled }: Pro
 
                             {/* Factor Diagnostic Items */}
                             {diagnostics.map((item) => {
-                                const band = bandColor(item.score);
+                                const band = bandColor(item.score, !isDataAvailable);
                                 const Icon = ICON_MAP[item.key] || Activity;
                                 return (
-                                    <div key={item.key} className="border-2 border-slate-900 bg-white p-5 space-y-3">
+                                    <div key={item.key} className={`border-2 border-slate-900 p-5 space-y-3 ${!isDataAvailable ? 'bg-slate-50/50' : 'bg-white'}`}>
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2">
                                                 <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
@@ -235,7 +282,7 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled }: Pro
                                                 <span className="text-sm font-semibold text-slate-900">{item.label}</span>
                                             </div>
                                             <span className={`text-xl font-mono font-bold tabular-nums ${band.text}`}>
-                                                {item.score}<span className="text-xs font-normal text-slate-400">/100</span>
+                                                {!isDataAvailable ? '--' : item.score}<span className="text-xs font-normal text-slate-400">/100</span>
                                             </span>
                                         </div>
 
@@ -243,13 +290,13 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled }: Pro
                                         <div className="w-full bg-slate-100 h-2 border border-slate-200">
                                             <div
                                                 className={`h-full transition-all duration-500 ${band.bar}`}
-                                                style={{ width: `${Math.min(100, item.score)}%` }}
+                                                style={{ width: `${!isDataAvailable ? 0 : Math.min(100, item.score)}%` }}
                                             />
                                         </div>
 
                                         {/* Value */}
                                         <p className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">
-                                            Current: {item.value}
+                                            Current: {!isDataAvailable ? 'No records' : item.value}
                                         </p>
 
                                         {/* Recommendation */}

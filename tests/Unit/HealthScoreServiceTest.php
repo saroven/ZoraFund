@@ -78,19 +78,41 @@ class HealthScoreServiceTest extends TestCase
         $this->assertSame('excellent', $score['grade']);
     }
 
-    public function test_empty_state_scores_zero_protection_with_debt_free_bonus(): void
+    public function test_empty_state_scores_unrated_when_user_has_no_financial_data(): void
     {
-        // No income, assets, or goals — but also no debt, so DTI scores 100
-        // and contributes 100 * 0.30 = 30 -> fair.
+        // When a fresh user has no income, expense, assets, debts, or goals,
+        // they should receive an unrated status rather than an alarming or inaccurate score.
         $service = $this->makeService();
 
         $score = $service->getScore();
 
+        $this->assertFalse($score['has_data']);
+        $this->assertSame(0, $score['composite']);
+        $this->assertSame('unrated', $score['grade']);
         $this->assertSame(0, $score['subs']['savings_rate']['score']);
+        $this->assertSame('Awaiting data', $score['subs']['savings_rate']['label']);
         $this->assertSame(0, $score['subs']['emergency_fund']['score']);
-        $this->assertSame(100, $score['subs']['debt_to_income']['score']);
+        $this->assertSame('Awaiting data', $score['subs']['emergency_fund']['label']);
+        $this->assertSame(0, $score['subs']['debt_to_income']['score']);
+        $this->assertSame('Awaiting data', $score['subs']['debt_to_income']['label']);
         $this->assertSame(0, $score['subs']['goal_progress']['score']);
-        $this->assertSame(30, $score['composite']);
-        $this->assertSame('fair', $score['grade']);
+        $this->assertSame('Awaiting data', $score['subs']['goal_progress']['label']);
+    }
+
+    public function test_user_with_income_and_no_debt_gets_full_debt_score(): void
+    {
+        // User with active cashflow and 0 debt should receive full 100 on debt-to-income.
+        $service = $this->makeService(
+            ['income' => 5000, 'expense' => 3000],
+            ['monthly_minimums' => 0],
+            ['overall_progress' => 50],
+            10000.0,
+        );
+
+        $score = $service->getScore();
+
+        $this->assertTrue($score['has_data']);
+        $this->assertSame(100, $score['subs']['debt_to_income']['score']);
+        $this->assertSame('0% DTI', $score['subs']['debt_to_income']['label']);
     }
 }

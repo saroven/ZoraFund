@@ -32,7 +32,10 @@ class HealthScoreController extends Controller
             abort(403, 'Diagnostics not available on your current plan.');
         }
 
+        $raw = $this->healthScoreService->fetchRawData();
+
         return response()->json([
+            'has_data' => $this->healthScoreService->hasFinancialData($raw),
             'diagnostics' => $this->healthScoreService->getDiagnostics(),
         ]);
     }
