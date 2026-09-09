@@ -121,6 +121,10 @@ class TransactionApiController extends BaseApiController
     {
         Gate::authorize('update', $transaction);
 
+        if (! $request->user()->canUseFeature('receipt_uploads_enabled')) {
+            return $this->respondForbidden('Receipt and invoice attachment is a Pro tier feature. Please upgrade your subscription.');
+        }
+
         $request->validate([
             'receipt' => ['required', 'file', 'mimes:jpeg,jpg,png,webp,pdf', 'max:10240'],
         ]);

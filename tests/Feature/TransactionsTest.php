@@ -4,9 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Account\Models\Account;
+use App\Modules\Billing\Models\Subscription;
+use App\Modules\Billing\Models\SubscriptionPlan;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
+use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TransactionsTest extends TestCase
@@ -72,6 +77,7 @@ class TransactionsTest extends TestCase
             ->has('summary')
             ->has('accounts')
             ->has('categories')
+            ->has('receiptUploadsEnabled')
         );
     }
 
@@ -394,5 +400,65 @@ class TransactionsTest extends TestCase
         $response->assertInertia(fn ($page) => $page
             ->where('allTags', ['eid', 'family'])
         );
+    }
+
+    public function test_free_user_cannot_attach_receipt_via_web(): void
+    {
+        Storage::fake('public');
+        $this->seed(SubscriptionPlanSeeder::class);
+
+        $freePlan = SubscriptionPlan::where('slug', 'free')->first();
+        Subscription::create([
+            'user_id' => $this->user->id,
+            'plan_id' => $freePlan->id,
+            'status' => 'active',
+            'starts_at' => now(),
+        ]);
+
+        $file = UploadedFile::fake()->image('receipt.jpg');
+
+        $response = $this->actingAs($this->user)->post(route('transactions.store'), [
+            'account_id' => $this->account->id,
+            'type' => 'debit',
+            'amount' => 1500,
+            'description' => 'Test with receipt',
+            'transaction_date' => now()->toDateString(),
+            'receipt' => $file,
+        ]);
+
+        $response->assertSessionHas('error', 'Receipt upload is a Pro feature. Please upgrade your subscription to attach receipts.');
+    }
+
+    public function test_pro_user_can_attach_receipt_via_web(): void
+    {
+        Storage::fake('public');
+        $this->seed(SubscriptionPlanSeeder::class);
+
+        $proPlan = SubscriptionPlan::where('slug', 'pro')->first();
+        Subscription::create([
+            'user_id' => $this->user->id,
+            'plan_id' => $proPlan->id,
+            'status' => 'active',
+            'starts_at' => now(),
+        ]);
+
+        $file = UploadedFile::fake()->image('receipt.jpg');
+
+        $response = $this->from(route('transactions.index'))
+            ->actingAs($this->user)
+            ->post(route('transactions.store'), [
+                'account_id' => $this->account->id,
+                'type' => 'debit',
+                'amount' => 1500,
+                'description' => 'Test with receipt Pro',
+                'transaction_date' => now()->toDateString(),
+                'receipt' => $file,
+            ]);
+
+        $response->assertRedirect(route('transactions.index'));
+        $transaction = Transaction::where('description', 'Test with receipt Pro')->first();
+        $this->assertNotNull($transaction);
+        $this->assertNotNull($transaction->metadata['receipt_path'] ?? null);
+        Storage::disk('public')->assertExists($transaction->metadata['receipt_path']);
     }
 }

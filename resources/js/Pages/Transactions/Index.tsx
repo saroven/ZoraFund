@@ -13,7 +13,8 @@ import {
     Tag,
     FileText,
     Paperclip,
-    ExternalLink
+    ExternalLink,
+    Lock
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import Modal from '@/Components/Modal';
@@ -96,14 +97,16 @@ interface Props {
     summary?: TransactionSummary;
     filters: any;
     allTags?: string[];
+    receiptUploadsEnabled?: boolean;
 }
 
 const parseTagInput = (input: string): string[] =>
     input.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).filter((t, i, arr) => arr.indexOf(t) === i);
 
-export default function Index({ transactions, accounts = [], categories = [], customCategories: propCustomCategories, summary, filters, allTags = [] }: Props) {
+export default function Index({ transactions, accounts = [], categories = [], customCategories: propCustomCategories, summary, filters, allTags = [], receiptUploadsEnabled: propReceiptUploadsEnabled }: Props) {
     const pageProps = usePage().props as any;
     const customCategories: Category[] = propCustomCategories || pageProps.customCategories || [];
+    const receiptUploadsEnabled = propReceiptUploadsEnabled ?? pageProps.receiptUploadsEnabled ?? false;
     const [search, setSearch] = useState(filters.search || '');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
@@ -1063,52 +1066,125 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                             )}
 
                             {/* Receipt File Upload */}
-                            <div className="md:col-span-2">
-                                <InputLabel htmlFor="receipt" value="Receipt or Invoice (Optional - JPG, PNG, WebP, PDF max 10MB)" />
-                                <div className="mt-1 flex flex-col sm:flex-row sm:items-center gap-3">
-                                    <input
-                                        id="receipt"
-                                        type="file"
-                                        accept="image/jpeg,image/png,image/webp,application/pdf"
-                                        onChange={(e) => setData('receipt', e.target.files ? e.target.files[0] : null)}
-                                        className="w-full border border-slate-300 bg-background p-2 font-mono text-xs font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
-                                    />
-                                    {editingTransaction?.metadata?.receipt_url && !data.receipt && (
-                                        <div className="shrink-0 flex items-center gap-2">
-                                            <a
-                                                href={editingTransaction.metadata.receipt_url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="text-xs font-mono font-bold text-sky-700 hover:text-sky-900 border border-sky-300 bg-sky-50 px-2 py-1.5 inline-flex items-center gap-1"
-                                            >
-                                                <Paperclip className="h-3 w-3" />
-                                                <span>View Current</span>
-                                            </a>
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    if (confirm('Remove the attached receipt from this transaction?')) {
-                                                        router.delete(route('transactions.receipt.destroy', editingTransaction.id), {
-                                                            preserveScroll: true,
-                                                            onSuccess: () => {
-                                                                setEditingTransaction((prev) => prev ? {
-                                                                    ...prev,
-                                                                    metadata: { ...prev.metadata, receipt_url: undefined, receipt_path: undefined }
-                                                                } : null);
-                                                            }
-                                                        });
-                                                    }
-                                                }}
-                                                className="text-xs font-mono font-bold text-rose-700 hover:text-rose-900 border border-rose-300 bg-rose-50 px-2 py-1.5 inline-flex items-center gap-1 cursor-pointer"
-                                            >
-                                                <Trash2 className="h-3 w-3" />
-                                                <span>Remove</span>
-                                            </button>
+                            {receiptUploadsEnabled ? (
+                                <div className="md:col-span-2">
+                                    <div className="flex items-center justify-between mb-1">
+                                        <InputLabel htmlFor="receipt" value="Receipt or Invoice (Optional - JPG, PNG, WebP, PDF max 10MB)" />
+                                        <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-bold bg-amber-100 text-amber-900 border border-amber-300 uppercase tracking-wider">
+                                            Pro
+                                        </span>
+                                    </div>
+                                    <div className="mt-1 flex flex-col sm:flex-row sm:items-center gap-3">
+                                        <input
+                                            id="receipt"
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp,application/pdf"
+                                            onChange={(e) => setData('receipt', e.target.files ? e.target.files[0] : null)}
+                                            className="w-full border border-slate-300 bg-background p-2 font-mono text-xs font-bold text-slate-900 focus:border-slate-900 outline-none cursor-pointer"
+                                        />
+                                        {editingTransaction?.metadata?.receipt_url && !data.receipt && (
+                                            <div className="shrink-0 flex items-center gap-2">
+                                                <a
+                                                    href={editingTransaction.metadata.receipt_url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="text-xs font-mono font-bold text-sky-700 hover:text-sky-900 border border-sky-300 bg-sky-50 px-2 py-1.5 inline-flex items-center gap-1"
+                                                >
+                                                    <Paperclip className="h-3 w-3" />
+                                                    <span>View Current</span>
+                                                </a>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        if (confirm('Remove the attached receipt from this transaction?')) {
+                                                            router.delete(route('transactions.receipt.destroy', editingTransaction.id), {
+                                                                preserveScroll: true,
+                                                                onSuccess: () => {
+                                                                    setEditingTransaction((prev) => prev ? {
+                                                                        ...prev,
+                                                                        metadata: { ...prev.metadata, receipt_url: undefined, receipt_path: undefined }
+                                                                    } : null);
+                                                                }
+                                                            });
+                                                        }
+                                                    }}
+                                                    className="text-xs font-mono font-bold text-rose-700 hover:text-rose-900 border border-rose-300 bg-rose-50 px-2 py-1.5 inline-flex items-center gap-1 cursor-pointer"
+                                                >
+                                                    <Trash2 className="h-3 w-3" />
+                                                    <span>Remove</span>
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <InputError message={errors.receipt} className="mt-1.5" />
+                                </div>
+                            ) : (
+                                <div className="md:col-span-2">
+                                    <div className="flex items-center justify-between mb-1.5">
+                                        <InputLabel value="Receipt or Invoice" />
+                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-mono font-bold bg-amber-100 text-amber-900 border border-amber-300 uppercase tracking-wider">
+                                            <Lock className="h-2.5 w-2.5" />
+                                            <span>Pro Feature</span>
+                                        </span>
+                                    </div>
+
+                                    {editingTransaction?.metadata?.receipt_url && (
+                                        <div className="mb-2 p-2.5 bg-sky-50 border border-sky-200 flex items-center justify-between">
+                                            <span className="text-xs font-mono text-sky-900">Current attached receipt:</span>
+                                            <div className="flex items-center gap-2">
+                                                <a
+                                                    href={editingTransaction.metadata.receipt_url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="text-xs font-mono font-bold text-sky-700 hover:text-sky-900 border border-sky-300 bg-white px-2 py-1 inline-flex items-center gap-1"
+                                                >
+                                                    <Paperclip className="h-3 w-3" />
+                                                    <span>View Current</span>
+                                                </a>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        if (confirm('Remove the attached receipt from this transaction?')) {
+                                                            router.delete(route('transactions.receipt.destroy', editingTransaction.id), {
+                                                                preserveScroll: true,
+                                                                onSuccess: () => {
+                                                                    setEditingTransaction((prev) => prev ? {
+                                                                        ...prev,
+                                                                        metadata: { ...prev.metadata, receipt_url: undefined, receipt_path: undefined }
+                                                                    } : null);
+                                                                }
+                                                            });
+                                                        }
+                                                    }}
+                                                    className="text-xs font-mono font-bold text-rose-700 hover:text-rose-900 border border-rose-300 bg-white px-2 py-1 inline-flex items-center gap-1 cursor-pointer"
+                                                >
+                                                    <Trash2 className="h-3 w-3" />
+                                                    <span>Remove</span>
+                                                </button>
+                                            </div>
                                         </div>
                                     )}
+
+                                    <div className="border border-slate-300 bg-slate-50 p-4 text-center space-y-2">
+                                        <div className="flex items-center justify-center gap-2">
+                                            <Lock className="h-4 w-4 text-amber-600" />
+                                            <span className="font-serif text-sm font-bold text-slate-900">Receipt Attachment is a Pro Feature</span>
+                                        </div>
+                                        <p className="text-xs font-mono text-slate-500 max-w-md mx-auto">
+                                            Attach receipts, invoices, and documents (up to 10MB JPG, PNG, WebP, PDF) to keep your records audit-ready.
+                                        </p>
+                                        <div className="pt-1">
+                                            <a
+                                                href="/settings/billing"
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 border-2 border-slate-900 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors"
+                                            >
+                                                <Lock className="h-3 w-3" />
+                                                <span>Upgrade Plan</span>
+                                            </a>
+                                        </div>
+                                    </div>
                                 </div>
-                                <InputError message={errors.receipt} className="mt-1.5" />
-                            </div>
+                            )}
 
                         </div>
 

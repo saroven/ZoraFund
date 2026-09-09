@@ -709,7 +709,7 @@ class OpenApiSpecBuilder
                 'post' => [
                     'tags' => ['Transactions'],
                     'summary' => 'Upload and attach a receipt file',
-                    'description' => 'Uploads a receipt image (JPEG, PNG, WebP) or PDF (up to 10MB) and attaches it to the transaction.',
+                    'description' => 'Uploads a receipt image (JPEG, PNG, WebP) or PDF (up to 10MB) and attaches it to the transaction. Requires an active Pro or Premium subscription with receipt_uploads_enabled entitlement.',
                     'operationId' => 'transactionsUploadReceipt',
                     'security' => [['bearerAuth' => []]],
                     'parameters' => [
@@ -739,6 +739,7 @@ class OpenApiSpecBuilder
                             'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/TransactionSingleResponse']]],
                         ],
                         '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '403' => ['$ref' => '#/components/responses/Forbidden'],
                         '404' => ['$ref' => '#/components/responses/NotFound'],
                         '422' => ['$ref' => '#/components/responses/ValidationError'],
                     ],

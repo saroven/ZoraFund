@@ -192,7 +192,7 @@ class TransactionService
             // Owner is never mass-assigned: web callers rely on the
             // BelongsToUser trait, queue callers pass the explicit owner.
             $ownerId = $data['user_id'] ?? auth()->id();
-            unset($data['user_id'], $data['debt_id']);
+            unset($data['user_id'], $data['debt_id'], $data['receipt']);
 
             $transaction = new Transaction($data);
             $transaction->user_id = $ownerId;
@@ -216,7 +216,7 @@ class TransactionService
         // Debt-linked rows are owned by DebtService; normal edits would
         // desync debts.current_balance (account refunded, debt not restored).
         abort_if($transaction->debt_id !== null, 422, 'Debt-linked transactions must be managed via Debts.');
-        unset($data['debt_id']);
+        unset($data['debt_id'], $data['receipt']);
 
         return DB::transaction(function () use ($transaction, $data) {
             // Lock the row first: two concurrent edits must serialize or the

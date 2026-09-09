@@ -42,6 +42,7 @@ class TransactionController extends Controller
             'summary' => $this->transactionService->getTransactionSummary($filters),
             'filters' => $filters,
             'allTags' => $this->transactionService->getAllTags(),
+            'receiptUploadsEnabled' => auth()->user()->canUseFeature('receipt_uploads_enabled'),
         ]);
     }
 
@@ -52,7 +53,15 @@ class TransactionController extends Controller
 
     public function store(StoreTransactionRequest $request): RedirectResponse
     {
-        $transaction = $this->transactionService->create($request->validated());
+        if ($request->hasFile('receipt') && ! auth()->user()->canUseFeature('receipt_uploads_enabled')) {
+            return redirect()->back()
+                ->with('error', 'Receipt upload is a Pro feature. Please upgrade your subscription to attach receipts.');
+        }
+
+        $data = $request->validated();
+        unset($data['receipt']);
+
+        $transaction = $this->transactionService->create($data);
 
         if ($request->hasFile('receipt')) {
             $this->transactionService->attachReceipt($transaction, $request->file('receipt'), auth()->id());
@@ -80,7 +89,15 @@ class TransactionController extends Controller
     {
         Gate::authorize('update', $transaction);
 
-        $this->transactionService->update($transaction, $request->validated());
+        if ($request->hasFile('receipt') && ! auth()->user()->canUseFeature('receipt_uploads_enabled')) {
+            return redirect()->back()
+                ->with('error', 'Receipt upload is a Pro feature. Please upgrade your subscription to attach receipts.');
+        }
+
+        $data = $request->validated();
+        unset($data['receipt']);
+
+        $this->transactionService->update($transaction, $data);
 
         if ($request->hasFile('receipt')) {
             $this->transactionService->attachReceipt($transaction, $request->file('receipt'), auth()->id());

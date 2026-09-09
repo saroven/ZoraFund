@@ -31,6 +31,9 @@ class UserResource extends BaseApiResource
                 'health_diagnostics_enabled' => method_exists($this->resource, 'canUseFeature')
                     ? $this->resource->canUseFeature('health_diagnostics_enabled')
                     : false,
+                'receipt_uploads_enabled' => method_exists($this->resource, 'canUseFeature')
+                    ? $this->resource->canUseFeature('receipt_uploads_enabled')
+                    : false,
             ],
             ...$this->timestamps(),
         ];

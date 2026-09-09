@@ -4,8 +4,11 @@ namespace Tests\Feature\Api;
 
 use App\Models\User;
 use App\Modules\Account\Models\Account;
+use App\Modules\Billing\Models\Subscription;
+use App\Modules\Billing\Models\SubscriptionPlan;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
+use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -14,6 +17,23 @@ use Tests\TestCase;
 class TransactionReceiptTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(SubscriptionPlanSeeder::class);
+    }
+
+    private function grantPro(User $user): void
+    {
+        $proPlan = SubscriptionPlan::where('slug', 'pro')->first();
+        Subscription::create([
+            'user_id' => $user->id,
+            'plan_id' => $proPlan->id,
+            'status' => 'active',
+            'starts_at' => now(),
+        ]);
+    }
 
     private function createAccount(User $user): Account
     {
@@ -55,6 +75,7 @@ class TransactionReceiptTest extends TestCase
         Storage::fake('public');
 
         $user = User::factory()->create();
+        $this->grantPro($user);
         $account = $this->createAccount($user);
         $transaction = $this->createTransaction($user, $account);
 
@@ -83,11 +104,43 @@ class TransactionReceiptTest extends TestCase
         Storage::disk('public')->assertExists($path);
     }
 
+    public function test_free_user_cannot_upload_receipt_image(): void
+    {
+        Storage::fake('public');
+
+        $user = User::factory()->create();
+        // Free user (has no active Pro subscription)
+        $freePlan = SubscriptionPlan::where('slug', 'free')->first();
+        Subscription::create([
+            'user_id' => $user->id,
+            'plan_id' => $freePlan->id,
+            'status' => 'active',
+            'starts_at' => now(),
+        ]);
+
+        $account = $this->createAccount($user);
+        $transaction = $this->createTransaction($user, $account);
+
+        $file = UploadedFile::fake()->image('grocery_receipt.jpg', 600, 800)->size(1200);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/v1/transactions/{$transaction->id}/receipt", [
+                'receipt' => $file,
+            ]);
+
+        $response->assertStatus(403)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Receipt and invoice attachment is a Pro tier feature. Please upgrade your subscription.',
+            ]);
+    }
+
     public function test_receipt_upload_validates_file_mimes_and_size(): void
     {
         Storage::fake('public');
 
         $user = User::factory()->create();
+        $this->grantPro($user);
         $account = $this->createAccount($user);
         $transaction = $this->createTransaction($user, $account);
 
@@ -108,6 +161,7 @@ class TransactionReceiptTest extends TestCase
         Storage::fake('public');
 
         $userA = User::factory()->create();
+        $this->grantPro($userA);
         $userB = User::factory()->create();
         $accountB = $this->createAccount($userB);
         $transactionB = $this->createTransaction($userB, $accountB);
