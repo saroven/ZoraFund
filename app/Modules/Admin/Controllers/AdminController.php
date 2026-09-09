@@ -37,7 +37,7 @@ class AdminController extends Controller
             ->selectRaw('COUNT(CASE WHEN deleted_at IS NOT NULL THEN 1 END) as trashed')
             ->first();
 
-        $totalTransactions = Transaction::count();
+        $totalTransactions = Transaction::withoutGlobalScopes()->count();
         $recentUsers = User::latest()->limit(5)->get(['id', 'name', 'email', 'created_at', 'is_suspended']);
 
         return Inertia::render('Admin/Dashboard', [
@@ -57,25 +57,38 @@ class AdminController extends Controller
     public function users(Request $request): Response
     {
         $search = trim((string) $request->query('search'));
+        $status = $request->query('status');
 
         $users = User::withTrashed()
             ->with('roles')
             ->when(strlen($search) >= 2, function ($query) use ($search) {
-                $escaped = addcslashes($search, '%_');
+                $escaped = addcslashes($search, '%_\\');
                 $query->where(function ($q) use ($escaped) {
                     $q->where('name', 'like', "%{$escaped}%")
                         ->orWhere('email', 'like', "%{$escaped}%");
                 });
             })
+            ->when($status === 'active', fn ($q) => $q->whereNull('deleted_at')->where('is_suspended', false))
+            ->when($status === 'suspended', fn ($q) => $q->whereNull('deleted_at')->where('is_suspended', true))
+            ->when($status === 'trashed', fn ($q) => $q->whereNotNull('deleted_at'))
             ->orderBy('created_at', 'desc')
             ->paginate(15)
             ->withQueryString();
+
+        $summary = [
+            'total' => User::withTrashed()->count(),
+            'active' => User::whereNull('deleted_at')->where('is_suspended', false)->count(),
+            'suspended' => User::whereNull('deleted_at')->where('is_suspended', true)->count(),
+            'softDeleted' => User::onlyTrashed()->count(),
+        ];
 
         return Inertia::render('Admin/Users/Index', [
             'users' => $users,
             'filters' => [
                 'search' => $search,
+                'status' => $status,
             ],
+            'summary' => $summary,
             'userPermissions' => $request->user()->getAllPermissions()->pluck('name'),
         ]);
     }
@@ -99,6 +112,8 @@ class AdminController extends Controller
     public function suspend(Request $request, User $user): RedirectResponse
     {
         abort_if($user->trashed(), 422, 'Cannot suspend a deleted user.');
+        abort_if($user->id === $request->user()->id, 403, 'You cannot suspend your own account.');
+        $this->guardAgainstAdminTarget($request, $user);
 
         $user->is_suspended = ! $user->is_suspended;
         $user->save();
@@ -121,6 +136,7 @@ class AdminController extends Controller
     public function destroy(Request $request, User $user): RedirectResponse
     {
         abort_if($user->id === $request->user()->id, 403, 'You cannot delete your own account.');
+        $this->guardAgainstAdminTarget($request, $user);
 
         $user->delete();
 
@@ -135,6 +151,7 @@ class AdminController extends Controller
     public function forceDelete(Request $request, User $user): RedirectResponse
     {
         abort_if($user->id === $request->user()->id, 403, 'You cannot delete your own account.');
+        $this->guardAgainstAdminTarget($request, $user);
 
         // Step 1: Backend soft-delete enforcement
         abort_if(! $user->trashed(), 422, 'User must be soft-deleted before permanent deletion.');
@@ -162,6 +179,22 @@ class AdminController extends Controller
     }
 
     /**
+     * Prevent non-superadmins from acting on panel users, and prevent
+     * anyone from acting on another superadmin (avoids lockout / escalation).
+     */
+    protected function guardAgainstAdminTarget(Request $request, User $target): void
+    {
+        if (! $target->can('view-admin-panel')) {
+            return;
+        }
+
+        // Target is an admin/support user: only superadmins may proceed,
+        // and never against another superadmin account.
+        abort_unless($request->user()->hasRole('superadmin'), 403, 'Only superadmins can manage admin accounts.');
+        abort_if($target->hasRole('superadmin'), 403, 'Superadmin accounts cannot be suspended or deleted from the panel.');
+    }
+
+    /**
      * Display paginated admin activity log entries.
      */
     public function logs(Request $request): Response
@@ -171,7 +204,7 @@ class AdminController extends Controller
 
         $logs = AdminActivityLog::with('adminUser')
             ->when(strlen($search) >= 2, function ($query) use ($search) {
-                $escaped = addcslashes($search, '%_');
+                $escaped = addcslashes($search, '%_\\');
                 $query->where(function ($q) use ($escaped) {
                     $q->where('action', 'like', "%{$escaped}%")
                         ->orWhere('ip_address', 'like', "%{$escaped}%")
@@ -189,14 +222,18 @@ class AdminController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $stats = [
+        $stats = \Illuminate\Support\Facades\Cache::remember('admin.logs.stats', 60, fn () => [
             'totalLogs' => AdminActivityLog::count(),
-            'uniqueAdmins' => AdminActivityLog::distinct('admin_user_id')->whereNotNull('admin_user_id')->count('admin_user_id'),
+            'uniqueAdmins' => AdminActivityLog::whereNotNull('admin_user_id')->distinct()->count('admin_user_id'),
             'todayCount' => AdminActivityLog::whereDate('created_at', now()->toDateString())->count(),
             'userActionsCount' => AdminActivityLog::where('action', 'like', 'user.%')->count(),
-        ];
+        ]);
 
-        $distinctActions = AdminActivityLog::distinct()->pluck('action');
+        $distinctActions = \Illuminate\Support\Facades\Cache::remember(
+            'admin.logs.actions',
+            300,
+            fn () => AdminActivityLog::select('action')->distinct()->orderBy('action')->pluck('action')
+        );
 
         return Inertia::render('Admin/Logs/Index', [
             'logs' => $logs,
@@ -269,10 +306,14 @@ class AdminController extends Controller
      */
     public function settingHistory(Request $request, string $key): JsonResponse
     {
+        $likeKey = addcslashes($key, '%_\\');
+
         $logs = AdminActivityLog::with('adminUser')
             ->whereIn('action', ['admin.settings_updated', 'admin.setting_reset'])
+            // DB-level pre-filter so the correct rows survive the limit.
+            ->where('details', 'like', "%{$likeKey}%")
             ->orderBy('created_at', 'desc')
-            ->limit(50)
+            ->limit(200)
             ->get()
             ->filter(function ($log) use ($key) {
                 $details = $log->details;

@@ -5,7 +5,7 @@ use App\Modules\Billing\Controllers\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')
-    ->middleware(['auth', 'throttle:60,1', 'permission:view-admin-panel'])
+    ->middleware(['auth', 'verified', 'throttle:60,1', 'permission:view-admin-panel'])
     ->name('admin.')
     ->group(function () {
         Route::get('/subscriptions', [SubscriptionController::class, 'index'])

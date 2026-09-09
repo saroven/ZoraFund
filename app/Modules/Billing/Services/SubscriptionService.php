@@ -23,9 +23,17 @@ class SubscriptionService
 
         $mrr = 0.0;
         foreach ($activeSubscriptions as $sub) {
-            if ($sub->plan) {
-                $mrr += (float) $sub->plan->price;
+            if (! $sub->plan) {
+                continue;
             }
+
+            // Normalize every tier to a monthly recurring value.
+            $mrr += match ($sub->plan->billing_period) {
+                'yearly' => ((float) $sub->plan->price) / 12,
+                // Lifetime is one-time revenue, not recurring.
+                'lifetime' => 0.0,
+                default => (float) $sub->plan->price,
+            };
         }
 
         $arr = $mrr * 12;
@@ -131,9 +139,10 @@ class SubscriptionService
         $query = User::with(['activeSubscription.plan', 'subscriptions.plan']);
 
         if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+            $escaped = addcslashes($search, '%_\\');
+            $query->where(function ($q) use ($escaped) {
+                $q->where('name', 'like', "%{$escaped}%")
+                    ->orWhere('email', 'like', "%{$escaped}%");
             });
         }
 

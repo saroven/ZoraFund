@@ -15,46 +15,55 @@ export default function AdminLayout({ children, header }: PropsWithChildren<Admi
     const user = auth?.user;
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
+    const permissions: string[] = user?.permissions ?? [];
+    const can = (perm: string) => permissions.includes(perm);
+
     const navItems = [
         {
             name: 'Dashboard',
             href: route('admin.dashboard'),
             active: route().current('admin.dashboard'),
             icon: LayoutDashboard,
+            visible: true,
         },
         {
             name: 'User Management',
             href: route('admin.users.index'),
             active: route().current('admin.users.*'),
             icon: Users,
+            visible: can('view-users'),
         },
         {
             name: 'Subscriptions & Plans',
             href: route('admin.subscriptions.index'),
             active: route().current('admin.subscriptions.*'),
             icon: CreditCard,
+            visible: can('manage-subscriptions'),
         },
         {
             name: 'Audit Activity Logs',
             href: route('admin.logs.index'),
             active: route().current('admin.logs.*'),
             icon: FileText,
+            visible: can('view-activity-logs'),
         },
         {
             name: 'System Health',
             href: route('admin.health.index'),
             active: route().current('admin.health.*'),
             icon: Activity,
+            visible: can('view-system-health'),
         },
         {
             name: 'System Settings',
             href: route('admin.settings.index'),
             active: route().current('admin.settings.*'),
             icon: Sliders,
+            visible: can('manage-settings'),
         },
-    ];
+    ].filter((item) => item.visible);
 
-    const userRolesFormatted = user?.roles && user.roles.length > 0 ? user.roles.join(', ') : 'Superadmin';
+    const userRolesFormatted = user?.roles && user.roles.length > 0 ? user.roles.join(', ') : 'Administrator';
 
     const SidebarContent = () => (
         <div className="flex flex-col h-full bg-slate-900 text-white font-sans">

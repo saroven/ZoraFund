@@ -4,13 +4,17 @@ use App\Modules\Admin\Controllers\AdminController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')
-    ->middleware(['auth', 'throttle:60,1', 'permission:view-admin-panel'])
+    ->middleware(['auth', 'verified', 'throttle:60,1', 'permission:view-admin-panel'])
     ->name('admin.')
     ->group(function () {
         Route::get('/', [AdminController::class, 'index'])->name('dashboard');
 
-        Route::get('/users', [AdminController::class, 'users'])->name('users.index');
-        Route::get('/users/{user}', [AdminController::class, 'showUser'])->name('users.show');
+        Route::get('/users', [AdminController::class, 'users'])
+            ->middleware('permission:view-users')
+            ->name('users.index');
+        Route::get('/users/{user}', [AdminController::class, 'showUser'])
+            ->middleware('permission:view-users')
+            ->name('users.show');
 
         Route::patch('/users/{user}/suspend', [AdminController::class, 'suspend'])
             ->middleware('permission:suspend-users')
@@ -21,7 +25,7 @@ Route::prefix('admin')
             ->name('users.destroy');
 
         Route::delete('/users/{user}/force', [AdminController::class, 'forceDelete'])
-            ->middleware('permission:delete-users')
+            ->middleware(['permission:delete-users', 'throttle:10,1'])
             ->name('users.force-destroy');
 
         Route::get('/logs', [AdminController::class, 'logs'])

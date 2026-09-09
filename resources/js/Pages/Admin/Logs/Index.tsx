@@ -1,6 +1,6 @@
 import AdminLayout from '@/Layouts/AdminLayout';
 import { Head, router } from '@inertiajs/react';
-import { useState, FormEvent } from 'react';
+import { useState, useEffect, useRef, FormEvent } from 'react';
 import { ShieldAlert, FileText, Code, Eye, X, Activity, User, Calendar, Terminal } from 'lucide-react';
 import Modal from '@/Components/Modal';
 import DataView, { Column } from '@/Components/DataView';
@@ -49,10 +49,24 @@ export default function Index({ logs, stats, distinctActions = [], filters }: Lo
     const [search, setSearch] = useState(filters.search || '');
     const [selectedAction, setSelectedAction] = useState(filters.action || '');
     const [viewPayloadTarget, setViewPayloadTarget] = useState<ActivityLogItem | null>(null);
+    const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (searchTimer.current) clearTimeout(searchTimer.current);
+        };
+    }, []);
 
     const handleSearch = (query: string) => {
         setSearch(query);
-        router.get(route('admin.logs.index'), { ...filters, search: query, action: selectedAction || undefined }, { preserveState: true });
+        if (searchTimer.current) clearTimeout(searchTimer.current);
+        searchTimer.current = setTimeout(() => {
+            router.get(
+                route('admin.logs.index'),
+                { search: query || undefined, action: selectedAction || undefined },
+                { preserveState: true, replace: true }
+            );
+        }, 400);
     };
 
     const handleActionFilter = (actionName: string) => {
@@ -127,7 +141,7 @@ export default function Index({ logs, stats, distinctActions = [], filters }: Lo
                         {log.target_type ? log.target_type.split('\\').pop() : 'N/A'}
                     </div>
                     <div className="text-[10px] text-slate-500 truncate max-w-[200px]">
-                        IP: {log.ip_address || '127.0.0.1'} | ID: {log.target_id ? `${log.target_id.substring(0, 8)}...` : 'N/A'}
+                        IP: {log.ip_address || 'N/A'} | ID: {log.target_id ? `${log.target_id.substring(0, 8)}...` : 'N/A'}
                     </div>
                 </div>
             )
@@ -178,7 +192,7 @@ export default function Index({ logs, stats, distinctActions = [], filters }: Lo
                     </div>
                     <div className="flex items-center justify-between text-slate-500">
                         <span>IP Address:</span>
-                        <span className="text-slate-900">{log.ip_address || '127.0.0.1'}</span>
+                        <span className="text-slate-900">{log.ip_address || 'N/A'}</span>
                     </div>
                     <div className="flex items-center justify-between text-slate-500">
                         <span>Target Object:</span>

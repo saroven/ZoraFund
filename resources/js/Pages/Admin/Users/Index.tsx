@@ -1,6 +1,6 @@
 import AdminLayout from '@/Layouts/AdminLayout';
 import { Head, Link, useForm, router } from '@inertiajs/react';
-import { useState, FormEvent, useMemo } from 'react';
+import { useState, FormEvent, useEffect, useRef } from 'react';
 import { UserX, UserCheck, Trash2, AlertTriangle, X, Users, ShieldAlert } from 'lucide-react';
 import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
@@ -37,13 +37,26 @@ interface UsersIndexProps {
         search?: string;
         status?: string;
     };
+    summary: {
+        total: number;
+        active: number;
+        suspended: number;
+        softDeleted: number;
+    };
     userPermissions: string[];
 }
 
-export default function Index({ users, filters, userPermissions }: UsersIndexProps) {
+export default function Index({ users, filters, summary, userPermissions }: UsersIndexProps) {
     const [search, setSearch] = useState(filters.search || '');
     const [selectedStatus, setSelectedStatus] = useState<string>(filters.status || 'all');
     const [forceDeleteTarget, setForceDeleteTarget] = useState<UserItem | null>(null);
+    const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (searchTimer.current) clearTimeout(searchTimer.current);
+        };
+    }, []);
 
     const canSuspend = userPermissions.includes('suspend-users');
     const canDelete = userPermissions.includes('delete-users');
@@ -54,18 +67,24 @@ export default function Index({ users, filters, userPermissions }: UsersIndexPro
 
     const handleSearch = (query: string) => {
         setSearch(query);
-        router.get(route('admin.users.index'), { ...filters, search: query, status: selectedStatus !== 'all' ? selectedStatus : undefined }, { preserveState: true });
+        if (searchTimer.current) clearTimeout(searchTimer.current);
+        searchTimer.current = setTimeout(() => {
+            router.get(
+                route('admin.users.index'),
+                { search: query || undefined, status: selectedStatus !== 'all' ? selectedStatus : undefined },
+                { preserveState: true, replace: true }
+            );
+        }, 400);
     };
 
     const handleStatusFilter = (statusKey: string) => {
         setSelectedStatus(statusKey);
-        const nextFilters = { ...filters };
-        if (statusKey === 'all') {
-            delete nextFilters.status;
-        } else {
-            nextFilters.status = statusKey;
-        }
-        router.get(route('admin.users.index'), nextFilters, { preserveState: true });
+        if (searchTimer.current) clearTimeout(searchTimer.current);
+        router.get(
+            route('admin.users.index'),
+            { search: search || undefined, status: statusKey !== 'all' ? statusKey : undefined },
+            { preserveState: true }
+        );
     };
 
     const handleSuspendToggle = (user: UserItem) => {
@@ -94,28 +113,7 @@ export default function Index({ users, filters, userPermissions }: UsersIndexPro
         });
     };
 
-    const summaryCounts = useMemo(() => {
-        let active = 0;
-        let suspended = 0;
-        let softDeleted = 0;
-
-        users.data.forEach((u) => {
-            if (u.deleted_at) {
-                softDeleted++;
-            } else if (u.is_suspended) {
-                suspended++;
-            } else {
-                active++;
-            }
-        });
-
-        return {
-            total: users.data.length,
-            active,
-            suspended,
-            softDeleted,
-        };
-    }, [users.data]);
+    const summaryCounts = summary ?? { total: users.data.length, active: 0, suspended: 0, softDeleted: 0 };
 
     const statusTabs = [
         { key: 'all', label: `All Users (${summaryCounts.total})` },
@@ -124,13 +122,8 @@ export default function Index({ users, filters, userPermissions }: UsersIndexPro
         { key: 'trashed', label: `Soft-Deleted (${summaryCounts.softDeleted})` },
     ];
 
-    const filteredUsers = useMemo(() => {
-        if (selectedStatus === 'all') return users.data;
-        if (selectedStatus === 'active') return users.data.filter((u) => !u.deleted_at && !u.is_suspended);
-        if (selectedStatus === 'suspended') return users.data.filter((u) => !u.deleted_at && u.is_suspended);
-        if (selectedStatus === 'trashed') return users.data.filter((u) => !!u.deleted_at);
-        return users.data;
-    }, [users.data, selectedStatus]);
+    // Filtering is server-side (status query param); render the page rows as-is.
+    const filteredUsers = users.data;
 
     const columns: Column<UserItem>[] = [
         {

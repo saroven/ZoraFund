@@ -579,7 +579,7 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                                                     </div>
                                                     <span className="font-bold text-slate-900">{item.admin_user?.email || 'System Operator'}</span>
                                                 </div>
-                                                <span className="text-[11px] text-slate-500">IP: {item.ip_address || '127.0.0.1'}</span>
+                                                <span className="text-[11px] text-slate-500">IP: {item.ip_address || 'N/A'}</span>
                                             </div>
 
                                             {/* Side-by-side Value Diff Box */}
