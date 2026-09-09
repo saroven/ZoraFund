@@ -389,4 +389,42 @@ class AdminSubscriptionTest extends TestCase
 
         $this->assertEquals(0, Subscription::where('user_id', $otherSuperadmin->id)->count());
     }
+
+    public function test_admin_can_delete_plan_with_no_history(): void
+    {
+        $disposable = SubscriptionPlan::create([
+            'name' => 'Disposable', 'slug' => 'disposable', 'price' => 1.00,
+            'currency' => 'USD', 'billing_period' => 'monthly',
+            'entitlements' => [], 'is_active' => false, 'is_default' => false,
+        ]);
+
+        $this->actingAs($this->adminUser)
+            ->delete(route('admin.subscriptions.plans.destroy', $disposable))
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('subscription_plans', ['id' => $disposable->id]);
+    }
+
+    public function test_delete_is_blocked_for_default_and_referenced_plans(): void
+    {
+        // Default plan can never be deleted.
+        $this->actingAs($this->adminUser)
+            ->delete(route('admin.subscriptions.plans.destroy', $this->freePlan))
+            ->assertStatus(422);
+        $this->assertDatabaseHas('subscription_plans', ['id' => $this->freePlan->id]);
+
+        // Plan with subscription history (even canceled) is preserved.
+        Subscription::create([
+            'user_id' => $this->regularUser->id,
+            'plan_id' => $this->proPlan->id,
+            'status' => 'canceled',
+            'starts_at' => now()->subMonth(),
+            'canceled_at' => now(),
+        ]);
+
+        $this->actingAs($this->adminUser)
+            ->delete(route('admin.subscriptions.plans.destroy', $this->proPlan))
+            ->assertStatus(422);
+        $this->assertDatabaseHas('subscription_plans', ['id' => $this->proPlan->id]);
+    }
 }

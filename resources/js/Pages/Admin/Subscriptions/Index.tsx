@@ -14,6 +14,7 @@ import {
     Pencil,
     Power,
     Ban,
+    Trash2,
 } from 'lucide-react';
 import { Dialog, DialogPanel, DialogTitle, DialogBackdrop } from '@headlessui/react';
 import DataView, { Column } from '@/Components/DataView';
@@ -230,6 +231,15 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
         const action = plan.is_active ? 'deactivate' : 'activate';
         if (!confirm(`Are you sure you want to ${action} the "${plan.name}" tier?`)) return;
         router.patch(route('admin.subscriptions.plans.toggle-active', plan.id), {}, { preserveScroll: true });
+    };
+
+    const handleDeletePlan = (plan: Plan) => {
+        if (plan.is_default) {
+            alert(`"${plan.name}" is the default plan and cannot be deleted. Assign a new default first.`);
+            return;
+        }
+        if (!confirm(`Permanently delete the "${plan.name}" tier? Only plans with no subscription history can be removed.`)) return;
+        router.delete(route('admin.subscriptions.plans.destroy', plan.id), { preserveScroll: true });
     };
 
     const handleCancelSubmit = (e: React.FormEvent) => {
@@ -541,6 +551,17 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                             <Power className="h-3 w-3" />
                                             {plan.is_active ? 'Deactivate' : 'Activate'}
                                         </button>
+                                        {!plan.is_default && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeletePlan(plan)}
+                                                className="px-3 py-1 text-xs font-bold uppercase border border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-800 hover:text-white transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                                                title="Permanently delete this tier"
+                                            >
+                                                <Trash2 className="h-3 w-3" />
+                                                Delete
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                             );

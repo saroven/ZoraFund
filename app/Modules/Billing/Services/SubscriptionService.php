@@ -273,4 +273,30 @@ class SubscriptionService
 
         return $subscription->fresh();
     }
+
+    /**
+     * Permanently delete a plan tier. Only plans with no subscription
+     * history (active or canceled) can be removed; anything referenced
+     * must be deactivated instead to preserve the audit trail.
+     */
+    public function deletePlan(SubscriptionPlan $plan, ?Request $request = null): void
+    {
+        abort_if($plan->is_default, 422, 'The default plan cannot be deleted. Assign a new default first.');
+
+        $referenceCount = Subscription::where('plan_id', $plan->id)->count();
+        abort_if($referenceCount > 0, 422, "Cannot delete a plan with subscription history ({$referenceCount} record(s)). Deactivate it instead.");
+
+        $snapshot = $plan->only(['name', 'slug', 'price', 'billing_period']);
+        $plan->delete();
+
+        if ($request && $request->user()) {
+            $this->activityLogger->log(
+                $request,
+                'subscription_plan.deleted',
+                SubscriptionPlan::class,
+                (string) $plan->id,
+                $snapshot
+            );
+        }
+    }
 }

@@ -28,6 +28,10 @@ Route::prefix('admin')
             ->middleware('permission:'.AdminPermission::MANAGE_SUBSCRIPTIONS->value)
             ->name('subscriptions.plans.toggle-active');
 
+        Route::delete('/subscriptions/plans/{plan}', [SubscriptionController::class, 'destroyPlan'])
+            ->middleware('permission:'.AdminPermission::MANAGE_SUBSCRIPTIONS->value)
+            ->name('subscriptions.plans.destroy');
+
         Route::post('/subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancelSubscription'])
             ->middleware('permission:'.AdminPermission::MANAGE_SUBSCRIPTIONS->value)
             ->name('subscriptions.cancel');

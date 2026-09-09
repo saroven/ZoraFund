@@ -98,4 +98,11 @@ class SubscriptionController extends Controller
 
         return back()->with('success', 'Subscription canceled. The user drops to free-baseline access.');
     }
+
+    public function destroyPlan(Request $request, SubscriptionPlan $plan): RedirectResponse
+    {
+        $this->subscriptionService->deletePlan($plan, $request);
+
+        return back()->with('success', "Plan tier '{$plan->name}' deleted permanently.");
+    }
 }
