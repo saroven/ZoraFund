@@ -6,14 +6,18 @@ import {
   RefreshControl,
   ActivityIndicator,
   StyleSheet,
+  TouchableOpacity,
 } from 'react-native';
-import { AlertCircle, CheckCircle2 } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { AlertCircle, CheckCircle2, Plus } from 'lucide-react-native';
 import { useBudgets } from '../../src/api/hooks/useBudgets';
 import { Card } from '../../src/components/ui/Card';
+import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { formatCurrency } from '../../src/utils/currency';
 
 export default function BudgetsScreen() {
+  const router = useRouter();
   const currentMonth = new Date().getMonth() + 1;
   const currentYear = new Date().getFullYear();
 
@@ -22,10 +26,20 @@ export default function BudgetsScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Monthly Budgets</Text>
-        <Text style={styles.subtitle}>
-          Track category limits and monitor your spending thresholds
-        </Text>
+        <View style={styles.headerLeft}>
+          <Text style={styles.title}>Monthly Budgets</Text>
+          <Text style={styles.subtitle}>
+            Track category limits and monitor your spending thresholds
+          </Text>
+        </View>
+        <TouchableOpacity
+          style={styles.addButton}
+          onPress={() => router.push('/modal/budget-form')}
+          activeOpacity={0.8}
+        >
+          <Plus size={18} color="#090D16" />
+          <Text style={styles.addButtonText}>Add</Text>
+        </TouchableOpacity>
       </View>
 
       {isLoading && !budgets ? (
@@ -57,56 +71,71 @@ export default function BudgetsScreen() {
               : colors.primary;
 
             return (
-              <Card style={styles.budgetCard}>
-                <View style={styles.titleRow}>
-                  <Text style={styles.categoryName}>{item.category_name || 'Category'}</Text>
-                  <View style={styles.statusBadge}>
-                    {isOver ? (
-                      <>
-                        <AlertCircle size={14} color={colors.danger} />
-                        <Text style={[styles.statusText, { color: colors.danger }]}>
-                          Over Budget ({Math.round(percentage)}%)
-                        </Text>
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 size={14} color={isWarning ? colors.warning : colors.primary} />
-                        <Text
-                          style={[
-                            styles.statusText,
-                            { color: isWarning ? colors.warning : colors.primary },
-                          ]}
-                        >
-                          {Math.round(percentage)}% used
-                        </Text>
-                      </>
-                    )}
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() =>
+                  router.push({
+                    pathname: '/modal/budget-form',
+                    params: {
+                      id: item.id || '',
+                      categoryId: item.category_id || '',
+                      categoryName: item.category_name || '',
+                      amount: String(item.amount || ''),
+                    },
+                  })
+                }
+              >
+                <Card style={styles.budgetCard}>
+                  <View style={styles.titleRow}>
+                    <Text style={styles.categoryName}>{item.category_name || 'Category'}</Text>
+                    <View style={styles.statusBadge}>
+                      {isOver ? (
+                        <>
+                          <AlertCircle size={14} color={colors.danger} />
+                          <Text style={[styles.statusText, { color: colors.danger }]}>
+                            Over Budget ({Math.round(percentage)}%)
+                          </Text>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 size={14} color={isWarning ? colors.warning : colors.primary} />
+                          <Text
+                            style={[
+                              styles.statusText,
+                              { color: isWarning ? colors.warning : colors.primary },
+                            ]}
+                          >
+                            {Math.round(percentage)}% used
+                          </Text>
+                        </>
+                      )}
+                    </View>
                   </View>
-                </View>
 
-                {/* Progress bar */}
-                <View style={styles.progressBarBackground}>
-                  <View
-                    style={[
-                      styles.progressBarFill,
-                      {
-                        width: `${Math.min(percentage, 100)}%`,
-                        backgroundColor: progressColor,
-                      },
-                    ]}
-                  />
-                </View>
+                  {/* Progress bar */}
+                  <View style={styles.progressBarBackground}>
+                    <View
+                      style={[
+                        styles.progressBarFill,
+                        {
+                          width: `${Math.min(percentage, 100)}%`,
+                          backgroundColor: progressColor,
+                        },
+                      ]}
+                    />
+                  </View>
 
-                {/* Amounts row */}
-                <View style={styles.amountsRow}>
-                  <Text style={styles.amountLabel}>
-                    Spent: <Text style={styles.amountValue}>{formatCurrency(item.spent || 0)}</Text>
-                  </Text>
-                  <Text style={styles.amountLabel}>
-                    Limit: <Text style={styles.amountValue}>{formatCurrency(item.amount || 0)}</Text>
-                  </Text>
-                </View>
-              </Card>
+                  {/* Amounts row */}
+                  <View style={styles.amountsRow}>
+                    <Text style={styles.amountLabel}>
+                      Spent: <Text style={styles.amountValue}>{formatCurrency(item.spent || 0)}</Text>
+                    </Text>
+                    <Text style={styles.amountLabel}>
+                      Limit: <Text style={styles.amountValue}>{formatCurrency(item.amount || 0)}</Text>
+                    </Text>
+                  </View>
+                </Card>
+              </TouchableOpacity>
             );
           }}
           ListEmptyComponent={
@@ -115,6 +144,11 @@ export default function BudgetsScreen() {
               <Text style={styles.emptySubtitle}>
                 Create category spending limits to take control of your cash flow.
               </Text>
+              <Button
+                title="Set First Budget"
+                onPress={() => router.push('/modal/budget-form')}
+                style={styles.emptyButton}
+              />
             </View>
           }
         />
@@ -129,11 +163,38 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 20,
     paddingTop: 54,
     paddingBottom: 14,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+  },
+  headerLeft: {
+    flex: 1,
+  },
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: colors.primary,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#000000',
+    shadowColor: '#000000',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 3,
+  },
+  addButtonText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#090D16',
   },
   title: {
     fontSize: 24,
@@ -216,5 +277,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
     textAlign: 'center',
     paddingHorizontal: 20,
+    marginBottom: 20,
+  },
+  emptyButton: {
+    minWidth: 200,
   },
 });

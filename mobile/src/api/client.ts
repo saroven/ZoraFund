@@ -14,6 +14,68 @@ export type DashboardData = Schemas['DashboardResponse']['data'];
 export type SyncDelta = Schemas['SyncDeltaResponse']['data'];
 export type AppConfig = Schemas['AppConfigResponse']['data'];
 
+export interface HealthDiagnosticItem {
+  key: string;
+  label: string;
+  value: string;
+  score: number;
+  recommendation: string;
+}
+
+export interface HealthDiagnosticsResponse {
+  has_data: boolean;
+  diagnostics: HealthDiagnosticItem[];
+}
+
+export interface InAppNotification {
+  id: string;
+  type: string;
+  data: Record<string, any>;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface NotificationsResponse {
+  success: boolean;
+  data: {
+    notifications: InAppNotification[];
+    unread_count: number;
+    pagination: {
+      current_page: number;
+      per_page: number;
+      total: number;
+      has_more: boolean;
+    };
+  };
+}
+
+export interface FinancialInsight {
+  id: string;
+  title: string;
+  description: string;
+  message?: string;
+  type: string;
+  severity: 'critical' | 'warning' | 'info';
+  is_read: boolean;
+  data?: Record<string, any>;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface InsightsResponse {
+  success: boolean;
+  data: {
+    insights: FinancialInsight[];
+    summary: {
+      total: number;
+      unread: number;
+      critical: number;
+      warning: number;
+      info: number;
+    };
+  };
+}
+
 /**
  * Resolves local backend URL based on execution environment:
  * - Android Emulator: 10.0.2.2 points to host machine
@@ -179,6 +241,10 @@ export class ZoraFundApiClient {
     return this.request<Schemas['HealthScoreResponse']>('/api/v1/health-score');
   }
 
+  getHealthDiagnostics() {
+    return this.request<HealthDiagnosticsResponse>('/api/v1/health-score/diagnostics');
+  }
+
   // ============================================================================
   // Accounts
   // ============================================================================
@@ -220,6 +286,10 @@ export class ZoraFundApiClient {
     return this.request<Schemas['TransactionPaginatedResponse']>(`/api/v1/transactions${query}`);
   }
 
+  getTransaction(transactionId: string) {
+    return this.request<Schemas['TransactionSingleResponse']>(`/api/v1/transactions/${transactionId}`);
+  }
+
   createTransaction(payload: Schemas['StoreTransactionRequest']) {
     return this.request<Schemas['TransactionSingleResponse']>(
       '/api/v1/transactions',
@@ -229,6 +299,13 @@ export class ZoraFundApiClient {
       },
       true // Idempotency-Key enabled
     );
+  }
+
+  updateTransaction(transactionId: string, payload: Schemas['UpdateTransactionRequest']) {
+    return this.request<Schemas['TransactionSingleResponse']>(`/api/v1/transactions/${transactionId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
   }
 
   deleteTransaction(transactionId: string) {
@@ -283,6 +360,12 @@ export class ZoraFundApiClient {
     return this.request<Schemas['BudgetSingleResponse']>('/api/v1/budgets', {
       method: 'POST',
       body: JSON.stringify(payload),
+    });
+  }
+
+  deleteBudget(budgetId: string | number) {
+    return this.request<Schemas['BaseApiResponse']>(`/api/v1/budgets/${budgetId}`, {
+      method: 'DELETE',
     });
   }
 
@@ -369,6 +452,54 @@ export class ZoraFundApiClient {
 
   deleteRecurring(recurringId: string) {
     return this.request<Schemas['BaseApiResponse']>(`/api/v1/recurring/${recurringId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ============================================================================
+  // Notifications & Insights
+  // ============================================================================
+
+  getNotifications(page = 1) {
+    return this.request<NotificationsResponse>(`/api/v1/notifications?page=${page}`);
+  }
+
+  markNotificationRead(id: string) {
+    return this.request<Schemas['BaseApiResponse']>(`/api/v1/notifications/${id}/read`, {
+      method: 'PATCH',
+    });
+  }
+
+  markAllNotificationsRead() {
+    return this.request<Schemas['BaseApiResponse']>('/api/v1/notifications/read-all', {
+      method: 'POST',
+    });
+  }
+
+  deleteNotification(id: string) {
+    return this.request<Schemas['BaseApiResponse']>(`/api/v1/notifications/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  getInsights() {
+    return this.request<InsightsResponse>('/api/v1/insights');
+  }
+
+  markInsightRead(id: string) {
+    return this.request<Schemas['BaseApiResponse']>(`/api/v1/insights/${id}/read`, {
+      method: 'PATCH',
+    });
+  }
+
+  markAllInsightsRead() {
+    return this.request<Schemas['BaseApiResponse']>('/api/v1/insights/mark-all-read', {
+      method: 'POST',
+    });
+  }
+
+  deleteInsight(id: string) {
+    return this.request<Schemas['BaseApiResponse']>(`/api/v1/insights/${id}`, {
       method: 'DELETE',
     });
   }

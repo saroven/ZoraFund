@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { useRouter } from 'expo-router';
 import { ArrowDownLeft, ArrowUpRight, Repeat, Paperclip } from 'lucide-react-native';
 import type { Transaction } from '../../api/client';
 import { colors } from '../../theme/colors';
@@ -8,9 +9,11 @@ import { formatDate } from '../../utils/dates';
 
 interface TransactionItemProps {
   transaction: Transaction;
+  onPress?: () => void;
 }
 
-export function TransactionItem({ transaction }: TransactionItemProps) {
+export function TransactionItem({ transaction, onPress }: TransactionItemProps) {
+  const router = useRouter();
   const isIncome = transaction.type === 'income';
   const isExpense = transaction.type === 'expense';
 
@@ -28,8 +31,23 @@ export function TransactionItem({ transaction }: TransactionItemProps) {
 
   const prefix = isIncome ? '+' : isExpense ? '-' : '';
 
+  const handlePress = () => {
+    if (onPress) {
+      onPress();
+    } else if (transaction.id) {
+      router.push({
+        pathname: '/modal/transaction-detail',
+        params: { id: transaction.id },
+      });
+    }
+  };
+
   return (
-    <View style={styles.container}>
+    <TouchableOpacity
+      style={styles.container}
+      onPress={handlePress}
+      activeOpacity={0.7}
+    >
       <View style={[styles.iconPill, { backgroundColor: `${getAmountColor()}15` }]}>
         {getIcon()}
       </View>
@@ -59,7 +77,7 @@ export function TransactionItem({ transaction }: TransactionItemProps) {
           </Text>
         ) : null}
       </View>
-    </View>
+    </TouchableOpacity>
   );
 }
 

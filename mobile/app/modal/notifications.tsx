@@ -1,0 +1,331 @@
+import React from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  TouchableOpacity,
+  RefreshControl,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { X, Bell, CheckCheck, Trash2, AlertCircle, Info, CheckCircle2 } from 'lucide-react-native';
+import {
+  useNotifications,
+  useMarkNotificationRead,
+  useMarkAllNotificationsRead,
+  useDeleteNotification,
+} from '../../src/api/hooks/useNotifications';
+import { Card } from '../../src/components/ui/Card';
+import { colors } from '../../src/theme/colors';
+import { formatDate } from '../../src/utils/dates';
+
+export default function NotificationsModal() {
+  const router = useRouter();
+  const { data, isLoading, refetch, isRefetching } = useNotifications();
+  const markReadMutation = useMarkNotificationRead();
+  const markAllReadMutation = useMarkAllNotificationsRead();
+  const deleteMutation = useDeleteNotification();
+
+  const notifications = data?.notifications || [];
+  const unreadCount = data?.unread_count || 0;
+
+  const handleMarkAllRead = () => {
+    if (unreadCount === 0) return;
+    markAllReadMutation.mutate(undefined, {
+      onError: (err: any) => Alert.alert('Error', err.message || 'Could not mark all as read.'),
+    });
+  };
+
+  const handleNotificationPress = (id: string, isRead: boolean) => {
+    if (!isRead) {
+      markReadMutation.mutate(id);
+    }
+  };
+
+  const handleDelete = (id: string) => {
+    deleteMutation.mutate(id, {
+      onError: (err: any) => Alert.alert('Error', err.message || 'Could not delete notification.'),
+    });
+  };
+
+  const getNotificationIcon = (type: string, isRead: boolean) => {
+    const iconColor = isRead ? colors.textMuted : colors.primary;
+    if (type.toLowerCase().includes('alert') || type.toLowerCase().includes('warning')) {
+      return <AlertCircle size={20} color={isRead ? colors.textMuted : colors.warning} />;
+    }
+    if (type.toLowerCase().includes('success')) {
+      return <CheckCircle2 size={20} color={isRead ? colors.textMuted : colors.primary} />;
+    }
+    return <Bell size={20} color={iconColor} />;
+  };
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.handle} />
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <Text style={styles.headerTitle}>Notifications</Text>
+          {unreadCount > 0 && (
+            <View style={styles.unreadBadge}>
+              <Text style={styles.unreadBadgeText}>{unreadCount} NEW</Text>
+            </View>
+          )}
+        </View>
+        <View style={styles.headerRight}>
+          {unreadCount > 0 && (
+            <TouchableOpacity
+              style={styles.markAllBtn}
+              onPress={handleMarkAllRead}
+              disabled={markAllReadMutation.isPending}
+            >
+              <CheckCheck size={16} color={colors.primary} />
+              <Text style={styles.markAllText}>Mark all read</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <X size={22} color={colors.textMuted} />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {isLoading && !data ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : (
+        <FlatList
+          data={notifications}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={refetch}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
+          renderItem={({ item }) => {
+            const isRead = Boolean(item.read_at);
+            const title = item.data?.title || item.type || 'Notification';
+            const message = item.data?.message || item.data?.body || item.data?.description || '';
+
+            return (
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => handleNotificationPress(item.id, isRead)}
+              >
+                <Card style={[styles.notificationCard, !isRead && styles.notificationCardUnread]}>
+                  <View style={styles.cardContent}>
+                    <View
+                      style={[
+                        styles.iconBox,
+                        { backgroundColor: isRead ? `${colors.border}50` : `${colors.primary}20` },
+                      ]}
+                    >
+                      {getNotificationIcon(item.type, isRead)}
+                    </View>
+
+                    <View style={styles.textContainer}>
+                      <View style={styles.titleRow}>
+                        <Text style={[styles.title, !isRead && styles.titleUnread]} numberOfLines={1}>
+                          {title}
+                        </Text>
+                        {!isRead && <View style={styles.dot} />}
+                      </View>
+                      {Boolean(message) && (
+                        <Text style={styles.message} numberOfLines={2}>
+                          {message}
+                        </Text>
+                      )}
+                      <Text style={styles.time}>{formatDate(item.created_at)}</Text>
+                    </View>
+
+                    <TouchableOpacity
+                      style={styles.deleteButton}
+                      onPress={() => handleDelete(item.id)}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    >
+                      <Trash2 size={16} color={colors.textMuted} />
+                    </TouchableOpacity>
+                  </View>
+                </Card>
+              </TouchableOpacity>
+            );
+          }}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <View style={styles.emptyIconCircle}>
+                <Bell size={32} color={colors.textMuted} />
+              </View>
+              <Text style={styles.emptyTitle}>No Notifications</Text>
+              <Text style={styles.emptyDesc}>
+                You are all caught up! Account alerts, budget warnings, and scheduled reminders will appear here.
+              </Text>
+            </View>
+          }
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  unreadBadge: {
+    backgroundColor: `${colors.primary}25`,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: `${colors.primary}50`,
+  },
+  unreadBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  markAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  markAllText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  listContent: {
+    padding: 20,
+    paddingBottom: 60,
+  },
+  notificationCard: {
+    marginBottom: 10,
+    padding: 14,
+  },
+  notificationCardUnread: {
+    borderColor: `${colors.primary}60`,
+  },
+  cardContent: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  iconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  textContainer: {
+    flex: 1,
+    marginRight: 8,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 3,
+  },
+  title: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    flex: 1,
+  },
+  titleUnread: {
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.primary,
+  },
+  message: {
+    fontSize: 13,
+    color: colors.textMuted,
+    lineHeight: 18,
+    marginBottom: 4,
+  },
+  time: {
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  deleteButton: {
+    padding: 4,
+  },
+  emptyContainer: {
+    paddingVertical: 80,
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  emptyIconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginBottom: 6,
+  },
+  emptyDesc: {
+    fontSize: 13,
+    color: colors.textMuted,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+});

@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { ShieldCheck } from 'lucide-react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ShieldCheck, ShieldAlert, ChevronRight } from 'lucide-react-native';
 import { Card } from '../ui/Card';
 import { colors } from '../../theme/colors';
 
@@ -10,7 +11,11 @@ interface HealthScoreBadgeProps {
 }
 
 export function HealthScoreBadge({ score, grade }: HealthScoreBadgeProps) {
+  const router = useRouter();
+  const isUnrated = !grade || grade.toLowerCase() === 'unrated';
+
   const getGradeColor = () => {
+    if (isUnrated) return colors.textMuted;
     if (score >= 80) return colors.primary;
     if (score >= 65) return colors.secondary;
     if (score >= 50) return colors.warning;
@@ -20,23 +25,52 @@ export function HealthScoreBadge({ score, grade }: HealthScoreBadgeProps) {
   const gradeColor = getGradeColor();
 
   return (
-    <Card style={styles.card}>
-      <View style={styles.content}>
-        <View style={[styles.iconContainer, { backgroundColor: `${gradeColor}20` }]}>
-          <ShieldCheck size={24} color={gradeColor} />
-        </View>
-        <View style={styles.textContainer}>
-          <Text style={styles.title}>Financial Health Score</Text>
-          <Text style={styles.subtitle}>Based on savings, debt ratio, and budget discipline</Text>
-        </View>
-        <View style={styles.scoreContainer}>
-          <Text style={[styles.score, { color: gradeColor }]}>{score}</Text>
-          <View style={[styles.gradePill, { backgroundColor: gradeColor }]}>
-            <Text style={styles.gradeText}>{grade}</Text>
+    <TouchableOpacity
+      activeOpacity={0.8}
+      onPress={() => router.push('/modal/health-diagnostics')}
+    >
+      <Card style={styles.card}>
+        <View style={styles.content}>
+          <View style={[styles.iconContainer, { backgroundColor: `${gradeColor}20` }]}>
+            {isUnrated ? (
+              <ShieldAlert size={24} color={colors.textMuted} />
+            ) : (
+              <ShieldCheck size={24} color={gradeColor} />
+            )}
           </View>
+          <View style={styles.textContainer}>
+            <Text style={styles.title}>Financial Health Score</Text>
+            <Text style={styles.subtitle}>
+              {isUnrated
+                ? 'Tap to view diagnostics & unlock score'
+                : 'Based on savings, debt ratio, and budget discipline'}
+            </Text>
+          </View>
+          <View style={styles.scoreContainer}>
+            <Text style={[styles.score, { color: gradeColor }]}>
+              {isUnrated ? '--' : score}
+            </Text>
+            <View
+              style={[
+                styles.gradePill,
+                { backgroundColor: isUnrated ? colors.surface : gradeColor },
+                isUnrated && { borderWidth: 1, borderColor: colors.border },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.gradeText,
+                  isUnrated && { color: colors.textMuted, fontSize: 10 },
+                ]}
+              >
+                {isUnrated ? 'UNRATED' : grade}
+              </Text>
+            </View>
+          </View>
+          <ChevronRight size={18} color={colors.textMuted} />
         </View>
-      </View>
-    </Card>
+      </Card>
+    </TouchableOpacity>
   );
 }
 

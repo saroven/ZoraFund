@@ -12,6 +12,19 @@ class StoreBudgetRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('year') && $this->has('month') && is_numeric($this->month)) {
+            $this->merge([
+                'month' => sprintf('%04d-%02d', (int) $this->year, (int) $this->month),
+            ]);
+        } elseif (! $this->has('month')) {
+            $this->merge([
+                'month' => now()->format('Y-m'),
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         return [

@@ -25,3 +25,14 @@ export function useSetBudget() {
     },
   });
 }
+
+export function useDeleteBudget() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (budgetId: string | number) => api.deleteBudget(budgetId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['budgets'] });
+    },
+  });
+}

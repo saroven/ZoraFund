@@ -21,6 +21,7 @@ import {
   ChevronRight,
   Lock,
   RefreshCcw,
+  Sparkles,
 } from 'lucide-react-native';
 import { useAuthStore } from '../../src/store/authStore';
 import { useLogout, useDeleteAccount } from '../../src/api/hooks/useAuth';
@@ -139,6 +140,26 @@ export default function MoreScreen() {
         {/* General Options */}
         <Text style={styles.sectionHeader}>WEALTH TOOLS</Text>
         <Card style={styles.menuCard}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/insights')}>
+            <View style={styles.menuItemLeft}>
+              <Sparkles size={20} color={colors.primary} />
+              <Text style={styles.menuItemText}>AI Financial Insights</Text>
+            </View>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/health-diagnostics')}>
+            <View style={styles.menuItemLeft}>
+              <Shield size={20} color={colors.secondary} />
+              <Text style={styles.menuItemText}>Health Diagnostics</Text>
+            </View>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
           <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(tabs)/debts')}>
             <View style={styles.menuItemLeft}>
               <Scale size={20} color={colors.secondary} />
@@ -169,8 +190,18 @@ export default function MoreScreen() {
         </Card>
 
         {/* Security & Account Actions */}
-        <Text style={styles.sectionHeader}>ACCOUNT & SECURITY</Text>
+        <Text style={styles.sectionHeader}>ACCOUNT & NOTIFICATIONS</Text>
         <Card style={styles.menuCard}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/notifications')}>
+            <View style={styles.menuItemLeft}>
+              <Bell size={20} color={colors.primary} />
+              <Text style={styles.menuItemText}>Notifications</Text>
+            </View>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
           <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/change-password')}>
             <View style={styles.menuItemLeft}>
               <Lock size={20} color={colors.secondary} />

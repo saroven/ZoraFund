@@ -41,7 +41,7 @@ export default function DashboardScreen() {
             <Text style={styles.greeting}>Good day,</Text>
             <Text style={styles.userName}>{user?.name || 'Explorer'} 👋</Text>
           </View>
-          <TouchableOpacity style={styles.bellButton} onPress={() => router.push('/(tabs)/more')}>
+          <TouchableOpacity style={styles.bellButton} onPress={() => router.push('/modal/notifications')}>
             <Bell size={20} color={colors.textPrimary} />
             {(dashboard?.unread_notifications_count || 0) > 0 && (
               <View style={styles.notificationBadge} />

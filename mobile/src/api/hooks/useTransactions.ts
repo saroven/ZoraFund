@@ -47,6 +47,50 @@ export function useCreateTransaction() {
   });
 }
 
+export function useTransaction(id?: string) {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  return useQuery({
+    queryKey: ['transaction', id],
+    queryFn: async () => {
+      if (!id) return null;
+      const response = await api.getTransaction(id);
+      return response.data;
+    },
+    enabled: isAuthenticated && Boolean(id),
+  });
+}
+
+export function useUpdateTransaction() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: Schemas['UpdateTransactionRequest'] }) =>
+      api.updateTransaction(id, payload),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['transaction', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['budgets'] });
+    },
+  });
+}
+
+export function useDeleteTransaction() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (transactionId: string) => api.deleteTransaction(transactionId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['budgets'] });
+    },
+  });
+}
+
 export function useUploadReceipt() {
   const queryClient = useQueryClient();
 
@@ -62,8 +106,9 @@ export function useUploadReceipt() {
       filename?: string;
       mimeType?: string;
     }) => api.uploadReceipt(transactionId, fileUri, filename, mimeType),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['transaction', variables.transactionId] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
@@ -74,8 +119,9 @@ export function useDeleteReceipt() {
 
   return useMutation({
     mutationFn: (transactionId: string) => api.deleteReceipt(transactionId),
-    onSuccess: () => {
+    onSuccess: (_, transactionId) => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['transaction', transactionId] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
