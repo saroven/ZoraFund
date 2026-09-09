@@ -23,4 +23,8 @@ Route::prefix('admin')
         Route::delete('/users/{user}/force', [AdminController::class, 'forceDelete'])
             ->middleware('permission:delete-users')
             ->name('users.force-destroy');
+
+        Route::get('/logs', [AdminController::class, 'logs'])
+            ->middleware('permission:view-activity-logs')
+            ->name('logs.index');
     });

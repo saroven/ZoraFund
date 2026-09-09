@@ -24,6 +24,7 @@ class AdminRolesAndPermissionsSeeder extends Seeder
             'suspend-users',
             'delete-users',
             'manage-subscriptions',
+            'view-activity-logs',
         ];
 
         $permissionModels = [];
@@ -42,6 +43,7 @@ class AdminRolesAndPermissionsSeeder extends Seeder
         $supportRole->syncPermissions([
             'view-admin-panel',
             'view-users',
+            'view-activity-logs',
         ]);
     }
 }

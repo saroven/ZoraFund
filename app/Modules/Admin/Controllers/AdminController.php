@@ -4,6 +4,7 @@ namespace App\Modules\Admin\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Admin\Models\AdminActivityLog;
 use App\Modules\Admin\Services\AdminActivityLogger;
 use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Http\RedirectResponse;
@@ -153,5 +154,53 @@ class AdminController extends Controller
         $this->logger->log($request, 'user.force_delete', User::class, $userId);
 
         return redirect()->route('admin.users.index')->with('success', 'User permanently deleted.');
+    }
+
+    /**
+     * Display paginated admin activity log entries.
+     */
+    public function logs(Request $request): Response
+    {
+        $search = trim((string) $request->query('search'));
+        $actionFilter = $request->query('action');
+
+        $logs = AdminActivityLog::with('adminUser')
+            ->when(strlen($search) >= 2, function ($query) use ($search) {
+                $escaped = addcslashes($search, '%_');
+                $query->where(function ($q) use ($escaped) {
+                    $q->where('action', 'like', "%{$escaped}%")
+                        ->orWhere('ip_address', 'like', "%{$escaped}%")
+                        ->orWhere('target_id', 'like', "%{$escaped}%")
+                        ->orWhereHas('adminUser', function ($uq) use ($escaped) {
+                            $uq->where('email', 'like', "%{$escaped}%")
+                                ->orWhere('name', 'like', "%{$escaped}%");
+                        });
+                });
+            })
+            ->when($actionFilter, function ($query, $action) {
+                $query->where('action', $action);
+            })
+            ->orderBy('created_at', 'desc')
+            ->paginate(20)
+            ->withQueryString();
+
+        $stats = [
+            'totalLogs' => AdminActivityLog::count(),
+            'uniqueAdmins' => AdminActivityLog::distinct('admin_user_id')->whereNotNull('admin_user_id')->count('admin_user_id'),
+            'todayCount' => AdminActivityLog::whereDate('created_at', now()->toDateString())->count(),
+            'userActionsCount' => AdminActivityLog::where('action', 'like', 'user.%')->count(),
+        ];
+
+        $distinctActions = AdminActivityLog::distinct()->pluck('action');
+
+        return Inertia::render('Admin/Logs/Index', [
+            'logs' => $logs,
+            'stats' => $stats,
+            'distinctActions' => $distinctActions,
+            'filters' => [
+                'search' => $search,
+                'action' => $actionFilter,
+            ],
+        ]);
     }
 }
