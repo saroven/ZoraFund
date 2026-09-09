@@ -1,6 +1,6 @@
-import React from 'react';
+﻿import React from 'react';
 import { Tabs, useRouter } from 'expo-router';
-import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import { TouchableOpacity, StyleSheet } from 'react-native';
 import { LayoutDashboard, Wallet, Receipt, PieChart, Menu, Plus } from 'lucide-react-native';
 import { colors } from '../../src/theme/colors';
 
@@ -53,9 +53,13 @@ export default function TabsLayout() {
             tabBarIcon: ({ color, size }) => <Menu size={size} color={color} />,
           }}
         />
+        {/* Hidden from tab bar, navigable via router.push from More screen */}
+        <Tabs.Screen name="goals" options={{ href: null }} />
+        <Tabs.Screen name="debts" options={{ href: null }} />
+        <Tabs.Screen name="recurring" options={{ href: null }} />
       </Tabs>
 
-      {/* Floating Action Button for Quick Add Transaction */}
+      {/* Floating Action Button */}
       <TouchableOpacity
         activeOpacity={0.85}
         style={styles.fab}

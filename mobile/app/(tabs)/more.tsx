@@ -8,6 +8,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import {
   User,
   Shield,
@@ -18,6 +19,8 @@ import {
   Scale,
   Target,
   ChevronRight,
+  Lock,
+  RefreshCcw,
 } from 'lucide-react-native';
 import { useAuthStore } from '../../src/store/authStore';
 import { useLogout, useDeleteAccount } from '../../src/api/hooks/useAuth';
@@ -27,7 +30,9 @@ import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 
+
 export default function MoreScreen() {
+  const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const logoutMutation = useLogout();
   const deleteAccountMutation = useDeleteAccount();
@@ -96,20 +101,23 @@ export default function MoreScreen() {
         </View>
 
         {/* User Profile Card */}
-        <Card style={styles.profileCard}>
-          <View style={styles.avatar}>
-            <User size={28} color={colors.primary} />
-          </View>
-          <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>{user?.name || 'User'}</Text>
-            <Text style={styles.profileEmail}>{user?.email}</Text>
-            <View style={styles.tierPill}>
-              <Text style={styles.tierText}>
-                Plan: {(user?.tier || 'FREE').toUpperCase()} • {user?.currency || 'BDT'}
-              </Text>
+        <TouchableOpacity activeOpacity={0.85} onPress={() => router.push('/modal/edit-profile')}>
+          <Card style={styles.profileCard}>
+            <View style={styles.avatar}>
+              <User size={28} color={colors.primary} />
             </View>
-          </View>
-        </Card>
+            <View style={styles.profileInfo}>
+              <Text style={styles.profileName}>{user?.name || 'User'}</Text>
+              <Text style={styles.profileEmail}>{user?.email}</Text>
+              <View style={styles.tierPill}>
+                <Text style={styles.tierText}>
+                  Plan: {(user?.tier || 'FREE').toUpperCase()} • {user?.currency || 'BDT'}
+                </Text>
+              </View>
+            </View>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </Card>
+        </TouchableOpacity>
 
         {/* Sync & Refresh Button */}
         <TouchableOpacity
@@ -131,17 +139,17 @@ export default function MoreScreen() {
         {/* General Options */}
         <Text style={styles.sectionHeader}>WEALTH TOOLS</Text>
         <Card style={styles.menuCard}>
-          <TouchableOpacity style={styles.menuItem}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(tabs)/debts')}>
             <View style={styles.menuItemLeft}>
               <Scale size={20} color={colors.secondary} />
-              <Text style={styles.menuItemText}>Debt Payoff Simulator</Text>
+              <Text style={styles.menuItemText}>Debt Tracker</Text>
             </View>
             <ChevronRight size={18} color={colors.textMuted} />
           </TouchableOpacity>
 
           <View style={styles.menuDivider} />
 
-          <TouchableOpacity style={styles.menuItem}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(tabs)/goals')}>
             <View style={styles.menuItemLeft}>
               <Target size={20} color={colors.primary} />
               <Text style={styles.menuItemText}>Savings Goals</Text>
@@ -151,10 +159,10 @@ export default function MoreScreen() {
 
           <View style={styles.menuDivider} />
 
-          <TouchableOpacity style={styles.menuItem}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(tabs)/recurring')}>
             <View style={styles.menuItemLeft}>
-              <Bell size={20} color={colors.warning} />
-              <Text style={styles.menuItemText}>Notification Rules</Text>
+              <RefreshCcw size={20} color={colors.warning} />
+              <Text style={styles.menuItemText}>Recurring Transactions</Text>
             </View>
             <ChevronRight size={18} color={colors.textMuted} />
           </TouchableOpacity>
@@ -163,6 +171,16 @@ export default function MoreScreen() {
         {/* Security & Account Actions */}
         <Text style={styles.sectionHeader}>ACCOUNT & SECURITY</Text>
         <Card style={styles.menuCard}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/change-password')}>
+            <View style={styles.menuItemLeft}>
+              <Lock size={20} color={colors.secondary} />
+              <Text style={styles.menuItemText}>Change Password</Text>
+            </View>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
           <TouchableOpacity style={styles.menuItem} onPress={handleLogout}>
             <View style={styles.menuItemLeft}>
               <LogOut size={20} color={colors.secondary} />

@@ -257,6 +257,104 @@ export class ZoraFundApiClient {
   }
 
   // ============================================================================
+  // Goals
+  // ============================================================================
+
+  getGoals() {
+    return this.request<Schemas['GoalListResponse']>('/api/v1/goals');
+  }
+
+  createGoal(payload: Schemas['StoreGoalRequest']) {
+    return this.request<Schemas['GoalSingleResponse']>(
+      '/api/v1/goals',
+      { method: 'POST', body: JSON.stringify(payload) },
+      true
+    );
+  }
+
+  updateGoal(goalId: string, payload: Schemas['UpdateGoalRequest']) {
+    return this.request<Schemas['GoalSingleResponse']>(`/api/v1/goals/${goalId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  deleteGoal(goalId: string) {
+    return this.request<Schemas['BaseApiResponse']>(`/api/v1/goals/${goalId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ============================================================================
+  // Debts
+  // ============================================================================
+
+  getDebts() {
+    return this.request<Schemas['DebtListResponse']>('/api/v1/debts');
+  }
+
+  createDebt(payload: Schemas['StoreDebtRequest']) {
+    return this.request<Schemas['DebtSingleResponse']>(
+      '/api/v1/debts',
+      { method: 'POST', body: JSON.stringify(payload) },
+      true
+    );
+  }
+
+  updateDebt(debtId: string, payload: Schemas['UpdateDebtRequest']) {
+    return this.request<Schemas['DebtSingleResponse']>(`/api/v1/debts/${debtId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  deleteDebt(debtId: string) {
+    return this.request<Schemas['BaseApiResponse']>(`/api/v1/debts/${debtId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ============================================================================
+  // Recurring Transactions
+  // ============================================================================
+
+  getRecurring() {
+    return this.request<Schemas['RecurringListResponse']>('/api/v1/recurring');
+  }
+
+  createRecurring(payload: Schemas['StoreRecurringRequest']) {
+    return this.request<Schemas['RecurringSingleResponse']>(
+      '/api/v1/recurring',
+      { method: 'POST', body: JSON.stringify(payload) },
+      true
+    );
+  }
+
+  updateRecurring(recurringId: string, payload: Schemas['UpdateRecurringRequest']) {
+    return this.request<Schemas['RecurringSingleResponse']>(`/api/v1/recurring/${recurringId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  deleteRecurring(recurringId: string) {
+    return this.request<Schemas['BaseApiResponse']>(`/api/v1/recurring/${recurringId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ============================================================================
+  // Profile & Security
+  // ============================================================================
+
+  changePassword(payload: { current_password: string; password: string; password_confirmation: string }) {
+    return this.request<Schemas['BaseApiResponse']>('/api/v1/auth/password', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  // ============================================================================
   // Offline Delta Sync & Batch Mutation
   // ============================================================================
 
