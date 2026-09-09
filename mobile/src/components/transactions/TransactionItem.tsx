@@ -1,0 +1,103 @@
+import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+import { ArrowDownLeft, ArrowUpRight, Repeat } from 'lucide-react-native';
+import type { Transaction } from '../../api/client';
+import { colors } from '../../theme/colors';
+import { formatCurrency } from '../../utils/currency';
+import { formatDate } from '../../utils/dates';
+
+interface TransactionItemProps {
+  transaction: Transaction;
+}
+
+export function TransactionItem({ transaction }: TransactionItemProps) {
+  const isIncome = transaction.type === 'income';
+  const isExpense = transaction.type === 'expense';
+
+  const getAmountColor = () => {
+    if (isIncome) return colors.income;
+    if (isExpense) return colors.expense;
+    return colors.transfer;
+  };
+
+  const getIcon = () => {
+    if (isIncome) return <ArrowDownLeft size={18} color={colors.income} />;
+    if (isExpense) return <ArrowUpRight size={18} color={colors.expense} />;
+    return <Repeat size={18} color={colors.transfer} />;
+  };
+
+  const prefix = isIncome ? '+' : isExpense ? '-' : '';
+
+  return (
+    <View style={styles.container}>
+      <View style={[styles.iconPill, { backgroundColor: `${getAmountColor()}15` }]}>
+        {getIcon()}
+      </View>
+
+      <View style={styles.details}>
+        <Text style={styles.description} numberOfLines={1}>
+          {transaction.description || transaction.category?.name || 'Transaction'}
+        </Text>
+        <Text style={styles.subtext} numberOfLines={1}>
+          {transaction.category?.name ? `${transaction.category.name} • ` : ''}
+          {formatDate(transaction.transaction_date || '')}
+        </Text>
+      </View>
+
+      <View style={styles.amountContainer}>
+        <Text style={[styles.amount, { color: getAmountColor() }]}>
+          {prefix}{formatCurrency(transaction.amount || 0, transaction.currency || 'BDT')}
+        </Text>
+        {transaction.account?.name ? (
+          <Text style={styles.accountText} numberOfLines={1}>
+            {transaction.account.name}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  iconPill: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  details: {
+    flex: 1,
+    marginRight: 10,
+  },
+  description: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    marginBottom: 3,
+  },
+  subtext: {
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+  amountContainer: {
+    alignItems: 'flex-end',
+  },
+  amount: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginBottom: 3,
+  },
+  accountText: {
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+});

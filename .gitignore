@@ -13,7 +13,7 @@
 /.vscode
 /.zed
 /auth.json
-/node_modules
+node_modules/
 /public/build
 /public/hot
 /public/storage
@@ -24,3 +24,17 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Mobile & React Native / Expo
+.expo/
+mobile/.expo/
+mobile/.env
+mobile/.env.local
+mobile/.env.*.local
+mobile/dist/
+mobile/web-build/
+*.jks
+*.p8
+*.p12
+*.keystore
+*.mobileprovision
