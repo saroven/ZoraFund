@@ -12,6 +12,8 @@ use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Snapshot\Models\Snapshot;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
+use App\Modules\Billing\Models\Subscription;
+use App\Modules\Billing\Models\SubscriptionPlan;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -58,6 +60,50 @@ class DemoDataSeeder extends Seeder
         }
 
         User::where('email', 'demo@pwms.test')->first()?->assignRole('superadmin');
+
+        // Assign subscription plans to demo users
+        $this->assignSubscriptionPlans();
+    }
+
+    /**
+     * Give the demo user a Premium plan (all features unlocked)
+     * and the test user a Free plan.
+     */
+    private function assignSubscriptionPlans(): void
+    {
+        $premiumPlan = SubscriptionPlan::where('slug', 'premium')->first();
+        $freePlan = SubscriptionPlan::where('slug', 'free')->first();
+
+        if (! $premiumPlan || ! $freePlan) {
+            return; // Plans not seeded yet
+        }
+
+        $demoUser = User::where('email', 'demo@pwms.test')->first();
+        $testUser = User::where('email', 'test@example.com')->first();
+
+        // Demo user gets Premium — all features unlocked for showcase
+        if ($demoUser && ! Subscription::where('user_id', $demoUser->id)->where('status', 'active')->exists()) {
+            Subscription::create([
+                'user_id' => $demoUser->id,
+                'plan_id' => $premiumPlan->id,
+                'status' => 'active',
+                'gateway' => 'promo_grant',
+                'grant_reason' => 'Demo account — all features unlocked.',
+                'starts_at' => now(),
+            ]);
+        }
+
+        // Test user gets Free tier
+        if ($testUser && ! Subscription::where('user_id', $testUser->id)->where('status', 'active')->exists()) {
+            Subscription::create([
+                'user_id' => $testUser->id,
+                'plan_id' => $freePlan->id,
+                'status' => 'active',
+                'gateway' => 'manual_admin',
+                'grant_reason' => 'Default free plan for test user.',
+                'starts_at' => now(),
+            ]);
+        }
     }
 
     private function seedCategories(User $user): void

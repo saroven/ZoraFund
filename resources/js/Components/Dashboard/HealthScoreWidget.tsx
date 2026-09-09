@@ -21,6 +21,7 @@ interface HealthData {
 
 interface Props {
     healthScore: HealthData;
+    onViewDiagnostics?: () => void;
 }
 
 type FactorKey = keyof HealthData['subs'];
@@ -117,7 +118,7 @@ function ScoreRing({ score, grade, size = 120 }: { score: number; grade: HealthD
     );
 }
 
-export default function HealthScoreWidget({ healthScore }: Props) {
+export default function HealthScoreWidget({ healthScore, onViewDiagnostics }: Props) {
     const { composite, grade, subs } = healthScore;
     const cfg = GRADE_CONFIG[grade];
 
@@ -131,7 +132,22 @@ export default function HealthScoreWidget({ healthScore }: Props) {
     const strongMeta = FACTOR_META[strongKey];
 
     return (
-        <WidgetShell eyebrow="Financial Resilience" title="Health Score">
+        <WidgetShell
+            eyebrow="Financial Resilience"
+            title="Health Score"
+            actionNode={
+                onViewDiagnostics && (
+                    <button
+                        type="button"
+                        onClick={onViewDiagnostics}
+                        className="text-xs font-mono font-bold text-slate-700 hover:text-slate-900 inline-flex items-center gap-1 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900 rounded-xs cursor-pointer"
+                    >
+                        <span>View Diagnostics</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                )
+            }
+        >
             {/* Header strip: ring + grade verdict + strongest factor */}
             <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 pb-5 border-b border-slate-200">
                 <ScoreRing score={composite} grade={grade} size={84} />

@@ -8,12 +8,14 @@ export function WidgetShell({
     title,
     actionHref,
     actionLabel = 'View All',
+    actionNode,
     children,
 }: {
     eyebrow: string;
     title: string;
     actionHref?: string;
     actionLabel?: string;
+    actionNode?: ReactNode;
     children: ReactNode;
 }) {
     return (
@@ -25,7 +27,9 @@ export function WidgetShell({
                     </span>
                     <h3 className="font-serif text-xl font-bold text-slate-900">{title}</h3>
                 </div>
-                {actionHref && (
+                {actionNode ? (
+                    actionNode
+                ) : actionHref ? (
                     <Link
                         href={actionHref}
                         className="text-xs font-mono font-bold text-slate-700 hover:text-slate-900 inline-flex items-center gap-1 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900 rounded-xs"
@@ -34,7 +38,7 @@ export function WidgetShell({
                         <span>{actionLabel}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
-                )}
+                ) : null}
             </div>
             {children}
         </div>

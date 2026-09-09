@@ -24,6 +24,7 @@ class ModuleServiceProvider extends ServiceProvider
         'Notification',
         'Admin',
         'Billing',
+        'HealthScore',
     ];
 
     /**

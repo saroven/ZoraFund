@@ -5,6 +5,7 @@ import { DashboardSkeleton } from '@/Components/Dashboard/WidgetParts';
 import FinancialHero from '@/Components/Dashboard/FinancialHero';
 import AnalyticsHub from '@/Components/Dashboard/AnalyticsHub';
 import HealthScoreWidget from '@/Components/Dashboard/HealthScoreWidget';
+import HealthDiagnosticsPanel from '@/Components/Dashboard/HealthDiagnosticsPanel';
 import CashflowForecastWidget from '@/Components/Dashboard/CashflowForecastWidget';
 import AccountsPortfolio from '@/Components/Dashboard/AccountsPortfolio';
 import WealthTargetsWidget from '@/Components/Dashboard/WealthTargetsWidget';
@@ -35,6 +36,7 @@ interface Props {
     recurringSummary?: any;
     accounts?: any[];
     healthScore?: any;
+    healthDiagnosticsEnabled?: boolean;
     netWorthBreakdown?: any[];
     forecast?: any;
 }
@@ -56,10 +58,12 @@ export default function Dashboard({
     recurringSummary,
     accounts = [],
     healthScore,
+    healthDiagnosticsEnabled = false,
     netWorthBreakdown = [],
     forecast,
 }: Props) {
     const [quickActionModalOpen, setQuickActionModalOpen] = useState(false);
+    const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
     const [quickActionType, setQuickActionType] = useState<QuickActionType>('transfer');
     const [navPending, setNavPending] = useState(false);
 
@@ -117,7 +121,10 @@ export default function Dashboard({
 
                 {/* LEVEL 1.5: Financial Health Score */}
                 {healthScore && (
-                    <HealthScoreWidget healthScore={healthScore} />
+                    <HealthScoreWidget
+                        healthScore={healthScore}
+                        onViewDiagnostics={() => setDiagnosticsOpen(true)}
+                    />
                 )}
 
                 {/* LEVEL 2: Financial Performance & Analytics Engine */}
@@ -173,6 +180,12 @@ export default function Dashboard({
             </div>
 
             {/* Quick Action Modal Triggered from Hero */}
+            <HealthDiagnosticsPanel
+                isOpen={diagnosticsOpen}
+                onClose={() => setDiagnosticsOpen(false)}
+                enabled={healthDiagnosticsEnabled}
+            />
+
             <QuickActionModal
                 isOpen={quickActionModalOpen}
                 onClose={() => setQuickActionModalOpen(false)}

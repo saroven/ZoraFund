@@ -6,6 +6,7 @@ use App\Modules\Account\Services\AccountService;
 use App\Modules\Debt\Services\DebtService;
 use App\Modules\Goal\Services\GoalService;
 use App\Modules\HealthScore\Services\HealthScoreService;
+use App\Modules\HealthScore\Services\DiagnosticsService;
 use App\Modules\Transaction\Services\TransactionService;
 use Mockery;
 use Tests\TestCase;
@@ -30,7 +31,9 @@ class HealthScoreServiceTest extends TestCase
         $accounts = Mockery::mock(AccountService::class);
         $accounts->shouldReceive('getLiquidAssets')->andReturn($liquid);
 
-        return new HealthScoreService($accounts, $debts, $goalsService, $transactions);
+        $diagnostics = Mockery::mock(DiagnosticsService::class);
+
+        return new HealthScoreService($accounts, $debts, $goalsService, $transactions, $diagnostics);
     }
 
     public function test_weights_sum_to_one(): void
