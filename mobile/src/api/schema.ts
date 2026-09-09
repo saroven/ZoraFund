@@ -507,7 +507,7 @@ export interface paths {
         put?: never;
         /**
          * Upload and attach a receipt file
-         * @description Uploads a receipt image (JPEG, PNG, WebP) or PDF (up to 10MB) and attaches it to the transaction.
+         * @description Uploads a receipt image (JPEG, PNG, WebP) or PDF (up to 10MB) and attaches it to the transaction. Requires an active Pro or Premium subscription with receipt_uploads_enabled entitlement.
          */
         post: operations["transactionsUploadReceipt"];
         /**
@@ -2981,6 +2981,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };

@@ -137,6 +137,98 @@ class SubscriptionService
         });
     }
 
+    public function subscribeUser(User $user, SubscriptionPlan $plan, string $gateway = 'self_serve', ?Request $request = null): Subscription
+    {
+        if ($user->trashed()) {
+            throw ValidationException::withMessages(['plan_id' => 'Cannot subscribe a deleted user.']);
+        }
+
+        if ((bool) ($user->is_suspended ?? false)) {
+            throw ValidationException::withMessages(['plan_id' => 'Cannot subscribe a suspended user account.']);
+        }
+
+        if (! $plan->is_active) {
+            throw ValidationException::withMessages(['plan_id' => 'Cannot subscribe to an inactive plan tier.']);
+        }
+
+        return DB::transaction(function () use ($user, $plan, $gateway, $request) {
+            // Cancel any existing active subscriptions for this user
+            Subscription::where('user_id', $user->id)
+                ->where('status', 'active')
+                ->lockForUpdate()
+                ->get()
+                ->each(fn (Subscription $existing) => $existing->update([
+                    'status' => 'canceled',
+                    'ends_at' => now(),
+                    'canceled_at' => now(),
+                    'grant_reason' => "Changed to {$plan->name} ({$plan->slug})",
+                ]));
+
+            $subscription = Subscription::create([
+                'user_id' => $user->id,
+                'plan_id' => $plan->id,
+                'status' => 'active',
+                'gateway' => $gateway,
+                'grant_reason' => "Self-serve subscription to {$plan->name}",
+                'starts_at' => now(),
+            ]);
+
+            if ($request && $request->user()) {
+                $this->activityLogger->log(
+                    $request,
+                    'user.subscribed',
+                    User::class,
+                    (string) $user->id,
+                    [
+                        'plan_id' => $plan->id,
+                        'plan_slug' => $plan->slug,
+                        'gateway' => $gateway,
+                    ]
+                );
+            }
+
+            return $subscription;
+        });
+    }
+
+    public function cancelUserSubscription(User $user, string $reason = 'User requested cancellation', ?Request $request = null): ?Subscription
+    {
+        $activeSub = Subscription::where('user_id', $user->id)
+            ->where('status', 'active')
+            ->first();
+
+        if (! $activeSub) {
+            return null;
+        }
+
+        // Cancel active subscription
+        $activeSub->update([
+            'status' => 'canceled',
+            'ends_at' => now(),
+            'canceled_at' => now(),
+            'grant_reason' => 'Canceled: '.$reason,
+        ]);
+
+        if ($request && $request->user()) {
+            $this->activityLogger->log(
+                $request,
+                'user.subscription_canceled_by_user',
+                User::class,
+                (string) $user->id,
+                [
+                    'subscription_id' => $activeSub->id,
+                    'plan_id' => $activeSub->plan_id,
+                    'cancel_reason' => $reason,
+                ]
+            );
+        }
+
+        // Fall back to default free plan if available
+        $this->assignDefaultPlan($user);
+
+        return $activeSub->fresh();
+    }
+
     public function assignDefaultPlan(User $user): ?Subscription
     {
         $defaultPlan = SubscriptionPlan::where('is_default', true)->where('is_active', true)->first()

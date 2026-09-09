@@ -1,0 +1,538 @@
+import AppLayout from '@/Layouts/AppLayout';
+import { Head, router } from '@inertiajs/react';
+import {
+    CreditCard,
+    Check,
+    X,
+    Zap,
+    ShieldCheck,
+    AlertCircle,
+    Calendar,
+    ArrowRight,
+    Clock,
+    Sparkles,
+    Lock,
+    FileText,
+    Activity,
+    FolderCheck
+} from 'lucide-react';
+import { useState } from 'react';
+import { formatDisplayDate } from '@/lib/formatters';
+
+interface SubscriptionPlan {
+    id: string;
+    name: string;
+    slug: string;
+    price: number | string;
+    currency: string;
+    billing_period: string;
+    entitlements: Record<string, any>;
+    is_active: boolean;
+    is_default: boolean;
+}
+
+interface ActiveSubscription {
+    id: string;
+    status: string;
+    gateway: string;
+    starts_at: string | null;
+    ends_at: string | null;
+    trial_ends_at: string | null;
+    plan: SubscriptionPlan | null;
+}
+
+interface SubscriptionHistoryItem {
+    id: string;
+    plan_name: string;
+    plan_slug: string;
+    price: number | string;
+    currency: string;
+    billing_period: string;
+    status: string;
+    gateway: string;
+    starts_at: string | null;
+    ends_at: string | null;
+    canceled_at: string | null;
+    created_at: string | null;
+}
+
+interface Props {
+    activeSubscription: ActiveSubscription | null;
+    plans: SubscriptionPlan[];
+    history: SubscriptionHistoryItem[];
+}
+
+export default function Billing({ activeSubscription, plans = [], history = [] }: Props) {
+    const [submittingPlanId, setSubmittingPlanId] = useState<string | null>(null);
+    const [isCanceling, setIsCanceling] = useState(false);
+
+    const currentPlan = activeSubscription?.plan;
+    const isPaidPlan = currentPlan && currentPlan.slug !== 'free';
+
+    const handleSubscribe = (plan: SubscriptionPlan) => {
+        if (currentPlan?.id === plan.id) return;
+
+        const isDowngrade = Number(plan.price) < Number(currentPlan?.price ?? 0);
+        if (isDowngrade && !confirm(`Are you sure you want to change to ${plan.name}? Your quota limits will be updated immediately.`)) {
+            return;
+        }
+
+        setSubmittingPlanId(plan.id);
+        router.post(
+            route('settings.billing.subscribe'),
+            { plan_id: plan.id },
+            {
+                preserveScroll: true,
+                onFinish: () => setSubmittingPlanId(null),
+            }
+        );
+    };
+
+    const handleCancel = () => {
+        if (!confirm('Are you sure you want to cancel your paid subscription? Your account will revert to the Free Baseline plan at the end of your billing cycle.')) {
+            return;
+        }
+
+        setIsCanceling(true);
+        router.post(
+            route('settings.billing.cancel'),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setIsCanceling(false),
+            }
+        );
+    };
+
+    return (
+        <AppLayout header="Subscription & Billing">
+            <Head title="Subscription & Billing" />
+
+            <div className="space-y-8 max-w-7xl mx-auto">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+                    <div>
+                        <div className="flex items-center gap-2 mb-1">
+                            <CreditCard className="h-4 w-4 text-slate-500" />
+                            <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">MEMBERSHIP & ACCESS</span>
+                        </div>
+                        <h1 className="font-serif text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight">Subscription & Billing</h1>
+                        <p className="mt-1 text-xs sm:text-sm font-mono text-slate-600">
+                            Manage your membership tier, plan entitlements, and active features across ZoraFund.
+                        </p>
+                    </div>
+
+                    {isPaidPlan && (
+                        <div>
+                            <button
+                                type="button"
+                                onClick={handleCancel}
+                                disabled={isCanceling}
+                                className="px-3.5 py-2 border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-mono font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer"
+                            >
+                                {isCanceling ? 'Canceling...' : 'Cancel Subscription'}
+                            </button>
+                        </div>
+                    )}
+                </div>
+
+                {/* Active Plan Overview Card */}
+                <div className="border-2 border-slate-900 bg-white p-5 sm:p-6 lg:p-8 space-y-6">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+                        <div className="space-y-1.5">
+                            <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest">CURRENT ACTIVE PLAN</span>
+                            <div className="flex items-center gap-3">
+                                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900">
+                                    {currentPlan?.name ?? 'Free Baseline'}
+                                </h2>
+                                <span className={`inline-flex items-center px-2 py-0.5 text-xs font-mono font-bold uppercase tracking-wider ${
+                                    currentPlan?.slug === 'premium'
+                                        ? 'bg-purple-100 text-purple-900 border border-purple-300'
+                                        : currentPlan?.slug === 'pro'
+                                        ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                        : 'bg-slate-100 text-slate-700 border border-slate-300'
+                                }`}>
+                                    {activeSubscription?.status ?? 'ACTIVE'}
+                                </span>
+                            </div>
+                            <p className="text-xs font-mono text-slate-500">
+                                {currentPlan?.price ? `$${Number(currentPlan.price).toFixed(2)} / ${currentPlan.billing_period}` : 'Free Forever'}
+                                {activeSubscription?.starts_at && (
+                                    <> &bull; Member since {formatDisplayDate(activeSubscription.starts_at)}</>
+                                )}
+                            </p>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            <div className="px-4 py-3 bg-slate-50 border border-slate-200 text-left">
+                                <span className="block text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">Gateway</span>
+                                <span className="font-mono text-xs font-bold text-slate-900 uppercase">
+                                    {activeSubscription?.gateway ? activeSubscription.gateway.replace('_', ' ') : 'Direct'}
+                                </span>
+                            </div>
+                            <div className="px-4 py-3 bg-slate-50 border border-slate-200 text-left">
+                                <span className="block text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">Status</span>
+                                <span className="font-mono text-xs font-bold text-emerald-700 uppercase flex items-center gap-1">
+                                    <ShieldCheck className="h-3 w-3" />
+                                    Active
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Entitlement Quotas & Features */}
+                    <div>
+                        <h3 className="font-serif text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+                            <Sparkles className="h-4 w-4 text-amber-600" />
+                            <span>Your Plan Features & Quotas</span>
+                        </h3>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
+                            <div className="p-3 border border-slate-200 bg-slate-50/60">
+                                <span className="text-[10px] text-slate-500 uppercase block">Accounts Limit</span>
+                                <span className="text-sm font-bold text-slate-900 mt-0.5 block">
+                                    {currentPlan?.entitlements?.max_accounts === -1 || !currentPlan ? 'Unlimited' : currentPlan.entitlements.max_accounts}
+                                </span>
+                            </div>
+                            <div className="p-3 border border-slate-200 bg-slate-50/60">
+                                <span className="text-[10px] text-slate-500 uppercase block">Goals Limit</span>
+                                <span className="text-sm font-bold text-slate-900 mt-0.5 block">
+                                    {currentPlan?.entitlements?.max_goals === -1 || !currentPlan ? 'Unlimited' : currentPlan.entitlements.max_goals}
+                                </span>
+                            </div>
+                            <div className="p-3 border border-slate-200 bg-slate-50/60">
+                                <span className="text-[10px] text-slate-500 uppercase block">Budgets Limit</span>
+                                <span className="text-sm font-bold text-slate-900 mt-0.5 block">
+                                    {currentPlan?.entitlements?.max_budgets === -1 || !currentPlan ? 'Unlimited' : currentPlan.entitlements.max_budgets}
+                                </span>
+                            </div>
+                            <div className="p-3 border border-slate-200 bg-slate-50/60">
+                                <span className="text-[10px] text-slate-500 uppercase block">Recurring Rules</span>
+                                <span className="text-sm font-bold text-slate-900 mt-0.5 block">
+                                    {currentPlan?.entitlements?.max_recurring === -1 || !currentPlan ? 'Unlimited' : currentPlan.entitlements.max_recurring}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
+                            <div className={`p-3 border flex items-center justify-between ${
+                                currentPlan?.entitlements?.receipt_uploads_enabled
+                                    ? 'bg-emerald-50/60 border-emerald-300 text-emerald-900'
+                                    : 'bg-slate-50 border-slate-200 text-slate-500'
+                            }`}>
+                                <div className="flex items-center gap-2">
+                                    <FileText className="h-4 w-4" />
+                                    <span className="text-xs font-mono font-bold">Receipt Uploads</span>
+                                </div>
+                                {currentPlan?.entitlements?.receipt_uploads_enabled ? (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-emerald-200 text-emerald-900">PRO UNLOCKED</span>
+                                ) : (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-slate-200 text-slate-600 flex items-center gap-1">
+                                        <Lock className="h-2.5 w-2.5" /> LOCKED
+                                    </span>
+                                )}
+                            </div>
+
+                            <div className={`p-3 border flex items-center justify-between ${
+                                currentPlan?.entitlements?.health_diagnostics_enabled
+                                    ? 'bg-emerald-50/60 border-emerald-300 text-emerald-900'
+                                    : 'bg-slate-50 border-slate-200 text-slate-500'
+                            }`}>
+                                <div className="flex items-center gap-2">
+                                    <Activity className="h-4 w-4" />
+                                    <span className="text-xs font-mono font-bold">Health Diagnostics</span>
+                                </div>
+                                {currentPlan?.entitlements?.health_diagnostics_enabled ? (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-emerald-200 text-emerald-900">PRO UNLOCKED</span>
+                                ) : (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-slate-200 text-slate-600 flex items-center gap-1">
+                                        <Lock className="h-2.5 w-2.5" /> LOCKED
+                                    </span>
+                                )}
+                            </div>
+
+                            <div className={`p-3 border flex items-center justify-between ${
+                                currentPlan?.entitlements?.ai_insights_enabled
+                                    ? 'bg-emerald-50/60 border-emerald-300 text-emerald-900'
+                                    : 'bg-slate-50 border-slate-200 text-slate-500'
+                            }`}>
+                                <div className="flex items-center gap-2">
+                                    <Sparkles className="h-4 w-4" />
+                                    <span className="text-xs font-mono font-bold">AI Insights</span>
+                                </div>
+                                {currentPlan?.entitlements?.ai_insights_enabled ? (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-emerald-200 text-emerald-900">PRO UNLOCKED</span>
+                                ) : (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-slate-200 text-slate-600 flex items-center gap-1">
+                                        <Lock className="h-2.5 w-2.5" /> LOCKED
+                                    </span>
+                                )}
+                            </div>
+
+                            <div className={`p-3 border flex items-center justify-between ${
+                                currentPlan?.entitlements?.report_exports_enabled
+                                    ? 'bg-emerald-50/60 border-emerald-300 text-emerald-900'
+                                    : 'bg-slate-50 border-slate-200 text-slate-500'
+                            }`}>
+                                <div className="flex items-center gap-2">
+                                    <FolderCheck className="h-4 w-4" />
+                                    <span className="text-xs font-mono font-bold">Report Exports</span>
+                                </div>
+                                {currentPlan?.entitlements?.report_exports_enabled ? (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-emerald-200 text-emerald-900">PRO UNLOCKED</span>
+                                ) : (
+                                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 bg-slate-200 text-slate-600 flex items-center gap-1">
+                                        <Lock className="h-2.5 w-2.5" /> LOCKED
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Plan Comparison / Upgrade Grid */}
+                <div className="space-y-4">
+                    <div className="text-center sm:text-left">
+                        <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">CHOOSE YOUR TIER</span>
+                        <h2 className="font-serif text-2xl font-bold text-slate-900">Available Subscription Plans</h2>
+                        <p className="mt-1 text-xs font-mono text-slate-600">
+                            Upgrade anytime to unlock high-capacity ledgers, unlimited goals, and automated analytics.
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        {plans.map((plan) => {
+                            const isCurrent = currentPlan?.id === plan.id;
+                            const isPro = plan.slug === 'pro';
+                            const isPremium = plan.slug === 'premium';
+                            const priceNum = Number(plan.price);
+
+                            return (
+                                <div
+                                    key={plan.id}
+                                    className={`relative flex flex-col justify-between border-2 p-6 transition-all ${
+                                        isCurrent
+                                            ? 'border-slate-900 bg-white shadow-md ring-2 ring-slate-900/10'
+                                            : isPro
+                                            ? 'border-amber-500 bg-white shadow-sm'
+                                            : 'border-slate-300 bg-white'
+                                    }`}
+                                >
+                                    {isPro && (
+                                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-500 text-slate-900 text-[10px] font-mono font-bold px-3 py-0.5 uppercase tracking-wider border border-amber-600">
+                                            Most Popular
+                                        </div>
+                                    )}
+
+                                    {isCurrent && (
+                                        <div className="absolute -top-3 right-4 bg-slate-900 text-white text-[10px] font-mono font-bold px-2.5 py-0.5 uppercase tracking-wider">
+                                            Current Plan
+                                        </div>
+                                    )}
+
+                                    <div>
+                                        {/* Plan Header */}
+                                        <div className="border-b border-slate-200 pb-4">
+                                            <h3 className="font-serif text-xl font-bold text-slate-900">{plan.name}</h3>
+                                            <div className="mt-2 flex items-baseline gap-1">
+                                                <span className="font-mono text-3xl font-bold text-slate-900">
+                                                    ${priceNum.toFixed(2)}
+                                                </span>
+                                                <span className="font-mono text-xs text-slate-500">
+                                                    /{plan.billing_period}
+                                                </span>
+                                            </div>
+                                            <p className="mt-2 text-xs font-mono text-slate-500 leading-relaxed">
+                                                {plan.slug === 'free'
+                                                    ? 'Essential wealth tracking for individuals getting started.'
+                                                    : plan.slug === 'pro'
+                                                    ? 'Power tools, receipt attachment, and advanced diagnostics.'
+                                                    : 'Enterprise-grade wealth tracking, priority AI, and unlimited capacity.'}
+                                            </p>
+                                        </div>
+
+                                        {/* Features List */}
+                                        <ul className="mt-5 space-y-3 font-mono text-xs text-slate-700">
+                                            <li className="flex items-center gap-2.5">
+                                                <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                <span>
+                                                    {plan.entitlements?.max_accounts === -1 ? 'Unlimited Accounts' : `${plan.entitlements?.max_accounts ?? 3} Accounts`}
+                                                </span>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                <span>
+                                                    {plan.entitlements?.max_goals === -1 ? 'Unlimited Savings Goals' : `${plan.entitlements?.max_goals ?? 3} Savings Goals`}
+                                                </span>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                <span>
+                                                    {plan.entitlements?.max_budgets === -1 ? 'Unlimited Category Budgets' : `${plan.entitlements?.max_budgets ?? 2} Category Budgets`}
+                                                </span>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                <span>
+                                                    {plan.entitlements?.max_recurring === -1 ? 'Unlimited Recurring Schedules' : `${plan.entitlements?.max_recurring ?? 5} Recurring Schedules`}
+                                                </span>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                {plan.entitlements?.receipt_uploads_enabled ? (
+                                                    <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                ) : (
+                                                    <X className="h-4 w-4 text-slate-300 shrink-0" />
+                                                )}
+                                                <span className={plan.entitlements?.receipt_uploads_enabled ? 'font-bold text-slate-900' : 'text-slate-400'}>
+                                                    Receipt & Invoice Attachments
+                                                </span>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                {plan.entitlements?.health_diagnostics_enabled ? (
+                                                    <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                ) : (
+                                                    <X className="h-4 w-4 text-slate-300 shrink-0" />
+                                                )}
+                                                <span className={plan.entitlements?.health_diagnostics_enabled ? 'font-bold text-slate-900' : 'text-slate-400'}>
+                                                    Health Score Diagnostics
+                                                </span>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                {plan.entitlements?.ai_insights_enabled ? (
+                                                    <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                ) : (
+                                                    <X className="h-4 w-4 text-slate-300 shrink-0" />
+                                                )}
+                                                <span className={plan.entitlements?.ai_insights_enabled ? 'font-bold text-slate-900' : 'text-slate-400'}>
+                                                    AI Predictive Insights
+                                                </span>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                {plan.entitlements?.report_exports_enabled ? (
+                                                    <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                                                ) : (
+                                                    <X className="h-4 w-4 text-slate-300 shrink-0" />
+                                                )}
+                                                <span className={plan.entitlements?.report_exports_enabled ? 'font-bold text-slate-900' : 'text-slate-400'}>
+                                                    Audit-Ready Statement Exports
+                                                </span>
+                                            </li>
+                                        </ul>
+                                    </div>
+
+                                    {/* Action Button */}
+                                    <div className="mt-8 pt-4 border-t border-slate-100">
+                                        {isCurrent ? (
+                                            <button
+                                                type="button"
+                                                disabled
+                                                className="w-full py-2.5 bg-slate-100 border border-slate-300 text-slate-500 font-mono text-xs font-bold uppercase tracking-wider cursor-default"
+                                            >
+                                                Active Plan
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSubscribe(plan)}
+                                                disabled={submittingPlanId === plan.id}
+                                                className={`w-full py-2.5 font-mono text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                                                    isPro
+                                                        ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 border border-amber-600 shadow-xs'
+                                                        : isPremium
+                                                        ? 'bg-slate-900 hover:bg-slate-800 text-white border-2 border-slate-900'
+                                                        : 'bg-white hover:bg-slate-50 text-slate-900 border-2 border-slate-900'
+                                                }`}
+                                            >
+                                                {submittingPlanId === plan.id ? (
+                                                    <span>Switching...</span>
+                                                ) : (
+                                                    <>
+                                                        <Zap className="h-3.5 w-3.5" />
+                                                        <span>
+                                                            {priceNum > Number(currentPlan?.price ?? 0)
+                                                                ? `Upgrade to ${plan.name}`
+                                                                : `Select ${plan.name}`}
+                                                        </span>
+                                                    </>
+                                                )}
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                {/* Billing History Section */}
+                <div className="border-2 border-slate-900 bg-white p-5 sm:p-6 lg:p-8 space-y-4">
+                    <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                        <div className="flex items-center gap-2">
+                            <Clock className="h-4 w-4 text-slate-600" />
+                            <h2 className="font-serif text-lg font-bold text-slate-900">Subscription History</h2>
+                        </div>
+                        <span className="text-[10px] font-mono text-slate-500 uppercase">
+                            {history.length} Record{history.length === 1 ? '' : 's'}
+                        </span>
+                    </div>
+
+                    {history.length === 0 ? (
+                        <div className="py-8 text-center font-mono text-xs text-slate-500 border border-dashed border-slate-200">
+                            No subscription history recorded yet.
+                        </div>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left font-mono text-xs border-collapse">
+                                <thead>
+                                    <tr className="border-b-2 border-slate-900 text-[10px] uppercase text-slate-500">
+                                        <th className="py-2.5 px-3">Plan</th>
+                                        <th className="py-2.5 px-3">Rate</th>
+                                        <th className="py-2.5 px-3">Gateway</th>
+                                        <th className="py-2.5 px-3">Started</th>
+                                        <th className="py-2.5 px-3">Ended / Canceled</th>
+                                        <th className="py-2.5 px-3 text-right">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {history.map((item) => (
+                                        <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
+                                            <td className="py-3 px-3 font-bold text-slate-900">
+                                                {item.plan_name}
+                                            </td>
+                                            <td className="py-3 px-3 text-slate-600">
+                                                ${Number(item.price).toFixed(2)} / {item.billing_period}
+                                            </td>
+                                            <td className="py-3 px-3 uppercase text-slate-500 text-[11px]">
+                                                {item.gateway ? item.gateway.replace('_', ' ') : 'Direct'}
+                                            </td>
+                                            <td className="py-3 px-3 text-slate-600">
+                                                {item.starts_at ? formatDisplayDate(item.starts_at) : '—'}
+                                            </td>
+                                            <td className="py-3 px-3 text-slate-500">
+                                                {item.canceled_at
+                                                    ? formatDisplayDate(item.canceled_at)
+                                                    : item.ends_at
+                                                    ? formatDisplayDate(item.ends_at)
+                                                    : '—'}
+                                            </td>
+                                            <td className="py-3 px-3 text-right">
+                                                <span className={`inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                                                    item.status === 'active'
+                                                        ? 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                                                        : item.status === 'canceled'
+                                                        ? 'bg-slate-100 text-slate-600 border border-slate-200'
+                                                        : 'bg-amber-100 text-amber-900 border border-amber-300'
+                                                }`}>
+                                                    {item.status}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </AppLayout>
+    );
+}

@@ -91,6 +91,7 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
     ];
 
     const isProfileActive = isRouteActive('profile.*', '/profile');
+    const isBillingActive = isRouteActive('settings.billing*', '/settings/billing');
 
     const SidebarContent = () => (
         <div className="flex flex-col h-full bg-slate-900 text-white font-sans">
@@ -161,6 +162,23 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
                             <span>Profile & Security</span>
                         </div>
                         {isProfileActive && (
+                            <div className="h-1.5 w-1.5 bg-emerald-400" />
+                        )}
+                    </Link>
+                    <Link
+                        href={route('settings.billing')}
+                        onClick={onMobileClose}
+                        className={`group flex items-center justify-between px-3 py-2.5 text-xs transition-colors ${
+                            isBillingActive
+                                ? 'bg-white/10 text-white font-bold border-l-2 border-white pl-2.5'
+                                : 'text-slate-400 font-medium hover:bg-slate-800/80 hover:text-white'
+                        }`}
+                    >
+                        <div className="flex items-center gap-3 font-sans">
+                            <CreditCard className={`h-4 w-4 shrink-0 transition-colors ${isBillingActive ? 'text-white' : 'text-slate-400 group-hover:text-white'}`} />
+                            <span>Billing & Plans</span>
+                        </div>
+                        {isBillingActive && (
                             <div className="h-1.5 w-1.5 bg-emerald-400" />
                         )}
                     </Link>
