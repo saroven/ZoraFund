@@ -68,12 +68,23 @@ export default function AccountFormModal() {
           name: name.trim(),
           type,
           balance: balanceNum,
+          initial_balance: balanceNum,
           currency: currency.trim() || 'BDT',
           institution_name: institutionName.trim() || undefined,
-        },
+          provider: institutionName.trim() || undefined,
+        } as any,
         {
           onSuccess: () => router.back(),
-          onError: (err: any) => Alert.alert('Error', err.message || 'Failed to create account.'),
+          onError: (err: any) => {
+            let msg = err.message || 'Failed to create account.';
+            if (err.errors && typeof err.errors === 'object') {
+              const firstKey = Object.keys(err.errors)[0];
+              if (firstKey && err.errors[firstKey]?.[0]) {
+                msg = err.errors[firstKey][0];
+              }
+            }
+            Alert.alert('Error', msg);
+          },
         }
       );
     } else if (id) {
@@ -84,11 +95,21 @@ export default function AccountFormModal() {
             name: name.trim(),
             type,
             institution_name: institutionName.trim() || undefined,
-          },
+            provider: institutionName.trim() || undefined,
+          } as any,
         },
         {
           onSuccess: () => router.back(),
-          onError: (err: any) => Alert.alert('Error', err.message || 'Failed to update account.'),
+          onError: (err: any) => {
+            let msg = err.message || 'Failed to update account.';
+            if (err.errors && typeof err.errors === 'object') {
+              const firstKey = Object.keys(err.errors)[0];
+              if (firstKey && err.errors[firstKey]?.[0]) {
+                msg = err.errors[firstKey][0];
+              }
+            }
+            Alert.alert('Error', msg);
+          },
         }
       );
     }

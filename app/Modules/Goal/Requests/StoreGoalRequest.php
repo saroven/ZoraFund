@@ -11,6 +11,13 @@ class StoreGoalRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('title') && ! $this->has('name')) {
+            $this->merge(['name' => $this->input('title')]);
+        }
+    }
+
     public function rules(): array
     {
         return [
