@@ -12,6 +12,18 @@ class StoreTransactionRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('type')) {
+            $type = strtolower((string) $this->input('type'));
+            if ($type === 'income') {
+                $this->merge(['type' => 'credit']);
+            } elseif ($type === 'expense') {
+                $this->merge(['type' => 'debit']);
+            }
+        }
+    }
+
     public function rules(): array
     {
         return [
@@ -24,7 +36,7 @@ class StoreTransactionRequest extends FormRequest
                     $q->where('user_id', auth()->id())->orWhere('is_system', true);
                 }),
             ],
-            'type' => ['required', 'in:credit,debit,transfer'],
+            'type' => ['required', 'in:credit,debit,transfer,income,expense'],
             'debt_id' => ['prohibited'],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999999.99'],
             'description' => ['nullable', 'string', 'max:500'],

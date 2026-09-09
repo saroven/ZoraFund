@@ -60,11 +60,13 @@ export default function AddTransactionModal() {
 
     const today = new Date().toISOString().split('T')[0];
 
+    const backendType = type === 'income' ? 'credit' : 'debit';
+
     createMutation.mutate(
       {
         account_id: accountId,
         category_id: categoryId,
-        type,
+        type: backendType as any,
         amount: numericAmount,
         transaction_date: today,
         description: description.trim() || undefined,
@@ -75,7 +77,13 @@ export default function AddTransactionModal() {
           router.back();
         },
         onError: (err: any) => {
-          const msg = err.message || 'An error occurred.';
+          let msg = err.message || 'An error occurred.';
+          if (err.errors && typeof err.errors === 'object') {
+            const firstKey = Object.keys(err.errors)[0];
+            if (firstKey && err.errors[firstKey]?.[0]) {
+              msg = err.errors[firstKey][0];
+            }
+          }
           setGeneralError(msg);
           Alert.alert('Failed to Record', msg);
         },
