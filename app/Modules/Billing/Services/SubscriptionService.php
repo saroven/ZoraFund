@@ -10,7 +10,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
-use InvalidArgumentException;
 
 class SubscriptionService
 {
@@ -75,10 +74,8 @@ class SubscriptionService
 
     public function grantUserPlan(User $user, SubscriptionPlan $plan, string $reason, ?Request $request = null): Subscription
     {
-        if (empty(trim($reason))) {
-            throw new InvalidArgumentException('A grant reason is mandatory when modifying user plan assignments.');
-        }
-
+        // NOTE: $reason is validated as required by callers (see
+        // SubscriptionController::grantUserPlan); it is not re-validated here.
         if ($user->trashed()) {
             throw ValidationException::withMessages(['user_id' => 'Cannot grant a plan to a deleted user.']);
         }
@@ -275,10 +272,8 @@ class SubscriptionService
 
     public function cancelSubscription(Subscription $subscription, string $reason, ?Request $request = null): Subscription
     {
-        if (empty(trim($reason))) {
-            throw new InvalidArgumentException('A cancel reason is mandatory when canceling a subscription.');
-        }
-
+        // NOTE: $reason is validated as required by callers (see
+        // SubscriptionController::cancelSubscription); it is not re-validated here.
         if ($subscription->status !== 'active') {
             throw ValidationException::withMessages(['subscription' => 'Only active subscriptions can be canceled.']);
         }

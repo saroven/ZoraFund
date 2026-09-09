@@ -2,6 +2,8 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Head, useForm, router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Modal from '@/Components/Modal';
+import { WidgetShell } from '@/Components/Dashboard/WidgetParts';
+import { AdminKpi } from '@/Components/Admin/AdminWidgets';
 import { formatDisplayDate } from '@/lib/formatters';
 import {
     Sliders,
@@ -232,59 +234,21 @@ export default function SettingsIndex({ groupedSettings }: Props) {
 
                 {/* 4-KPI Metric Cards Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="border-2 border-slate-900 bg-white p-5 space-y-1">
-                        <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                                TOTAL SETTINGS
-                            </span>
-                            <Settings className="h-4 w-4 text-slate-700" />
-                        </div>
-                        <p className="font-mono text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
-                            {totalSettingsCount}
-                        </p>
-                        <span className="text-[10px] font-mono text-slate-500 block truncate">Configured Parameters</span>
-                    </div>
-
-                    <div className="border-2 border-slate-900 bg-white p-5 space-y-1">
-                        <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                                DOMAIN CATEGORIES
-                            </span>
-                            <Sliders className="h-4 w-4 text-slate-700" />
-                        </div>
-                        <p className="font-mono text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
-                            {Object.keys(groupedSettings).length}
-                        </p>
-                        <span className="text-[10px] font-mono text-slate-500 block truncate">General, Security, Status</span>
-                    </div>
-
-                    <div className="border-2 border-slate-900 bg-white p-5 space-y-1">
-                        <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                                PUBLIC PROPS
-                            </span>
-                            <Globe className="h-4 w-4 text-emerald-700" />
-                        </div>
-                        <p className="font-mono text-2xl sm:text-3xl font-bold text-emerald-800 tabular-nums">
-                            {publicSettingsCount}
-                        </p>
-                        <span className="text-[10px] font-mono text-slate-500 block truncate">Shared to App Frontend</span>
-                    </div>
-
-                    <div className="border-2 border-slate-900 bg-white p-5 space-y-1">
-                        <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                                ANNOUNCEMENT
-                            </span>
-                            <Megaphone className="h-4 w-4 text-slate-700" />
-                        </div>
-                        <p className={`font-mono text-2xl sm:text-3xl font-bold tabular-nums ${data['announcement_enabled'] ? 'text-emerald-800' : 'text-slate-400'}`}>
-                            {data['announcement_enabled'] ? 'ACTIVE' : 'OFF'}
-                        </p>
-                        <span className="text-[10px] font-mono text-slate-500 block truncate">
-                            {data['announcement_enabled'] ? data['announcement_type'].toUpperCase() : 'Banner Disabled'}
-                        </span>
-                    </div>
+                    <AdminKpi label="TOTAL SETTINGS" value={totalSettingsCount} sub="Configured Parameters" icon={Settings} />
+                    <AdminKpi
+                        label="DOMAIN CATEGORIES"
+                        value={Object.keys(groupedSettings).length}
+                        sub="General, Security, Status"
+                        icon={Sliders}
+                    />
+                    <AdminKpi label="PUBLIC PROPS" value={publicSettingsCount} sub="Shared to App Frontend" icon={Globe} valueTone="text-emerald-800" />
+                    <AdminKpi
+                        label="ANNOUNCEMENT"
+                        value={data['announcement_enabled'] ? 'ACTIVE' : 'OFF'}
+                        sub={data['announcement_enabled'] ? String(data['announcement_type'] ?? '').toUpperCase() : 'Banner Disabled'}
+                        icon={Megaphone}
+                        valueTone={data['announcement_enabled'] ? 'text-emerald-800' : 'text-slate-400'}
+                    />
                 </div>
 
                 {/* Tabs Navigation */}
@@ -318,17 +282,11 @@ export default function SettingsIndex({ groupedSettings }: Props) {
 
                 {/* Settings Form Container */}
                 <form onSubmit={handleSubmit} className="space-y-6">
-                    <div className="border-2 border-slate-900 bg-white overflow-hidden">
-                        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-                            <div>
-                                <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest block">SETTINGS SECTION</span>
-                                <h3 className="font-serif text-lg font-bold text-slate-900">
-                                    {tabConfig.find((t) => t.id === activeTab)?.label} Configuration
-                                </h3>
-                            </div>
-                        </div>
-
-                        <div className="p-6 divide-y divide-slate-200 space-y-6">
+                    <WidgetShell
+                        eyebrow="SETTINGS SECTION"
+                        title={`${tabConfig.find((t) => t.id === activeTab)?.label} Configuration`}
+                    >
+                        <div className="divide-y divide-slate-200 space-y-6">
                             {filteredSettings(activeTab).length === 0 ? (
                                 <div className="py-12 text-center text-slate-500 font-mono text-xs">
                                     <Info className="mx-auto h-8 w-8 text-slate-400 mb-2" />
@@ -461,20 +419,11 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                                 })
                             )}
                         </div>
-                    </div>
+                    </WidgetShell>
 
                     {/* Announcement Banner Live Preview */}
                     {activeTab === 'announcements' && (
-                        <div className="border-2 border-slate-900 bg-white p-6 space-y-4">
-                            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                                <div>
-                                    <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest block">BANNER PREVIEW</span>
-                                    <h3 className="font-serif text-lg font-bold text-slate-900 flex items-center gap-2">
-                                        <Megaphone className="h-4 w-4" /> Live Announcement Widget Preview
-                                    </h3>
-                                </div>
-                            </div>
-
+                        <WidgetShell eyebrow="BANNER PREVIEW" title="Live Announcement Widget Preview">
                             {data['announcement_enabled'] ? (
                                 <div className={`border p-4 flex items-center justify-between font-sans ${getBannerStyle(data['announcement_type'])}`}>
                                     <div className="flex items-center gap-3">
@@ -494,7 +443,7 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                                     Banner is currently disabled. Toggle "Enable Announcement Banner" to activate preview.
                                 </div>
                             )}
-                        </div>
+                        </WidgetShell>
                     )}
 
                     {/* Sticky Action Toolbar */}
