@@ -32,6 +32,16 @@ class AccountController extends Controller
 
     public function store(StoreAccountRequest $request): RedirectResponse
     {
+        $user = $request->user();
+        $limit = $user->getEntitlementLimit('max_accounts', 3);
+
+        if ($limit !== -1 && $user->accounts()->count() >= $limit) {
+            $planName = $user->currentPlan()?->name ?? 'Free';
+
+            return redirect()->back()
+                ->with('error', "Your current plan ({$planName}) is limited to {$limit} accounts. Please upgrade your subscription for unlimited accounts.");
+        }
+
         $this->accountService->create($request->validated());
 
         return redirect()->back()

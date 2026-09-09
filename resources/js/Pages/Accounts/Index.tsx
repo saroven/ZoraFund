@@ -52,7 +52,10 @@ interface Props {
 }
 
 export default function Index({ accounts = [], trashedAccounts = [], summary = [], netWorth = 0 }: Props) {
-    const { url } = usePage();
+    const { url, subscription } = usePage().props as any;
+    const maxAccounts = subscription?.entitlements?.max_accounts ?? -1;
+    const isLimitReached = maxAccounts !== -1 && accounts.length >= maxAccounts;
+
     const [searchQuery, setSearchQuery] = useState(() =>
         typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : '',
     );
@@ -437,6 +440,22 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                     </PrimaryButton>
                 </div>
 
+                {isLimitReached && (
+                    <div className="p-4 bg-amber-50 border-2 border-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono">
+                        <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 bg-amber-200 text-amber-900 font-bold uppercase tracking-wider text-[10px]">
+                                TIER LIMIT REACHED
+                            </span>
+                            <span className="text-slate-800 font-bold">
+                                You have used {accounts.length} of {maxAccounts} allowed accounts on your current {subscription?.plan_name || 'Free'} plan.
+                            </span>
+                        </div>
+                        <span className="text-slate-600 text-[11px] italic">
+                            Upgrade to Pro for unlimited liquid accounts.
+                        </span>
+                    </div>
+                )}
+
                 {/* Standard 4-KPI Summary Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
@@ -539,6 +558,12 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
+
+                        {!editingAccount && isLimitReached && (
+                            <div className="p-3 bg-rose-50 border border-rose-300 text-rose-900 text-xs font-mono font-bold">
+                                ⚠ Plan Limit Reached: Your {subscription?.plan_name || 'Free'} plan allows up to {maxAccounts} accounts ({accounts.length}/{maxAccounts} used). Please upgrade to Pro to add more accounts.
+                            </div>
+                        )}
 
                         <div className="space-y-4 font-mono text-xs">
                             <div>

@@ -41,6 +41,21 @@ class BudgetController extends Controller
     {
         Gate::authorize('create', Budget::class);
 
+        $user = $request->user();
+        $limit = $user->getEntitlementLimit('max_budgets', 2);
+
+        if ($limit !== -1) {
+            $month = $request->input('month', now()->format('Y-m'));
+            $currentCount = Budget::where('user_id', $user->id)->where('month', $month)->count();
+
+            if ($currentCount >= $limit) {
+                $planName = $user->currentPlan()?->name ?? 'Free';
+
+                return redirect()->back()
+                    ->with('error', "Your current plan ({$planName}) is limited to {$limit} budget targets per month. Please upgrade your subscription for unlimited budgets.");
+            }
+        }
+
         $this->budgetService->setBudget($request->validated());
 
         return redirect()->back()

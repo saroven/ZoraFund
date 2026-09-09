@@ -34,6 +34,16 @@ class GoalController extends Controller
     {
         Gate::authorize('create', Goal::class);
 
+        $user = $request->user();
+        $limit = $user->getEntitlementLimit('max_goals', 3);
+
+        if ($limit !== -1 && $user->goals()->count() >= $limit) {
+            $planName = $user->currentPlan()?->name ?? 'Free';
+
+            return redirect()->back()
+                ->with('error', "Your current plan ({$planName}) is limited to {$limit} savings goals. Please upgrade your subscription for unlimited goals.");
+        }
+
         $this->goalService->create($request->validated());
 
         return redirect()->back()

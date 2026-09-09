@@ -66,7 +66,13 @@ interface Props {
 }
 
 export default function Index({ overview, categories = [], customCategories }: Props) {
-    const { url } = usePage();
+    const { url, subscription } = usePage().props as any;
+    const maxBudgets = subscription?.entitlements?.max_budgets ?? -1;
+    const activeBudgetsCount = useMemo(() => {
+        return overview.categories.filter((c) => c.id !== null && c.budget_amount > 0).length;
+    }, [overview]);
+    const isLimitReached = maxBudgets !== -1 && activeBudgetsCount >= maxBudgets;
+
     const [searchQuery, setSearchQuery] = useState(() =>
         typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : '',
     );
@@ -445,6 +451,22 @@ export default function Index({ overview, categories = [], customCategories }: P
                     </div>
                 </div>
 
+                {isLimitReached && (
+                    <div className="p-4 bg-amber-50 border-2 border-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono">
+                        <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 bg-amber-200 text-amber-900 font-bold uppercase tracking-wider text-[10px]">
+                                TIER LIMIT REACHED
+                            </span>
+                            <span className="text-slate-800 font-bold">
+                                You have used {activeBudgetsCount} of {maxBudgets} allowed category budget targets for {overview.month_label} on your current {subscription?.plan_name || 'Free'} plan.
+                            </span>
+                        </div>
+                        <span className="text-slate-600 text-[11px] italic">
+                            Upgrade to Pro for unlimited monthly category budgets.
+                        </span>
+                    </div>
+                )}
+
                 {/* Top Summary KPI Cards (2x2 Grid on Mobile, 4-Cols on Desktop) */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
@@ -538,6 +560,12 @@ export default function Index({ overview, categories = [], customCategories }: P
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
+
+                        {!selectedCategory?.id && isLimitReached && (
+                            <div className="p-3 bg-rose-50 border border-rose-300 text-rose-900 text-xs font-mono font-bold">
+                                ⚠ Plan Limit Reached: Your {subscription?.plan_name || 'Free'} plan allows up to {maxBudgets} budget targets per month ({activeBudgetsCount}/{maxBudgets} used). Please upgrade to Pro to set more budgets.
+                            </div>
+                        )}
 
                         <div className="space-y-4 font-mono text-xs">
                             <div>

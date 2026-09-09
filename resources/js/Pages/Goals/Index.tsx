@@ -47,7 +47,10 @@ interface Props {
 }
 
 export default function Index({ goals = [], summary, accounts = [] }: Props) {
-    const { url } = usePage();
+    const { url, subscription } = usePage().props as any;
+    const maxGoals = subscription?.entitlements?.max_goals ?? -1;
+    const isLimitReached = maxGoals !== -1 && goals.length >= maxGoals;
+
     const [searchQuery, setSearchQuery] = useState(() =>
         typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : '',
     );
@@ -381,6 +384,22 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                     </PrimaryButton>
                 </div>
 
+                {isLimitReached && (
+                    <div className="p-4 bg-amber-50 border-2 border-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono">
+                        <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 bg-amber-200 text-amber-900 font-bold uppercase tracking-wider text-[10px]">
+                                TIER LIMIT REACHED
+                            </span>
+                            <span className="text-slate-800 font-bold">
+                                You have used {goals.length} of {maxGoals} allowed savings goals on your current {subscription?.plan_name || 'Free'} plan.
+                            </span>
+                        </div>
+                        <span className="text-slate-600 text-[11px] italic">
+                            Upgrade to Pro for unlimited savings goals.
+                        </span>
+                    </div>
+                )}
+
                 {/* 4-KPI Top Summary Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
@@ -555,6 +574,12 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
+
+                        {!editingGoal && isLimitReached && (
+                            <div className="p-3 bg-rose-50 border border-rose-300 text-rose-900 text-xs font-mono font-bold">
+                                ⚠ Plan Limit Reached: Your {subscription?.plan_name || 'Free'} plan allows up to {maxGoals} goals ({goals.length}/{maxGoals} used). Please upgrade to Pro to create more goals.
+                            </div>
+                        )}
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div className="md:col-span-2">

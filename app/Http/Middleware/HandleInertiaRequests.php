@@ -102,6 +102,26 @@ class HandleInertiaRequests extends Middleware
 
                 return [];
             },
+            'subscription' => function () use ($request) {
+                $user = $request->user();
+                if (! $user) {
+                    return null;
+                }
+
+                $plan = $user->currentPlan();
+
+                return [
+                    'plan_name' => $plan?->name ?? 'Free Baseline',
+                    'plan_slug' => $plan?->slug ?? 'free',
+                    'entitlements' => $plan?->entitlements ?? [
+                        'max_accounts' => 3,
+                        'max_goals' => 3,
+                        'max_budgets' => 2,
+                        'ai_insights_enabled' => false,
+                        'report_exports_enabled' => false,
+                    ],
+                ];
+            },
         ];
     }
 }

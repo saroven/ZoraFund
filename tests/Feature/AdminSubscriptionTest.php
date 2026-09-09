@@ -208,4 +208,40 @@ class AdminSubscriptionTest extends TestCase
             'price' => 99.99,
         ]);
     }
+
+    public function test_user_cannot_exceed_plan_account_limit(): void
+    {
+        $limitedPlan = SubscriptionPlan::create([
+            'name' => 'Limited Plan',
+            'slug' => 'limited-plan',
+            'price' => 0.00,
+            'currency' => 'USD',
+            'billing_period' => 'monthly',
+            'entitlements' => ['max_accounts' => 1],
+            'is_active' => true,
+        ]);
+
+        Subscription::create([
+            'user_id' => $this->regularUser->id,
+            'plan_id' => $limitedPlan->id,
+            'status' => 'active',
+            'starts_at' => now(),
+        ]);
+
+        $this->regularUser->accounts()->create([
+            'name' => 'First Account',
+            'type' => 'bank',
+            'balance' => 1000,
+        ]);
+
+        $response = $this->actingAs($this->regularUser)->post(route('accounts.store'), [
+            'name' => 'Second Account',
+            'type' => 'cash',
+            'initial_balance' => 500,
+            'currency' => 'USD',
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertEquals(1, $this->regularUser->accounts()->count());
+    }
 }
