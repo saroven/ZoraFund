@@ -8,6 +8,7 @@ use App\Modules\Admin\Models\AdminActivityLog;
 use App\Modules\Admin\Services\AdminActivityLogger;
 use App\Modules\Admin\Services\SystemHealthService;
 use App\Modules\Admin\Services\SystemSettingService;
+use App\Modules\Billing\Services\SubscriptionService;
 use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,8 @@ class AdminController extends Controller
     public function __construct(
         protected AdminActivityLogger $logger,
         protected SystemHealthService $healthService,
-        protected SystemSettingService $settingService
+        protected SystemSettingService $settingService,
+        protected SubscriptionService $subscriptionService
     ) {}
 
     /**
@@ -40,6 +42,21 @@ class AdminController extends Controller
         $totalTransactions = Transaction::withoutGlobalScopes()->count();
         $recentUsers = User::latest()->limit(5)->get(['id', 'name', 'email', 'created_at', 'is_suspended']);
 
+        $revenue = $this->subscriptionService->getFinancialMetrics();
+
+        $pendingJobs = 0;
+        $failedJobs = 0;
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('jobs')) {
+                $pendingJobs = DB::table('jobs')->count();
+            }
+            if (\Illuminate\Support\Facades\Schema::hasTable('failed_jobs')) {
+                $failedJobs = DB::table('failed_jobs')->count();
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
                 'totalUsers' => $userStats->total ?? 0,
@@ -48,6 +65,14 @@ class AdminController extends Controller
                 'totalTransactions' => $totalTransactions,
             ],
             'recentUsers' => $recentUsers,
+            'ops' => [
+                'mrr' => $revenue['mrr'] ?? 0.0,
+                'activeSubscribers' => $revenue['active_subscribers_count'] ?? 0,
+                'churnRate' => $revenue['churn_rate'] ?? 0.0,
+                'pendingJobs' => $pendingJobs,
+                'failedJobs' => $failedJobs,
+                'systemStatus' => $this->settingService->get('system_status', 'operational'),
+            ],
         ]);
     }
 
@@ -259,6 +284,14 @@ class AdminController extends Controller
     public function health(Request $request): Response
     {
         $telemetry = $this->healthService->getSystemHealthData();
+
+        // Version + sizing details are useful for debugging but aid
+        // fingerprinting — only superadmins see exact values.
+        if (! $request->user()->hasRole('superadmin')) {
+            $telemetry['runtime']['phpVersion'] = 'Restricted';
+            $telemetry['runtime']['laravelVersion'] = 'Restricted';
+            $telemetry['database']['dbSize'] = 'Restricted';
+        }
 
         return Inertia::render('Admin/Health/Index', [
             'telemetry' => $telemetry,
