@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, Alert, RefreshControl, ActivityIndicator,
@@ -19,10 +19,10 @@ export default function GoalsScreen() {
 
   const totalTarget = goals.reduce((s, g) => s + Number(g.target_amount ?? 0), 0);
   const totalSaved = goals.reduce((s, g) => s + Number(g.current_amount ?? 0), 0);
-  const completed = goals.filter((g) => Number(g.percentage_completed ?? 0) >= 100).length;
+  const completed = goals.filter((g) => Number(g.progress_percentage ?? (g as any).percentage_completed ?? 0) >= 100).length;
 
   const handleDelete = (goal: Goal) => {
-    Alert.alert("Delete Goal", "Remove " + goal.title + "? This cannot be undone.", [
+    Alert.alert("Delete Goal", "Remove " + (goal.name ?? (goal as any).title ?? "this goal") + "? This cannot be undone.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",

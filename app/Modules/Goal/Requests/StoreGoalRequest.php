@@ -25,7 +25,7 @@ class StoreGoalRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:1000'],
             'target_amount' => ['required', 'numeric', 'min:1'],
             'current_amount' => ['nullable', 'numeric', 'min:0'],
-            'target_date' => ['nullable', 'date', 'after:today'],
+            'target_date' => ['nullable', 'date'],
             'priority' => ['nullable', 'in:low,medium,high'],
         ];
     }

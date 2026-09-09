@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, Alert, KeyboardAvoidingView, Platform,
@@ -6,6 +6,7 @@ import {
 import { useRouter } from "expo-router";
 import { X } from "lucide-react-native";
 import { useUpdateProfile } from "../../src/api/hooks/useProfile";
+import { getErrorMessage } from "../../src/utils/errorMessage";
 import { useAuthStore } from "../../src/store/authStore";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
@@ -30,7 +31,7 @@ export default function EditProfileModal() {
           Alert.alert("Success", "Profile updated.");
           router.back();
         },
-        onError: (e: any) => Alert.alert("Error", e.message),
+        onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to update profile.")),
       }
     );
   };

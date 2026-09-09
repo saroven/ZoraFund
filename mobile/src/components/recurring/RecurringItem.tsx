@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { RefreshCw, Trash2, Edit2 } from "lucide-react-native";
 import { colors } from "../../theme/colors";
@@ -31,7 +31,7 @@ export function RecurringItem({ item, onEdit, onDelete }: RecurringItemProps) {
         <RefreshCw size={16} color={colors.secondary} />
       </View>
       <View style={styles.info}>
-        <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
+        <Text style={styles.title} numberOfLines={1}>{item.name ?? (item as any).title}</Text>
         <View style={styles.meta}>
           <View style={styles.freqBadge}>
             <Text style={styles.freqText}>{freq}</Text>

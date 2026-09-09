@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Edit2, Trash2 } from "lucide-react-native";
 import { colors } from "../../theme/colors";
@@ -15,7 +15,7 @@ interface GoalCardProps {
 export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
   const current = Number(goal.current_amount ?? 0);
   const target = Number(goal.target_amount ?? 1);
-  const pct = Number(goal.percentage_completed ?? Math.min(Math.round((current / target) * 100), 100));
+  const pct = Number(goal.progress_percentage ?? (goal as any).percentage_completed ?? Math.min(Math.round((current / target) * 100), 100));
   const pctStr = pct + "%";
   const isComplete = pct >= 100;
 
@@ -26,7 +26,7 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
           <Text style={[styles.ringPct, isComplete && { color: colors.primary }]}>{pctStr}</Text>
         </View>
         <View style={styles.details}>
-          <Text style={styles.title} numberOfLines={1}>{goal.title}</Text>
+          <Text style={styles.title} numberOfLines={1}>{goal.name ?? (goal as any).title}</Text>
           <View style={styles.amountRow}>
             <Text style={styles.current}>{formatCurrency(current)}</Text>
             <Text style={styles.separator}> / </Text>

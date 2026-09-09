@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import {
   View, Text, StyleSheet,
   TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ScrollView,
@@ -6,6 +6,7 @@ import {
 import { useRouter } from "expo-router";
 import { X, ShieldCheck } from "lucide-react-native";
 import { useChangePassword } from "../../src/api/hooks/useProfile";
+import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
@@ -34,7 +35,7 @@ export default function ChangePasswordModal() {
           Alert.alert("Success", "Password changed successfully.");
           router.back();
         },
-        onError: (e: any) => Alert.alert("Error", e.message || "Incorrect current password."),
+        onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Incorrect current password.")),
       }
     );
   };

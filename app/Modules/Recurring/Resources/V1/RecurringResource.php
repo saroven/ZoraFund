@@ -15,6 +15,7 @@ class RecurringResource extends BaseApiResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'title' => $this->name,
             'description' => $this->description,
             'type' => $this->type,
             'amount' => $this->formatAmount($this->amount),

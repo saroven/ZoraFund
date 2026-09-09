@@ -14,8 +14,8 @@ interface TransactionItemProps {
 
 export function TransactionItem({ transaction, onPress }: TransactionItemProps) {
   const router = useRouter();
-  const isIncome = transaction.type === 'income';
-  const isExpense = transaction.type === 'expense';
+  const isIncome = transaction.type === 'income' || transaction.type === 'credit';
+  const isExpense = transaction.type === 'expense' || transaction.type === 'debit';
 
   const getAmountColor = () => {
     if (isIncome) return colors.income;

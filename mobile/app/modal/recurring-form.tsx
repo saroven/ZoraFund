@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, Alert, KeyboardAvoidingView, Platform,
@@ -6,6 +6,7 @@ import {
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { X } from "lucide-react-native";
 import { useCreateRecurring, useUpdateRecurring, useRecurring } from "../../src/api/hooks/useRecurring";
+import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
@@ -20,7 +21,8 @@ export default function RecurringFormModal() {
   const { data: items = [] } = useRecurring();
   const existing = items.find((r) => r.id === id);
 
-  const [title, setTitle] = useState(existing?.title ?? "");
+  const [name, setName] = useState(existing?.name ?? (existing as any)?.title ?? "");
+  const [type, setType] = useState<string>(existing?.type ?? "expense");
   const [amount, setAmount] = useState(String(existing?.amount ?? ""));
   const [frequency, setFrequency] = useState<string>(existing?.frequency ?? "monthly");
   const [nextDueDate, setNextDueDate] = useState(existing?.next_due_date ?? "");
@@ -32,35 +34,44 @@ export default function RecurringFormModal() {
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   const handleSubmit = () => {
-    if (!title.trim()) return Alert.alert("Validation", "Title is required.");
+    if (!name.trim()) return Alert.alert("Validation", "Name is required.");
     if (!amount || isNaN(Number(amount))) return Alert.alert("Validation", "Enter a valid amount.");
     if (!isEdit) {
       if (!nextDueDate) return Alert.alert("Validation", "Next due date is required.");
-      if (!accountId.trim()) return Alert.alert("Validation", "Account ID is required (use account UUID).");
-      if (!categoryId.trim()) return Alert.alert("Validation", "Category ID is required (use category UUID).");
     }
 
     if (isEdit && id) {
       updateMutation.mutate(
-        { id, payload: { title: title.trim(), amount: Number(amount), next_due_date: nextDueDate || undefined } },
+        {
+          id,
+          payload: {
+            name: name.trim(),
+            title: name.trim(),
+            amount: Number(amount),
+            frequency: frequency as any,
+            next_due_date: nextDueDate || undefined,
+          },
+        },
         {
           onSuccess: () => router.back(),
-          onError: (e: any) => Alert.alert("Error", e.message),
+          onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to update recurring rule.")),
         }
       );
     } else {
       createMutation.mutate(
         {
-          title: title.trim(),
+          name: name.trim(),
+          title: name.trim(),
+          type: type as any,
           amount: Number(amount),
           frequency: frequency as any,
           next_due_date: nextDueDate,
-          account_id: accountId.trim(),
-          category_id: categoryId.trim(),
+          account_id: accountId.trim() || undefined,
+          category_id: categoryId.trim() || undefined,
         },
         {
           onSuccess: () => router.back(),
-          onError: (e: any) => Alert.alert("Error", e.message),
+          onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to create recurring rule.")),
         }
       );
     }
@@ -81,11 +92,27 @@ export default function RecurringFormModal() {
 
       <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
         <Input
-          label="Title"
+          label="Rule Name"
           placeholder="e.g. Netflix, Rent, Salary"
-          value={title}
-          onChangeText={setTitle}
+          value={name}
+          onChangeText={setName}
         />
+
+        <Text style={styles.label}>Transaction Type</Text>
+        <View style={styles.chipRow}>
+          {["expense", "income"].map((t) => (
+            <TouchableOpacity
+              key={t}
+              style={[styles.chip, type === t && styles.chipActive]}
+              onPress={() => setType(t)}
+            >
+              <Text style={[styles.chipText, type === t && styles.chipTextActive]}>
+                {t.charAt(0).toUpperCase() + t.slice(1)}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
         <Input
           label="Amount"
           placeholder="1200"

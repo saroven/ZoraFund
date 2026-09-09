@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, Alert, KeyboardAvoidingView, Platform,
@@ -6,6 +6,7 @@ import {
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { X } from "lucide-react-native";
 import { useCreateGoal, useUpdateGoal, useGoals } from "../../src/api/hooks/useGoals";
+import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
@@ -18,7 +19,7 @@ export default function GoalFormModal() {
   const { data: goals = [] } = useGoals();
   const existing = goals.find((g) => g.id === id);
 
-  const [title, setTitle] = useState(existing?.title ?? "");
+  const [name, setName] = useState(existing?.name ?? (existing as any)?.title ?? "");
   const [targetAmount, setTargetAmount] = useState(String(existing?.target_amount ?? ""));
   const [targetDate, setTargetDate] = useState(existing?.target_date ?? "");
 
@@ -27,28 +28,29 @@ export default function GoalFormModal() {
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   const handleSubmit = () => {
-    if (!title.trim()) return Alert.alert("Validation", "Goal title is required.");
+    if (!name.trim()) return Alert.alert("Validation", "Goal name is required.");
     if (!targetAmount || isNaN(Number(targetAmount))) return Alert.alert("Validation", "Enter a valid target amount.");
     if (!isEdit && !targetDate) return Alert.alert("Validation", "Target date is required (YYYY-MM-DD).");
 
     const payload = {
-      title: title.trim(),
+      name: name.trim(),
+      title: name.trim(),
       target_amount: Number(targetAmount),
-      target_date: targetDate,
+      target_date: targetDate || undefined,
     };
 
     if (isEdit && id) {
       updateMutation.mutate(
-        { id, payload },
+        { id, payload: payload as any },
         {
           onSuccess: () => router.back(),
-          onError: (e: any) => Alert.alert("Error", e.message),
+          onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to update goal.")),
         }
       );
     } else {
       createMutation.mutate(payload as any, {
         onSuccess: () => router.back(),
-        onError: (e: any) => Alert.alert("Error", e.message),
+        onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to create goal.")),
       });
     }
   };
@@ -68,10 +70,10 @@ export default function GoalFormModal() {
 
       <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
         <Input
-          label="Goal Title"
+          label="Goal Name"
           placeholder="e.g. Emergency Fund, New Car, Vacation"
-          value={title}
-          onChangeText={setTitle}
+          value={name}
+          onChangeText={setName}
         />
         <Input
           label="Target Amount"

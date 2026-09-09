@@ -12,6 +12,26 @@ class UpdateRecurringTransactionRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $merge = [];
+        if ($this->has('title') && ! $this->has('name')) {
+            $merge['name'] = $this->input('title');
+        }
+        if ($this->input('frequency') === 'biweekly') {
+            $merge['frequency'] = 'fortnightly';
+        }
+        if ($this->has('account_id') && empty($this->input('account_id'))) {
+            $merge['account_id'] = null;
+        }
+        if ($this->has('category_id') && empty($this->input('category_id'))) {
+            $merge['category_id'] = null;
+        }
+        if (! empty($merge)) {
+            $this->merge($merge);
+        }
+    }
+
     private function categoryRule(): array
     {
         return [
@@ -30,7 +50,7 @@ class UpdateRecurringTransactionRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:1000'],
             'amount' => ['sometimes', 'numeric', 'min:0.01'],
             'category_id' => $this->categoryRule(),
-            'frequency' => ['sometimes', 'in:daily,weekly,fortnightly,monthly,quarterly,yearly'],
+            'frequency' => ['sometimes', 'in:daily,weekly,biweekly,fortnightly,monthly,quarterly,yearly'],
             'billing_day' => ['nullable', 'integer', 'min:1', 'max:31'],
             'next_due_date' => ['sometimes', 'date'],
             'end_date' => ['nullable', 'date'],

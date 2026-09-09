@@ -18,7 +18,7 @@ export function useBudgets(month?: number, year?: number) {
             amount: c.budget_amount ?? c.amount ?? 0,
             spent: c.spent_amount ?? c.spent ?? 0,
             percentage_used: c.percentage ?? c.percentage_used ?? 0,
-            is_over_budget: c.status === 'danger' || (c.percentage ?? 0) > 100,
+            is_over_budget: c.status === 'exceeded' || c.status === 'danger' || (c.percentage ?? 0) > 100,
           }))
         : [];
       return categoriesList;

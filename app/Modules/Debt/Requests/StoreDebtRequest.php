@@ -12,6 +12,24 @@ class StoreDebtRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $merge = [];
+        if (! $this->has('type') || empty($this->input('type'))) {
+            $merge['type'] = 'other';
+        }
+        if (! $this->has('total_amount')) {
+            if ($this->has('original_balance')) {
+                $merge['total_amount'] = $this->input('original_balance');
+            } elseif ($this->has('current_balance')) {
+                $merge['total_amount'] = $this->input('current_balance');
+            }
+        }
+        if (! empty($merge)) {
+            $this->merge($merge);
+        }
+    }
+
     public function rules(): array
     {
         return [

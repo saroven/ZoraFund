@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, Alert, RefreshControl, ActivityIndicator,
@@ -28,14 +28,14 @@ export default function RecurringScreen() {
   const totalMonthly = items.filter((i) => i.is_active !== false).reduce((s, i) => s + monthlyAmount(i), 0);
 
   const handleDelete = (item: Recurring) => {
-    Alert.alert("Delete Rule", "Remove " + item.title + "?", [
+    Alert.alert("Delete Rule", "Remove " + (item.name ?? (item as any).title ?? "this rule") + "?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
         style: "destructive",
         onPress: () =>
           deleteMutation.mutate(item.id!, {
-            onError: (e: any) => Alert.alert("Error", e.message),
+            onError: (e: any) => Alert.alert("Error", e.message || "Failed to delete recurring rule."),
           }),
       },
     ]);

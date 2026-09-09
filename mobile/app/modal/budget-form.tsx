@@ -16,6 +16,7 @@ import { useCategories } from '../../src/api/hooks/useTransactions';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
+import { getErrorMessage } from '../../src/utils/errorMessage';
 
 export default function BudgetFormModal() {
   const router = useRouter();
@@ -77,7 +78,7 @@ export default function BudgetFormModal() {
       },
       {
         onSuccess: () => router.back(),
-        onError: (err: any) => Alert.alert('Error', err.message || 'Failed to save budget.'),
+        onError: (err: any) => Alert.alert('Error', getErrorMessage(err, 'Failed to save budget.')),
       }
     );
   };
@@ -97,7 +98,7 @@ export default function BudgetFormModal() {
           onPress: () => {
             deleteMutation.mutate(budgetId, {
               onSuccess: () => router.back(),
-              onError: (err: any) => Alert.alert('Error', err.message || 'Failed to delete budget.'),
+              onError: (err: any) => Alert.alert('Error', getErrorMessage(err, 'Failed to delete budget.')),
             });
           },
         },

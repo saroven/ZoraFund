@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, Alert, KeyboardAvoidingView, Platform,
@@ -6,9 +6,19 @@ import {
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { X } from "lucide-react-native";
 import { useCreateDebt, useUpdateDebt, useDebts } from "../../src/api/hooks/useDebts";
+import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
+
+const DEBT_TYPES = [
+  { label: "Loan", value: "personal_loan" },
+  { label: "Card", value: "credit_card" },
+  { label: "Mortgage", value: "mortgage" },
+  { label: "Auto", value: "car_loan" },
+  { label: "Student", value: "student_loan" },
+  { label: "Other", value: "other" },
+] as const;
 
 export default function DebtFormModal() {
   const router = useRouter();
@@ -19,7 +29,8 @@ export default function DebtFormModal() {
   const existing = debts.find((d) => d.id === id);
 
   const [name, setName] = useState(existing?.name ?? "");
-  const [originalBalance, setOriginalBalance] = useState(String(existing?.original_balance ?? ""));
+  const [type, setType] = useState<string>(existing?.type ?? "personal_loan");
+  const [totalAmount, setTotalAmount] = useState(String(existing?.total_amount ?? (existing as any)?.original_balance ?? ""));
   const [currentBalance, setCurrentBalance] = useState(String(existing?.current_balance ?? ""));
   const [interestRate, setInterestRate] = useState(String(existing?.interest_rate ?? ""));
   const [minimumPayment, setMinimumPayment] = useState(String(existing?.minimum_payment ?? ""));
@@ -35,9 +46,12 @@ export default function DebtFormModal() {
     if (!isEdit && (!interestRate || isNaN(Number(interestRate)))) return Alert.alert("Validation", "Interest rate is required.");
     if (!isEdit && (!minimumPayment || isNaN(Number(minimumPayment)))) return Alert.alert("Validation", "Minimum payment is required.");
 
+    const total = Number(totalAmount) || Number(currentBalance);
     const payload = {
       name: name.trim(),
-      original_balance: Number(originalBalance) || Number(currentBalance),
+      type,
+      total_amount: total,
+      original_balance: total,
       current_balance: Number(currentBalance),
       interest_rate: Number(interestRate) || 0,
       minimum_payment: Number(minimumPayment) || 0,
@@ -46,16 +60,16 @@ export default function DebtFormModal() {
 
     if (isEdit && id) {
       updateMutation.mutate(
-        { id, payload },
+        { id, payload: payload as any },
         {
           onSuccess: () => router.back(),
-          onError: (e: any) => Alert.alert("Error", e.message),
+          onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to update debt.")),
         }
       );
     } else {
       createMutation.mutate(payload as any, {
         onSuccess: () => router.back(),
-        onError: (e: any) => Alert.alert("Error", e.message),
+        onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to add debt.")),
       });
     }
   };
@@ -80,6 +94,22 @@ export default function DebtFormModal() {
           value={name}
           onChangeText={setName}
         />
+
+        <Text style={styles.label}>Debt Type</Text>
+        <View style={styles.chipRow}>
+          {DEBT_TYPES.map((t) => (
+            <TouchableOpacity
+              key={t.value}
+              style={[styles.chip, type === t.value && styles.chipActive]}
+              onPress={() => setType(t.value)}
+            >
+              <Text style={[styles.chipText, type === t.value && styles.chipTextActive]}>
+                {t.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
         <Input
           label="Current Balance"
           placeholder="150000"
@@ -88,10 +118,10 @@ export default function DebtFormModal() {
           keyboardType="decimal-pad"
         />
         <Input
-          label="Original Balance (optional)"
+          label="Total Amount / Original Balance (optional)"
           placeholder="200000"
-          value={originalBalance}
-          onChangeText={setOriginalBalance}
+          value={totalAmount}
+          onChangeText={setTotalAmount}
           keyboardType="decimal-pad"
         />
         <Input
@@ -134,4 +164,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
   headerTitle: { fontSize: 18, fontWeight: "700", color: colors.textPrimary },
   form: { padding: 20, paddingBottom: 60 },
+  label: { fontSize: 13, fontWeight: "600", color: colors.textSecondary, marginBottom: 8, marginTop: 4 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontSize: 13, fontWeight: "600", color: colors.textMuted },
+  chipTextActive: { color: "#090D16" },
 });
