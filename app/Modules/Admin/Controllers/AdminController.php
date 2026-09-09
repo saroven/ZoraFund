@@ -13,8 +13,10 @@ use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -47,10 +49,10 @@ class AdminController extends Controller
         $pendingJobs = 0;
         $failedJobs = 0;
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('jobs')) {
+            if (Schema::hasTable('jobs')) {
                 $pendingJobs = DB::table('jobs')->count();
             }
-            if (\Illuminate\Support\Facades\Schema::hasTable('failed_jobs')) {
+            if (Schema::hasTable('failed_jobs')) {
                 $failedJobs = DB::table('failed_jobs')->count();
             }
         } catch (\Throwable $e) {
@@ -214,7 +216,7 @@ class AdminController extends Controller
      */
     protected function cachedDistinctActions(): array
     {
-        $cached = \Illuminate\Support\Facades\Cache::get('admin.logs.actions');
+        $cached = Cache::get('admin.logs.actions');
         if (is_array($cached)) {
             return array_values($cached);
         }
@@ -226,7 +228,7 @@ class AdminController extends Controller
             ->values()
             ->all();
 
-        \Illuminate\Support\Facades\Cache::put('admin.logs.actions', $fresh, 300);
+        Cache::put('admin.logs.actions', $fresh, 300);
 
         return $fresh;
     }
@@ -275,7 +277,7 @@ class AdminController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $stats = \Illuminate\Support\Facades\Cache::remember('admin.logs.stats', 60, fn () => [
+        $stats = Cache::remember('admin.logs.stats', 60, fn () => [
             'totalLogs' => AdminActivityLog::count(),
             'uniqueAdmins' => AdminActivityLog::whereNotNull('admin_user_id')->distinct()->count('admin_user_id'),
             'todayCount' => AdminActivityLog::whereDate('created_at', now()->toDateString())->count(),

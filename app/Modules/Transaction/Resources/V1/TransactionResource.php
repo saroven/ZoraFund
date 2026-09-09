@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Modules\Transaction\Resources\V1;
+
+use App\Http\Resources\BaseApiResource;
+use Illuminate\Http\Request;
+
+class TransactionResource extends BaseApiResource
+{
+    /**
+     * Transform the resource into an array.
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'type' => $this->type,
+            'amount' => $this->formatAmount($this->amount),
+            'transaction_date' => $this->transaction_date?->format('Y-m-d') ?? $this->formatDate($this->transaction_date),
+            'description' => $this->description,
+            'notes' => $this->notes,
+            'payee' => $this->payee,
+            'reference' => $this->reference,
+            'is_recurring' => (bool) $this->is_recurring,
+            'tags' => $this->tags ?? [],
+            'account' => $this->whenLoaded('account', function () {
+                return $this->account ? [
+                    'id' => $this->account->id,
+                    'name' => $this->account->name,
+                    'type' => $this->account->type,
+                ] : null;
+            }),
+            'to_account' => $this->whenLoaded('toAccount', function () {
+                return $this->toAccount ? [
+                    'id' => $this->toAccount->id,
+                    'name' => $this->toAccount->name,
+                    'type' => $this->toAccount->type,
+                ] : null;
+            }),
+            'category' => $this->whenLoaded('category', function () {
+                return $this->category ? [
+                    'id' => $this->category->id,
+                    'name' => $this->category->name,
+                    'type' => $this->category->type,
+                    'color' => $this->category->color,
+                    'icon' => $this->category->icon,
+                ] : null;
+            }),
+            ...$this->timestamps(),
+        ];
+    }
+}

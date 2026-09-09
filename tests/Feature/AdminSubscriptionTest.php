@@ -441,10 +441,10 @@ class AdminSubscriptionTest extends TestCase
         ]);
 
         // Admin override supersedes the row — must not count as churn.
-        app(\App\Modules\Billing\Services\SubscriptionService::class)
+        app(SubscriptionService::class)
             ->grantUserPlan($user, $this->freePlan, 'Test override', null);
 
-        $metrics = app(\App\Modules\Billing\Services\SubscriptionService::class)->getFinancialMetrics();
+        $metrics = app(SubscriptionService::class)->getFinancialMetrics();
 
         $this->assertEquals(0, $metrics['canceled_last_30_days']);
         $this->assertEquals(0.0, $metrics['churn_rate']);

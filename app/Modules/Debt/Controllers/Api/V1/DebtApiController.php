@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Modules\Debt\Controllers\Api\V1;
+
+use App\Http\Controllers\Api\BaseApiController;
+use App\Modules\Debt\Models\Debt;
+use App\Modules\Debt\Requests\PaymentDebtRequest;
+use App\Modules\Debt\Requests\SimulatePayoffRequest;
+use App\Modules\Debt\Requests\StoreDebtRequest;
+use App\Modules\Debt\Requests\UpdateDebtRequest;
+use App\Modules\Debt\Resources\V1\DebtResource;
+use App\Modules\Debt\Services\DebtService;
+use App\Modules\Debt\Services\PayoffSimulatorService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+class DebtApiController extends BaseApiController
+{
+    public function __construct(
+        private DebtService $debtService,
+        private PayoffSimulatorService $simulatorService
+    ) {}
+
+    /**
+     * List all debts and liability metrics.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $debts = $this->debtService->getAll();
+        $totalBalance = (float) $debts->where('status', '!=', 'paid_off')->sum('current_balance');
+        $totalMinimum = (float) $debts->where('status', '!=', 'paid_off')->sum('minimum_payment');
+
+        return $this->respondSuccess([
+            'debts' => DebtResource::collection($debts),
+            'summary' => [
+                'total_liabilities' => round($totalBalance, 2),
+                'total_monthly_minimum' => round($totalMinimum, 2),
+                'active_debts_count' => $debts->where('status', '!=', 'paid_off')->count(),
+            ],
+        ]);
+    }
+
+    /**
+     * Create a new debt record.
+     */
+    public function store(StoreDebtRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $accountId = $request->input('account_id');
+
+        $debt = $this->debtService->create($validated, $accountId);
+
+        return $this->respondCreated(new DebtResource($debt), 'Debt recorded successfully.');
+    }
+
+    /**
+     * View debt details and payment history.
+     */
+    public function show(Debt $debt): JsonResponse
+    {
+        Gate::authorize('view', $debt);
+
+        return $this->respondSuccess(new DebtResource($debt->load('payments.account')));
+    }
+
+    /**
+     * Update debt parameters.
+     */
+    public function update(UpdateDebtRequest $request, Debt $debt): JsonResponse
+    {
+        Gate::authorize('update', $debt);
+
+        $updated = $this->debtService->update($debt, $request->validated());
+
+        return $this->respondSuccess(new DebtResource($updated), 'Debt updated successfully.');
+    }
+
+    /**
+     * Delete a debt record.
+     */
+    public function destroy(Debt $debt): JsonResponse
+    {
+        Gate::authorize('delete', $debt);
+
+        $this->debtService->delete($debt);
+
+        return $this->respondSuccess(null, 'Debt deleted successfully.');
+    }
+
+    /**
+     * Record a debt payment.
+     */
+    public function recordPayment(PaymentDebtRequest $request, Debt $debt): JsonResponse
+    {
+        Gate::authorize('update', $debt);
+
+        $validated = $request->validated();
+        $updated = $this->debtService->recordPayment(
+            $debt,
+            (float) $validated['amount'],
+            $validated['account_id']
+        );
+
+        return $this->respondSuccess([
+            'debt' => new DebtResource($updated),
+            'amount_paid' => round((float) $validated['amount'], 2),
+        ], 'Payment recorded successfully.');
+    }
+
+    /**
+     * Run payoff simulation for Snowball and Avalanche strategies.
+     */
+    public function simulation(SimulatePayoffRequest $request): JsonResponse
+    {
+        $debts = Debt::where('user_id', auth()->id())
+            ->active()
+            ->where('current_balance', '>', 0)
+            ->get()
+            ->map(fn (Debt $debt) => [
+                'id' => (string) $debt->getKey(),
+                'name' => $debt->name,
+                'balance' => (float) $debt->current_balance,
+                'apr' => (float) ($debt->interest_rate ?? 0),
+                'minimum' => (float) ($debt->minimum_payment ?? 0),
+            ])
+            ->all();
+
+        $extra = (float) ($request->validated('extra') ?? $request->query('extra', 0));
+
+        return $this->respondSuccess([
+            'snowball' => $this->simulatorService->simulate($debts, $extra, PayoffSimulatorService::STRATEGY_SNOWBALL),
+            'avalanche' => $this->simulatorService->simulate($debts, $extra, PayoffSimulatorService::STRATEGY_AVALANCHE),
+        ]);
+    }
+}

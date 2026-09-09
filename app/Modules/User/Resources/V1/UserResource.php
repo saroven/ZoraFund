@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Modules\User\Resources\V1;
+
+use App\Http\Resources\BaseApiResource;
+use Illuminate\Http\Request;
+
+class UserResource extends BaseApiResource
+{
+    /**
+     * Transform the resource into an array.
+     */
+    public function toArray(Request $request): array
+    {
+        $plan = method_exists($this->resource, 'currentPlan') ? $this->resource->currentPlan() : null;
+
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'email' => $this->email,
+            'currency' => $this->currency ?? 'BDT',
+            'timezone' => $this->timezone ?? 'Asia/Dhaka',
+            'locale' => $this->locale ?? 'en',
+            'is_suspended' => (bool) $this->is_suspended,
+            'subscription' => [
+                'plan' => $plan?->name ?? 'Free',
+                'slug' => $plan?->slug ?? 'free',
+                'max_accounts' => method_exists($this->resource, 'getEntitlementLimit')
+                    ? $this->resource->getEntitlementLimit('max_accounts', 3)
+                    : 3,
+                'health_diagnostics_enabled' => method_exists($this->resource, 'canUseFeature')
+                    ? $this->resource->canUseFeature('health_diagnostics_enabled')
+                    : false,
+            ],
+            ...$this->timestamps(),
+        ];
+    }
+}

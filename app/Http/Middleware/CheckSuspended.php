@@ -17,12 +17,27 @@ class CheckSuspended
         $user = $request->user();
 
         if ($user && ((bool) ($user->is_suspended ?? false) || $user->trashed())) {
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            if ($request->hasSession()) {
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+
+            if (method_exists($user, 'currentAccessToken') && $user->currentAccessToken()) {
+                $user->currentAccessToken()->delete();
+            }
 
             if ($request->expectsJson() || $request->wantsJson()) {
-                return response()->json(['message' => 'Your account has been suspended.'], 403);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Your account has been suspended. Please contact support.',
+                    'data' => null,
+                    'meta' => [
+                        'timestamp' => now()->toIso8601String(),
+                        'version' => 'v1',
+                    ],
+                    'errors' => null,
+                ], 403);
             }
 
             return redirect()->route('login')->withErrors([
