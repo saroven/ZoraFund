@@ -71,6 +71,18 @@ class SubscriptionService
             throw new InvalidArgumentException('A grant reason is mandatory when modifying user plan assignments.');
         }
 
+        abort_if($user->trashed(), 422, 'Cannot grant a plan to a deleted user.');
+        abort_if((bool) ($user->is_suspended ?? false), 422, 'Cannot grant a plan to a suspended user. Unsuspend the account first.');
+        abort_if(! $plan->is_active, 422, 'Cannot grant a deactivated plan tier. Activate it first.');
+
+        // Same privilege boundary as user suspension/deletion: only
+        // superadmins may touch panel users, never another superadmin.
+        if ($user->can('view-admin-panel')) {
+            $actor = $request?->user();
+            abort_unless($actor && $actor->hasRole('superadmin'), 403, 'Only superadmins can manage admin subscriptions.');
+            abort_if($user->hasRole('superadmin'), 403, 'Superadmin subscriptions cannot be modified from the panel.');
+        }
+
         // Cancel any existing active subscriptions for this user
         Subscription::where('user_id', $user->id)
             ->where('status', 'active')

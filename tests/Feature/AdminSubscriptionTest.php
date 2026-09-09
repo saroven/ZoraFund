@@ -341,4 +341,52 @@ class AdminSubscriptionTest extends TestCase
             ->post(route('admin.subscriptions.cancel', $subscription), ['cancel_reason' => 'x'])
             ->assertStatus(403);
     }
+
+    public function test_grant_is_rejected_for_suspended_trashed_and_inactive_targets(): void
+    {
+        $suspended = User::factory()->create(['is_suspended' => true]);
+        $this->actingAs($this->adminUser)->post(route('admin.subscriptions.grant'), [
+            'user_id' => $suspended->id,
+            'plan_id' => $this->proPlan->id,
+            'grant_reason' => 'Should fail',
+        ])->assertStatus(422);
+
+        $trashed = User::factory()->create();
+        $trashed->delete();
+        $this->actingAs($this->adminUser)->post(route('admin.subscriptions.grant'), [
+            'user_id' => $trashed->id,
+            'plan_id' => $this->proPlan->id,
+            'grant_reason' => 'Should fail',
+        ])->assertStatus(422);
+
+        $inactivePlan = SubscriptionPlan::create([
+            'name' => 'Retired', 'slug' => 'retired', 'price' => 5.00,
+            'currency' => 'USD', 'billing_period' => 'monthly',
+            'entitlements' => [], 'is_active' => false, 'is_default' => false,
+        ]);
+        $this->actingAs($this->adminUser)->post(route('admin.subscriptions.grant'), [
+            'user_id' => $this->regularUser->id,
+            'plan_id' => $inactivePlan->id,
+            'grant_reason' => 'Should fail',
+        ])->assertStatus(422);
+
+        // None of the rejected grants created a subscription.
+        $this->assertEquals(0, Subscription::where('user_id', $suspended->id)->count());
+        $this->assertEquals(0, Subscription::where('user_id', $trashed->id)->count());
+    }
+
+    public function test_grant_to_admin_accounts_requires_superadmin_and_never_superadmin(): void
+    {
+        $otherSuperadmin = User::factory()->create();
+        $otherSuperadmin->assignRole('superadmin');
+
+        // Even a superadmin cannot grant to another superadmin.
+        $this->actingAs($this->adminUser)->post(route('admin.subscriptions.grant'), [
+            'user_id' => $otherSuperadmin->id,
+            'plan_id' => $this->proPlan->id,
+            'grant_reason' => 'Should fail',
+        ])->assertStatus(403);
+
+        $this->assertEquals(0, Subscription::where('user_id', $otherSuperadmin->id)->count());
+    }
 }
