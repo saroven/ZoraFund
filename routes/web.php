@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\DocsController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuickSearchController;
 use Illuminate\Foundation\Application;
@@ -40,5 +41,9 @@ Route::get('/.well-known/assetlinks.json', function () {
         ],
     ]);
 });
+
+Route::get('/docs/api', [DocsController::class, 'ui'])->name('api.docs.ui');
+Route::get('/docs/openapi.json', [DocsController::class, 'json'])->name('api.docs.json');
+Route::get('/docs/openapi.yaml', [DocsController::class, 'yaml'])->name('api.docs.yaml');
 
 require __DIR__.'/auth.php';

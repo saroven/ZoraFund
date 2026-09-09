@@ -1,0 +1,3524 @@
+openapi: 3.1.0
+info:
+  title: 'ZoraFund Mobile API'
+  version: 1.0.0
+  description: "Production-grade, offline-first REST API for ZoraFund Personal Wealth Management System (PWMS SaaS).\nDesigned for high performance and seamless client generation in React Native, Android (Retrofit/Ktor), and iOS (Swift)."
+  contact:
+    name: 'ZoraFund Engineering Team'
+    url: 'https://zorafund.com'
+    email: api@zorafund.com
+  license:
+    name: Proprietary
+    url: 'https://zorafund.com/terms'
+servers:
+  -
+    url: 'http://localhost'
+    description: 'Current Environment Server'
+  -
+    url: /
+    description: 'Relative Host Server'
+tags:
+  -
+    name: Authentication
+    description: 'User registration, Sanctum token authentication, profile management, and Google Play compliance.'
+  -
+    name: Accounts
+    description: 'Financial account ledger management (bank accounts, wallets, investments, liabilities).'
+  -
+    name: Transactions
+    description: 'Income, expense, and transfer transactions with categorization and filtering.'
+  -
+    name: Categories
+    description: 'Transaction categories with icons and color coding.'
+  -
+    name: Budgets
+    description: 'Monthly spending budgets and real-time category thresholds.'
+  -
+    name: Debts
+    description: 'Liability management, payment records, and Snowball vs. Avalanche simulations.'
+  -
+    name: Goals
+    description: 'Target savings goals and milestone linked account deposits.'
+  -
+    name: Recurring
+    description: 'Subscriptions, recurring bills, automated schedules, and manual settlement.'
+  -
+    name: Dashboard
+    description: 'Single-roundtrip aggregated mobile home dashboard.'
+  -
+    name: 'Health Score'
+    description: 'Financial health diagnostic engine, score calculations, and trend history.'
+  -
+    name: Insights
+    description: 'Automated financial advice, rule-based notifications, and dismissals.'
+  -
+    name: Notifications
+    description: 'In-app alerts, push notifications, and user reminder rules.'
+  -
+    name: 'Sync Engine'
+    description: 'Offline delta synchronization and batch mutation ingestion.'
+  -
+    name: 'App Lifecycle'
+    description: 'Application configuration, force-update version guards, and Android App Links.'
+paths:
+  /api/ping:
+    get:
+      tags:
+        - 'App Lifecycle'
+      summary: 'API health ping'
+      description: 'Returns operational status, server timestamp, and active version.'
+      operationId: appPing
+      responses:
+        200:
+          description: 'API operational'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PingResponse'
+  /api/v1/app/config:
+    get:
+      tags:
+        - 'App Lifecycle'
+      summary: 'Mobile app bootstrap configuration'
+      description: 'Fetches minimum supported mobile version, force-update directives, store URLs, and feature flags before user authentication.'
+      operationId: appGetConfig
+      responses:
+        200:
+          description: 'App configuration retrieved'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppConfigResponse'
+  /.well-known/assetlinks.json:
+    get:
+      tags:
+        - 'App Lifecycle'
+      summary: 'Android Digital Asset Links'
+      description: 'Verification file enabling verified Android App Links for universal deep linking.'
+      operationId: appGetAssetLinks
+      responses:
+        200:
+          description: 'Asset links statement list'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+  /api/v1/auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: 'Register new user account'
+      description: 'Registers a new user, creates their default categories and accounts, and returns a 30-day Sanctum bearer token.'
+      operationId: authRegister
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        201:
+          description: 'User registered successfully'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        429:
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: 'Authenticate user and issue Sanctum token'
+      description: 'Validates credentials with email + IP rate limiting (5 attempts/min) and returns a personal access token.'
+      operationId: authLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        200:
+          description: 'Authentication successful'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        429:
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/auth/forgot-password:
+    post:
+      tags:
+        - Authentication
+      summary: 'Request password reset OTP'
+      description: 'Sends a 6-digit numeric OTP code for mobile password recovery.'
+      operationId: authForgotPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        200:
+          description: 'OTP dispatched'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForgotPasswordResponse'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        429:
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/auth/reset-password:
+    post:
+      tags:
+        - Authentication
+      summary: 'Reset password with 6-digit OTP'
+      description: 'Verifies the numeric OTP and updates the user password, issuing a fresh Sanctum token.'
+      operationId: authResetPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        200:
+          description: 'Password reset and user authenticated'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokenResponse'
+        422:
+          $ref: '#/components/responses/ValidationError'
+        429:
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/auth/me:
+    get:
+      tags:
+        - Authentication
+      summary: 'Get current authenticated user profile'
+      description: 'Returns profile info, subscription details, plan limits, and notification preferences.'
+      operationId: authGetProfile
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Authenticated user profile'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags:
+        - Authentication
+      summary: 'Permanently delete account (Google Play Compliance)'
+      description: 'Revokes all Sanctum tokens, unregisters FCM push tokens, and soft-deletes the user profile as required by Google Play Store guidelines.'
+      operationId: authDeleteAccount
+      security:
+        -
+          bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccountRequest'
+      responses:
+        200:
+          description: 'Account scheduled for deletion'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        422:
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/auth/profile:
+    put:
+      tags:
+        - Authentication
+      summary: 'Update user profile details'
+      description: 'Updates name, currency, timezone, and phone number.'
+      operationId: authUpdateProfile
+      security:
+        -
+          bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        200:
+          description: 'Profile updated'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        422:
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/auth/password:
+    put:
+      tags:
+        - Authentication
+      summary: 'Change password'
+      description: 'Validates existing password and applies a new password.'
+      operationId: authUpdatePassword
+      security:
+        -
+          bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePasswordRequest'
+      responses:
+        200:
+          description: 'Password updated'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        422:
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/auth/devices:
+    post:
+      tags:
+        - Authentication
+      summary: 'Register device for push notifications'
+      description: 'Registers device identifier, platform (android/ios), and FCM push token.'
+      operationId: authRegisterDevice
+      security:
+        -
+          bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterDeviceRequest'
+      responses:
+        200:
+          description: 'Device registered'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/auth/logout:
+    post:
+      tags:
+        - Authentication
+      summary: 'Log out current device'
+      description: 'Revokes the current bearer token.'
+      operationId: authLogout
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Current token revoked'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/auth/logout-all:
+    post:
+      tags:
+        - Authentication
+      summary: 'Log out of all devices'
+      description: 'Revokes all active Sanctum tokens for the user.'
+      operationId: authLogoutAll
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'All tokens revoked'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/auth/email/resend:
+    post:
+      tags:
+        - Authentication
+      summary: 'Resend verification email'
+      description: 'Dispatches a new email verification notification.'
+      operationId: authResendVerificationEmail
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Verification email dispatched'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        429:
+          $ref: '#/components/responses/RateLimited'
+  /api/v1/accounts:
+    get:
+      tags:
+        - Accounts
+      summary: 'List all user accounts'
+      description: 'Returns active financial accounts along with calculated net worth and liquid balances.'
+      operationId: accountsList
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'List of accounts with meta totals'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountListResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - Accounts
+      summary: 'Create a new account'
+      description: 'Enforces plan max_accounts tier limits and validates currency.'
+      operationId: accountsCreate
+      security:
+        -
+          bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreAccountRequest'
+      responses:
+        201:
+          description: 'Account created'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        422:
+          $ref: '#/components/responses/ValidationError'
+  '/api/v1/accounts/{account}':
+    get:
+      tags:
+        - Accounts
+      summary: 'Get account details'
+      description: 'Returns single account information.'
+      operationId: accountsGet
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: account
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Account found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Accounts
+      summary: 'Update account'
+      description: 'Updates account name, type, color, icon, or institution.'
+      operationId: accountsUpdate
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: account
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAccountRequest'
+      responses:
+        200:
+          description: 'Account updated'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+        422:
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags:
+        - Accounts
+      summary: 'Soft-delete account'
+      description: 'Archives account and excludes it from active balance aggregations.'
+      operationId: accountsDelete
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: account
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Account soft-deleted'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/accounts/{id}/restore':
+    post:
+      tags:
+        - Accounts
+      summary: 'Restore soft-deleted account'
+      description: 'Restores a previously archived account back to active status.'
+      operationId: accountsRestore
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Account restored'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+  /api/v1/categories:
+    get:
+      tags:
+        - Categories
+      summary: 'List transaction categories'
+      description: 'Returns all system and user custom categories with color codes and icons.'
+      operationId: categoriesList
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Categories array'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryListResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - Categories
+      summary: 'Create custom category'
+      description: 'Creates a user custom category.'
+      operationId: categoriesCreate
+      security:
+        -
+          bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreCategoryRequest'
+      responses:
+        201:
+          description: 'Category created'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategorySingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        422:
+          $ref: '#/components/responses/ValidationError'
+  '/api/v1/categories/{category}':
+    delete:
+      tags:
+        - Categories
+      summary: 'Delete custom category'
+      description: 'Deletes user custom category. System categories are protected.'
+      operationId: categoriesDelete
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: category
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Category deleted'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+  /api/v1/transactions:
+    get:
+      tags:
+        - Transactions
+      summary: 'List and filter transactions'
+      description: 'Paginated transactions list with filtering by account_id, category_id, type, date range, search query, and tags.'
+      operationId: transactionsList
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        -
+          name: per_page
+          in: query
+          schema:
+            type: integer
+            default: 20
+        -
+          name: account_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        -
+          name: category_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        -
+          name: type
+          in: query
+          schema:
+            type: string
+            enum:
+              - income
+              - expense
+              - transfer
+        -
+          name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        -
+          name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+        -
+          name: search
+          in: query
+          schema:
+            type: string
+        -
+          name: tag
+          in: query
+          schema:
+            type: string
+      responses:
+        200:
+          description: 'Paginated transactions list'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionPaginatedResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - Transactions
+      summary: 'Record a new transaction'
+      description: 'Creates a transaction and automatically recalculates double-entry ledger account balances. Supports Idempotency-Key.'
+      operationId: transactionsCreate
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreTransactionRequest'
+      responses:
+        201:
+          description: 'Transaction recorded'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/transactions/summary:
+    get:
+      tags:
+        - Transactions
+      summary: 'Get transaction breakdown summary'
+      description: 'Calculates total income, expenses, and net cash flow within the given date period.'
+      operationId: transactionsGetSummary
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+        -
+          name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        200:
+          description: 'Aggregated totals'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionSummaryResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/transactions/tags:
+    get:
+      tags:
+        - Transactions
+      summary: 'List distinct transaction tags'
+      description: 'Returns list of all unique tags used across transactions for auto-complete.'
+      operationId: transactionsGetTags
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Tags list'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagsResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  '/api/v1/transactions/{transaction}':
+    get:
+      tags:
+        - Transactions
+      summary: 'Get transaction details'
+      description: 'Returns transaction record.'
+      operationId: transactionsGet
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: transaction
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Transaction found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Transactions
+      summary: 'Update transaction'
+      description: 'Updates transaction details and updates linked ledger balances.'
+      operationId: transactionsUpdate
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: transaction
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTransactionRequest'
+      responses:
+        200:
+          description: 'Transaction updated'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+        422:
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags:
+        - Transactions
+      summary: 'Delete transaction'
+      description: 'Deletes transaction and reverts account balances.'
+      operationId: transactionsDelete
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: transaction
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Transaction deleted'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+  /api/v1/budgets:
+    get:
+      tags:
+        - Budgets
+      summary: 'Get monthly budgets and spent progress'
+      description: 'Returns all category budget allocations, actual spent amounts, remaining allowances, and alert thresholds.'
+      operationId: budgetsList
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: month
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+        -
+          name: year
+          in: query
+          schema:
+            type: integer
+      responses:
+        200:
+          description: 'Budget overview'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BudgetListResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - Budgets
+      summary: 'Set or update category budget'
+      description: 'Upserts budget allocation for a specific category and month/year.'
+      operationId: budgetsSet
+      security:
+        -
+          bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetBudgetRequest'
+      responses:
+        200:
+          description: 'Budget saved'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BudgetSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        422:
+          $ref: '#/components/responses/ValidationError'
+  '/api/v1/budgets/{budget}':
+    delete:
+      tags:
+        - Budgets
+      summary: 'Delete budget limit'
+      description: 'Removes budget allocation for the specified category.'
+      operationId: budgetsDelete
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: budget
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Budget deleted'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+  /api/v1/debts:
+    get:
+      tags:
+        - Debts
+      summary: 'List all debts and liabilities'
+      description: 'Returns user debts, current balances, interest rates, and minimum payments.'
+      operationId: debtsList
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Debts list'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtListResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - Debts
+      summary: 'Create a debt item'
+      description: 'Adds a liability (credit card, personal loan, mortgage, auto loan).'
+      operationId: debtsCreate
+      security:
+        -
+          bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreDebtRequest'
+      responses:
+        201:
+          description: 'Debt created'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        422:
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/debts/simulation:
+    get:
+      tags:
+        - Debts
+      summary: 'Simulate debt payoff strategies (Snowball vs Avalanche)'
+      description: 'Computes payoff timeline, total interest saved, and monthly amortization schedules using extra monthly allocations.'
+      operationId: debtsSimulate
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: extra_monthly
+          in: query
+          schema:
+            type: number
+            format: double
+            default: 0
+        -
+          name: strategy
+          in: query
+          schema:
+            type: string
+            enum:
+              - snowball
+              - avalanche
+            default: avalanche
+      responses:
+        200:
+          description: 'Simulation outcome with comparison'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtSimulationResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        429:
+          $ref: '#/components/responses/RateLimited'
+  '/api/v1/debts/{debt}':
+    get:
+      tags:
+        - Debts
+      summary: 'Get debt details and payment history'
+      description: 'Returns single debt record with payment transactions.'
+      operationId: debtsGet
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: debt
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Debt found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Debts
+      summary: 'Update debt record'
+      description: 'Updates debt parameters (interest rate, minimum payment, balance).'
+      operationId: debtsUpdate
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: debt
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDebtRequest'
+      responses:
+        200:
+          description: 'Debt updated'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DebtSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+        422:
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags:
+        - Debts
+      summary: 'Delete debt'
+      description: 'Deletes debt record.'
+      operationId: debtsDelete
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: debt
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Debt deleted'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/debts/{debt}/payments':
+    post:
+      tags:
+        - Debts
+      summary: 'Record debt payment'
+      description: 'Logs a debt payment and automatically deducts funds from the specified funding account. Supports Idempotency-Key.'
+      operationId: debtsRecordPayment
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: debt
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        -
+          $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DebtPaymentRequest'
+      responses:
+        201:
+          description: 'Payment recorded and debt balance reduced'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/goals:
+    get:
+      tags:
+        - Goals
+      summary: 'List savings goals'
+      description: 'Returns active goals with percentage progress, days remaining, and target dates.'
+      operationId: goalsList
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Goals list'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoalListResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - Goals
+      summary: 'Create a savings goal'
+      description: 'Creates a target savings goal.'
+      operationId: goalsCreate
+      security:
+        -
+          bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreGoalRequest'
+      responses:
+        201:
+          description: 'Goal created'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoalSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        422:
+          $ref: '#/components/responses/ValidationError'
+  '/api/v1/goals/{goal}':
+    get:
+      tags:
+        - Goals
+      summary: 'Get goal details'
+      description: 'Returns single goal details.'
+      operationId: goalsGet
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: goal
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Goal found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoalSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Goals
+      summary: 'Update goal'
+      description: 'Updates target amount, title, or target date.'
+      operationId: goalsUpdate
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: goal
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGoalRequest'
+      responses:
+        200:
+          description: 'Goal updated'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoalSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+        422:
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags:
+        - Goals
+      summary: 'Delete goal'
+      description: 'Deletes savings goal.'
+      operationId: goalsDelete
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: goal
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Goal deleted'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/goals/{goal}/deposit':
+    post:
+      tags:
+        - Goals
+      summary: 'Deposit funds towards a goal'
+      description: 'Transfers money from a specified account to progress toward the goal. Supports Idempotency-Key.'
+      operationId: goalsDeposit
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: goal
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        -
+          $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoalDepositRequest'
+      responses:
+        200:
+          description: 'Deposit recorded'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoalSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/recurring:
+    get:
+      tags:
+        - Recurring
+      summary: 'List recurring transactions and subscriptions'
+      description: 'Returns recurring bills and subscriptions with frequency, next due date, and active/paused state.'
+      operationId: recurringList
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Recurring items list'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringListResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - Recurring
+      summary: 'Create recurring schedule'
+      description: 'Sets up a recurring subscription or payment schedule.'
+      operationId: recurringCreate
+      security:
+        -
+          bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreRecurringRequest'
+      responses:
+        201:
+          description: 'Recurring item created'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        422:
+          $ref: '#/components/responses/ValidationError'
+  '/api/v1/recurring/{recurring}':
+    get:
+      tags:
+        - Recurring
+      summary: 'Get recurring item details'
+      description: 'Returns details of a recurring schedule.'
+      operationId: recurringGet
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: recurring
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Recurring item found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+        - Recurring
+      summary: 'Update recurring schedule'
+      description: 'Updates amount, frequency, next due date, or account.'
+      operationId: recurringUpdate
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: recurring
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRecurringRequest'
+      responses:
+        200:
+          description: 'Recurring item updated'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+        422:
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags:
+        - Recurring
+      summary: 'Delete recurring schedule'
+      description: 'Removes recurring schedule.'
+      operationId: recurringDelete
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: recurring
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Recurring schedule deleted'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/recurring/{recurring}/toggle':
+    patch:
+      tags:
+        - Recurring
+      summary: 'Toggle active/paused status'
+      description: 'Pauses or resumes a recurring transaction schedule.'
+      operationId: recurringToggle
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: recurring
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Status toggled'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/recurring/{recurring}/settle':
+    post:
+      tags:
+        - Recurring
+      summary: 'Settle recurring item immediately'
+      description: 'Creates a real transaction entry for the current occurrence and advances the schedule to the next due date.'
+      operationId: recurringSettle
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: recurring
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettleRecurringRequest'
+      responses:
+        200:
+          description: 'Occurrence settled'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecurringSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+        422:
+          $ref: '#/components/responses/ValidationError'
+  /api/v1/dashboard:
+    get:
+      tags:
+        - Dashboard
+      summary: 'Get mobile home dashboard (single round-trip)'
+      description: 'Aggregates net worth, liquid balances, monthly income/expense flows, 5 recent transactions, top goals, debt totals, upcoming bills, health score, and unread notification counts in a single network request.'
+      operationId: dashboardGet
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Aggregated dashboard payload'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/health-score:
+    get:
+      tags:
+        - 'Health Score'
+      summary: 'Get current financial health score'
+      description: 'Calculates 0-100 composite score, grade (A to F), and component factors (savings rate, emergency fund, debt ratio, budget discipline).'
+      operationId: healthScoreGet
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Health score breakdown'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthScoreResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/health-score/diagnostics:
+    get:
+      tags:
+        - 'Health Score'
+      summary: 'Get detailed health diagnostic recommendations'
+      description: 'Returns actionable financial diagnostic checks (e.g. savings adequacy, debt-to-income stress). Gated by subscription tier.'
+      operationId: healthScoreGetDiagnostics
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Diagnostics items'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthScoreDiagnosticsResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/health-score/history:
+    get:
+      tags:
+        - 'Health Score'
+      summary: 'Get historical health score trend'
+      description: 'Returns monthly historical health score points for charting.'
+      operationId: healthScoreGetHistory
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Score trend history'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthScoreHistoryResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/insights:
+    get:
+      tags:
+        - Insights
+      summary: 'List active financial insights'
+      description: 'Rule-based algorithmic advice (unusual spending spikes, budget overruns, savings milestones).'
+      operationId: insightsList
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Active insights list'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsightListResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/insights/mark-all-read:
+    post:
+      tags:
+        - Insights
+      summary: 'Mark all insights as read'
+      description: 'Marks every unread insight as acknowledged.'
+      operationId: insightsMarkAllRead
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'All insights marked read'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  '/api/v1/insights/{insight}':
+    delete:
+      tags:
+        - Insights
+      summary: 'Dismiss insight'
+      description: 'Permanently dismisses an insight card.'
+      operationId: insightsDismiss
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: insight
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Insight dismissed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/insights/{insight}/read':
+    patch:
+      tags:
+        - Insights
+      summary: 'Mark single insight as read'
+      description: 'Marks an insight as read.'
+      operationId: insightsMarkRead
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: insight
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Insight marked read'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+  /api/v1/notifications:
+    get:
+      tags:
+        - Notifications
+      summary: 'List user notifications'
+      description: 'Returns in-app notifications with read/unread status.'
+      operationId: notificationsList
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        -
+          name: per_page
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        200:
+          description: 'Notifications list'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPaginatedResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/notifications/read-all:
+    post:
+      tags:
+        - Notifications
+      summary: 'Mark all notifications as read'
+      description: 'Sets read_at on all unread notifications.'
+      operationId: notificationsReadAll
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Notifications marked read'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/notifications/rules:
+    get:
+      tags:
+        - Notifications
+      summary: 'Get user reminder rules'
+      description: 'Returns notification rules for budget alerts, bill reminders, and weekly summaries.'
+      operationId: notificationsGetRules
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Reminder rules configuration'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationRulesResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags:
+        - Notifications
+      summary: 'Update reminder rules'
+      description: 'Toggles push notification preferences and alert channels.'
+      operationId: notificationsUpdateRules
+      security:
+        -
+          bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateNotificationRulesRequest'
+      responses:
+        200:
+          description: 'Reminder rules updated'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationRulesResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        422:
+          $ref: '#/components/responses/ValidationError'
+  '/api/v1/notifications/{id}':
+    delete:
+      tags:
+        - Notifications
+      summary: 'Delete notification'
+      description: 'Removes single notification item.'
+      operationId: notificationsDelete
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Notification deleted'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+  '/api/v1/notifications/{id}/read':
+    patch:
+      tags:
+        - Notifications
+      summary: 'Mark notification as read'
+      description: 'Sets read_at on notification.'
+      operationId: notificationsMarkRead
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        200:
+          description: 'Notification marked read'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+  /api/v1/sync:
+    get:
+      tags:
+        - 'Sync Engine'
+      summary: 'Delta synchronization for offline-first clients'
+      description: 'Returns created, updated, and soft-deleted records across accounts, transactions, categories, budgets, and goals since the specified ISO-8601 UTC timestamp. Enables Room / WatermelonDB delta caching.'
+      operationId: syncDelta
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: since
+          in: query
+          required: false
+          description: 'ISO-8601 UTC timestamp of last successful sync'
+          schema:
+            type: string
+            format: date-time
+      responses:
+        200:
+          description: 'Delta entity collections and server timestamp'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncDeltaResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/sync/batch:
+    post:
+      tags:
+        - 'Sync Engine'
+      summary: 'Batch upload offline mutations'
+      description: 'Atomically processes offline transactions recorded while disconnected. Requires Idempotency-Key.'
+      operationId: syncBatch
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchSyncRequest'
+      responses:
+        200:
+          description: 'Batch sync outcomes'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchSyncResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/ValidationError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: 'Sanctum Token'
+      description: 'Enter your Personal Access Token issued by /api/v1/auth/login or register.'
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: 'Unique UUID generated by client to prevent duplicate mutation processing during network retries.'
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Unauthorized:
+      description: 'Unauthenticated or invalid token'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: 'Forbidden action or tier limit exceeded'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: 'Resource not found'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: 'Concurrent mutation in progress with same Idempotency-Key'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ValidationError:
+      description: 'Validation failure on submitted parameters'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationErrorResponse'
+    RateLimited:
+      description: 'Too many requests; rate limit threshold exceeded'
+      headers:
+        Retry-After:
+          description: 'Seconds to wait before retrying'
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    BaseApiResponse:
+      type: object
+      required:
+        - success
+        - message
+        - meta
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type:
+            - string
+            - 'null'
+          example: 'Operation completed successfully.'
+        data:
+          type:
+            - object
+            - array
+            - 'null'
+        meta:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+            version:
+              type: string
+              example: v1
+        errors:
+          type:
+            - object
+            - 'null'
+          nullable: true
+    ErrorResponse:
+      type: object
+      required:
+        - success
+        - message
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: 'Resource not found or unauthorized.'
+        data:
+          type: 'null'
+          nullable: true
+        meta:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+            version:
+              type: string
+              example: v1
+        errors:
+          type:
+            - object
+            - 'null'
+          nullable: true
+    ValidationErrorResponse:
+      type: object
+      required:
+        - success
+        - message
+        - errors
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: 'The given data was invalid.'
+        data:
+          type: 'null'
+          nullable: true
+        meta:
+          type: object
+          properties:
+            timestamp:
+              type: string
+              format: date-time
+            version:
+              type: string
+              example: v1
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          example:
+            email:
+              - 'The email field is required.'
+            amount:
+              - 'The amount must be greater than 0.'
+    PaginationMeta:
+      type: object
+      required:
+        - current_page
+        - per_page
+        - total
+        - total_pages
+        - has_more
+      properties:
+        current_page:
+          type: integer
+          example: 1
+        per_page:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          example: 45
+        total_pages:
+          type: integer
+          example: 3
+        has_more:
+          type: boolean
+          example: true
+    RegisterRequest:
+      type: object
+      required:
+        - name
+        - email
+        - password
+        - password_confirmation
+      properties:
+        name:
+          type: string
+          example: 'John Doe'
+        email:
+          type: string
+          format: email
+          example: john@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          example: SecurePass123!
+        password_confirmation:
+          type: string
+          example: SecurePass123!
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+          default: BDT
+          example: BDT
+        device_name:
+          type: string
+          example: 'Pixel 9 Pro'
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: john@example.com
+        password:
+          type: string
+          format: password
+          example: SecurePass123!
+        device_name:
+          type: string
+          example: 'iPhone 16 Pro'
+    ForgotPasswordRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: john@example.com
+    ForgotPasswordResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: 'A password reset code has been sent to your email.'
+        data:
+          type: object
+          properties:
+            otp_sent:
+              type: boolean
+              example: true
+            dev_otp:
+              type:
+                - string
+                - 'null'
+              description: 'Only present in local development environment'
+    ResetPasswordRequest:
+      type: object
+      required:
+        - email
+        - code
+        - password
+        - password_confirmation
+      properties:
+        email:
+          type: string
+          format: email
+          example: john@example.com
+        code:
+          type: string
+          minLength: 6
+          maxLength: 6
+          example: '123456'
+        password:
+          type: string
+          minLength: 8
+          example: NewSecurePassword123!
+        password_confirmation:
+          type: string
+          example: NewSecurePassword123!
+        device_name:
+          type: string
+          example: 'Pixel 9 Pro'
+    DeleteAccountRequest:
+      type: object
+      required:
+        - password
+      properties:
+        password:
+          type: string
+          format: password
+          description: 'Current password to confirm account deletion'
+    UpdateProfileRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: 'John Doe'
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+          example: BDT
+        timezone:
+          type: string
+          example: Asia/Dhaka
+        phone:
+          type: string
+          example: '+8801712345678'
+    UpdatePasswordRequest:
+      type: object
+      required:
+        - current_password
+        - password
+        - password_confirmation
+      properties:
+        current_password:
+          type: string
+          format: password
+        password:
+          type: string
+          minLength: 8
+        password_confirmation:
+          type: string
+    RegisterDeviceRequest:
+      type: object
+      required:
+        - device_id
+      properties:
+        device_id:
+          type: string
+          example: d83f8e40-8bca-4b08
+        device_name:
+          type: string
+          example: 'Galaxy S24'
+        fcm_token:
+          type: string
+          example: e7J0x...fcm-token
+        platform:
+          type: string
+          enum:
+            - android
+            - ios
+          default: android
+    AuthTokenResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: 'Authenticated successfully.'
+        data:
+          type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/UserResource'
+            token:
+              type: string
+              example: 1|91a0...sanctum-token
+            token_type:
+              type: string
+              example: Bearer
+            expires_in_days:
+              type: integer
+              example: 30
+    UserProfileResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/UserResource'
+    UserResource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: 'John Doe'
+        email:
+          type: string
+          format: email
+          example: john@example.com
+        currency:
+          type: string
+          example: BDT
+        timezone:
+          type: string
+          example: Asia/Dhaka
+        tier:
+          type: string
+          example: free
+        created_at:
+          type: string
+          format: date-time
+    PingResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: 'ZoraFund API is operational.'
+        data:
+          type: object
+          properties:
+            app:
+              type: string
+              example: ZoraFund
+            version:
+              type: string
+              example: 1.0.0
+            api_version:
+              type: string
+              example: v1
+            time:
+              type: string
+              format: date-time
+    AppConfigResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            app_name:
+              type: string
+              example: ZoraFund
+            versioning:
+              type: object
+              properties:
+                min_supported_version:
+                  type: string
+                  example: 1.0.0
+                latest_version:
+                  type: string
+                  example: 1.0.0
+                force_update:
+                  type: boolean
+                  example: false
+                play_store_url:
+                  type: string
+                app_store_url:
+                  type: string
+            features:
+              type: object
+              properties:
+                offline_sync:
+                  type: boolean
+                  example: true
+                biometric_auth:
+                  type: boolean
+                  example: true
+                receipt_scanning:
+                  type: boolean
+                  example: false
+            maintenance_mode:
+              type: boolean
+              example: false
+    StoreAccountRequest:
+      type: object
+      required:
+        - name
+        - type
+        - currency
+        - balance
+      properties:
+        name:
+          type: string
+          example: 'City Bank Savings'
+        type:
+          type: string
+          enum:
+            - checking
+            - savings
+            - credit_card
+            - investment
+            - loan
+            - cash
+            - other
+          example: savings
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+          example: BDT
+        balance:
+          type: number
+          format: double
+          example: 25000.0
+        color:
+          type: string
+          example: '#3B82F6'
+        icon:
+          type: string
+          example: bank
+        institution_name:
+          type: string
+          example: 'City Bank PLC'
+    UpdateAccountRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+            - checking
+            - savings
+            - credit_card
+            - investment
+            - loan
+            - cash
+            - other
+        color:
+          type: string
+        icon:
+          type: string
+        institution_name:
+          type: string
+    AccountResource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: 'Main Checking'
+        type:
+          type: string
+          example: checking
+        currency:
+          type: string
+          example: BDT
+        balance:
+          type: number
+          format: double
+          example: 45000.5
+        color:
+          type: string
+          example: '#10B981'
+        icon:
+          type: string
+          example: wallet
+        institution_name:
+          type: string
+          example: 'Standard Chartered'
+        is_active:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    AccountListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountResource'
+        meta:
+          type: object
+          properties:
+            net_worth:
+              type: number
+              format: double
+              example: 125000.0
+            liquid_balance:
+              type: number
+              format: double
+              example: 85000.0
+            total_accounts:
+              type: integer
+              example: 4
+    AccountSingleResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/AccountResource'
+    CategoryResource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Groceries
+        color:
+          type: string
+          example: '#10B981'
+        icon:
+          type: string
+          example: shopping-cart
+        type:
+          type: string
+          enum:
+            - income
+            - expense
+        is_system:
+          type: boolean
+          example: true
+    StoreCategoryRequest:
+      type: object
+      required:
+        - name
+        - type
+      properties:
+        name:
+          type: string
+          example: 'Pet Supplies'
+        type:
+          type: string
+          enum:
+            - income
+            - expense
+        color:
+          type: string
+          example: '#EC4899'
+        icon:
+          type: string
+          example: paw
+    CategoryListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryResource'
+    CategorySingleResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/CategoryResource'
+    TransactionResource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        account_id:
+          type: string
+          format: uuid
+        category_id:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        type:
+          type: string
+          enum:
+            - income
+            - expense
+            - transfer
+        amount:
+          type: number
+          format: double
+          example: 1250.0
+        currency:
+          type: string
+          example: BDT
+        transaction_date:
+          type: string
+          format: date
+          example: '2026-09-09'
+        description:
+          type:
+            - string
+            - 'null'
+          example: 'Weekly supermarket groceries'
+        tags:
+          type: array
+          items:
+            type: string
+          example:
+            - food
+            - home
+        account:
+          $ref: '#/components/schemas/AccountResource'
+        category:
+          $ref: '#/components/schemas/CategoryResource'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    StoreTransactionRequest:
+      type: object
+      required:
+        - account_id
+        - type
+        - amount
+        - transaction_date
+      properties:
+        account_id:
+          type: string
+          format: uuid
+        category_id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - income
+            - expense
+            - transfer
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          example: 750.5
+        transaction_date:
+          type: string
+          format: date
+          example: '2026-09-09'
+        description:
+          type: string
+          example: 'Dinner with family'
+        tags:
+          type: array
+          items:
+            type: string
+        destination_account_id:
+          type: string
+          format: uuid
+          description: 'Required when type is transfer'
+    UpdateTransactionRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          format: double
+        category_id:
+          type: string
+          format: uuid
+        transaction_date:
+          type: string
+          format: date
+        description:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+    TransactionPaginatedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransactionResource'
+        meta:
+          type: object
+          properties:
+            pagination:
+              $ref: '#/components/schemas/PaginationMeta'
+    TransactionSingleResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/TransactionResource'
+    TransactionSummaryResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            total_income:
+              type: number
+              format: double
+              example: 85000.0
+            total_expenses:
+              type: number
+              format: double
+              example: 32400.0
+            net_savings:
+              type: number
+              format: double
+              example: 52600.0
+            savings_rate:
+              type: number
+              format: double
+              example: 61.88
+    TagsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            type: string
+          example:
+            - groceries
+            - travel
+            - rent
+            - utilities
+    BudgetResource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        category_id:
+          type: string
+          format: uuid
+        category_name:
+          type: string
+          example: Groceries
+        amount:
+          type: number
+          format: double
+          example: 15000.0
+        spent:
+          type: number
+          format: double
+          example: 9200.0
+        remaining:
+          type: number
+          format: double
+          example: 5800.0
+        percentage_used:
+          type: number
+          format: double
+          example: 61.33
+        is_over_budget:
+          type: boolean
+          example: false
+        month:
+          type: integer
+          example: 9
+        year:
+          type: integer
+          example: 2026
+    SetBudgetRequest:
+      type: object
+      required:
+        - category_id
+        - amount
+      properties:
+        category_id:
+          type: string
+          format: uuid
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          example: 15000.0
+        month:
+          type: integer
+          minimum: 1
+          maximum: 12
+        year:
+          type: integer
+    BudgetListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BudgetResource'
+    BudgetSingleResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/BudgetResource'
+    DebtResource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: 'City Bank Credit Card'
+        current_balance:
+          type: number
+          format: double
+          example: 35000.0
+        original_balance:
+          type: number
+          format: double
+          example: 50000.0
+        interest_rate:
+          type: number
+          format: double
+          example: 18.5
+        minimum_payment:
+          type: number
+          format: double
+          example: 2500.0
+        due_day:
+          type: integer
+          example: 15
+        status:
+          type: string
+          enum:
+            - active
+            - paid_off
+    StoreDebtRequest:
+      type: object
+      required:
+        - name
+        - current_balance
+        - interest_rate
+        - minimum_payment
+      properties:
+        name:
+          type: string
+          example: 'Auto Loan'
+        current_balance:
+          type: number
+          format: double
+          example: 450000.0
+        original_balance:
+          type: number
+          format: double
+          example: 600000.0
+        interest_rate:
+          type: number
+          format: double
+          example: 11.0
+        minimum_payment:
+          type: number
+          format: double
+          example: 18500.0
+        due_day:
+          type: integer
+          minimum: 1
+          maximum: 31
+          example: 10
+    UpdateDebtRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        current_balance:
+          type: number
+          format: double
+        interest_rate:
+          type: number
+          format: double
+        minimum_payment:
+          type: number
+          format: double
+    DebtPaymentRequest:
+      type: object
+      required:
+        - account_id
+        - amount
+        - payment_date
+      properties:
+        account_id:
+          type: string
+          format: uuid
+          description: 'Funding account to deduct payment from'
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          example: 5000.0
+        payment_date:
+          type: string
+          format: date
+          example: '2026-09-09'
+        notes:
+          type: string
+    DebtSimulationResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            strategy:
+              type: string
+              example: avalanche
+            extra_monthly:
+              type: number
+              format: double
+              example: 5000.0
+            total_debt:
+              type: number
+              format: double
+              example: 485000.0
+            total_interest_paid:
+              type: number
+              format: double
+              example: 48200.0
+            months_to_debt_free:
+              type: integer
+              example: 22
+            debt_free_date:
+              type: string
+              format: date
+              example: '2028-07-01'
+    DebtListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DebtResource'
+    DebtSingleResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/DebtResource'
+    GoalResource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: 'Emergency Fund 6 Months'
+        target_amount:
+          type: number
+          format: double
+          example: 300000.0
+        current_amount:
+          type: number
+          format: double
+          example: 180000.0
+        percentage_completed:
+          type: number
+          format: double
+          example: 60.0
+        target_date:
+          type: string
+          format: date
+          example: '2027-03-31'
+        color:
+          type: string
+          example: '#10B981'
+        icon:
+          type: string
+          example: shield-check
+    StoreGoalRequest:
+      type: object
+      required:
+        - title
+        - target_amount
+        - target_date
+      properties:
+        title:
+          type: string
+          example: 'Japan Vacation'
+        target_amount:
+          type: number
+          format: double
+          minimum: 1.0
+          example: 250000.0
+        target_date:
+          type: string
+          format: date
+          example: '2027-06-01'
+        color:
+          type: string
+          example: '#F59E0B'
+        icon:
+          type: string
+          example: plane
+    UpdateGoalRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        target_amount:
+          type: number
+          format: double
+        target_date:
+          type: string
+          format: date
+        color:
+          type: string
+    GoalDepositRequest:
+      type: object
+      required:
+        - account_id
+        - amount
+      properties:
+        account_id:
+          type: string
+          format: uuid
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+          example: 10000.0
+    GoalListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoalResource'
+    GoalSingleResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/GoalResource'
+    RecurringResource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        account_id:
+          type: string
+          format: uuid
+        category_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: 'Fiber Internet'
+        amount:
+          type: number
+          format: double
+          example: 2000.0
+        frequency:
+          type: string
+          enum:
+            - daily
+            - weekly
+            - biweekly
+            - monthly
+            - quarterly
+            - yearly
+          example: monthly
+        next_due_date:
+          type: string
+          format: date
+          example: '2026-10-01'
+        is_active:
+          type: boolean
+          example: true
+    StoreRecurringRequest:
+      type: object
+      required:
+        - account_id
+        - category_id
+        - title
+        - amount
+        - frequency
+        - next_due_date
+      properties:
+        account_id:
+          type: string
+          format: uuid
+        category_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: 'Netflix Subscription'
+        amount:
+          type: number
+          format: double
+          example: 1200.0
+        frequency:
+          type: string
+          enum:
+            - daily
+            - weekly
+            - biweekly
+            - monthly
+            - quarterly
+            - yearly
+        next_due_date:
+          type: string
+          format: date
+          example: '2026-09-25'
+    UpdateRecurringRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        amount:
+          type: number
+          format: double
+        next_due_date:
+          type: string
+          format: date
+    SettleRecurringRequest:
+      type: object
+      properties:
+        settle_date:
+          type: string
+          format: date
+          description: 'Optional transaction date override'
+    RecurringListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecurringResource'
+    RecurringSingleResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/RecurringResource'
+    DashboardResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            net_worth:
+              type: number
+              format: double
+              example: 450000.0
+            liquid_assets:
+              type: number
+              format: double
+              example: 120000.0
+            monthly_income:
+              type: number
+              format: double
+              example: 95000.0
+            monthly_expenses:
+              type: number
+              format: double
+              example: 38000.0
+            recent_transactions:
+              type: array
+              items:
+                $ref: '#/components/schemas/TransactionResource'
+            active_goals:
+              type: array
+              items:
+                $ref: '#/components/schemas/GoalResource'
+            debt_summary:
+              type: object
+              properties:
+                total_debts:
+                  type: number
+                  format: double
+                monthly_minimum_total:
+                  type: number
+                  format: double
+            upcoming_recurring:
+              type: array
+              items:
+                $ref: '#/components/schemas/RecurringResource'
+            health_score:
+              type: object
+              properties:
+                score:
+                  type: integer
+                  example: 84
+                grade:
+                  type: string
+                  example: B+
+            unread_notifications_count:
+              type: integer
+              example: 2
+    HealthScoreResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            score:
+              type: integer
+              example: 82
+            grade:
+              type: string
+              example: B
+            metrics:
+              type: object
+            calculated_at:
+              type: string
+              format: date-time
+    HealthScoreDiagnosticsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            type: object
+    HealthScoreHistoryResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            type: object
+    InsightResource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          example: spending_spike
+        title:
+          type: string
+          example: 'Dining out spending increased 35%'
+        description:
+          type: string
+        is_read:
+          type: boolean
+          example: false
+        created_at:
+          type: string
+          format: date-time
+    InsightListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsightResource'
+    NotificationResource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: 'Bill Due Soon'
+        message:
+          type: string
+        is_read:
+          type: boolean
+          example: false
+        created_at:
+          type: string
+          format: date-time
+    NotificationPaginatedResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationResource'
+        meta:
+          type: object
+          properties:
+            pagination:
+              $ref: '#/components/schemas/PaginationMeta'
+    NotificationRulesResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            type: object
+    UpdateNotificationRulesRequest:
+      type: object
+      properties:
+        rules:
+          type: array
+          items:
+            type: object
+    SyncDeltaResponse:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          required:
+            - server_timestamp
+            - accounts
+            - transactions
+            - categories
+            - budgets
+            - goals
+            - deleted_ids
+          properties:
+            server_timestamp:
+              type: string
+              format: date-time
+              description: 'Store this ISO-8601 UTC timestamp in local storage for next delta query.'
+            accounts:
+              type: array
+              items:
+                $ref: '#/components/schemas/AccountResource'
+            transactions:
+              type: array
+              items:
+                $ref: '#/components/schemas/TransactionResource'
+            categories:
+              type: array
+              items:
+                $ref: '#/components/schemas/CategoryResource'
+            budgets:
+              type: array
+              items:
+                $ref: '#/components/schemas/BudgetResource'
+            goals:
+              type: array
+              items:
+                $ref: '#/components/schemas/GoalResource'
+            deleted_ids:
+              type: object
+              description: 'List of soft-deleted UUIDs to remove or tombstone in local SQLite.'
+              properties:
+                accounts:
+                  type: array
+                  items: { type: string, format: uuid }
+                transactions:
+                  type: array
+                  items: { type: string, format: uuid }
+                categories:
+                  type: array
+                  items: { type: string, format: uuid }
+                budgets:
+                  type: array
+                  items: { type: string, format: uuid }
+                goals:
+                  type: array
+                  items: { type: string, format: uuid }
+    BatchSyncRequest:
+      type: object
+      required:
+        - mutations
+      properties:
+        mutations:
+          type: array
+          description: 'Array of client offline actions queued in the outbox table.'
+          items:
+            type: object
+            required:
+              - client_id
+              - entity
+              - action
+              - payload
+            properties:
+              client_id:
+                type: string
+                format: uuid
+                description: 'Unique client-generated mutation UUID to prevent re-processing.'
+              entity:
+                type: string
+                enum:
+                  - transaction
+                  - account
+                  - category
+                  - budget
+                  - goal
+              action:
+                type: string
+                enum:
+                  - create
+                  - update
+                  - delete
+              payload:
+                type: object
+                description: 'Mutation data payload'
+    BatchSyncResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: 'Batch synchronization processed successfully.'
+        data:
+          type: object
+          properties:
+            processed_count:
+              type: integer
+              example: 4
+            results:
+              type: array
+              items:
+                type: object
+                properties:
+                  client_id: { type: string, format: uuid }
+                  server_id: { type: string, format: uuid }
+                  status: { type: string, enum: [success, failed] }
+                  error: { type: [string, 'null'] }
