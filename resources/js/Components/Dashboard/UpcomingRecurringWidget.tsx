@@ -7,26 +7,10 @@ import {
     Plus,
     Check
 } from 'lucide-react';
-import SettleRecurringModal, { SettleRecurringItem, SettleAccountOption } from '@/Components/SettleRecurringModal';
+import SettleRecurringModal from '@/Components/SettleRecurringModal';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
 import { WidgetShell, WidgetEmpty } from '@/Components/Dashboard/WidgetParts';
-
-export interface RecurringItem extends SettleRecurringItem {
-    days_until_due: number;
-    is_overdue: boolean;
-    is_due_soon: boolean;
-    account?: { id: string; name: string; type: string };
-    to_account?: { id: string; name: string; type: string } | null;
-}
-
-export interface RecurringSummary {
-    active_count: number;
-    overdue_count: number;
-    due_soon_count: number;
-    monthly_inflow: number;
-    monthly_outflow: number;
-    net_monthly: number;
-}
+import type { RecurringItem, RecurringSummary, SettleAccountOption } from '@/types/dashboard';
 
 interface Props {
     upcoming?: RecurringItem[];

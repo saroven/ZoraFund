@@ -4,16 +4,10 @@ import { Link } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import { formatCurrency } from '@/lib/formatters';
 import { WidgetBadge, WidgetRow } from '@/Components/Dashboard/WidgetParts';
-
-interface CategoryItem {
-    category_id: string | null;
-    category_name: string | null;
-    total: number;
-    category_color?: string | null;
-}
+import type { CategoryBreakdownItem } from '@/types/dashboard';
 
 interface Props {
-    categoryBreakdown: CategoryItem[];
+    categoryBreakdown?: CategoryBreakdownItem[];
 }
 
 interface MergedSlice {
@@ -28,7 +22,7 @@ const DEFAULT_COLORS = ['#0f172a', '#059669', '#d97706', '#e11d48', '#475569', '
 // Backend default for rows without a resolvable category.
 const FALLBACK_GRAY = '#6b7280';
 
-const displayName = (item: CategoryItem): string => item.category_name?.trim() || 'Uncategorized';
+const displayName = (item: CategoryBreakdownItem): string => item.category_name?.trim() || 'Uncategorized';
 
 export default function CategoryBreakdownWidget({ categoryBreakdown = [] }: Props) {
     // Defensive aggregation: rows that resolve to the same display name

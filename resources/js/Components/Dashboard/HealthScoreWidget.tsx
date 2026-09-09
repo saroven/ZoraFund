@@ -1,39 +1,14 @@
 import { Link } from '@inertiajs/react';
 import { TrendingUp, Wallet, Target, AlertTriangle, ArrowRight, LucideIcon } from 'lucide-react';
 import { WidgetShell } from '@/Components/Dashboard/WidgetParts';
-
-interface SubScore {
-    value: number;
-    score: number;
-    label: string;
-}
-
-interface HealthData {
-    composite: number;
-    grade: 'excellent' | 'good' | 'fair' | 'critical';
-    delta?: {
-        points: number;
-        direction: 'up' | 'down' | 'same';
-    };
-    history?: Array<{
-        date: string;
-        score: number;
-        grade: string;
-    }>;
-    subs: {
-        savings_rate: SubScore;
-        emergency_fund: SubScore;
-        debt_to_income: SubScore;
-        goal_progress: SubScore;
-    };
-}
+import type { HealthFactorKey, HealthScoreData, HealthSubScore } from '@/types/dashboard';
 
 interface Props {
-    healthScore: HealthData;
+    healthScore: HealthScoreData;
     onViewDiagnostics?: () => void;
 }
 
-type FactorKey = keyof HealthData['subs'];
+type FactorKey = HealthFactorKey;
 type Band = 'strong' | 'watch' | 'risk';
 
 const FACTOR_ORDER: FactorKey[] = ['savings_rate', 'emergency_fund', 'debt_to_income', 'goal_progress'];
@@ -55,7 +30,7 @@ const GRADE_CONFIG: Record<string, { ring: string; badge: string; label: string;
 
 const FALLBACK_GRADE = { ring: '#64748b', badge: 'border-slate-400 bg-slate-100 text-slate-700', label: 'Unrated', headline: 'Score data is incomplete — check back after more activity.' };
 
-const FALLBACK_SUB: SubScore = { value: 0, score: 0, label: 'No data yet' };
+const FALLBACK_SUB: HealthSubScore = { value: 0, score: 0, label: 'No data yet' };
 
 const FACTOR_META: Record<FactorKey, { label: string; icon: LucideIcon; tip: string; cta: string; href: string }> = {
     savings_rate: {
@@ -131,7 +106,7 @@ function ScoreRing({ score, grade, size = 120 }: { score: number; grade: string;
     );
 }
 
-function DeltaBadge({ delta }: { delta?: HealthData['delta'] }) {
+function DeltaBadge({ delta }: { delta?: HealthScoreData['delta'] }) {
     if (!delta || delta.points === 0) {
         return (
             <span className="text-[10px] font-mono text-slate-500 border border-slate-200 px-2 py-0.5 uppercase tracking-wider bg-slate-50">
@@ -155,7 +130,7 @@ function DeltaBadge({ delta }: { delta?: HealthData['delta'] }) {
     );
 }
 
-function Sparkline({ history, width = 110, height = 28 }: { history?: HealthData['history']; width?: number; height?: number }) {
+function Sparkline({ history, width = 110, height = 28 }: { history?: HealthScoreData['history']; width?: number; height?: number }) {
     if (!history || history.length < 2) return null;
 
     const scores = history.map((h) => h.score);
@@ -191,7 +166,7 @@ function Sparkline({ history, width = 110, height = 28 }: { history?: HealthData
 export default function HealthScoreWidget({ healthScore, onViewDiagnostics }: Props) {
     const { composite = 0, grade = 'unknown', delta, history } = healthScore;
     // Tolerate partial payloads: missing factors render as zeroed tiles, not crashes.
-    const subs: HealthData['subs'] = {
+    const subs: Record<FactorKey, HealthSubScore> = {
         savings_rate: healthScore.subs?.savings_rate ?? FALLBACK_SUB,
         emergency_fund: healthScore.subs?.emergency_fund ?? FALLBACK_SUB,
         debt_to_income: healthScore.subs?.debt_to_income ?? FALLBACK_SUB,

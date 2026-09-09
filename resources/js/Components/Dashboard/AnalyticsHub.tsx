@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
     AreaChart,
     Area,
@@ -12,16 +12,17 @@ import {
 } from 'recharts';
 import { TrendingUp, BarChart3 } from 'lucide-react';
 import { formatCurrency } from '@/lib/formatters';
+import type { GrowthTrendPoint, MonthlyTrendPoint } from '@/types/dashboard';
 
 interface Props {
-    growthTrend: any[];
-    monthlyTrend: any[];
+    growthTrend?: GrowthTrendPoint[];
+    monthlyTrend?: MonthlyTrendPoint[];
 }
 
 export default function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
     const [activeTab, setActiveTab] = useState<'cashflow' | 'wealth'>('cashflow');
 
-    const formatAxisCurrency = (val: number) => {
+    const formatAxisCurrency = useCallback((val: number) => {
         if (val === 0) return '0';
         if (Math.abs(val) >= 100000) {
             const lakhs = val / 100000;
@@ -31,9 +32,9 @@ export default function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Pr
             return `৳${(val / 1000).toFixed(0)}k`;
         }
         return `৳${val}`;
-    };
+    }, []);
 
-    const formatDateLabel = (str: string) => {
+    const formatDateLabel = useCallback((str: string) => {
         if (!str) return '';
         try {
             const d = new Date(str);
@@ -42,7 +43,12 @@ export default function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Pr
         } catch (e) {
             return str;
         }
-    };
+    }, []);
+
+    const periodCount = useMemo(
+        () => Math.max(monthlyTrend.length, growthTrend.length, 1),
+        [monthlyTrend.length, growthTrend.length]
+    );
 
     return (
         <section className="border-2 border-slate-900 bg-white p-5 sm:p-8 space-y-4 sm:space-y-6 min-w-0">
@@ -188,7 +194,7 @@ export default function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Pr
                         <span className="font-bold text-slate-700">OUTFLOW / EXPENSE</span>
                     </div>
                 </div>
-                <span className="uppercase">Audited Dataset · Last {Math.max(monthlyTrend.length, growthTrend.length, 1)} Periods</span>
+                <span className="uppercase">Audited Dataset · Last {periodCount} Periods</span>
             </div>
         </section>
     );

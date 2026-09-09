@@ -2,9 +2,10 @@ import { Link } from '@inertiajs/react';
 import { Plus, Banknote, Building2, CreditCard, Smartphone } from 'lucide-react';
 import { formatCurrency } from '@/lib/formatters';
 import { WidgetEmpty, WidgetRow, WidgetShell } from '@/Components/Dashboard/WidgetParts';
+import type { AccountSummaryItem } from '@/types/dashboard';
 
 interface Props {
-    accountsSummary: any[];
+    accountsSummary?: AccountSummaryItem[];
 }
 
 export default function AccountsPortfolio({ accountsSummary = [] }: Props) {

@@ -1,20 +1,12 @@
 import { Link } from '@inertiajs/react';
 import { AlertCircle, AlertTriangle, Info, ArrowUpRight } from 'lucide-react';
-
-interface InsightItem {
-    id: string;
-    title: string;
-    description: string;
-    severity: 'critical' | 'warning' | 'info' | string;
-    is_actionable?: boolean;
-    action_url?: string;
-}
+import type { DashboardInsight } from '@/types/dashboard';
 
 interface Props {
-    unreadInsights: InsightItem[];
+    unreadInsights?: DashboardInsight[];
 }
 
-export default function PriorityInsightsWidget({ unreadInsights }: Props) {
+export default function PriorityInsightsWidget({ unreadInsights = [] }: Props) {
     if (!unreadInsights || unreadInsights.length === 0) {
         return null;
     }

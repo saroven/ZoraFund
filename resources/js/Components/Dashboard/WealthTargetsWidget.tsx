@@ -3,12 +3,13 @@ import { Link } from '@inertiajs/react';
 import { ArrowRight, CreditCard, Target } from 'lucide-react';
 import { formatCurrency } from '@/lib/formatters';
 import { WidgetRow } from '@/Components/Dashboard/WidgetParts';
+import type { DebtSummary, GoalsSummary, RecentDebt, RecentGoal } from '@/types/dashboard';
 
 interface Props {
-    goalsSummary: any;
-    debtSummary: any;
-    recentDebts?: any[];
-    recentGoals?: any[];
+    goalsSummary?: GoalsSummary;
+    debtSummary?: DebtSummary;
+    recentDebts?: RecentDebt[];
+    recentGoals?: RecentGoal[];
 }
 
 export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentDebts = [], recentGoals = [] }: Props) {
@@ -93,7 +94,7 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                             <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider block">LIABILITY BREAKDOWN</span>
                             {recentDebts && recentDebts.length > 0 ? (
                                 <div className="space-y-2">
-                                    {recentDebts.map((debt: any) => (
+                                    {recentDebts.map((debt: RecentDebt) => (
                                         <WidgetRow
                                             key={debt.id}
                                             label={debt.name}
@@ -151,7 +152,7 @@ export default function WealthTargetsWidget({ goalsSummary, debtSummary, recentD
                             <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider block">GOAL BREAKDOWN</span>
                             {recentGoals && recentGoals.length > 0 ? (
                                 <div className="space-y-2">
-                                    {recentGoals.map((goal: any) => {
+                                    {recentGoals.map((goal: RecentGoal) => {
                                         const progress = goal.progress_percentage ?? 0;
                                         const remaining = goal.remaining_amount ?? 0;
                                         const overdue = goal.is_overdue;

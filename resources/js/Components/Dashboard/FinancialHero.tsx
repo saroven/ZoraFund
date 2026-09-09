@@ -2,21 +2,12 @@ import { usePage } from '@inertiajs/react';
 import { Plus, Send, ArrowDownLeft, Clock, ArrowUpRight } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
 import { formatCurrency } from '@/lib/formatters';
-
-interface BreakdownItem {
-    type: string;
-    count: number;
-    total_balance: number;
-}
+import type { MonthlyTotals, NetWorthBreakdownItem } from '@/types/dashboard';
 
 interface Props {
-    netWorth: number;
-    monthlyTotals: {
-        income: number;
-        expense: number;
-        net: number;
-    };
-    breakdown?: BreakdownItem[];
+    netWorth?: number;
+    monthlyTotals?: MonthlyTotals;
+    breakdown?: NetWorthBreakdownItem[];
     onQuickAction: (type: QuickActionType) => void;
 }
 

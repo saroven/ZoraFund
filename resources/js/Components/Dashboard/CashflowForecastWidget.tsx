@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { WidgetShell, WidgetEmpty } from '@/Components/Dashboard/WidgetParts';
 import {
     ComposedChart,
@@ -14,31 +14,10 @@ import {
 } from 'recharts';
 import { AlertTriangle } from 'lucide-react';
 import { formatCurrency } from '@/lib/formatters';
-
-interface ForecastSeries {
-    month: string;
-    income: number;
-    expense: number;
-    net: number;
-    projected_balance: number | null;
-    is_projected: boolean;
-}
-
-interface ForecastSummary {
-    avg_monthly_income: number;
-    avg_monthly_expense: number;
-    recurring_income: number;
-    recurring_expense: number;
-    current_net_worth: number;
-    projected_net_worth: number;
-    deficit_warning: string | null;
-}
+import type { ForecastData } from '@/types/dashboard';
 
 interface Props {
-    forecast: {
-        series: ForecastSeries[];
-        summary: ForecastSummary;
-    };
+    forecast?: ForecastData;
 }
 
 const MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

@@ -4,25 +4,10 @@ import { Search, Plus, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
 import { WidgetEmpty, WidgetRow } from '@/Components/Dashboard/WidgetParts';
 import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
-
-interface TransactionItem {
-    id: string;
-    description?: string;
-    payee?: string;
-    transaction_date: string;
-    type: 'credit' | 'debit' | string;
-    amount: number;
-    account: {
-        name: string;
-    };
-    category?: {
-        name: string;
-        color?: string;
-    };
-}
+import type { LedgerTransaction } from '@/types/dashboard';
 
 interface Props {
-    recentTransactions: TransactionItem[];
+    recentTransactions?: LedgerTransaction[];
     onQuickAction?: (type: QuickActionType) => void;
 }
 

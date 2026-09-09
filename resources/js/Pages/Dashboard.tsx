@@ -14,31 +14,10 @@ import PriorityInsightsWidget from '@/Components/Dashboard/PriorityInsightsWidge
 import TransactionLedgerWidget from '@/Components/Dashboard/TransactionLedgerWidget';
 import UpcomingRecurringWidget from '@/Components/Dashboard/UpcomingRecurringWidget';
 import QuickActionModal, { QuickActionType } from '@/Components/QuickActionModal';
+import type { DashboardPageProps } from '@/types/dashboard';
 
-interface Props {
-    netWorth: number;
-    accountsSummary: any[];
-    monthlyTotals: {
-        income: number;
-        expense: number;
-        net: number;
-    };
-    categoryBreakdown: any[];
-    recentTransactions: any[];
-    monthlyTrend: any[];
-    growthTrend: any[];
-    goalsSummary: any;
-    debtSummary: any;
-    recentDebts?: any[];
-    recentGoals?: any[];
-    unreadInsights: any[];
-    upcomingRecurring?: any[];
-    recurringSummary?: any;
-    accounts?: any[];
-    healthScore?: any;
+interface Props extends DashboardPageProps {
     healthDiagnosticsEnabled?: boolean;
-    netWorthBreakdown?: any[];
-    forecast?: any;
 }
 
 export default function Dashboard({
@@ -49,11 +28,11 @@ export default function Dashboard({
     recentTransactions = [],
     monthlyTrend = [],
     growthTrend = [],
-    goalsSummary,
-    debtSummary,
+    goalsSummary = {},
+    debtSummary = {},
     recentDebts = [],
     recentGoals = [],
-    unreadInsights,
+    unreadInsights = [],
     upcomingRecurring = [],
     recurringSummary,
     accounts = [],
