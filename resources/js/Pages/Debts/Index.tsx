@@ -55,6 +55,11 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
     const pageProps = usePage().props as any;
     const { url } = usePage();
     const accounts = propAccounts || pageProps.accounts || [];
+
+    const subscription = pageProps.subscription;
+    const maxDebts = subscription?.entitlements?.max_debts ?? 3;
+    const activeDebtsCount = summary?.active_debts ?? debts.filter((d) => d.status === 'active').length;
+    const isLimitReached = maxDebts !== -1 && activeDebtsCount >= maxDebts;
     const [searchQuery, setSearchQuery] = useState(() =>
         typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : '',
     );
@@ -461,6 +466,22 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         </PrimaryButton>
                     </div>
                 </div>
+
+                {isLimitReached && (
+                    <div className="p-4 bg-amber-50 border-2 border-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono">
+                        <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 bg-amber-200 text-amber-900 font-bold uppercase tracking-wider text-[10px]">
+                                TIER LIMIT REACHED
+                            </span>
+                            <span className="text-slate-800 font-bold">
+                                You have used {activeDebtsCount} of {maxDebts} allowed active debt liabilities on your current {subscription?.plan_name || 'Free'} plan.
+                            </span>
+                        </div>
+                        <span className="text-slate-600 text-[11px] italic">
+                            Upgrade to Pro for unlimited liabilities.
+                        </span>
+                    </div>
+                )}
 
                 {/* Top Summary 4-KPI Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

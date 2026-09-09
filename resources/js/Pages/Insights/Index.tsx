@@ -1,5 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     AlertCircle,
@@ -38,9 +38,12 @@ interface InsightSummary {
 interface Props {
     insights: Insight[];
     summary?: InsightSummary;
+    aiInsightsEnabled?: boolean;
 }
 
-export default function Index({ insights = [], summary }: Props) {
+export default function Index({ insights = [], summary, aiInsightsEnabled }: Props) {
+    const pageProps = usePage().props as any;
+    const isFeatureEnabled = aiInsightsEnabled ?? pageProps.aiInsightsEnabled ?? true;
     const [selectedTab, setSelectedTab] = useState<'all' | 'unread' | 'critical' | 'warning' | 'info'>('all');
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -298,15 +301,30 @@ export default function Index({ insights = [], summary }: Props) {
                             <button
                                 type="button"
                                 onClick={markAllAsRead}
-                                className="px-4 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer w-full sm:w-auto"
-                                title="Mark all notifications as read"
+                                className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer w-full sm:w-auto"
                             >
-                                <CheckCheck className="h-4 w-4 text-emerald-700" />
-                                <span>Mark All Read ({counts.unread})</span>
+                                <CheckCheck className="h-4 w-4 mr-1.5" />
+                                <span>Mark All Read</span>
                             </button>
                         </div>
                     )}
                 </div>
+
+                {!isFeatureEnabled && (
+                    <div className="p-4 bg-amber-50 border-2 border-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono">
+                        <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 bg-amber-200 text-amber-900 font-bold uppercase tracking-wider text-[10px]">
+                                FEATURE LOCKED
+                            </span>
+                            <span className="text-slate-800 font-bold">
+                                Automated AI Spending Insights and Anomaly Detection are available on Pro and Premium plans.
+                            </span>
+                        </div>
+                        <span className="text-slate-600 text-[11px] italic">
+                            Upgrade to Pro for real-time AI rules engine alerts.
+                        </span>
+                    </div>
+                )}
 
                 {/* Standard 4-KPI Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

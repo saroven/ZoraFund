@@ -1,5 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
     BarChart,
     Bar,
@@ -23,11 +23,14 @@ interface Props {
     monthlyTrend: any[];
     growthTrend: any[];
     filters: any;
+    reportExportsEnabled?: boolean;
 }
 
 const COLORS = ['#0f172a', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0'];
 
-export default function Index({ categoryBreakdown = [], monthlyTrend = [], growthTrend = [], filters = {} }: Props) {
+export default function Index({ categoryBreakdown = [], monthlyTrend = [], growthTrend = [], filters = {}, reportExportsEnabled }: Props) {
+    const pageProps = usePage().props as any;
+    const exportsEnabled = reportExportsEnabled ?? pageProps.reportExportsEnabled ?? true;
     const [timeframe, setTimeframe] = useState<string>(filters?.timeframe || '6m');
 
 
@@ -89,6 +92,22 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                         </div>
                     </div>
                 </div>
+
+                {!exportsEnabled && (
+                    <div className="p-4 bg-amber-50 border-2 border-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono">
+                        <div className="flex items-center gap-2">
+                            <span className="px-2 py-0.5 bg-amber-200 text-amber-900 font-bold uppercase tracking-wider text-[10px]">
+                                FEATURE LOCKED
+                            </span>
+                            <span className="text-slate-800 font-bold">
+                                PDF Tax Certificates and CSV Statement Exports are available on Pro and Premium plans.
+                            </span>
+                        </div>
+                        <span className="text-slate-600 text-[11px] italic">
+                            Upgrade to Pro for unlimited official statement exports.
+                        </span>
+                    </div>
+                )}
 
                 {/* Audited Documents & Export Hub */}
                 <div className="border-2 border-slate-900 bg-background p-5 sm:p-6 space-y-4">

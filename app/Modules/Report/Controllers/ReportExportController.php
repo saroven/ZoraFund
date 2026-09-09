@@ -9,6 +9,7 @@ use App\Modules\Debt\Services\DebtService;
 use App\Modules\Goal\Services\GoalService;
 use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Services\TransactionService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -25,8 +26,15 @@ class ReportExportController extends Controller
         private GoalService $goalService
     ) {}
 
-    public function exportTransactions(Request $request): SymfonyResponse|Response
+    public function exportTransactions(Request $request): SymfonyResponse|Response|RedirectResponse
     {
+        if (! $request->user()->canUseFeature('report_exports_enabled')) {
+            $planName = $request->user()->currentPlan()?->name ?? 'Free';
+
+            return redirect()->route('reports.index')
+                ->with('error', "Your current plan ({$planName}) does not include PDF/CSV report exports. Please upgrade to Pro for unlimited exports.");
+        }
+
         $request->validate([
             'date_from' => ['nullable', 'date'],
             'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
@@ -77,8 +85,15 @@ class ReportExportController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    public function exportDebts(Request $request): SymfonyResponse|Response
+    public function exportDebts(Request $request): SymfonyResponse|Response|RedirectResponse
     {
+        if (! $request->user()->canUseFeature('report_exports_enabled')) {
+            $planName = $request->user()->currentPlan()?->name ?? 'Free';
+
+            return redirect()->route('reports.index')
+                ->with('error', "Your current plan ({$planName}) does not include PDF/CSV report exports. Please upgrade to Pro for unlimited exports.");
+        }
+
         $debts = $this->debtService->getAll();
 
         if ($request->get('export') === 'print') {
@@ -119,8 +134,15 @@ class ReportExportController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    public function printStatement(Request $request): SymfonyResponse|Response
+    public function printStatement(Request $request): SymfonyResponse|Response|RedirectResponse
     {
+        if (! $request->user()->canUseFeature('report_exports_enabled')) {
+            $planName = $request->user()->currentPlan()?->name ?? 'Free';
+
+            return redirect()->route('reports.index')
+                ->with('error', "Your current plan ({$planName}) does not include PDF/CSV report exports. Please upgrade to Pro for unlimited exports.");
+        }
+
         $user = auth()->user();
         $netWorth = $this->accountService->getNetWorth();
         $accounts = $this->accountService->getAll();
@@ -173,8 +195,15 @@ class ReportExportController extends Controller
         ]);
     }
 
-    public function printTaxCertificate(Request $request): SymfonyResponse|Response
+    public function printTaxCertificate(Request $request): SymfonyResponse|Response|RedirectResponse
     {
+        if (! $request->user()->canUseFeature('report_exports_enabled')) {
+            $planName = $request->user()->currentPlan()?->name ?? 'Free';
+
+            return redirect()->route('reports.index')
+                ->with('error', "Your current plan ({$planName}) does not include PDF/CSV report exports. Please upgrade to Pro for unlimited exports.");
+        }
+
         $user = auth()->user();
         $taxYear = $request->get('tax_year', (now()->year - 1).'-'.now()->year);
         $accounts = $this->accountService->getAll();
@@ -252,8 +281,15 @@ class ReportExportController extends Controller
         ]);
     }
 
-    public function exportBudgetPerformance(Request $request): SymfonyResponse|Response
+    public function exportBudgetPerformance(Request $request): SymfonyResponse|Response|RedirectResponse
     {
+        if (! $request->user()->canUseFeature('report_exports_enabled')) {
+            $planName = $request->user()->currentPlan()?->name ?? 'Free';
+
+            return redirect()->route('reports.index')
+                ->with('error', "Your current plan ({$planName}) does not include PDF/CSV report exports. Please upgrade to Pro for unlimited exports.");
+        }
+
         $user = auth()->user();
         $month = $request->get('month');
         $budgetOverview = $this->budgetService->getMonthlyBudgetOverview(auth()->id(), $month);
@@ -302,8 +338,14 @@ class ReportExportController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    public function exportGoalsProgress(Request $request): SymfonyResponse|Response
+    public function exportGoalsProgress(Request $request): SymfonyResponse|Response|RedirectResponse
     {
+        if (! $request->user()->canUseFeature('report_exports_enabled')) {
+            $planName = $request->user()->currentPlan()?->name ?? 'Free';
+
+            return redirect()->route('reports.index')
+                ->with('error', "Your current plan ({$planName}) does not include PDF/CSV report exports. Please upgrade to Pro for unlimited exports.");
+        }
         $user = auth()->user();
         $goals = $this->goalService->getAll();
         $summary = $this->goalService->getSummary();

@@ -15,7 +15,18 @@ class ReportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->seed(\Database\Seeders\SubscriptionPlanSeeder::class);
+
         $this->user = User::factory()->create();
+
+        // Assign Pro plan to test user so report_exports_enabled is true
+        $proPlan = \App\Modules\Billing\Models\SubscriptionPlan::where('slug', 'pro')->first();
+        \App\Modules\Billing\Models\Subscription::create([
+            'user_id' => $this->user->id,
+            'plan_id' => $proPlan->id,
+            'status' => 'active',
+            'starts_at' => now(),
+        ]);
     }
 
     public function test_user_can_view_reports_index_page(): void
@@ -153,5 +164,22 @@ class ReportTest extends TestCase
             ->has('summary')
             ->has('exportDate')
         );
+    }
+
+    public function test_free_tier_user_is_redirected_when_attempting_report_export(): void
+    {
+        $freeUser = User::factory()->create();
+        $freePlan = \App\Modules\Billing\Models\SubscriptionPlan::where('slug', 'free')->first();
+        \App\Modules\Billing\Models\Subscription::create([
+            'user_id' => $freeUser->id,
+            'plan_id' => $freePlan->id,
+            'status' => 'active',
+            'starts_at' => now(),
+        ]);
+
+        $response = $this->actingAs($freeUser)->get(route('reports.export.transactions'));
+
+        $response->assertRedirect(route('reports.index'));
+        $response->assertSessionHas('error');
     }
 }

@@ -65,6 +65,7 @@ class ReportController extends Controller
             'categoryBreakdown' => $this->transactionService->getCategoryBreakdown($dateFrom, $dateTo),
             'monthlyTrend' => $this->transactionService->getMonthlyTrend($months, $dateFrom, $dateTo),
             'growthTrend' => $this->snapshotService->getGrowthTrend($months, auth()->id(), $dateFrom, $dateTo),
+            'reportExportsEnabled' => auth()->user()->canUseFeature('report_exports_enabled'),
             'filters' => [
                 'date_from' => $dateFrom,
                 'date_to' => $dateTo,

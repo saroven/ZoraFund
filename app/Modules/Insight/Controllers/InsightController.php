@@ -23,6 +23,7 @@ class InsightController extends Controller
 
         return Inertia::render('Insights/Index', [
             'insights' => $insights,
+            'aiInsightsEnabled' => $user->canUseFeature('ai_insights_enabled'),
             'summary' => [
                 'total' => $insights->count(),
                 'unread' => $insights->where('is_read', false)->count(),
