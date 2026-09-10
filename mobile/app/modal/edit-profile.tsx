@@ -5,7 +5,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { X } from "lucide-react-native";
-import { useUpdateProfile } from "../../src/api/hooks/useProfile";
+import { useUpdateProfile, useProfile } from "../../src/api/hooks/useProfile";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { useAuthStore } from "../../src/store/authStore";
 import { Input } from "../../src/components/ui/Input";
@@ -16,11 +16,20 @@ const CURRENCIES = ["BDT", "USD", "EUR", "GBP", "INR", "SGD", "AED"];
 
 export default function EditProfileModal() {
   const router = useRouter();
-  const user = useAuthStore((s) => s.user);
+  const userFromStore = useAuthStore((s) => s.user);
+  const { data: liveProfile } = useProfile();
+  const user = liveProfile || userFromStore;
   const updateMutation = useUpdateProfile();
 
   const [name, setName] = useState(user?.name ?? "");
   const [currency, setCurrency] = useState((user as any)?.currency ?? "BDT");
+
+  React.useEffect(() => {
+    if (user) {
+      if (user.name) setName(user.name);
+      if ((user as any).currency) setCurrency((user as any).currency);
+    }
+  }, [user?.name, (user as any)?.currency]);
 
   const handleSubmit = () => {
     if (!name.trim()) return Alert.alert("Validation", "Name is required.");

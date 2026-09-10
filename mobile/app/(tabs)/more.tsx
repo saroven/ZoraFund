@@ -26,6 +26,7 @@ import {
 } from 'lucide-react-native';
 import { useAuthStore } from '../../src/store/authStore';
 import { useLogout, useDeleteAccount } from '../../src/api/hooks/useAuth';
+import { useProfile } from '../../src/api/hooks/useProfile';
 import { api } from '../../src/api/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { Card } from '../../src/components/ui/Card';
@@ -34,12 +35,13 @@ import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
-
 export default function MoreScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
-  const user = useAuthStore((state) => state.user);
+  const userFromStore = useAuthStore((state) => state.user);
+  const { data: liveProfile } = useProfile();
+  const user = liveProfile || userFromStore;
   const logoutMutation = useLogout();
   const deleteAccountMutation = useDeleteAccount();
 
