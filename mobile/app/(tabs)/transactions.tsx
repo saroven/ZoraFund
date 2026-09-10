@@ -18,7 +18,8 @@ export default function TransactionsScreen() {
   const [selectedType, setSelectedType] = useState<string>('all');
   const insets = useSafeAreaInsets();
 
-  const queryParams = selectedType === 'all' ? undefined : { type: selectedType };
+  const apiType = selectedType === 'income' ? 'credit' : selectedType === 'expense' ? 'debit' : selectedType;
+  const queryParams = selectedType === 'all' ? undefined : { type: apiType };
   const { data, isLoading, refetch, isRefetching } = useTransactions(queryParams);
 
   const filterTabs = [

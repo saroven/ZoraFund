@@ -15,8 +15,8 @@ interface TransactionItemProps {
 
 // Transaction type schema is: 'income' | 'expense' | 'transfer'
 function getTransactionKind(type?: string): 'income' | 'expense' | 'transfer' {
-  if (type === 'income') return 'income';
-  if (type === 'expense') return 'expense';
+  if (type === 'income' || type === 'credit') return 'income';
+  if (type === 'expense' || type === 'debit') return 'expense';
   return 'transfer';
 }
 

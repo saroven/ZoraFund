@@ -14,6 +14,7 @@ import { AlertCircle, CheckCircle2, Plus } from 'lucide-react-native';
 import { useBudgets } from '../../src/api/hooks/useBudgets';
 import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
+import { BudgetProgressChart } from '../../src/components/dashboard/BudgetProgressChart';
 import { colors } from '../../src/theme/colors';
 import { formatCurrency } from '../../src/utils/currency';
 
@@ -57,6 +58,17 @@ export default function BudgetsScreen() {
           data={budgets || []}
           keyExtractor={(item) => item.id ?? `budget-${item.category_id}`}
           contentContainerStyle={styles.listContent}
+          ListHeaderComponent={
+            budgets && budgets.length > 0 ? (
+              <BudgetProgressChart
+                categories={budgets.map((b: any) => ({
+                  name: (b.category_name || 'CATEGORY').toUpperCase(),
+                  spent: Number(b.spent || 0),
+                  limit: Number(b.amount || 1),
+                }))}
+              />
+            ) : null
+          }
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}

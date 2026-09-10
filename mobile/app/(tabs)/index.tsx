@@ -10,10 +10,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Bell, ArrowRight } from 'lucide-react-native';
+import { Bell } from 'lucide-react-native';
 import { useDashboard } from '../../src/api/hooks/useDashboard';
 import { useAuthStore } from '../../src/store/authStore';
-import { NetWorthCard } from '../../src/components/dashboard/NetWorthCard';
+import { HeroBalanceCard } from '../../src/components/dashboard/HeroBalanceCard';
+import { AnalyticsSegmentHub } from '../../src/components/dashboard/AnalyticsSegmentHub';
 import { HealthScoreBadge } from '../../src/components/dashboard/HealthScoreBadge';
 import { TransactionItem } from '../../src/components/transactions/TransactionItem';
 import { colors } from '../../src/theme/colors';
@@ -38,10 +39,9 @@ export default function DashboardScreen() {
           />
         }
       >
-        {/* ── Page Header — mirrors web's FINANCIAL COMMAND pattern ── */}
+        {/* ── Page Header ───────────────────────────────────────────── */}
         <View style={styles.pageHeader}>
           <View style={styles.pageHeaderLeft}>
-            {/* "Z" logo mark — matches web's ApplicationLogo */}
             <View style={styles.logoMark}>
               <Text style={styles.logoLetter}>Z</Text>
             </View>
@@ -67,7 +67,6 @@ export default function DashboardScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Hard rule — matches web's pb-4 border-b border-slate-200 */}
         <View style={styles.headerRule} />
 
         {isLoading && !dashboard ? (
@@ -76,23 +75,25 @@ export default function DashboardScreen() {
           </View>
         ) : (
           <>
-            {/* ── Net Worth Hero Panel ─────────────────────────────── */}
-            <NetWorthCard
+            {/* ── Modern Hero Balance & Quick Action Card ───────────── */}
+            <HeroBalanceCard
               netWorth={dashboard?.net_worth || 0}
               liquidAssets={dashboard?.liquid_assets || 0}
               monthlyIncome={dashboard?.monthly_income || 0}
               monthlyExpenses={dashboard?.monthly_expenses || 0}
               currency={user?.currency || 'BDT'}
               userName={user?.name}
+              healthScore={dashboard?.health_score}
             />
 
-            {/* ── Health Score ─────────────────────────────────────── */}
-            {dashboard?.health_score && (
-              <HealthScoreBadge
-                score={dashboard.health_score.score || 0}
-                grade={dashboard.health_score.grade || 'N/A'}
-              />
-            )}
+            {/* ── Segmented Visual Analytics Hub (Trajectory / Cashflow / Breakdown) ── */}
+            <AnalyticsSegmentHub
+              netWorth={dashboard?.net_worth || 0}
+              monthlyIncome={dashboard?.monthly_income || 0}
+              monthlyExpenses={dashboard?.monthly_expenses || 0}
+              categoryBreakdown={(dashboard as any)?.category_breakdown || []}
+              currency={user?.currency || 'BDT'}
+            />
 
             {/* ── Recent Transactions Ledger ───────────────────────── */}
             <View style={styles.sectionHeader}>
