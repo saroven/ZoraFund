@@ -18,16 +18,13 @@ import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
-type AccountType = 'checking' | 'savings' | 'credit_card' | 'investment' | 'loan' | 'cash' | 'other';
+type AccountType = 'bank' | 'wallet' | 'cash' | 'credit_card' | string;
 
 const ACCOUNT_TYPES: Array<{ label: string; value: AccountType }> = [
-  { label: 'CHECKING', value: 'checking' },
-  { label: 'SAVINGS', value: 'savings' },
-  { label: 'CASH', value: 'cash' },
+  { label: 'BANK', value: 'bank' },
+  { label: 'DIGITAL WALLET', value: 'wallet' },
+  { label: 'CASH RESERVE', value: 'cash' },
   { label: 'CREDIT CARD', value: 'credit_card' },
-  { label: 'INVESTMENT', value: 'investment' },
-  { label: 'LOAN', value: 'loan' },
-  { label: 'OTHER', value: 'other' },
 ];
 
 export default function AccountFormModal() {

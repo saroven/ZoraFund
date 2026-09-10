@@ -37,20 +37,22 @@ export default function AccountsScreen() {
 
   const filterTabs = [
     { label: 'ALL', value: 'all' },
-    { label: 'CHECKING', value: 'checking' },
-    { label: 'SAVINGS', value: 'savings' },
-    { label: 'CREDIT', value: 'credit_card' },
+    { label: 'BANK', value: 'bank' },
+    { label: 'WALLET', value: 'wallet' },
     { label: 'CASH', value: 'cash' },
+    { label: 'CREDIT CARD', value: 'credit_card' },
   ];
 
   const getAccountIcon = (type?: string) => {
     switch (type) {
-      case 'savings':
-        return <PiggyBank size={20} color={colors.primary} />;
+      case 'bank':
+        return <Landmark size={20} color={colors.primary} />;
+      case 'wallet':
+        return <PiggyBank size={20} color={colors.secondary} />;
       case 'credit_card':
         return <CreditCard size={20} color={colors.danger} />;
-      case 'investment':
-        return <Briefcase size={20} color={colors.secondary} />;
+      case 'cash':
+        return <Briefcase size={20} color={colors.textPrimary} />;
       default:
         return <Landmark size={20} color={colors.textPrimary} />;
     }
