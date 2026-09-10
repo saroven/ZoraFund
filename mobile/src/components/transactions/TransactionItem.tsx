@@ -135,16 +135,16 @@ export function TransactionItem({ transaction, onPress, onEdit, onDelete }: Tran
           <TouchableOpacity
             style={styles.actionBtn}
             onPress={handleEditPress}
-            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Edit2 size={12} color={colors.textMuted} />
+            <Edit2 size={13} color={colors.textMuted} />
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.actionBtn}
             onPress={handleDeletePress}
-            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Trash2 size={12} color={colors.danger} />
+            <Trash2 size={13} color={colors.danger} />
           </TouchableOpacity>
         </View>
       </View>
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.borderStrong,
     gap: 8,
   },
   iconMark: {
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
   },
   details: {
     flex: 1,
@@ -238,8 +238,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   actionBtn: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
     borderRadius: 2,
     borderWidth: 1,
     borderColor: colors.borderStrong,

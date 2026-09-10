@@ -51,26 +51,28 @@ export default function RecurringScreen() {
   return (
     <View style={styles.container}>
       <OfflineBanner />
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
+        <View style={styles.headerLeft}>
+          <Text style={styles.headerSubtitle}>[ AUTOMATED SCHEDULE ]</Text>
+          <Text style={styles.title}>Recurring Rules</Text>
+        </View>
+        <TouchableOpacity
+          style={styles.addBtn}
+          onPress={() => router.push("/modal/recurring-form")}
+          accessibilityLabel="Add new recurring rule"
+          accessibilityRole="button"
+        >
+          <Plus size={14} color="#090D16" strokeWidth={2.5} />
+          <Text style={styles.addBtnText}>ADD RULE</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.headerRule} />
+
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 14 }]}
+        contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} />}
       >
-        <View style={styles.headerRow}>
-          <View>
-            <Text style={styles.headerSubtitle}>[ AUTOMATED SCHEDULE ]</Text>
-            <Text style={styles.title}>Recurring Rules</Text>
-          </View>
-          <TouchableOpacity
-            style={styles.addBtn}
-            onPress={() => router.push("/modal/recurring-form")}
-            accessibilityLabel="Add new recurring rule"
-            accessibilityRole="button"
-          >
-            <Plus size={14} color="#090D16" strokeWidth={2.5} />
-            <Text style={styles.addBtnText}>ADD RULE</Text>
-          </TouchableOpacity>
-        </View>
-
         <View style={styles.summaryRow}>
           <View style={{ alignItems: "center" }}>
             <Text style={styles.summaryLabel}>ACTIVE RULES</Text>
@@ -92,7 +94,7 @@ export default function RecurringScreen() {
           <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
         ) : items.length === 0 ? (
           <View style={styles.empty}>
-            <RefreshCw size={36} color={colors.border} />
+            <RefreshCw size={36} color={colors.borderStrong} />
             <Text style={styles.emptyTitle}>No recurring rules</Text>
             <Text style={styles.emptyDesc}>
               Automate subscriptions, rent, salary and other repeating transactions.
@@ -115,10 +117,31 @@ export default function RecurringScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingBottom: 80 },
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
-  headerSubtitle: { ...typography.monoPrimary.label, fontSize: 9, color: colors.primary, marginBottom: 1 },
-  title: { ...typography.heading.md, color: colors.textPrimary },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  headerRule: {
+    height: 2,
+    backgroundColor: colors.borderStrong,
+  },
+  headerLeft: {
+    flex: 1,
+  },
+  headerSubtitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 9,
+    color: colors.textMuted,
+    marginBottom: 2,
+  },
+  title: {
+    ...typography.display.lg,
+    fontSize: 22,
+    color: colors.textPrimary,
+  },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -127,20 +150,21 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     backgroundColor: colors.primary,
     borderRadius: 2,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    borderWidth: 1.5,
+    borderColor: colors.primaryDark,
   },
   addBtnText: {
     ...typography.monoPrimary.label,
     fontSize: 10,
     color: '#090D16',
   },
+  content: { padding: 16, paddingBottom: 80 },
   summaryRow: {
     flexDirection: "row",
     backgroundColor: colors.surface,
     borderRadius: 2,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     padding: 12,
     marginBottom: 14,
     alignItems: "center",
@@ -148,8 +172,8 @@ const styles = StyleSheet.create({
   },
   summaryLabel: { ...typography.monoPrimary.label, fontSize: 8, color: colors.textMuted, marginBottom: 1 },
   summaryValue: { ...typography.monoPrimary.sm, color: colors.textPrimary },
-  summaryDivider: { width: 1, height: 24, backgroundColor: colors.border },
-  listCard: { backgroundColor: colors.surface, borderRadius: 2, borderWidth: 1.5, borderColor: colors.border, overflow: "hidden" },
+  summaryDivider: { width: 1, height: 24, backgroundColor: colors.borderStrong },
+  listCard: { backgroundColor: colors.surface, borderRadius: 2, borderWidth: 1.5, borderColor: colors.borderStrong, overflow: "hidden" },
   empty: { alignItems: "center", paddingVertical: 40, gap: 8 },
   emptyTitle: { ...typography.heading.md, fontSize: 16, color: colors.textPrimary },
   emptyDesc: { ...typography.body.sm, color: colors.textMuted, textAlign: "center", maxWidth: 260 },

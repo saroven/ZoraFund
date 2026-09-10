@@ -56,7 +56,7 @@ export function RecurringItem({ item, onEdit, onDelete }: RecurringItemProps) {
               onPress={() => onEdit!(item)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Edit2 size={12} color={colors.textSecondary} />
+              <Edit2 size={13} color={colors.textSecondary} />
             </TouchableOpacity>
           )}
           {onDelete != null && (
@@ -65,7 +65,7 @@ export function RecurringItem({ item, onEdit, onDelete }: RecurringItemProps) {
               onPress={() => onDelete!(item)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Trash2 size={12} color={colors.danger} />
+              <Trash2 size={13} color={colors.danger} />
             </TouchableOpacity>
           )}
         </View>
@@ -89,8 +89,8 @@ const styles = StyleSheet.create({
   amount: { ...typography.monoPrimary.sm, color: colors.textPrimary, textAlign: "right" },
   actions: { flexDirection: "row", alignItems: "center", gap: 4 },
   actionBtn: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
     borderRadius: 2,
     borderWidth: 1,
     borderColor: colors.borderStrong,

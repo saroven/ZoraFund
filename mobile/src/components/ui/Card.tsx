@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, ViewStyle, StyleSheet, StyleProp } from 'react-native';
+import { View, ViewStyle, StyleSheet, StyleProp, TouchableOpacity } from 'react-native';
 import { colors } from '../../theme/colors';
 
 interface CardProps {
@@ -11,6 +11,8 @@ interface CardProps {
   variant?: 'default' | 'inverse';
   /** padding inside the card */
   padding?: number;
+  /** optional touch handler for interactive cards */
+  onPress?: () => void;
 }
 
 /**
@@ -23,6 +25,7 @@ export function Card({
   elevated = false,
   variant = 'default',
   padding,
+  onPress,
 }: CardProps) {
   const containerStyle: ViewStyle[] = [
     styles.base,
@@ -32,6 +35,18 @@ export function Card({
   ];
 
   const styleArray = Array.isArray(style) ? style : style ? [style] : [];
+
+  if (onPress) {
+    return (
+      <TouchableOpacity
+        style={[...containerStyle, ...styleArray]}
+        onPress={onPress}
+        activeOpacity={0.75}
+      >
+        {children}
+      </TouchableOpacity>
+    );
+  }
 
   return <View style={[...containerStyle, ...styleArray]}>{children}</View>;
 }

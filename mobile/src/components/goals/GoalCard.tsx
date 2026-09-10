@@ -57,12 +57,12 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
           <View style={styles.actionRow}>
             {onEdit != null && (
               <TouchableOpacity style={styles.actionBtn} onPress={() => onEdit(goal)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Edit2 size={12} color={colors.textSecondary} />
+                <Edit2 size={13} color={colors.textSecondary} />
               </TouchableOpacity>
             )}
             {onDelete != null && (
               <TouchableOpacity style={styles.actionBtn} onPress={() => onDelete(goal)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Trash2 size={12} color={colors.danger} />
+                <Trash2 size={13} color={colors.danger} />
               </TouchableOpacity>
             )}
           </View>
@@ -176,8 +176,8 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   actionBtn: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
     borderRadius: 2,
     borderWidth: 1,
     borderColor: colors.borderStrong,

@@ -42,7 +42,7 @@ export default function BudgetsScreen() {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
         <View style={styles.headerLeft}>
           <Text style={styles.headerSubtitle}>[ {currentMonthLabel} BUDGET POOL ]</Text>
           <Text style={styles.title}>Category Budgets</Text>
@@ -58,6 +58,7 @@ export default function BudgetsScreen() {
           <Text style={styles.addButtonText}>ADD BUDGET</Text>
         </TouchableOpacity>
       </View>
+      <View style={styles.headerRule} />
 
       {isLoading && !budgets ? (
         <View style={styles.loaderContainer}>
@@ -237,11 +238,13 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     paddingHorizontal: 16,
-    paddingBottom: 10,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.border,
+    paddingBottom: 12,
+  },
+  headerRule: {
+    height: 2,
+    backgroundColor: colors.borderStrong,
   },
   headerLeft: {
     flex: 1,
@@ -249,11 +252,12 @@ const styles = StyleSheet.create({
   headerSubtitle: {
     ...typography.monoPrimary.label,
     fontSize: 9,
-    color: colors.primary,
-    marginBottom: 1,
+    color: colors.textMuted,
+    marginBottom: 2,
   },
   title: {
-    ...typography.heading.md,
+    ...typography.display.lg,
+    fontSize: 22,
     color: colors.textPrimary,
   },
   addButton: {
@@ -264,8 +268,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     backgroundColor: colors.primary,
     borderRadius: 2,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    borderWidth: 1.5,
+    borderColor: colors.primaryDark,
   },
   addButtonText: {
     ...typography.monoPrimary.label,
@@ -305,7 +309,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     borderRadius: 2,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     overflow: 'hidden',
     marginBottom: 8,
   },
@@ -356,21 +360,21 @@ const styles = StyleSheet.create({
     ...typography.monoPrimary.tiny,
   },
   editBtn: {
-    width: 24,
-    height: 24,
+    width: 28,
+    height: 28,
     borderRadius: 2,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
   progressBarBackground: {
-    height: 5,
+    height: 6,
     borderRadius: 2,
     backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     overflow: 'hidden',
     marginBottom: 6,
   },

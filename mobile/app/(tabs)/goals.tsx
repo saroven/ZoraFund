@@ -58,27 +58,28 @@ export default function GoalsScreen() {
   return (
     <View style={styles.container}>
       <OfflineBanner />
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
+        <View style={styles.headerLeft}>
+          <Text style={styles.headerSubtitle}>[ SAVINGS GOALS ]</Text>
+          <Text style={styles.title}>Goal Trackers</Text>
+        </View>
+        <TouchableOpacity
+          style={styles.addBtn}
+          onPress={() => router.push("/modal/goal-form")}
+          accessibilityLabel="Add new savings goal"
+          accessibilityRole="button"
+        >
+          <Plus size={14} color="#090D16" strokeWidth={2.5} />
+          <Text style={styles.addBtnText}>ADD GOAL</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.headerRule} />
+
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 14 }]}
+        contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} colors={[colors.primary]} />}
       >
-        {/* Header */}
-        <View style={styles.headerRow}>
-          <View>
-            <Text style={styles.headerSubtitle}>[ SAVINGS GOALS ]</Text>
-            <Text style={styles.title}>Goal Trackers</Text>
-          </View>
-          <TouchableOpacity
-            style={styles.addBtn}
-            onPress={() => router.push("/modal/goal-form")}
-            accessibilityLabel="Add new savings goal"
-            accessibilityRole="button"
-          >
-            <Plus size={14} color="#090D16" strokeWidth={2.5} />
-            <Text style={styles.addBtnText}>ADD GOAL</Text>
-          </TouchableOpacity>
-        </View>
-
         {/* Ultra-Compact Savings Summary Card */}
         {goals && goals.length > 0 ? (
           <Card style={styles.summaryCard}>
@@ -150,24 +151,29 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  content: {
-    padding: 16,
-    paddingBottom: 80,
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
   },
-  headerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
+  headerRule: {
+    height: 2,
+    backgroundColor: colors.borderStrong,
+  },
+  headerLeft: {
+    flex: 1,
   },
   headerSubtitle: {
     ...typography.monoPrimary.label,
     fontSize: 9,
-    color: colors.primary,
-    marginBottom: 1,
+    color: colors.textMuted,
+    marginBottom: 2,
   },
   title: {
-    ...typography.heading.md,
+    ...typography.display.lg,
+    fontSize: 22,
     color: colors.textPrimary,
   },
   addBtn: {
@@ -178,13 +184,17 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 2,
     backgroundColor: colors.primary,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    borderWidth: 1.5,
+    borderColor: colors.primaryDark,
   },
   addBtnText: {
     ...typography.monoPrimary.label,
     fontSize: 10,
     color: "#090D16",
+  },
+  content: {
+    padding: 16,
+    paddingBottom: 80,
   },
   summaryCard: {
     padding: 12,
@@ -211,7 +221,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     borderRadius: 2,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     overflow: 'hidden',
     marginBottom: 8,
   },

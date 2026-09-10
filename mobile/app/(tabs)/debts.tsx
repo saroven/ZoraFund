@@ -47,26 +47,28 @@ export default function DebtsScreen() {
   return (
     <View style={styles.container}>
       <OfflineBanner />
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
+        <View style={styles.headerLeft}>
+          <Text style={styles.headerSubtitle}>[ DEBT MANAGEMENT ]</Text>
+          <Text style={styles.title}>Debt Tracker</Text>
+        </View>
+        <TouchableOpacity
+          style={styles.addBtn}
+          onPress={() => router.push("/modal/debt-form")}
+          accessibilityLabel="Add new debt"
+          accessibilityRole="button"
+        >
+          <Plus size={14} color="#090D16" strokeWidth={2.5} />
+          <Text style={styles.addBtnText}>ADD DEBT</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.headerRule} />
+
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 14 }]}
+        contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} />}
       >
-        <View style={styles.headerRow}>
-          <View>
-            <Text style={styles.headerSubtitle}>[ DEBT MANAGEMENT ]</Text>
-            <Text style={styles.title}>Debt Tracker</Text>
-          </View>
-          <TouchableOpacity
-            style={styles.addBtn}
-            onPress={() => router.push("/modal/debt-form")}
-            accessibilityLabel="Add new debt"
-            accessibilityRole="button"
-          >
-            <Plus size={14} color="#090D16" strokeWidth={2.5} />
-            <Text style={styles.addBtnText}>ADD DEBT</Text>
-          </TouchableOpacity>
-        </View>
-
         <View style={styles.summaryRow}>
           <View style={styles.summaryItem}>
             <TrendingDown size={14} color={colors.expense} />
@@ -107,7 +109,7 @@ export default function DebtsScreen() {
           <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
         ) : debts.length === 0 ? (
           <View style={styles.empty}>
-            <Scale size={36} color={colors.border} />
+            <Scale size={36} color={colors.borderStrong} />
             <Text style={styles.emptyTitle}>No debts tracked</Text>
             <Text style={styles.emptyDesc}>
               Track loans, credit cards, and other obligations to plan your payoff strategy.
@@ -128,10 +130,31 @@ export default function DebtsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingBottom: 80 },
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
-  headerSubtitle: { ...typography.monoPrimary.label, fontSize: 9, color: colors.primary, marginBottom: 1 },
-  title: { ...typography.heading.md, color: colors.textPrimary },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  headerRule: {
+    height: 2,
+    backgroundColor: colors.borderStrong,
+  },
+  headerLeft: {
+    flex: 1,
+  },
+  headerSubtitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 9,
+    color: colors.textMuted,
+    marginBottom: 2,
+  },
+  title: {
+    ...typography.display.lg,
+    fontSize: 22,
+    color: colors.textPrimary,
+  },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -140,26 +163,27 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     backgroundColor: colors.primary,
     borderRadius: 2,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    borderWidth: 1.5,
+    borderColor: colors.primaryDark,
   },
   addBtnText: {
     ...typography.monoPrimary.label,
     fontSize: 10,
     color: '#090D16',
   },
+  content: { padding: 16, paddingBottom: 80 },
   summaryRow: {
     flexDirection: "row",
     backgroundColor: colors.surface,
     borderRadius: 2,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     padding: 12,
     marginBottom: 12,
     alignItems: "center",
   },
   summaryItem: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6 },
-  summaryDivider: { width: 1, height: 24, backgroundColor: colors.border, marginHorizontal: 6 },
+  summaryDivider: { width: 1, height: 24, backgroundColor: colors.borderStrong, marginHorizontal: 6 },
   summaryLabel: { ...typography.monoPrimary.label, fontSize: 8, color: colors.textMuted, marginBottom: 1 },
   summaryValue: { ...typography.monoPrimary.sm, color: colors.textPrimary },
   warningBanner: {
