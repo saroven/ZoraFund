@@ -134,11 +134,9 @@ export default function DebtsScreen() {
             />
           </Card>
         ) : (
-          <View style={styles.ledgerContainer}>
-            {debts.map((debt) => (
-              <DebtCard key={debt.id} debt={debt} onEdit={handleEdit} onDelete={handleDelete} />
-            ))}
-          </View>
+          debts.map((debt) => (
+            <DebtCard key={debt.id} debt={debt} onEdit={handleEdit} onDelete={handleDelete} />
+          ))
         )}
       </ScrollView>
     </View>

@@ -174,10 +174,10 @@ export default function AccountsScreen() {
           {/* Ledger-style grouped container — identical to Transactions page ledgerContainer */}
           {filteredAccounts.length > 0 ? (
             <View style={styles.ledgerContainer}>
-              {filteredAccounts.map((item) => (
+              {filteredAccounts.map((item, index) => (
                 <TouchableOpacity
                   key={item.id ?? `account-${item.name}`}
-                  style={styles.row}
+                  style={[styles.row, index === filteredAccounts.length - 1 && { borderBottomWidth: 0 }]}
                   activeOpacity={0.75}
                   onPress={() =>
                     router.push({

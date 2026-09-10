@@ -9,6 +9,7 @@ import { formatDate } from "../../utils/dates";
 
 interface RecurringItemProps {
   item: Recurring;
+  isLast?: boolean;
   onEdit?: (item: Recurring) => void;
   onDelete?: (item: Recurring) => void;
 }
@@ -22,12 +23,12 @@ const FREQ_LABELS: Record<string, string> = {
   yearly: "Yearly",
 };
 
-export function RecurringItem({ item, onEdit, onDelete }: RecurringItemProps) {
+export function RecurringItem({ item, isLast, onEdit, onDelete }: RecurringItemProps) {
   const amount = Number(item.amount ?? 0);
   const freq = FREQ_LABELS[item.frequency ?? "monthly"] ?? item.frequency;
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, isLast && { borderBottomWidth: 0 }]}>
       <View style={styles.iconWrap}>
         <RefreshCw size={14} color={colors.secondary} />
       </View>

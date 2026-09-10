@@ -11,6 +11,7 @@ import { formatDate } from '../../utils/dates';
 
 interface TransactionItemProps {
   transaction: Transaction;
+  isLast?: boolean;
   onPress?: () => void;
   onEdit?: (transaction: Transaction) => void;
   onDelete?: (transaction: Transaction) => void;
@@ -27,7 +28,7 @@ function getTransactionKind(type?: string): 'income' | 'expense' | 'transfer' {
  * ZoraFund TransactionItem — aligned with the web's TransactionLedgerWidget row.
  * Style: mono uppercase type pill, mono amount, hard bottom border row, side-by-side actions.
  */
-export function TransactionItem({ transaction, onPress, onEdit, onDelete }: TransactionItemProps) {
+export function TransactionItem({ transaction, isLast, onPress, onEdit, onDelete }: TransactionItemProps) {
   const router = useRouter();
   const deleteMutation = useDeleteTransaction();
   const kind = getTransactionKind(transaction.type);
@@ -92,7 +93,7 @@ export function TransactionItem({ transaction, onPress, onEdit, onDelete }: Tran
     Repeat;
 
   return (
-    <TouchableOpacity style={styles.row} onPress={handlePress} activeOpacity={0.75}>
+    <TouchableOpacity style={[styles.row, isLast && { borderBottomWidth: 0 }]} onPress={handlePress} activeOpacity={0.75}>
       {/* Icon mark */}
       <View style={[styles.iconMark, { backgroundColor: `${amountColor}18` }]}>
         <Icon size={14} color={amountColor} />

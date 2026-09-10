@@ -145,8 +145,8 @@ export default function TransactionsScreen() {
 
           {items.length > 0 ? (
             <View style={styles.ledgerContainer}>
-              {items.map((item) => (
-                <TransactionItem key={item.id ?? `tx-${item.created_at}`} transaction={item} />
+              {items.map((item, index) => (
+                <TransactionItem key={item.id ?? `tx-${item.created_at}`} transaction={item} isLast={index === items.length - 1} />
               ))}
             </View>
           ) : (

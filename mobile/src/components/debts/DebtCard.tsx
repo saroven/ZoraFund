@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Scale, Trash2, Edit2, AlertTriangle } from "lucide-react-native";
+import { Card } from "../ui/Card";
 import { colors } from "../../theme/colors";
 import { typography } from "../../theme/typography";
 import type { Debt } from "../../api/client";
@@ -23,7 +24,7 @@ export function DebtCard({ debt, onEdit, onDelete }: DebtCardProps) {
   const isHighInterest = interestRate >= 15;
 
   return (
-    <View style={[styles.card, isHighInterest && styles.cardWarning]}>
+    <Card style={[styles.card, isHighInterest && styles.cardWarning]}>
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Scale size={16} color={isHighInterest ? colors.warning : colors.secondary} />
@@ -71,20 +72,50 @@ export function DebtCard({ debt, onEdit, onDelete }: DebtCardProps) {
         <View style={[styles.progressFill, { width: pctStr as any }]} />
       </View>
 
-      <Text style={styles.paidLabel}>
-        {formatCurrency(paid)} paid of {formatCurrency(original)}
-      </Text>
-    </View>
+      <View style={styles.footerRow}>
+        <Text style={styles.paidLabel}>
+          {formatCurrency(paid)} paid of {formatCurrency(original)}
+        </Text>
+      </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.borderStrong },
-  cardWarning: { borderColor: colors.warning, backgroundColor: `${colors.warning}10` },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 6, flex: 1 },
-  name: { ...typography.heading.card, color: colors.textPrimary, flex: 1 },
-  actions: { flexDirection: "row", alignItems: "center", gap: 4 },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: 2,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    padding: 12,
+    marginBottom: 10,
+  },
+  cardWarning: {
+    borderColor: colors.warning,
+    backgroundColor: 'rgba(245, 158, 11, 0.08)',
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flex: 1,
+  },
+  name: {
+    ...typography.heading.card,
+    color: colors.textPrimary,
+    flex: 1,
+  },
+  actions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
   actionBtn: {
     width: 28,
     height: 28,
@@ -95,11 +126,48 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  statsRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
-  stat: { alignItems: "center" },
-  statLabel: { ...typography.monoPrimary.tiny, fontSize: 9, color: colors.textMuted, marginBottom: 2 },
-  statValue: { ...typography.monoPrimary.sm, fontSize: 11, color: colors.textPrimary },
-  progressTrack: { height: 6, backgroundColor: colors.background, borderRadius: 2, borderWidth: 1, borderColor: colors.borderStrong, overflow: "hidden", marginBottom: 4 },
-  progressFill: { height: "100%", backgroundColor: colors.primary, borderRadius: 1 },
-  paidLabel: { ...typography.monoPrimary.tiny, fontSize: 9.5, color: colors.textMuted, textAlign: "right" },
+  statsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 10,
+  },
+  stat: {
+    alignItems: "center",
+  },
+  statLabel: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9,
+    color: colors.textMuted,
+    marginBottom: 2,
+  },
+  statValue: {
+    ...typography.monoPrimary.sm,
+    fontSize: 11,
+    color: colors.textPrimary,
+    fontWeight: '700',
+  },
+  progressTrack: {
+    height: 6,
+    backgroundColor: colors.background,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    overflow: "hidden",
+    marginBottom: 6,
+  },
+  progressFill: {
+    height: "100%",
+    backgroundColor: colors.primary,
+    borderRadius: 1,
+  },
+  footerRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    alignItems: "center",
+  },
+  paidLabel: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9.5,
+    color: colors.textMuted,
+  },
 });

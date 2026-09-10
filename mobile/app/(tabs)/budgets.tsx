@@ -126,39 +126,38 @@ export default function BudgetsScreen() {
           ) : null}
 
           {budgets && budgets.length > 0 ? (
-            <View style={styles.ledgerContainer}>
-              {budgets.map((item: any) => {
-                const percentage = item.percentage_used || 0;
-                const isOver = item.is_over_budget || percentage > 100;
-                const isWarning = percentage >= 80 && !isOver;
+            budgets.map((item: any) => {
+              const percentage = item.percentage_used || 0;
+              const isOver = item.is_over_budget || percentage > 100;
+              const isWarning = percentage >= 80 && !isOver;
 
-                const spent = Number(item.spent || 0);
-                const limit = Number(item.amount || 0);
-                const remaining = Math.max(0, limit - spent);
+              const spent = Number(item.spent || 0);
+              const limit = Number(item.amount || 0);
+              const remaining = Math.max(0, limit - spent);
 
-                const progressColor = isOver
-                  ? colors.danger
-                  : isWarning
-                  ? colors.warning
-                  : colors.primary;
+              const progressColor = isOver
+                ? colors.danger
+                : isWarning
+                ? colors.warning
+                : colors.primary;
 
-                return (
-                  <TouchableOpacity
-                    key={item.id ?? `budget-${item.category_id}`}
-                    activeOpacity={0.75}
-                    style={styles.budgetRow}
-                    onPress={() =>
-                      router.push({
-                        pathname: '/modal/budget-form',
-                        params: {
-                          id: item.id || '',
-                          categoryId: item.category_id || '',
-                          categoryName: item.category_name || '',
-                          amount: String(item.amount || ''),
-                        },
-                      })
-                    }
-                  >
+              return (
+                <TouchableOpacity
+                  key={item.id ?? `budget-${item.category_id}`}
+                  activeOpacity={0.75}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/modal/budget-form',
+                      params: {
+                        id: item.id || '',
+                        categoryId: item.category_id || '',
+                        categoryName: item.category_name || '',
+                        amount: String(item.amount || ''),
+                      },
+                    })
+                  }
+                >
+                  <Card style={styles.budgetCard}>
                     {/* Single Line Title Row */}
                     <View style={styles.titleRow}>
                       <Text style={styles.categoryName} numberOfLines={1}>
@@ -214,10 +213,10 @@ export default function BudgetsScreen() {
                         )}
                       </Text>
                     </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+                  </Card>
+                </TouchableOpacity>
+              );
+            })
           ) : (
             <Card style={styles.emptyCard}>
               <View style={styles.emptyIconBox}>
@@ -380,7 +379,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   budgetCard: {
-    marginBottom: 8,
+    marginBottom: 10,
     padding: 12,
   },
   titleRow: {

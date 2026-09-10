@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Edit2, Trash2, Calendar, CheckCircle2 } from "lucide-react-native";
+import { Card } from "../ui/Card";
 import { colors } from "../../theme/colors";
 import { typography } from "../../theme/typography";
 import type { Goal } from "../../api/client";
@@ -21,15 +22,13 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
   const isComplete = pct >= 100;
 
   const priority = ((goal as any).priority as string) || 'medium';
-  const status = ((goal as any).status as string) || 'active';
-
   const priorityColor =
     priority === 'high' ? colors.danger : priority === 'medium' ? colors.warning : colors.primary;
 
   const pctColor = isComplete ? colors.primary : pct >= 75 ? colors.primary : colors.warning;
 
   return (
-    <View style={styles.card}>
+    <Card style={styles.card}>
       {/* Top Header Row */}
       <View style={styles.headerRow}>
         <Text style={styles.title} numberOfLines={1}>
@@ -104,15 +103,18 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
           ) : null}
         </View>
       </View>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderStrong,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+    padding: 12,
+    marginBottom: 10,
   },
   headerRow: {
     flexDirection: 'row',

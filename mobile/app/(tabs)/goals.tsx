@@ -146,11 +146,9 @@ export default function GoalsScreen() {
             />
           </Card>
         ) : (
-          <View style={styles.ledgerContainer}>
-            {goals.map((goal) => (
-              <GoalCard key={goal.id} goal={goal} onEdit={handleEdit} onDelete={handleDelete} />
-            ))}
-          </View>
+          goals.map((goal) => (
+            <GoalCard key={goal.id} goal={goal} onEdit={handleEdit} onDelete={handleDelete} />
+          ))
         )}
       </ScrollView>
     </View>

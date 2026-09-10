@@ -122,8 +122,8 @@ export default function RecurringScreen() {
 
           {items.length > 0 ? (
             <View style={styles.ledgerContainer}>
-              {items.map((item) => (
-                <RecurringItem key={item.id} item={item} onEdit={handleEdit} onDelete={handleDelete} />
+              {items.map((item, index) => (
+                <RecurringItem key={item.id} item={item} isLast={index === items.length - 1} onEdit={handleEdit} onDelete={handleDelete} />
               ))}
             </View>
           ) : (
