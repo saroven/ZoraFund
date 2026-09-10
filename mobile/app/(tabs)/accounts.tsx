@@ -3,6 +3,7 @@ import {
   View,
   Text,
   FlatList,
+  ScrollView,
   RefreshControl,
   ActivityIndicator,
   StyleSheet,
@@ -21,7 +22,26 @@ import { formatCurrency } from '../../src/utils/currency';
 export default function AccountsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [selectedFilter, setSelectedFilter] = React.useState<string>('all');
   const { data, isLoading, refetch, isRefetching } = useAccounts();
+
+  const accounts = Array.isArray(data?.accounts) ? data.accounts : [];
+
+  // Filter accounts by type if filter active
+  const filteredAccounts = selectedFilter === 'all'
+    ? accounts
+    : accounts.filter((a) => a.type === selectedFilter);
+
+  // Total balance sum
+  const totalBalance = accounts.reduce((sum, a) => sum + Number(a.balance || 0), 0);
+
+  const filterTabs = [
+    { label: 'ALL', value: 'all' },
+    { label: 'CHECKING', value: 'checking' },
+    { label: 'SAVINGS', value: 'savings' },
+    { label: 'CREDIT', value: 'credit_card' },
+    { label: 'CASH', value: 'cash' },
+  ];
 
   const getAccountIcon = (type?: string) => {
     switch (type) {
@@ -44,7 +64,7 @@ export default function AccountsScreen() {
           <Text style={styles.commandLabel}>ACCOUNTS PORTFOLIO</Text>
           <Text style={styles.title}>Accounts</Text>
           <Text style={styles.subtitle}>
-            {data?.meta?.total_accounts || 0} financial accounts linked
+            {accounts.length} linked accounts
           </Text>
         </View>
         <TouchableOpacity
@@ -67,9 +87,33 @@ export default function AccountsScreen() {
         </View>
       ) : (
         <FlatList
-          data={data?.accounts || []}
+          data={filteredAccounts}
           keyExtractor={(item) => item.id ?? `account-${item.name}`}
           contentContainerStyle={styles.listContent}
+          ListHeaderComponent={
+            <View style={styles.summaryContainer}>
+              {/* Total Accounts Balance Card */}
+              <View style={styles.summaryCard}>
+                <Text style={styles.summaryLabel}>TOTAL ACCOUNTS BALANCE</Text>
+                <Text style={styles.summaryAmount}>{formatCurrency(totalBalance, 'BDT')}</Text>
+              </View>
+
+              {/* Type Filter Pills */}
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterRow}>
+                {filterTabs.map((t) => (
+                  <TouchableOpacity
+                    key={t.value}
+                    style={[styles.filterPill, selectedFilter === t.value && styles.filterPillActive]}
+                    onPress={() => setSelectedFilter(t.value)}
+                  >
+                    <Text style={[styles.filterPillText, selectedFilter === t.value && styles.filterPillTextActive]}>
+                      {t.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          }
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}
@@ -193,6 +237,32 @@ const styles = StyleSheet.create({
 
   listContent: { padding: 16, paddingBottom: 110 },
   loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+
+  summaryContainer: { marginBottom: 14 },
+  summaryCard: {
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    padding: 14,
+    borderRadius: 2,
+    marginBottom: 12,
+  },
+  summaryLabel: { ...typography.monoPrimary.label, fontSize: 10, color: colors.textMuted },
+  summaryAmount: { ...typography.monoPrimary.hero, fontSize: 24, color: colors.textPrimary, marginTop: 2 },
+
+  filterRow: { flexDirection: 'row', marginBottom: 4 },
+  filterPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 2,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginRight: 8,
+  },
+  filterPillActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  filterPillText: { ...typography.monoPrimary.label, fontSize: 10, color: colors.textMuted },
+  filterPillTextActive: { color: '#FFFFFF', fontWeight: '700' },
 
   accountCard: { marginBottom: 6, padding: 14 },
   accountRow: { flexDirection: 'row', alignItems: 'center' },
