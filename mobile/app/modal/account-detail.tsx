@@ -212,12 +212,15 @@ export default function AccountDetailModal() {
         <Button
           title="EDIT ACCOUNT"
           onPress={handleEdit}
-          style={styles.editBtn}
+          variant="primary"
+          style={styles.flexBtn}
         />
-        <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete} activeOpacity={0.8}>
-          <Trash2 size={16} color={colors.danger} />
-          <Text style={styles.deleteBtnText}>DELETE</Text>
-        </TouchableOpacity>
+        <Button
+          title="DELETE ACCOUNT"
+          onPress={handleDelete}
+          variant="danger"
+          style={styles.flexBtn}
+        />
       </View>
     </View>
   );
@@ -404,24 +407,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 2,
     borderTopColor: colors.borderStrong,
   },
-  editBtn: {
+  flexBtn: {
     flex: 1,
-  },
-  deleteBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: `${colors.danger}60`,
-    backgroundColor: `${colors.danger}15`,
-  },
-  deleteBtnText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.danger,
   },
 });

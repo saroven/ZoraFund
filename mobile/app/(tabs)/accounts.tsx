@@ -206,17 +206,17 @@ export default function AccountsScreen() {
                         }}
                         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                       >
-                        <Edit2 size={13} color={colors.textSecondary} />
+                        <Edit2 size={12} color={colors.textMuted} />
                       </TouchableOpacity>
                       <TouchableOpacity
-                        style={[styles.actionBtn, styles.deleteActionBtn]}
+                        style={styles.actionBtn}
                         onPress={(e) => {
                           e.stopPropagation();
                           handleDelete(item.id, item.name);
                         }}
                         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                       >
-                        <Trash2 size={13} color={colors.danger} />
+                        <Trash2 size={12} color={colors.danger} />
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -359,18 +359,14 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   actionBtn: {
-    width: 24,
-    height: 24,
+    width: 22,
+    height: 22,
     borderRadius: 2,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  deleteActionBtn: {
-    borderColor: `${colors.danger}40`,
-    backgroundColor: `${colors.danger}10`,
   },
 
   emptyContainer: { paddingVertical: 60, alignItems: 'center', paddingHorizontal: 20 },

@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowDownLeft, ArrowUpRight, Repeat, Paperclip, Edit2, Trash2 } from 'lucide-react-native';
 import type { Transaction } from '../../api/client';
+import { useDeleteTransaction } from '../../api/hooks/useTransactions';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 import { formatCurrency } from '../../utils/currency';
@@ -28,6 +29,7 @@ function getTransactionKind(type?: string): 'income' | 'expense' | 'transfer' {
  */
 export function TransactionItem({ transaction, onPress, onEdit, onDelete }: TransactionItemProps) {
   const router = useRouter();
+  const deleteMutation = useDeleteTransaction();
   const kind = getTransactionKind(transaction.type);
 
   const amountColor =
@@ -60,6 +62,19 @@ export function TransactionItem({ transaction, onPress, onEdit, onDelete }: Tran
     e.stopPropagation();
     if (onDelete) {
       onDelete(transaction);
+    } else if (transaction.id) {
+      Alert.alert(
+        'Delete Transaction',
+        'Are you sure you want to delete this transaction record?',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Delete',
+            style: 'destructive',
+            onPress: () => deleteMutation.mutate(transaction.id!),
+          },
+        ]
+      );
     }
   };
 
@@ -122,17 +137,15 @@ export function TransactionItem({ transaction, onPress, onEdit, onDelete }: Tran
             onPress={handleEditPress}
             hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
           >
-            <Edit2 size={11} color={colors.textSecondary} />
+            <Edit2 size={12} color={colors.textMuted} />
           </TouchableOpacity>
-          {onDelete != null && (
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={handleDeletePress}
-              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-            >
-              <Trash2 size={11} color={colors.danger} />
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={handleDeletePress}
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+          >
+            <Trash2 size={12} color={colors.danger} />
+          </TouchableOpacity>
         </View>
       </View>
     </TouchableOpacity>

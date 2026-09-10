@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
+  ScrollView,
   FlatList,
   TouchableOpacity,
   RefreshControl,
@@ -62,7 +63,7 @@ export default function TransactionsScreen() {
             accessibilityLabel="Add new transaction"
             accessibilityRole="button"
           >
-            <Plus size={14} color="#090D16" strokeWidth={2.5} />
+            <Plus size={15} color={colors.textInverse} />
             <Text style={styles.addButtonText}>ADD RECORD</Text>
           </TouchableOpacity>
         </View>
@@ -90,44 +91,16 @@ export default function TransactionsScreen() {
           ))}
         </View>
       </View>
+      {/* Hard bottom rule */}
+      <View style={styles.headerRule} />
 
       {isLoading && !data ? (
         <View style={styles.loaderContainer}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => item.id ?? `tx-${item.created_at}`}
-          renderItem={({ item }) => <TransactionItem transaction={item} />}
+        <ScrollView
           contentContainerStyle={styles.listContent}
-          ListHeaderComponent={
-            items.length > 0 ? (
-              <Card style={styles.summaryCard}>
-                <View style={styles.summaryTopRow}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Receipt size={14} color={colors.primary} />
-                    <Text style={styles.summaryTitle}>LEDGER SUMMARY</Text>
-                  </View>
-                  <Text style={[styles.summaryPercent, { color: netTotal >= 0 ? colors.income : colors.expense }]}>
-                    NET: {netTotal >= 0 ? '+' : ''}{formatCurrency(netTotal)}
-                  </Text>
-                </View>
-
-                <View style={styles.summaryMetricsRow}>
-                  <Text style={styles.summaryMetricText}>
-                    In: <Text style={{ color: colors.income, fontWeight: '700' }}>+{formatCurrency(totalIncome)}</Text>
-                  </Text>
-                  <Text style={styles.summaryMetricText}>
-                    Out: <Text style={{ color: colors.expense, fontWeight: '700' }}>-{formatCurrency(totalExpense)}</Text>
-                  </Text>
-                  <Text style={styles.summaryMetricText}>
-                    Count: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{items.length}</Text>
-                  </Text>
-                </View>
-              </Card>
-            ) : null
-          }
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}
@@ -136,17 +109,50 @@ export default function TransactionsScreen() {
               colors={[colors.primary]}
             />
           }
-          ListEmptyComponent={
+        >
+          {items.length > 0 && (
+            <Card style={styles.summaryCard}>
+              <View style={styles.summaryTopRow}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Receipt size={14} color={colors.primary} />
+                  <Text style={styles.summaryTitle}>LEDGER SUMMARY</Text>
+                </View>
+                <Text style={[styles.summaryPercent, { color: netTotal >= 0 ? colors.income : colors.expense }]}>
+                  NET: {netTotal >= 0 ? '+' : ''}{formatCurrency(netTotal)}
+                </Text>
+              </View>
+
+              <View style={styles.summaryMetricsRow}>
+                <Text style={styles.summaryMetricText}>
+                  In: <Text style={{ color: colors.income, fontWeight: '700' }}>+{formatCurrency(totalIncome)}</Text>
+                </Text>
+                <Text style={styles.summaryMetricText}>
+                  Out: <Text style={{ color: colors.expense, fontWeight: '700' }}>-{formatCurrency(totalExpense)}</Text>
+                </Text>
+                <Text style={styles.summaryMetricText}>
+                  Count: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{items.length}</Text>
+                </Text>
+              </View>
+            </Card>
+          )}
+
+          {items.length > 0 ? (
+            <View style={styles.ledgerContainer}>
+              {items.map((item) => (
+                <TransactionItem key={item.id ?? `tx-${item.created_at}`} transaction={item} />
+              ))}
+            </View>
+          ) : (
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyTitle}>No transactions found</Text>
               <Text style={styles.emptySubtitle}>
                 {selectedType === 'all'
-                  ? 'Start by recording your first transaction.'
+                  ? 'Get started by tapping ADD RECORD above.'
                   : `No ${selectedType} transactions logged yet.`}
               </Text>
             </View>
-          }
-        />
+          )}
+        </ScrollView>
       )}
     </View>
   );
@@ -156,47 +162,50 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   header: {
     paddingHorizontal: 16,
-    paddingBottom: 10,
+    paddingBottom: 12,
     backgroundColor: colors.background,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.border,
+  },
+  headerRule: {
+    height: 2,
+    backgroundColor: colors.borderStrong,
   },
   headerTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
+    alignItems: 'flex-end',
+    marginBottom: 12,
   },
   headerSubtitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
-    color: colors.primary,
-    marginBottom: 1,
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    marginBottom: 2,
   },
   title: {
-    ...typography.heading.md,
+    ...typography.display.lg,
+    fontSize: 22,
     color: colors.textPrimary,
   },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     backgroundColor: colors.primary,
     borderRadius: 2,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    borderWidth: 1.5,
+    borderColor: colors.primaryDark,
   },
   addButtonText: {
     ...typography.monoPrimary.label,
+    color: colors.textInverse,
     fontSize: 10,
-    color: '#090D16',
+    letterSpacing: 1.2,
   },
   filterRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   filterPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 2,
     borderWidth: 1,
     borderColor: colors.border,
@@ -204,19 +213,29 @@ const styles = StyleSheet.create({
   },
   filterPillActive: {
     borderColor: colors.primary,
-    backgroundColor: 'rgba(16,185,129,0.12)',
+    backgroundColor: colors.primary,
   },
   filterPillText: {
-    ...typography.monoPrimary.tiny,
+    ...typography.monoPrimary.label,
+    fontSize: 10,
     color: colors.textMuted,
   },
   filterPillTextActive: {
-    color: colors.primary,
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
   listContent: { padding: 16, paddingBottom: 110 },
   summaryCard: {
     padding: 12,
     marginBottom: 12,
+  },
+  ledgerContainer: {
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: 2,
+    paddingHorizontal: 12,
+    overflow: 'hidden',
   },
   summaryTopRow: {
     flexDirection: 'row',
