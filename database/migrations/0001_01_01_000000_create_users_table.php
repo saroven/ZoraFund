@@ -17,6 +17,9 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('currency', 3)->default('BDT');
+            $table->string('timezone', 50)->default('Asia/Dhaka');
+            $table->string('locale', 10)->default('en');
             $table->boolean('is_suspended')->default(false);
             $table->softDeletes();
             $table->rememberToken();

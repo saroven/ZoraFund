@@ -3,6 +3,10 @@ export interface User {
     name: string;
     email: string;
     email_verified_at?: string;
+    currency?: string;
+    timezone?: string;
+    locale?: string;
+    is_suspended?: boolean;
 }
 
 export type PageProps<

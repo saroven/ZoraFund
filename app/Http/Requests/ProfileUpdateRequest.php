@@ -26,6 +26,9 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            'currency' => ['nullable', 'string', 'size:3'],
+            'timezone' => ['nullable', 'string', 'max:50'],
+            'locale' => ['nullable', 'string', 'max:10'],
         ];
     }
 }
