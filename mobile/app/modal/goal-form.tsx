@@ -4,13 +4,26 @@ import {
   TouchableOpacity, Alert, KeyboardAvoidingView, Platform,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { X } from "lucide-react-native";
-import { useCreateGoal, useUpdateGoal, useGoals } from "../../src/api/hooks/useGoals";
+import { X, Trash2 } from "lucide-react-native";
+import { useCreateGoal, useUpdateGoal, useDeleteGoal, useGoals } from "../../src/api/hooks/useGoals";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
+
+const PRIORITIES = [
+  { label: 'LOW', value: 'low' },
+  { label: 'MEDIUM', value: 'medium' },
+  { label: 'HIGH', value: 'high' },
+] as const;
+
+const STATUSES = [
+  { label: 'ACTIVE', value: 'active' },
+  { label: 'COMPLETED', value: 'completed' },
+  { label: 'PAUSED', value: 'paused' },
+  { label: 'CANCELLED', value: 'cancelled' },
+] as const;
 
 export default function GoalFormModal() {
   const router = useRouter();
@@ -21,39 +34,70 @@ export default function GoalFormModal() {
   const existing = goals.find((g) => g.id === id);
 
   const [name, setName] = useState((existing as any)?.name ?? existing?.title ?? "");
+  const [description, setDescription] = useState((existing as any)?.description ?? "");
   const [targetAmount, setTargetAmount] = useState(String(existing?.target_amount ?? ""));
-  const [targetDate, setTargetDate] = useState(existing?.target_date ?? "");
+  const [currentAmount, setCurrentAmount] = useState(String(existing?.current_amount ?? "0"));
+  const [targetDate, setTargetDate] = useState(
+    existing?.target_date ? existing.target_date.split('T')[0] : ""
+  );
+  const [priority, setPriority] = useState<string>((existing as any)?.priority ?? "medium");
+  const [status, setStatus] = useState<string>((existing as any)?.status ?? "active");
 
   const createMutation = useCreateGoal();
   const updateMutation = useUpdateGoal();
-  const isPending = createMutation.isPending || updateMutation.isPending;
+  const deleteMutation = useDeleteGoal();
+  const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
   const handleSubmit = () => {
     if (!name.trim()) return Alert.alert("Validation", "Goal name is required.");
     if (!targetAmount || isNaN(Number(targetAmount))) return Alert.alert("Validation", "Enter a valid target amount.");
-    if (!isEdit && !targetDate) return Alert.alert("Validation", "Target date is required (YYYY-MM-DD).");
 
-    const payload = {
+    const payload: any = {
       name: name.trim(),
       title: name.trim(),
+      description: description.trim() || undefined,
       target_amount: Number(targetAmount),
+      current_amount: currentAmount ? Number(currentAmount) : 0,
       target_date: targetDate || undefined,
+      priority,
+      status,
     };
 
     if (isEdit && id) {
       updateMutation.mutate(
-        { id, payload: payload as any },
+        { id, payload },
         {
           onSuccess: () => router.back(),
           onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to update goal.")),
         }
       );
     } else {
-      createMutation.mutate(payload as any, {
+      createMutation.mutate(payload, {
         onSuccess: () => router.back(),
         onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to create goal.")),
       });
     }
+  };
+
+  const handleDelete = () => {
+    if (!id) return;
+    Alert.alert(
+      "Delete Goal",
+      "Are you sure you want to delete this savings goal?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            deleteMutation.mutate(id, {
+              onSuccess: () => router.back(),
+              onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to delete goal.")),
+            });
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -78,7 +122,18 @@ export default function GoalFormModal() {
           placeholder="e.g. Emergency Fund, New Car, Vacation"
           value={name}
           onChangeText={setName}
+          autoFocus={!isEdit}
         />
+
+        <Input
+          label="Description (optional)"
+          placeholder="What are you saving for?"
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          numberOfLines={2}
+        />
+
         <Input
           label="Target Amount"
           placeholder="50000"
@@ -86,6 +141,15 @@ export default function GoalFormModal() {
           onChangeText={setTargetAmount}
           keyboardType="decimal-pad"
         />
+
+        <Input
+          label="Current Saved Amount"
+          placeholder="0"
+          value={currentAmount}
+          onChangeText={setCurrentAmount}
+          keyboardType="decimal-pad"
+        />
+
         <Input
           label="Target Date (YYYY-MM-DD)"
           placeholder="2027-12-31"
@@ -93,12 +157,60 @@ export default function GoalFormModal() {
           onChangeText={setTargetDate}
         />
 
+        <Text style={styles.label}>Priority Level</Text>
+        <View style={styles.chipRow}>
+          {PRIORITIES.map((p) => {
+            const isSelected = priority === p.value;
+            return (
+              <TouchableOpacity
+                key={p.value}
+                style={[styles.chip, isSelected && styles.chipActive]}
+                onPress={() => setPriority(p.value)}
+              >
+                <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>{p.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {isEdit && (
+          <>
+            <Text style={styles.label}>Goal Status</Text>
+            <View style={styles.chipRow}>
+              {STATUSES.map((s) => {
+                const isSelected = status === s.value;
+                return (
+                  <TouchableOpacity
+                    key={s.value}
+                    style={[styles.chip, isSelected && styles.chipActive]}
+                    onPress={() => setStatus(s.value)}
+                  >
+                    <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>{s.label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </>
+        )}
+
         <View style={styles.buttonStack}>
           <Button
             title={isEdit ? "UPDATE GOAL" : "CREATE GOAL"}
             onPress={handleSubmit}
             loading={isPending}
           />
+
+          {isEdit && (
+            <TouchableOpacity
+              style={styles.deleteBtn}
+              onPress={handleDelete}
+              disabled={isPending}
+            >
+              <Trash2 size={16} color={colors.danger} />
+              <Text style={styles.deleteBtnText}>DELETE GOAL</Text>
+            </TouchableOpacity>
+          )}
+
           <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
         </View>
       </ScrollView>
@@ -113,5 +225,43 @@ const styles = StyleSheet.create({
   headerSubtitle: { ...typography.monoPrimary.label, fontSize: 10, color: colors.primary, marginBottom: 2 },
   headerTitle: { ...typography.display.md, fontSize: 20, color: colors.textPrimary },
   form: { padding: 20, paddingBottom: 60 },
-  buttonStack: { marginTop: 16, gap: 10 },
+  label: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textSecondary, marginBottom: 8, marginTop: 4 },
+  chipRow: { flexDirection: 'row', gap: 8, marginBottom: 16, flexWrap: 'wrap' },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 2,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  chipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  chipText: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  chipTextActive: {
+    color: '#FFFFFF',
+  },
+  buttonStack: { marginTop: 20, gap: 10 },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: `${colors.danger}60`,
+    backgroundColor: `${colors.danger}15`,
+  },
+  deleteBtnText: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.danger,
+  },
 });

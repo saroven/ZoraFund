@@ -4,8 +4,8 @@ import {
   TouchableOpacity, Alert, KeyboardAvoidingView, Platform,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { X } from "lucide-react-native";
-import { useCreateDebt, useUpdateDebt, useDebts } from "../../src/api/hooks/useDebts";
+import { X, Trash2 } from "lucide-react-native";
+import { useCreateDebt, useUpdateDebt, useDeleteDebt, useDebts } from "../../src/api/hooks/useDebts";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
@@ -13,12 +13,18 @@ import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
 
 const DEBT_TYPES = [
-  { label: "LOAN", value: "personal_loan" },
   { label: "CARD", value: "credit_card" },
+  { label: "PERSONAL", value: "personal_loan" },
   { label: "MORTGAGE", value: "mortgage" },
   { label: "AUTO", value: "car_loan" },
   { label: "STUDENT", value: "student_loan" },
   { label: "OTHER", value: "other" },
+] as const;
+
+const DEBT_STATUSES = [
+  { label: "ACTIVE", value: "active" },
+  { label: "PAID OFF", value: "paid_off" },
+  { label: "ARCHIVED", value: "archived" },
 ] as const;
 
 export default function DebtFormModal() {
@@ -30,16 +36,20 @@ export default function DebtFormModal() {
   const existing = debts.find((d) => d.id === id);
 
   const [name, setName] = useState(existing?.name ?? "");
-  const [type, setType] = useState<string>((existing as any)?.type ?? "personal_loan");
+  const [type, setType] = useState<string>((existing as any)?.type ?? "credit_card");
+  const [lenderName, setLenderName] = useState((existing as any)?.lender_name ?? "");
   const [totalAmount, setTotalAmount] = useState(String((existing as any)?.total_amount ?? existing?.original_balance ?? ""));
   const [currentBalance, setCurrentBalance] = useState(String((existing as any)?.current_balance ?? existing?.original_balance ?? (existing as any)?.balance ?? ""));
   const [interestRate, setInterestRate] = useState(String(existing?.interest_rate ?? ""));
   const [minimumPayment, setMinimumPayment] = useState(String(existing?.minimum_payment ?? ""));
   const [dueDay, setDueDay] = useState(String(existing?.due_day ?? ""));
+  const [status, setStatus] = useState<string>(existing?.status ?? "active");
+  const [notes, setNotes] = useState((existing as any)?.notes ?? "");
 
   const createMutation = useCreateDebt();
   const updateMutation = useUpdateDebt();
-  const isPending = createMutation.isPending || updateMutation.isPending;
+  const deleteMutation = useDeleteDebt();
+  const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
   const handleSubmit = () => {
     if (!name.trim()) return Alert.alert("Validation", "Name is required.");
@@ -50,12 +60,16 @@ export default function DebtFormModal() {
     const payload: any = {
       name: name.trim(),
       type,
+      lender_name: lenderName.trim() || undefined,
       balance: Number(currentBalance),
+      current_balance: Number(currentBalance),
       original_balance: totalAmount ? Number(totalAmount) : Number(currentBalance),
       total_amount: totalAmount ? Number(totalAmount) : Number(currentBalance),
       interest_rate: interestRate ? Number(interestRate) : 0,
       minimum_payment: minimumPayment ? Number(minimumPayment) : 0,
       due_day: dueDay ? Number(dueDay) : undefined,
+      status,
+      notes: notes.trim() || undefined,
     };
 
     if (isEdit && id) {
@@ -72,6 +86,27 @@ export default function DebtFormModal() {
         onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to add debt.")),
       });
     }
+  };
+
+  const handleDelete = () => {
+    if (!id) return;
+    Alert.alert(
+      "Delete Debt",
+      "Are you sure you want to delete this debt account?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            deleteMutation.mutate(id, {
+              onSuccess: () => router.back(),
+              onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to delete debt.")),
+            });
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -93,9 +128,10 @@ export default function DebtFormModal() {
       <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
         <Input
           label="Creditor / Debt Name"
-          placeholder="e.g. BRAC Bank, Credit Card, Student Loan"
+          placeholder="e.g. BRAC Bank Credit Card, Student Loan"
           value={name}
           onChangeText={setName}
+          autoFocus={!isEdit}
         />
 
         <Text style={styles.label}>Debt Type</Text>
@@ -114,33 +150,44 @@ export default function DebtFormModal() {
         </View>
 
         <Input
-          label="Current Balance"
+          label="Lender / Institution (optional)"
+          placeholder="e.g. Standard Chartered, Chase"
+          value={lenderName}
+          onChangeText={setLenderName}
+        />
+
+        <Input
+          label="Current Balance Owed"
           placeholder="150000"
           value={currentBalance}
           onChangeText={setCurrentBalance}
           keyboardType="decimal-pad"
         />
+
         <Input
-          label="Total Amount / Original Balance (optional)"
+          label="Total / Original Principal (optional)"
           placeholder="200000"
           value={totalAmount}
           onChangeText={setTotalAmount}
           keyboardType="decimal-pad"
         />
+
         <Input
-          label="Interest Rate (%)"
+          label="Interest Rate APR (%)"
           placeholder="12.5"
           value={interestRate}
           onChangeText={setInterestRate}
           keyboardType="decimal-pad"
         />
+
         <Input
-          label="Minimum Payment"
+          label="Minimum Monthly Payment"
           placeholder="5000"
           value={minimumPayment}
           onChangeText={setMinimumPayment}
           keyboardType="decimal-pad"
         />
+
         <Input
           label="Payment Due Day (1-31, optional)"
           placeholder="15"
@@ -149,12 +196,52 @@ export default function DebtFormModal() {
           keyboardType="number-pad"
         />
 
+        {isEdit && (
+          <>
+            <Text style={styles.label}>Status</Text>
+            <View style={styles.chipRow}>
+              {DEBT_STATUSES.map((s) => (
+                <TouchableOpacity
+                  key={s.value}
+                  style={[styles.chip, status === s.value && styles.chipActive]}
+                  onPress={() => setStatus(s.value)}
+                >
+                  <Text style={[styles.chipText, status === s.value && styles.chipTextActive]}>
+                    {s.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
+        )}
+
+        <Input
+          label="Notes / Terms (optional)"
+          placeholder="Add terms, account numbers, or notes..."
+          value={notes}
+          onChangeText={setNotes}
+          multiline
+          numberOfLines={2}
+        />
+
         <View style={styles.buttonStack}>
           <Button
             title={isEdit ? "UPDATE DEBT" : "ADD DEBT"}
             onPress={handleSubmit}
             loading={isPending}
           />
+
+          {isEdit && (
+            <TouchableOpacity
+              style={styles.deleteBtn}
+              onPress={handleDelete}
+              disabled={isPending}
+            >
+              <Trash2 size={16} color={colors.danger} />
+              <Text style={styles.deleteBtnText}>DELETE DEBT</Text>
+            </TouchableOpacity>
+          )}
+
           <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
         </View>
       </ScrollView>
@@ -175,5 +262,21 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textMuted },
   chipTextActive: { color: "#FFFFFF" },
-  buttonStack: { marginTop: 16, gap: 10 },
+  buttonStack: { marginTop: 20, gap: 10 },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: `${colors.danger}60`,
+    backgroundColor: `${colors.danger}15`,
+  },
+  deleteBtnText: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.danger,
+  },
 });

@@ -54,6 +54,7 @@ export default function BudgetFormModal() {
   const [amount, setAmount] = useState<string>(
     existingBudget?.amount != null ? String(existingBudget.amount) : params.amount ?? ''
   );
+  const [notes, setNotes] = useState<string>((existingBudget as any)?.notes ?? '');
 
   const setMutation = useSetBudget();
   const deleteMutation = useDeleteBudget();
@@ -76,7 +77,8 @@ export default function BudgetFormModal() {
         amount: amountNum,
         month: currentMonth,
         year: currentYear,
-      },
+        notes: notes.trim() || undefined,
+      } as any,
       {
         onSuccess: () => router.back(),
         onError: (err: any) => Alert.alert('Error', getErrorMessage(err, 'Failed to save budget.')),
@@ -149,6 +151,15 @@ export default function BudgetFormModal() {
           onChangeText={setAmount}
           keyboardType="decimal-pad"
           autoFocus={!isEdit}
+        />
+
+        <Input
+          label="Notes / Strategy (optional)"
+          placeholder="Add budget notes or guidelines..."
+          value={notes}
+          onChangeText={setNotes}
+          multiline
+          numberOfLines={2}
         />
 
         <View style={styles.buttonStack}>

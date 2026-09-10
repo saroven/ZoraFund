@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
-  TouchableOpacity, Alert, KeyboardAvoidingView, Platform,
+  TouchableOpacity, Alert, KeyboardAvoidingView, Platform, Switch,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { X } from "lucide-react-native";
-import { useCreateRecurring, useUpdateRecurring, useRecurring } from "../../src/api/hooks/useRecurring";
+import { X, Trash2 } from "lucide-react-native";
+import { useCreateRecurring, useUpdateRecurring, useDeleteRecurring, useRecurring } from "../../src/api/hooks/useRecurring";
+import { useAccounts } from "../../src/api/hooks/useAccounts";
+import { useCategories } from "../../src/api/hooks/useTransactions";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
@@ -22,59 +24,95 @@ export default function RecurringFormModal() {
   const { data: items = [] } = useRecurring();
   const existing = items.find((r) => r.id === id);
 
+  const { data: accountsData } = useAccounts();
+  const { data: categories } = useCategories();
+
+  const accounts: any[] = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
+  const categoriesList: any[] = Array.isArray(categories) ? categories : [];
+
   const [name, setName] = useState((existing as any)?.name ?? existing?.title ?? "");
   const [type, setType] = useState<string>((existing as any)?.type ?? "expense");
+  const [description, setDescription] = useState((existing as any)?.description ?? "");
   const [amount, setAmount] = useState(String(existing?.amount ?? ""));
   const [frequency, setFrequency] = useState<string>(existing?.frequency ?? "monthly");
-  const [nextDueDate, setNextDueDate] = useState(existing?.next_due_date ?? "");
-  const [accountId, setAccountId] = useState("");
-  const [categoryId, setCategoryId] = useState("");
+  const [nextDueDate, setNextDueDate] = useState(
+    existing?.next_due_date ? existing.next_due_date.split('T')[0] : new Date().toISOString().split('T')[0]
+  );
+  const [endDate, setEndDate] = useState(
+    (existing as any)?.end_date ? (existing as any).end_date.split('T')[0] : ""
+  );
+  const [reminderDays, setReminderDays] = useState(String((existing as any)?.reminder_days ?? "3"));
+  const [autoRecord, setAutoRecord] = useState((existing as any)?.auto_record ?? false);
+  const [accountId, setAccountId] = useState(existing?.account_id ?? accounts[0]?.id ?? "");
+  const [toAccountId, setToAccountId] = useState((existing as any)?.to_account_id ?? "");
+  const [categoryId, setCategoryId] = useState(existing?.category_id ?? "");
 
   const createMutation = useCreateRecurring();
   const updateMutation = useUpdateRecurring();
-  const isPending = createMutation.isPending || updateMutation.isPending;
+  const deleteMutation = useDeleteRecurring();
+  const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
+
+  const filteredCategories = categoriesList.filter((c: any) => c.type === type);
 
   const handleSubmit = () => {
-    if (!name.trim()) return Alert.alert("Validation", "Name is required.");
+    if (!name.trim()) return Alert.alert("Validation", "Rule name is required.");
     if (!amount || isNaN(Number(amount))) return Alert.alert("Validation", "Enter a valid amount.");
-    if (!isEdit) {
-      if (!nextDueDate) return Alert.alert("Validation", "Next due date is required.");
-    }
+    if (!nextDueDate) return Alert.alert("Validation", "Next due date is required.");
+
+    const selectedAccId = accountId || accounts[0]?.id;
+    const selectedCatId = type !== 'transfer' ? (categoryId || filteredCategories[0]?.id) : undefined;
+
+    const payload: any = {
+      name: name.trim(),
+      title: name.trim(),
+      description: description.trim() || undefined,
+      type,
+      amount: Number(amount),
+      frequency,
+      next_due_date: nextDueDate,
+      end_date: endDate.trim() || undefined,
+      reminder_days: reminderDays ? Number(reminderDays) : 3,
+      auto_record: autoRecord,
+      account_id: selectedAccId || undefined,
+      to_account_id: type === 'transfer' ? (toAccountId || undefined) : undefined,
+      category_id: selectedCatId || undefined,
+    };
 
     if (isEdit && id) {
       updateMutation.mutate(
-        {
-          id,
-          payload: {
-            title: name.trim(),
-            amount: Number(amount),
-            frequency: frequency as any,
-            next_due_date: nextDueDate || undefined,
-          } as any,
-        },
+        { id, payload },
         {
           onSuccess: () => router.back(),
           onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to update recurring rule.")),
         }
       );
     } else {
-      createMutation.mutate(
-        {
-          name: name.trim(),
-          title: name.trim(),
-          type: type as any,
-          amount: Number(amount),
-          frequency: frequency as any,
-          next_due_date: nextDueDate,
-          account_id: accountId.trim() || undefined,
-          category_id: categoryId.trim() || undefined,
-        } as any,
-        {
-          onSuccess: () => router.back(),
-          onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to create recurring rule.")),
-        }
-      );
+      createMutation.mutate(payload, {
+        onSuccess: () => router.back(),
+        onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to create recurring rule.")),
+      });
     }
+  };
+
+  const handleDelete = () => {
+    if (!id) return;
+    Alert.alert(
+      "Delete Recurring Rule",
+      "Are you sure you want to delete this recurring transaction schedule?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            deleteMutation.mutate(id, {
+              onSuccess: () => router.back(),
+              onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to delete rule.")),
+            });
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -95,15 +133,16 @@ export default function RecurringFormModal() {
 
       <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
         <Input
-          label="Rule Name"
-          placeholder="e.g. Netflix, Rent, Salary"
+          label="Rule / Subcription Name"
+          placeholder="e.g. Netflix, Apartment Rent, Salary"
           value={name}
           onChangeText={setName}
+          autoFocus={!isEdit}
         />
 
         <Text style={styles.label}>Transaction Type</Text>
         <View style={styles.chipRow}>
-          {["expense", "income"].map((t) => (
+          {["expense", "income", "transfer"].map((t) => (
             <TouchableOpacity
               key={t}
               style={[styles.chip, type === t && styles.chipActive]}
@@ -115,6 +154,15 @@ export default function RecurringFormModal() {
             </TouchableOpacity>
           ))}
         </View>
+
+        <Input
+          label="Description / Note (optional)"
+          placeholder="Add memo or payment details..."
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          numberOfLines={2}
+        />
 
         <Input
           label="Amount"
@@ -139,6 +187,73 @@ export default function RecurringFormModal() {
           ))}
         </View>
 
+        {/* Account Selector Pills */}
+        <Text style={styles.label}>{type === 'transfer' ? 'From Account' : 'Account'}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
+          {accounts.map((acc) => {
+            const isSelected = (accountId || accounts[0]?.id) === acc.id;
+            return (
+              <TouchableOpacity
+                key={acc.id}
+                style={[styles.chip, isSelected && styles.chipActive]}
+                onPress={() => setAccountId(acc.id || '')}
+              >
+                <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
+                  {acc.name.toUpperCase()}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {/* Destination Account for Transfer */}
+        {type === 'transfer' && (
+          <>
+            <Text style={styles.label}>To Account (Destination)</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
+              {accounts
+                .filter((acc) => acc.id !== (accountId || accounts[0]?.id))
+                .map((acc) => {
+                  const isSelected = toAccountId === acc.id;
+                  return (
+                    <TouchableOpacity
+                      key={acc.id}
+                      style={[styles.chip, isSelected && styles.chipActive]}
+                      onPress={() => setToAccountId(acc.id || '')}
+                    >
+                      <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
+                        {acc.name.toUpperCase()}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+            </ScrollView>
+          </>
+        )}
+
+        {/* Category Selector Pills (only for expense/income) */}
+        {type !== 'transfer' && (
+          <>
+            <Text style={styles.label}>Category</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
+              {filteredCategories.map((cat) => {
+                const isSelected = (categoryId || filteredCategories[0]?.id) === cat.id;
+                return (
+                  <TouchableOpacity
+                    key={cat.id}
+                    style={[styles.chip, isSelected && styles.chipActive]}
+                    onPress={() => setCategoryId(cat.id || '')}
+                  >
+                    <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
+                      {cat.name.toUpperCase()}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </>
+        )}
+
         <Input
           label="Next Due Date (YYYY-MM-DD)"
           placeholder="2026-10-01"
@@ -146,24 +261,34 @@ export default function RecurringFormModal() {
           onChangeText={setNextDueDate}
         />
 
-        {!isEdit && (
-          <>
-            <Input
-              label="Account ID (UUID)"
-              placeholder="Account UUID from Accounts screen"
-              value={accountId}
-              onChangeText={setAccountId}
-              autoCapitalize="none"
-            />
-            <Input
-              label="Category ID (UUID)"
-              placeholder="Category UUID from Categories"
-              value={categoryId}
-              onChangeText={setCategoryId}
-              autoCapitalize="none"
-            />
-          </>
-        )}
+        <Input
+          label="End Date (optional, YYYY-MM-DD)"
+          placeholder="2027-12-31"
+          value={endDate}
+          onChangeText={setEndDate}
+        />
+
+        <Input
+          label="Reminder Days in Advance"
+          placeholder="3"
+          value={reminderDays}
+          onChangeText={setReminderDays}
+          keyboardType="number-pad"
+        />
+
+        {/* Auto Record Switch */}
+        <View style={styles.switchRow}>
+          <View style={styles.switchInfo}>
+            <Text style={styles.switchTitle}>Auto-Record Transaction</Text>
+            <Text style={styles.switchSubtitle}>Automatically log entry when due date is reached</Text>
+          </View>
+          <Switch
+            value={autoRecord}
+            onValueChange={setAutoRecord}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
 
         <View style={styles.buttonStack}>
           <Button
@@ -171,6 +296,18 @@ export default function RecurringFormModal() {
             onPress={handleSubmit}
             loading={isPending}
           />
+
+          {isEdit && (
+            <TouchableOpacity
+              style={styles.deleteBtn}
+              onPress={handleDelete}
+              disabled={isPending}
+            >
+              <Trash2 size={16} color={colors.danger} />
+              <Text style={styles.deleteBtnText}>DELETE RECURRING RULE</Text>
+            </TouchableOpacity>
+          )}
+
           <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
         </View>
       </ScrollView>
@@ -187,9 +324,49 @@ const styles = StyleSheet.create({
   form: { padding: 20, paddingBottom: 60 },
   label: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textSecondary, marginBottom: 8, marginTop: 4 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
-  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  pillRow: { flexDirection: "row", marginBottom: 16 },
+  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginRight: 8 },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textMuted },
   chipTextActive: { color: "#FFFFFF" },
-  buttonStack: { marginTop: 16, gap: 10 },
+  switchRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    marginBottom: 16,
+  },
+  switchInfo: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  switchTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 12,
+    color: colors.textPrimary,
+  },
+  switchSubtitle: {
+    ...typography.body.sm,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  buttonStack: { marginTop: 20, gap: 10 },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: `${colors.danger}60`,
+    backgroundColor: `${colors.danger}15`,
+  },
+  deleteBtnText: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.danger,
+  },
 });

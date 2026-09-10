@@ -8,6 +8,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Switch,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { X, Trash2 } from 'lucide-react-native';
@@ -17,6 +18,7 @@ import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
+import { getErrorMessage } from '../../src/utils/errorMessage';
 
 type AccountType = 'bank' | 'wallet' | 'cash' | 'credit_card' | string;
 
@@ -38,12 +40,22 @@ export default function AccountFormModal() {
   const existing = accounts.find((a) => a.id === id);
 
   const [name, setName] = useState(existing?.name ?? '');
-  const [type, setType] = useState<AccountType>((existing?.type as AccountType) ?? 'checking');
+  const [type, setType] = useState<AccountType>((existing?.type as AccountType) ?? 'bank');
   const [initialBalance, setInitialBalance] = useState(
-    existing?.balance != null ? String(existing.balance) : ''
+    (existing as any)?.initial_balance != null
+      ? String((existing as any).initial_balance)
+      : existing?.balance != null
+      ? String(existing.balance)
+      : ''
   );
-  const [institutionName, setInstitutionName] = useState(existing?.institution_name ?? '');
+  const [institutionName, setInstitutionName] = useState(
+    (existing as any)?.provider ?? (existing as any)?.institution_name ?? ''
+  );
+  const [accountNumber, setAccountNumber] = useState((existing as any)?.account_number ?? '');
   const [currency, setCurrency] = useState(existing?.currency ?? user?.currency ?? 'BDT');
+  const [includeInNetWorth, setIncludeInNetWorth] = useState((existing as any)?.include_in_net_worth ?? true);
+  const [isActive, setIsActive] = useState((existing as any)?.is_active ?? true);
+  const [notes, setNotes] = useState((existing as any)?.notes ?? '');
 
   const createMutation = useCreateAccount();
   const updateMutation = useUpdateAccount();
@@ -68,21 +80,16 @@ export default function AccountFormModal() {
           balance: balanceNum,
           initial_balance: balanceNum,
           currency: currency.trim() || 'BDT',
-          institution_name: institutionName.trim() || undefined,
           provider: institutionName.trim() || undefined,
+          institution_name: institutionName.trim() || undefined,
+          account_number: accountNumber.trim() || undefined,
+          include_in_net_worth: includeInNetWorth,
+          is_active: isActive,
+          notes: notes.trim() || undefined,
         } as any,
         {
           onSuccess: () => router.back(),
-          onError: (err: any) => {
-            let msg = err.message || 'Failed to create account.';
-            if (err.errors && typeof err.errors === 'object') {
-              const firstKey = Object.keys(err.errors)[0];
-              if (firstKey && err.errors[firstKey]?.[0]) {
-                msg = err.errors[firstKey][0];
-              }
-            }
-            Alert.alert('Error', msg);
-          },
+          onError: (err: any) => Alert.alert('Error', getErrorMessage(err, 'Failed to create account.')),
         }
       );
     } else if (id) {
@@ -92,22 +99,17 @@ export default function AccountFormModal() {
           payload: {
             name: name.trim(),
             type,
-            institution_name: institutionName.trim() || undefined,
             provider: institutionName.trim() || undefined,
+            institution_name: institutionName.trim() || undefined,
+            account_number: accountNumber.trim() || undefined,
+            include_in_net_worth: includeInNetWorth,
+            is_active: isActive,
+            notes: notes.trim() || undefined,
           } as any,
         },
         {
           onSuccess: () => router.back(),
-          onError: (err: any) => {
-            let msg = err.message || 'Failed to update account.';
-            if (err.errors && typeof err.errors === 'object') {
-              const firstKey = Object.keys(err.errors)[0];
-              if (firstKey && err.errors[firstKey]?.[0]) {
-                msg = err.errors[firstKey][0];
-              }
-            }
-            Alert.alert('Error', msg);
-          },
+          onError: (err: any) => Alert.alert('Error', getErrorMessage(err, 'Failed to update account.')),
         }
       );
     }
@@ -188,10 +190,17 @@ export default function AccountFormModal() {
         )}
 
         <Input
-          label="Institution / Bank Name (optional)"
-          placeholder="e.g. BRAC Bank, City Bank, Chase"
+          label="Provider / Bank Name (optional)"
+          placeholder="e.g. Dutch-Bangla Bank, bKash, Chase"
           value={institutionName}
           onChangeText={setInstitutionName}
+        />
+
+        <Input
+          label="Account Number (optional)"
+          placeholder="e.g. **** 1234"
+          value={accountNumber}
+          onChangeText={setAccountNumber}
         />
 
         {!isEdit && (
@@ -204,6 +213,42 @@ export default function AccountFormModal() {
             maxLength={3}
           />
         )}
+
+        <Input
+          label="Notes (optional)"
+          placeholder="Add any extra notes or memo..."
+          value={notes}
+          onChangeText={setNotes}
+          multiline
+          numberOfLines={3}
+        />
+
+        {/* Toggle Switches */}
+        <View style={styles.switchRow}>
+          <View style={styles.switchInfo}>
+            <Text style={styles.switchTitle}>Include in Net Worth</Text>
+            <Text style={styles.switchSubtitle}>Include this account balance in net worth total</Text>
+          </View>
+          <Switch
+            value={includeInNetWorth}
+            onValueChange={setIncludeInNetWorth}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+
+        <View style={styles.switchRow}>
+          <View style={styles.switchInfo}>
+            <Text style={styles.switchTitle}>Active Status</Text>
+            <Text style={styles.switchSubtitle}>Account is active for transaction entries</Text>
+          </View>
+          <Switch
+            value={isActive}
+            onValueChange={setIsActive}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
 
         <View style={styles.buttonStack}>
           <Button
@@ -299,8 +344,31 @@ const styles = StyleSheet.create({
   typePillTextActive: {
     color: '#FFFFFF',
   },
+  switchRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    marginBottom: 8,
+  },
+  switchInfo: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  switchTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 12,
+    color: colors.textPrimary,
+  },
+  switchSubtitle: {
+    ...typography.body.sm,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
   buttonStack: {
-    marginTop: 16,
+    marginTop: 20,
     gap: 10,
   },
   deleteBtn: {
@@ -320,3 +388,4 @@ const styles = StyleSheet.create({
     color: colors.danger,
   },
 });
+
