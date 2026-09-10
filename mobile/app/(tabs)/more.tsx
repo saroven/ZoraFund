@@ -32,6 +32,7 @@ import { Card } from '../../src/components/ui/Card';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
+import { typography } from '../../src/theme/typography';
 
 
 export default function MoreScreen() {
@@ -102,23 +103,28 @@ export default function MoreScreen() {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 14 }]}>
-        <View style={styles.header}>
+      {/* Header — mono COMMAND LABEL + title + hard bottom rule */}
+      <View style={[styles.headerContainer, { paddingTop: insets.top + 14 }]}>
+        <View style={styles.headerLeft}>
+          <Text style={styles.commandLabel}>[ SYSTEM & PROFILE ]</Text>
           <Text style={styles.title}>Settings & More</Text>
         </View>
+      </View>
+      <View style={styles.headerRule} />
 
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         {/* User Profile Card */}
         <TouchableOpacity activeOpacity={0.85} onPress={() => router.push('/modal/edit-profile')}>
           <Card style={styles.profileCard}>
             <View style={styles.avatar}>
-              <User size={28} color={colors.primary} />
+              <User size={24} color={colors.primary} />
             </View>
             <View style={styles.profileInfo}>
               <Text style={styles.profileName}>{user?.name || 'User'}</Text>
               <Text style={styles.profileEmail}>{user?.email}</Text>
               <View style={styles.tierPill}>
                 <Text style={styles.tierText}>
-                  Plan: {(user?.tier || 'FREE').toUpperCase()} • {user?.currency || 'BDT'}
+                  PLAN: {(user?.tier || 'FREE').toUpperCase()} • {user?.currency || 'BDT'}
                 </Text>
               </View>
             </View>
@@ -136,91 +142,107 @@ export default function MoreScreen() {
           {isSyncing ? (
             <ActivityIndicator size="small" color={colors.primary} />
           ) : (
-            <RefreshCw size={18} color={colors.primary} />
+            <RefreshCw size={15} color={colors.primary} />
           )}
           <Text style={styles.syncButtonText}>
-            {isSyncing ? 'Synchronizing with cloud...' : 'Sync Offline Ledger Now'}
+            {isSyncing ? 'SYNCHRONIZING WITH CLOUD...' : 'SYNC OFFLINE LEDGER NOW'}
           </Text>
         </TouchableOpacity>
 
-        {/* General Options */}
-        <Text style={styles.sectionHeader}>WEALTH TOOLS</Text>
+        {/* Wealth Tools */}
+        <Text style={styles.sectionLabel}>WEALTH TOOLS</Text>
         <Card style={styles.menuCard}>
-          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/insights')}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/insights')} activeOpacity={0.7}>
             <View style={styles.menuItemLeft}>
-              <Sparkles size={20} color={colors.primary} />
+              <View style={styles.iconBox}>
+                <Sparkles size={16} color={colors.primary} />
+              </View>
               <Text style={styles.menuItemText}>AI Financial Insights</Text>
             </View>
-            <ChevronRight size={18} color={colors.textMuted} />
+            <ChevronRight size={16} color={colors.textMuted} />
           </TouchableOpacity>
 
           <View style={styles.menuDivider} />
 
-          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/health-diagnostics')}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/health-diagnostics')} activeOpacity={0.7}>
             <View style={styles.menuItemLeft}>
-              <Shield size={20} color={colors.secondary} />
+              <View style={styles.iconBox}>
+                <Shield size={16} color={colors.secondary} />
+              </View>
               <Text style={styles.menuItemText}>Health Diagnostics</Text>
             </View>
-            <ChevronRight size={18} color={colors.textMuted} />
+            <ChevronRight size={16} color={colors.textMuted} />
           </TouchableOpacity>
 
           <View style={styles.menuDivider} />
 
-          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(tabs)/debts')}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(tabs)/debts')} activeOpacity={0.7}>
             <View style={styles.menuItemLeft}>
-              <Scale size={20} color={colors.secondary} />
+              <View style={styles.iconBox}>
+                <Scale size={16} color={colors.secondary} />
+              </View>
               <Text style={styles.menuItemText}>Debt Tracker</Text>
             </View>
-            <ChevronRight size={18} color={colors.textMuted} />
+            <ChevronRight size={16} color={colors.textMuted} />
           </TouchableOpacity>
 
           <View style={styles.menuDivider} />
 
-          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(tabs)/goals')}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(tabs)/goals')} activeOpacity={0.7}>
             <View style={styles.menuItemLeft}>
-              <Target size={20} color={colors.primary} />
+              <View style={styles.iconBox}>
+                <Target size={16} color={colors.primary} />
+              </View>
               <Text style={styles.menuItemText}>Savings Goals</Text>
             </View>
-            <ChevronRight size={18} color={colors.textMuted} />
+            <ChevronRight size={16} color={colors.textMuted} />
           </TouchableOpacity>
 
           <View style={styles.menuDivider} />
 
-          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(tabs)/recurring')}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/(tabs)/recurring')} activeOpacity={0.7}>
             <View style={styles.menuItemLeft}>
-              <RefreshCcw size={20} color={colors.warning} />
+              <View style={styles.iconBox}>
+                <RefreshCcw size={16} color={colors.warning} />
+              </View>
               <Text style={styles.menuItemText}>Recurring Transactions</Text>
             </View>
-            <ChevronRight size={18} color={colors.textMuted} />
+            <ChevronRight size={16} color={colors.textMuted} />
           </TouchableOpacity>
         </Card>
 
         {/* Security & Account Actions */}
-        <Text style={styles.sectionHeader}>ACCOUNT & NOTIFICATIONS</Text>
+        <Text style={styles.sectionLabel}>ACCOUNT & NOTIFICATIONS</Text>
         <Card style={styles.menuCard}>
-          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/notifications')}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/notifications')} activeOpacity={0.7}>
             <View style={styles.menuItemLeft}>
-              <Bell size={20} color={colors.primary} />
+              <View style={styles.iconBox}>
+                <Bell size={16} color={colors.primary} />
+              </View>
               <Text style={styles.menuItemText}>Notifications</Text>
             </View>
-            <ChevronRight size={18} color={colors.textMuted} />
+            <ChevronRight size={16} color={colors.textMuted} />
           </TouchableOpacity>
 
           <View style={styles.menuDivider} />
 
-          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/change-password')}>
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/change-password')} activeOpacity={0.7}>
             <View style={styles.menuItemLeft}>
-              <Lock size={20} color={colors.secondary} />
+              <View style={styles.iconBox}>
+                <Lock size={16} color={colors.secondary} />
+              </View>
               <Text style={styles.menuItemText}>Change Password</Text>
             </View>
-            <ChevronRight size={18} color={colors.textMuted} />
+            <ChevronRight size={16} color={colors.textMuted} />
           </TouchableOpacity>
 
           <View style={styles.menuDivider} />
 
-          <TouchableOpacity style={styles.menuItem} onPress={handleLogout}>
+          <TouchableOpacity style={styles.menuItem} onPress={handleLogout} activeOpacity={0.7}>
             <View style={styles.menuItemLeft}>
-              <LogOut size={20} color={colors.secondary} />
+              <View style={styles.iconBox}>
+                <LogOut size={16} color={colors.secondary} />
+              </View>
               <Text style={styles.menuItemText}>Sign Out</Text>
             </View>
           </TouchableOpacity>
@@ -231,9 +253,12 @@ export default function MoreScreen() {
           <TouchableOpacity
             style={styles.menuItem}
             onPress={() => setShowDeleteModal(!showDeleteModal)}
+            activeOpacity={0.7}
           >
             <View style={styles.menuItemLeft}>
-              <Trash2 size={20} color={colors.danger} />
+              <View style={[styles.iconBox, { borderColor: `${colors.danger}40`, backgroundColor: `${colors.danger}10` }]}>
+                <Trash2 size={16} color={colors.danger} />
+              </View>
               <Text style={[styles.menuItemText, { color: colors.danger }]}>
                 Delete Account (Google Play Compliance)
               </Text>
@@ -243,7 +268,7 @@ export default function MoreScreen() {
 
         {showDeleteModal && (
           <Card style={styles.deleteConfirmCard}>
-            <Text style={styles.deleteTitle}>Delete Your Account & Data</Text>
+            <Text style={styles.deleteTitle}>DELETE YOUR ACCOUNT & DATA</Text>
             <Text style={styles.deleteDesc}>
               To verify and process your deletion request under Google Play policies, please
               confirm your current password.
@@ -265,7 +290,7 @@ export default function MoreScreen() {
         )}
 
         <View style={styles.footer}>
-          <Shield size={14} color={colors.textMuted} />
+          <Shield size={12} color={colors.textMuted} />
           <Text style={styles.footerText}>ZoraFund v1.0.0 • React Native Client</Text>
         </View>
       </ScrollView>
@@ -278,58 +303,78 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 100,
+  headerContainer: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
   },
-  header: {
-    marginBottom: 16,
+  headerLeft: {
+    flex: 1,
+  },
+  commandLabel: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    marginBottom: 2,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '800',
+    ...typography.display.lg,
+    fontSize: 22,
     color: colors.textPrimary,
+  },
+  headerRule: {
+    height: 2,
+    backgroundColor: colors.borderStrong,
+  },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 110,
   },
   profileCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    marginBottom: 14,
+    padding: 14,
+    marginBottom: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: 2,
   },
   avatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    width: 44,
+    height: 44,
+    borderRadius: 2,
+    backgroundColor: `${colors.primary}18`,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 14,
+    marginRight: 12,
   },
   profileInfo: {
     flex: 1,
   },
   profileName: {
-    fontSize: 18,
-    fontWeight: '700',
+    ...typography.heading.card,
+    fontSize: 16,
     color: colors.textPrimary,
     marginBottom: 2,
   },
   profileEmail: {
-    fontSize: 13,
+    ...typography.monoPrimary.tiny,
     color: colors.textMuted,
-    marginBottom: 6,
+    marginBottom: 4,
   },
   tierPill: {
     alignSelf: 'flex-start',
     backgroundColor: colors.surfaceElevated,
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   tierText: {
-    fontSize: 11,
+    ...typography.monoPrimary.tiny,
+    fontSize: 9,
     fontWeight: '700',
     color: colors.primary,
   },
@@ -337,69 +382,86 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    gap: 8,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.primaryDark,
     paddingVertical: 12,
-    borderRadius: 12,
-    marginBottom: 20,
+    borderRadius: 2,
+    marginBottom: 16,
   },
   syncButtonText: {
+    ...typography.monoPrimary.label,
     color: colors.primary,
-    fontWeight: '700',
-    fontSize: 14,
+    fontSize: 11,
+    letterSpacing: 1.2,
   },
-  sectionHeader: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1,
+  sectionLabel: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
     color: colors.textMuted,
-    marginTop: 10,
+    marginTop: 6,
     marginBottom: 8,
   },
   menuCard: {
     padding: 0,
     overflow: 'hidden',
-    marginBottom: 16,
+    marginBottom: 14,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: 2,
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   menuItemLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
+  },
+  iconBox: {
+    width: 30,
+    height: 30,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   menuItemText: {
-    fontSize: 15,
-    fontWeight: '600',
+    ...typography.heading.card,
+    fontSize: 13,
     color: colors.textPrimary,
   },
   menuDivider: {
     height: 1,
     backgroundColor: colors.border,
-    marginLeft: 48,
+    marginLeft: 54,
   },
   deleteConfirmCard: {
     backgroundColor: '#1E1218',
-    borderColor: 'rgba(239, 68, 68, 0.3)',
-    marginBottom: 20,
+    borderWidth: 1.5,
+    borderColor: `${colors.danger}60`,
+    marginBottom: 16,
+    padding: 14,
   },
   deleteTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    ...typography.monoPrimary.label,
+    fontSize: 12,
     color: colors.danger,
     marginBottom: 4,
   },
   deleteDesc: {
-    fontSize: 12,
+    ...typography.body.sm,
     color: colors.textSecondary,
-    lineHeight: 18,
+    fontSize: 11,
+    lineHeight: 16,
     marginBottom: 12,
   },
   footer: {
@@ -407,10 +469,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 20,
+    paddingVertical: 16,
   },
   footerText: {
-    fontSize: 12,
+    ...typography.monoPrimary.tiny,
     color: colors.textMuted,
+    fontSize: 10,
   },
 });
