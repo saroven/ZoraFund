@@ -264,6 +264,10 @@ export class ZoraFundApiClient {
     return this.request<Schemas['AccountListResponse']>('/api/v1/accounts');
   }
 
+  getAccount(accountId: string) {
+    return this.request<Schemas['AccountSingleResponse']>(`/api/v1/accounts/${accountId}`);
+  }
+
   createAccount(payload: Schemas['StoreAccountRequest']) {
     return this.request<Schemas['AccountSingleResponse']>(
       '/api/v1/accounts',

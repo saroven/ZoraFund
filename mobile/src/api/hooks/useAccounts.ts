@@ -32,6 +32,32 @@ export function useAccounts() {
   });
 }
 
+export function useAccount(id?: string) {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  return useQuery({
+    queryKey: ['account', id],
+    queryFn: async () => {
+      if (!id) return null;
+      try {
+        const response = await api.getAccount(id);
+        const data = response.data as any;
+        return data?.account || data || null;
+      } catch {
+        const allRes = await api.getAccounts();
+        const raw = allRes.data as any;
+        const list: Schemas['AccountResource'][] = Array.isArray(raw)
+          ? raw
+          : Array.isArray(raw?.accounts)
+          ? raw.accounts
+          : [];
+        return list.find((a) => a.id === id) || null;
+      }
+    },
+    enabled: isAuthenticated && Boolean(id),
+  });
+}
+
 export function useCreateAccount() {
   const queryClient = useQueryClient();
 

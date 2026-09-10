@@ -1,0 +1,427 @@
+import React from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  Alert,
+  ActivityIndicator,
+} from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import {
+  X,
+  Edit2,
+  Trash2,
+  Landmark,
+  CreditCard,
+  PiggyBank,
+  Briefcase,
+  ShieldCheck,
+  ShieldAlert,
+} from 'lucide-react-native';
+import { useAccount, useDeleteAccount } from '../../src/api/hooks/useAccounts';
+import { Card } from '../../src/components/ui/Card';
+import { Button } from '../../src/components/ui/Button';
+import { colors } from '../../src/theme/colors';
+import { typography } from '../../src/theme/typography';
+import { formatCurrency } from '../../src/utils/currency';
+
+export default function AccountDetailModal() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+
+  const { data: account, isLoading } = useAccount(id);
+  const deleteMutation = useDeleteAccount();
+
+  if (isLoading || !account) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  const acc = account as any;
+  const balance = Number(acc.balance || 0);
+  const isNegative = balance < 0;
+  const typeLabel = (acc.type || 'bank').toUpperCase();
+  const currency = acc.currency || 'BDT';
+
+  const getAccountIcon = (type?: string) => {
+    switch (type) {
+      case 'bank':
+        return <Landmark size={22} color={colors.primary} />;
+      case 'wallet':
+        return <PiggyBank size={22} color={colors.secondary} />;
+      case 'credit_card':
+        return <CreditCard size={22} color={colors.danger} />;
+      case 'cash':
+        return <Briefcase size={22} color={colors.textPrimary} />;
+      default:
+        return <Landmark size={22} color={colors.primary} />;
+    }
+  };
+
+  const handleDelete = () => {
+    if (!id) return;
+    Alert.alert(
+      'Delete Account',
+      `Are you sure you want to delete "${acc.name}"? Historical transactions will remain recorded.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            deleteMutation.mutate(id, {
+              onSuccess: () => router.back(),
+              onError: (err: any) =>
+                Alert.alert('Error', err.message || 'Failed to delete account.'),
+            });
+          },
+        },
+      ]
+    );
+  };
+
+  const handleEdit = () => {
+    router.push({ pathname: '/modal/account-form', params: { id } });
+  };
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.handle} />
+
+      {/* Header */}
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.headerSubtitle}>[ ACCOUNT SHOW ]</Text>
+          <Text style={styles.headerTitle}>{acc.name}</Text>
+        </View>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <X size={22} color={colors.textMuted} />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        {/* Hero Card */}
+        <Card style={styles.heroCard}>
+          <View style={styles.heroHeader}>
+            <View style={styles.iconBox}>{getAccountIcon(acc.type)}</View>
+            <View style={styles.heroMeta}>
+              <Text style={styles.accountTitle}>{acc.name}</Text>
+              <Text style={styles.providerText}>
+                {acc.institution_name || acc.provider || typeLabel}
+                {acc.account_number ? ` • **** ${acc.account_number.slice(-4)}` : ''}
+              </Text>
+            </View>
+            <View style={styles.typeBadge}>
+              <Text style={styles.typeBadgeText}>{typeLabel}</Text>
+            </View>
+          </View>
+
+          <View style={styles.balanceSection}>
+            <Text style={styles.balanceLabel}>CURRENT BALANCE</Text>
+            <Text style={[styles.balanceAmount, isNegative && styles.balanceNegative]}>
+              {formatCurrency(balance, currency)}
+            </Text>
+          </View>
+
+          {/* Status Tags */}
+          <View style={styles.tagsRow}>
+            <View style={styles.tagPill}>
+              {acc.include_in_net_worth !== false ? (
+                <ShieldCheck size={12} color={colors.income} />
+              ) : (
+                <ShieldAlert size={12} color={colors.textMuted} />
+              )}
+              <Text style={styles.tagText}>
+                {acc.include_in_net_worth !== false ? 'NET WORTH' : 'EXCLUDED'}
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.tagPill,
+                {
+                  backgroundColor:
+                    acc.is_active !== false ? `${colors.income}15` : `${colors.border}40`,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.tagText,
+                  { color: acc.is_active !== false ? colors.income : colors.textMuted },
+                ]}
+              >
+                {acc.is_active !== false ? 'ACTIVE' : 'INACTIVE'}
+              </Text>
+            </View>
+          </View>
+        </Card>
+
+        {/* Details Overview Card */}
+        <Card style={styles.detailsCard}>
+          <Text style={styles.sectionHeading}>ACCOUNT METADATA</Text>
+
+          <View style={styles.infoRow}>
+            <Text style={styles.infoKey}>Account Type</Text>
+            <Text style={styles.infoVal}>{typeLabel}</Text>
+          </View>
+
+          <View style={styles.infoRow}>
+            <Text style={styles.infoKey}>Provider / Institution</Text>
+            <Text style={styles.infoVal}>{acc.institution_name || acc.provider || 'N/A'}</Text>
+          </View>
+
+          <View style={styles.infoRow}>
+            <Text style={styles.infoKey}>Account Number</Text>
+            <Text style={styles.infoVal}>{acc.account_number || 'N/A'}</Text>
+          </View>
+
+          <View style={styles.infoRow}>
+            <Text style={styles.infoKey}>Base Currency</Text>
+            <Text style={styles.infoVal}>{currency}</Text>
+          </View>
+
+          {acc.initial_balance != null && (
+            <View style={styles.infoRow}>
+              <Text style={styles.infoKey}>Initial Balance</Text>
+              <Text style={styles.infoVal}>
+                {formatCurrency(Number(acc.initial_balance), currency)}
+              </Text>
+            </View>
+          )}
+
+          {acc.notes ? (
+            <View style={styles.notesBox}>
+              <Text style={styles.infoKey}>Notes</Text>
+              <Text style={styles.notesText}>{acc.notes}</Text>
+            </View>
+          ) : null}
+        </Card>
+      </ScrollView>
+
+      {/* Pinned Bottom Action Bar */}
+      <View style={styles.bottomBar}>
+        <Button
+          title="EDIT ACCOUNT"
+          onPress={handleEdit}
+          style={styles.editBtn}
+        />
+        <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete} activeOpacity={0.8}>
+          <Trash2 size={16} color={colors.danger} />
+          <Text style={styles.deleteBtnText}>DELETE</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: colors.background,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  handle: {
+    width: 36,
+    height: 3,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 14,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.border,
+  },
+  headerSubtitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.primary,
+    marginBottom: 2,
+  },
+  headerTitle: {
+    ...typography.heading.lg,
+    color: colors.textPrimary,
+  },
+
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 100,
+    gap: 12,
+  },
+
+  heroCard: {
+    padding: 16,
+    backgroundColor: colors.surface,
+  },
+  heroHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  iconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 2,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+    backgroundColor: colors.surfaceElevated,
+  },
+  heroMeta: {
+    flex: 1,
+  },
+  accountTitle: {
+    ...typography.heading.card,
+    color: colors.textPrimary,
+  },
+  providerText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  typeBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 2,
+    backgroundColor: colors.primary,
+  },
+  typeBadgeText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textInverse,
+    fontWeight: '700',
+  },
+
+  balanceSection: {
+    marginTop: 18,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  balanceLabel: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.textMuted,
+  },
+  balanceAmount: {
+    ...typography.monoPrimary.hero,
+    fontSize: 26,
+    color: colors.textPrimary,
+    marginTop: 4,
+  },
+  balanceNegative: {
+    color: colors.danger,
+  },
+
+  tagsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 14,
+  },
+  tagPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
+  },
+  tagText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textPrimary,
+  },
+
+  detailsCard: {
+    padding: 16,
+    backgroundColor: colors.surface,
+  },
+  sectionHeading: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.textMuted,
+    marginBottom: 12,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  infoKey: {
+    ...typography.body.sm,
+    color: colors.textMuted,
+  },
+  infoVal: {
+    ...typography.monoPrimary.sm,
+    color: colors.textPrimary,
+    fontWeight: '700',
+  },
+  notesBox: {
+    marginTop: 12,
+    paddingTop: 8,
+  },
+  notesText: {
+    ...typography.body.sm,
+    color: colors.textPrimary,
+    marginTop: 4,
+    lineHeight: 20,
+  },
+
+  bottomBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    gap: 10,
+    padding: 16,
+    paddingBottom: 24,
+    backgroundColor: colors.surface,
+    borderTopWidth: 2,
+    borderTopColor: colors.borderStrong,
+  },
+  editBtn: {
+    flex: 1,
+  },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 2,
+    borderWidth: 1.5,
+    borderColor: `${colors.danger}60`,
+    backgroundColor: `${colors.danger}15`,
+  },
+  deleteBtnText: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.danger,
+  },
+});
