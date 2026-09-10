@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { View, ActivityIndicator, Alert, Linking, StyleSheet } from 'react-native';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -11,15 +11,6 @@ import { colors } from '../src/theme/colors';
 import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
 
 setupAlertPolyfill();
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 2,
-      staleTime: 1000 * 30, // 30 seconds
-    },
-  },
-});
 
 function RootNavigation() {
   const router = useRouter();
@@ -90,8 +81,22 @@ function RootNavigation() {
 }
 
 export default function RootLayout() {
+  // useRef ensures a stable QueryClient instance across re-renders
+  // and avoids the module-scope singleton pitfall during testing/SSR
+  const queryClientRef = useRef<QueryClient | null>(null);
+  if (!queryClientRef.current) {
+    queryClientRef.current = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retry: 2,
+          staleTime: 1000 * 30, // 30 seconds
+        },
+      },
+    });
+  }
+
   return (
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={queryClientRef.current}>
       <RootNavigation />
     </QueryClientProvider>
   );

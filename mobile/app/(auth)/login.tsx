@@ -10,11 +10,12 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Shield, Sparkles, AlertCircle } from 'lucide-react-native';
+import { Shield, AlertCircle } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useLogin } from '../../src/api/hooks/useAuth';
 import { colors } from '../../src/theme/colors';
+import { typography } from '../../src/theme/typography';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -60,7 +61,7 @@ export default function LoginScreen() {
           const msg = error.message || 'Invalid email or password.';
           setGeneralError(msg);
           if (Platform.OS !== 'web') {
-            Alert.alert('Login Failed', msg);
+            Alert.alert('Authentication Failed', msg);
           }
         },
       }
@@ -73,21 +74,31 @@ export default function LoginScreen() {
       style={styles.keyboardContainer}
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
-          <View style={styles.logoBadge}>
-            <Sparkles size={28} color={colors.primary} />
+
+        {/* ── Brand Mark ─────────────────────────────────────────────── */}
+        {/* Mirrors the web's ApplicationLogo: serif "Z" square + "ZoraFund" text */}
+        <View style={styles.brandRow}>
+          <View style={styles.logoMark}>
+            <Text style={styles.logoLetter}>Z</Text>
           </View>
           <Text style={styles.appName}>ZoraFund</Text>
-          <Text style={styles.tagline}>Personal Wealth Management System</Text>
         </View>
 
-        <View style={styles.formCard}>
-          <Text style={styles.cardTitle}>Welcome Back</Text>
-          <Text style={styles.cardSubtitle}>Sign in to access your finances and budgets</Text>
+        {/* ── Page Header ────────────────────────────────────────────── */}
+        <View style={styles.pageHeader}>
+          <Text style={styles.commandLabel}>FINANCIAL COMMAND</Text>
+          <Text style={styles.pageTitle}>Sign In</Text>
+          <Text style={styles.pageSubtitle}>Access your personal wealth command center</Text>
+        </View>
 
+        {/* ── Form Card ──────────────────────────────────────────────── */}
+        {/* Hard bordered card — matches web's border-2 border-slate-900 panels */}
+        <View style={styles.formCard}>
+
+          {/* Error banner */}
           {generalError ? (
             <View style={styles.errorBanner}>
-              <AlertCircle size={16} color={colors.danger} />
+              <AlertCircle size={14} color={colors.danger} />
               <Text style={styles.errorBannerText}>{generalError}</Text>
             </View>
           ) : null}
@@ -97,6 +108,7 @@ export default function LoginScreen() {
             placeholder="you@example.com"
             autoCapitalize="none"
             keyboardType="email-address"
+            autoComplete="email"
             value={email}
             onChangeText={setEmail}
             error={fieldErrors.email}
@@ -106,16 +118,18 @@ export default function LoginScreen() {
             label="Password"
             placeholder="••••••••"
             secureTextEntry
+            autoComplete="password"
             value={password}
             onChangeText={setPassword}
             error={fieldErrors.password}
           />
 
+          {/* Forgot password — mono link style */}
           <TouchableOpacity
             style={styles.forgotButton}
             onPress={() => router.push('/(auth)/forgot-password')}
           >
-            <Text style={styles.forgotText}>Forgot password?</Text>
+            <Text style={styles.forgotText}>FORGOT PASSWORD →</Text>
           </TouchableOpacity>
 
           <Button
@@ -125,28 +139,34 @@ export default function LoginScreen() {
             style={styles.submitButton}
           />
 
-          <TouchableOpacity
-            style={styles.demoFillBtn}
-            onPress={() => {
-              setEmail('demo@pwms.test');
-              setPassword('password');
-            }}
-          >
-            <Text style={styles.demoFillText}>Quick Fill Demo: demo@pwms.test</Text>
-          </TouchableOpacity>
-
-          <View style={styles.registerPrompt}>
-            <Text style={styles.registerPromptText}>Don't have an account? </Text>
-            <TouchableOpacity onPress={() => router.push('/(auth)/register')}>
-              <Text style={styles.registerLinkText}>Create Account</Text>
+          {/* DEV-only credential fill */}
+          {__DEV__ && (
+            <TouchableOpacity
+              style={styles.devFillBtn}
+              onPress={() => {
+                setEmail('demo@pwms.test');
+                setPassword('password');
+              }}
+            >
+              <Text style={styles.devFillText}>⚙ DEV — QUICK FILL demo@pwms.test</Text>
             </TouchableOpacity>
-          </View>
+          )}
         </View>
 
-        <View style={styles.securityNote}>
-          <Shield size={14} color={colors.textMuted} />
-          <Text style={styles.securityText}>Bank-grade 256-bit encryption & biometric protection</Text>
+        {/* ── Register Link ──────────────────────────────────────────── */}
+        <View style={styles.registerRow}>
+          <Text style={styles.registerPrompt}>No account?</Text>
+          <TouchableOpacity onPress={() => router.push('/(auth)/register')}>
+            <Text style={styles.registerLink}>CREATE ACCOUNT →</Text>
+          </TouchableOpacity>
         </View>
+
+        {/* ── Security Note ──────────────────────────────────────────── */}
+        <View style={styles.securityRow}>
+          <Shield size={12} color={colors.textMuted} />
+          <Text style={styles.securityText}>256-bit encrypted · secure session</Text>
+        </View>
+
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -161,120 +181,135 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
+    paddingTop: 60,
   },
-  header: {
+
+  // ── Brand ──────────────────────────────────────────────────────────
+  brandRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
     marginBottom: 32,
   },
-  logoBadge: {
-    width: 60,
-    height: 60,
-    borderRadius: 18,
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+  logoMark: {
+    width: 36,
+    height: 36,
+    backgroundColor: colors.textPrimary,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 12,
+    borderRadius: 2,
+  },
+  logoLetter: {
+    ...typography.display.md,
+    color: colors.background,
+    fontSize: 20,
   },
   appName: {
-    fontSize: 28,
-    fontWeight: '800',
+    ...typography.display.md,
     color: colors.textPrimary,
-    letterSpacing: -0.5,
+    fontSize: 22,
   },
-  tagline: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginTop: 4,
+
+  // ── Page Header ────────────────────────────────────────────────────
+  pageHeader: {
+    marginBottom: 24,
   },
-  formCard: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 20,
-    padding: 24,
+  commandLabel: {
+    ...typography.monoPrimary.label,
+    color: colors.textMuted,
+    marginBottom: 6,
   },
-  cardTitle: {
-    fontSize: 20,
-    fontWeight: '700',
+  pageTitle: {
+    ...typography.display.lg,
     color: colors.textPrimary,
     marginBottom: 4,
   },
-  cardSubtitle: {
-    fontSize: 13,
+  pageSubtitle: {
+    ...typography.body.md,
     color: colors.textSecondary,
-    marginBottom: 18,
+  },
+
+  // ── Form Card ──────────────────────────────────────────────────────
+  formCard: {
+    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderColor: colors.borderHard,
+    borderRadius: 2,
+    padding: 20,
+    marginBottom: 20,
   },
   errorBanner: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 8,
-    backgroundColor: `${colors.danger}15`,
-    borderWidth: 1,
-    borderColor: `${colors.danger}40`,
+    backgroundColor: `${colors.danger}18`,
+    borderWidth: 1.5,
+    borderColor: colors.danger,
+    borderRadius: 2,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 8,
-    marginBottom: 14,
+    marginBottom: 16,
   },
   errorBannerText: {
     flex: 1,
-    fontSize: 13,
+    ...typography.body.sm,
     color: colors.danger,
     fontWeight: '600',
-    lineHeight: 18,
   },
   forgotButton: {
     alignSelf: 'flex-end',
-    marginVertical: 8,
+    marginBottom: 16,
   },
   forgotText: {
-    fontSize: 13,
+    ...typography.monoPrimary.tiny,
     color: colors.secondary,
-    fontWeight: '600',
+    fontSize: 10,
+    letterSpacing: 1,
   },
   submitButton: {
-    marginTop: 10,
+    // full-width handled by default
   },
-  demoFillBtn: {
+  devFillBtn: {
+    marginTop: 12,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
     alignItems: 'center',
-    paddingVertical: 10,
-    marginTop: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.primary,
-    backgroundColor: `${colors.primary}10`,
   },
-  demoFillText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.primary,
+  devFillText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    letterSpacing: 0.8,
+  },
+
+  // ── Register ───────────────────────────────────────────────────────
+  registerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 16,
   },
   registerPrompt: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 18,
+    ...typography.body.sm,
+    color: colors.textMuted,
   },
-  registerPromptText: {
-    color: colors.textSecondary,
-    fontSize: 14,
-  },
-  registerLinkText: {
+  registerLink: {
+    ...typography.monoPrimary.tiny,
     color: colors.primary,
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 10,
+    letterSpacing: 1,
   },
-  securityNote: {
+
+  // ── Security ───────────────────────────────────────────────────────
+  securityRow: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
     gap: 6,
-    marginTop: 24,
   },
   securityText: {
-    fontSize: 11,
+    ...typography.monoPrimary.tiny,
     color: colors.textMuted,
+    fontSize: 10,
+    letterSpacing: 0.5,
   },
 });

@@ -43,8 +43,8 @@ export default function TransactionDetailModal() {
     );
   }
 
-  const isIncome = transaction.type === 'income' || transaction.type === 'credit';
-  const isExpense = transaction.type === 'expense' || transaction.type === 'debit';
+  const isIncome = transaction.type === 'income' || (transaction as any).type === 'credit';
+  const isExpense = transaction.type === 'expense' || (transaction as any).type === 'debit';
   const amountColor = isIncome ? colors.income : isExpense ? colors.expense : colors.transfer;
   const prefix = isIncome ? '+' : isExpense ? '-' : '';
 

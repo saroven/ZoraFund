@@ -4,76 +4,124 @@ import {
   Text,
   ActivityIndicator,
   StyleSheet,
-  type TouchableOpacityProps,
+  ViewStyle,
+  TextStyle,
 } from 'react-native';
 import { colors } from '../../theme/colors';
+import { typography } from '../../theme/typography';
 
-interface ButtonProps extends TouchableOpacityProps {
+interface ButtonProps {
   title: string;
-  variant?: 'primary' | 'secondary' | 'danger' | 'outline';
+  onPress: () => void;
+  variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost';
   loading?: boolean;
+  disabled?: boolean;
+  style?: ViewStyle;
+  textStyle?: TextStyle;
 }
 
+/**
+ * ZoraFund Button — sharp rectangular, mono uppercase label.
+ * Mirrors the web's "Quick Entry" button and primary action buttons:
+ *   `bg-slate-900 text-white font-mono font-bold uppercase tracking-wider`
+ */
 export function Button({
   title,
+  onPress,
   variant = 'primary',
   loading = false,
-  disabled,
+  disabled = false,
   style,
-  ...props
+  textStyle,
 }: ButtonProps) {
-  const isActionDisabled = disabled || loading;
+  const isDisabled = disabled || loading;
 
-  const getBackgroundColor = () => {
-    if (variant === 'primary') return colors.primary;
-    if (variant === 'secondary') return colors.surfaceElevated;
-    if (variant === 'danger') return colors.danger;
-    return 'transparent';
-  };
+  // 'outline' is an alias for 'secondary' — kept for backwards compatibility
+  const resolvedVariant = variant === 'outline' ? 'secondary' : variant;
 
-  const getTextColor = () => {
-    if (variant === 'primary') return '#090D16';
-    if (variant === 'danger') return '#FFFFFF';
-    if (variant === 'outline') return colors.primary;
-    return colors.textPrimary;
-  };
+  const containerStyles: ViewStyle[] = [
+    styles.base,
+    styles[resolvedVariant],
+    isDisabled ? styles.disabled : {},
+    style || {},
+  ];
+
+  const labelStyles: TextStyle[] = [
+    styles.label,
+    styles[`label_${resolvedVariant}` as keyof typeof styles] as TextStyle,
+    isDisabled ? styles.labelDisabled : {},
+    textStyle || {},
+  ];
 
   return (
     <TouchableOpacity
-      activeOpacity={0.8}
-      disabled={isActionDisabled}
-      style={[
-        styles.button,
-        {
-          backgroundColor: getBackgroundColor(),
-          borderColor: variant === 'outline' ? colors.primary : 'transparent',
-          borderWidth: variant === 'outline' ? 1.5 : 0,
-          opacity: isActionDisabled ? 0.6 : 1,
-        },
-        style,
-      ]}
-      {...props}
+      onPress={onPress}
+      disabled={isDisabled}
+      activeOpacity={0.75}
+      style={containerStyles}
     >
       {loading ? (
-        <ActivityIndicator color={getTextColor()} size="small" />
+        <ActivityIndicator
+          size="small"
+          color={variant === 'primary' ? colors.textPrimary : colors.primary}
+        />
       ) : (
-        <Text style={[styles.text, { color: getTextColor() }]}>{title}</Text>
+        <Text style={labelStyles}>{title.toUpperCase()}</Text>
       )}
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
-  button: {
-    height: 50,
-    borderRadius: 12,
+  base: {
+    height: 46,
+    borderRadius: 2,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
-    marginVertical: 6,
+    borderWidth: 1.5,
   },
-  text: {
-    fontSize: 16,
-    fontWeight: '700',
+
+  // ── Variants ─────────────────────────────────────────────────────
+  primary: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primaryDark,
   },
+  secondary: {
+    backgroundColor: 'transparent',
+    borderColor: colors.borderStrong,
+  },
+  danger: {
+    backgroundColor: 'transparent',
+    borderColor: colors.danger,
+  },
+  ghost: {
+    backgroundColor: 'transparent',
+    borderColor: 'transparent',
+  },
+
+  // ── Labels ───────────────────────────────────────────────────────
+  label: {
+    ...typography.monoPrimary.label,
+    letterSpacing: 1.5,
+  },
+  label_primary: {
+    color: colors.textInverse,
+  },
+  label_secondary: {
+    color: colors.textSecondary,
+  },
+  label_danger: {
+    color: colors.danger,
+  },
+  label_ghost: {
+    color: colors.primary,
+    letterSpacing: 1.2,
+  },
+
+  // ── States ───────────────────────────────────────────────────────
+  disabled: {
+    opacity: 0.45,
+  },
+  labelDisabled: {},
 });

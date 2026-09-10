@@ -8,24 +8,27 @@ import {
   ActivityIndicator,
   StyleSheet,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Sparkles, Bell, ArrowRight } from 'lucide-react-native';
+import { Bell, ArrowRight } from 'lucide-react-native';
 import { useDashboard } from '../../src/api/hooks/useDashboard';
 import { useAuthStore } from '../../src/store/authStore';
 import { NetWorthCard } from '../../src/components/dashboard/NetWorthCard';
 import { HealthScoreBadge } from '../../src/components/dashboard/HealthScoreBadge';
 import { TransactionItem } from '../../src/components/transactions/TransactionItem';
 import { colors } from '../../src/theme/colors';
+import { typography } from '../../src/theme/typography';
 
 export default function DashboardScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const user = useAuthStore((state) => state.user);
   const { data: dashboard, isLoading, refetch, isRefetching } = useDashboard();
 
   return (
     <View style={styles.container}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 14 }]}
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}
@@ -35,19 +38,37 @@ export default function DashboardScreen() {
           />
         }
       >
-        {/* Header greeting */}
-        <View style={styles.headerRow}>
-          <View>
-            <Text style={styles.greeting}>Good day,</Text>
-            <Text style={styles.userName}>{user?.name || 'Explorer'} 👋</Text>
+        {/* ── Page Header — mirrors web's FINANCIAL COMMAND pattern ── */}
+        <View style={styles.pageHeader}>
+          <View style={styles.pageHeaderLeft}>
+            {/* "Z" logo mark — matches web's ApplicationLogo */}
+            <View style={styles.logoMark}>
+              <Text style={styles.logoLetter}>Z</Text>
+            </View>
+            <View>
+              <Text style={styles.commandLabel}>FINANCIAL COMMAND</Text>
+              <Text style={styles.pageTitle}>Overview & Velocity</Text>
+            </View>
           </View>
-          <TouchableOpacity style={styles.bellButton} onPress={() => router.push('/modal/notifications')}>
-            <Bell size={20} color={colors.textPrimary} />
+          <TouchableOpacity
+            style={styles.bellButton}
+            onPress={() => router.push('/modal/notifications')}
+            accessibilityLabel="Open notifications"
+            accessibilityRole="button"
+          >
+            <Bell size={17} color={colors.textSecondary} />
             {(dashboard?.unread_notifications_count || 0) > 0 && (
-              <View style={styles.notificationBadge} />
+              <View style={styles.notificationBadge}>
+                <Text style={styles.notificationBadgeText}>
+                  {dashboard!.unread_notifications_count}
+                </Text>
+              </View>
             )}
           </TouchableOpacity>
         </View>
+
+        {/* Hard rule — matches web's pb-4 border-b border-slate-200 */}
+        <View style={styles.headerRule} />
 
         {isLoading && !dashboard ? (
           <View style={styles.loaderContainer}>
@@ -55,16 +76,17 @@ export default function DashboardScreen() {
           </View>
         ) : (
           <>
-            {/* Net Worth Summary */}
+            {/* ── Net Worth Hero Panel ─────────────────────────────── */}
             <NetWorthCard
               netWorth={dashboard?.net_worth || 0}
               liquidAssets={dashboard?.liquid_assets || 0}
               monthlyIncome={dashboard?.monthly_income || 0}
               monthlyExpenses={dashboard?.monthly_expenses || 0}
               currency={user?.currency || 'BDT'}
+              userName={user?.name}
             />
 
-            {/* Health Score Component */}
+            {/* ── Health Score ─────────────────────────────────────── */}
             {dashboard?.health_score && (
               <HealthScoreBadge
                 score={dashboard.health_score.score || 0}
@@ -72,28 +94,31 @@ export default function DashboardScreen() {
               />
             )}
 
-            {/* Recent Transactions Feed */}
+            {/* ── Recent Transactions Ledger ───────────────────────── */}
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Recent Transactions</Text>
+              <View>
+                <Text style={styles.sectionLabel}>ACTIVITY LEDGER</Text>
+                <Text style={styles.sectionTitle}>Recent Transactions</Text>
+              </View>
               <TouchableOpacity
-                style={styles.seeAllButton}
+                style={styles.seeAllBtn}
                 onPress={() => router.push('/(tabs)/transactions')}
               >
-                <Text style={styles.seeAllText}>See All</Text>
-                <ArrowRight size={14} color={colors.secondary} />
+                <Text style={styles.seeAllText}>VIEW ALL →</Text>
               </TouchableOpacity>
             </View>
 
-            <View style={styles.transactionsContainer}>
+            {/* Hard-bordered ledger container — matches web's ledger widget */}
+            <View style={styles.ledgerContainer}>
               {dashboard?.recent_transactions && dashboard.recent_transactions.length > 0 ? (
                 dashboard.recent_transactions.map((tx) => (
-                  <TransactionItem key={tx.id || Math.random().toString()} transaction={tx} />
+                  <TransactionItem key={tx.id ?? `tx-${tx.created_at}`} transaction={tx} />
                 ))
               ) : (
                 <View style={styles.emptyState}>
-                  <Text style={styles.emptyStateText}>No recent transactions found.</Text>
-                  <Text style={styles.emptyStateSubtext}>
-                    Tap the + button below to log your first transaction!
+                  <Text style={styles.emptyLabel}>NO TRANSACTIONS YET</Text>
+                  <Text style={styles.emptySubtext}>
+                    Tap ENTRY below to log your first transaction.
                   </Text>
                 </View>
               )}
@@ -111,92 +136,133 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   scrollContent: {
-    padding: 20,
-    paddingTop: 54,
-    paddingBottom: 100,
+    paddingHorizontal: 16,
+    paddingBottom: 110,
   },
-  headerRow: {
+
+  // ── Page Header ──────────────────────────────────────────────────
+  pageHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 14,
   },
-  greeting: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    fontWeight: '500',
+  pageHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
-  userName: {
-    fontSize: 22,
-    fontWeight: '800',
+  logoMark: {
+    width: 30,
+    height: 30,
+    backgroundColor: colors.textPrimary,
+    borderRadius: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  logoLetter: {
+    ...typography.display.md,
+    color: colors.background,
+    fontSize: 16,
+  },
+  commandLabel: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    fontSize: 9,
+    letterSpacing: 1.2,
+  },
+  pageTitle: {
+    ...typography.display.md,
+    fontSize: 18,
     color: colors.textPrimary,
   },
   bellButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 36,
+    height: 36,
+    borderRadius: 2,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
     justifyContent: 'center',
     alignItems: 'center',
   },
   notificationBadge: {
     position: 'absolute',
-    top: 10,
-    right: 10,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.danger,
+    top: -5,
+    right: -5,
+    minWidth: 16,
+    height: 16,
+    backgroundColor: colors.textPrimary,
+    borderRadius: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 3,
+    borderWidth: 1.5,
+    borderColor: colors.background,
   },
+  notificationBadgeText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.background,
+    fontSize: 9,
+  },
+  headerRule: {
+    height: 2,
+    backgroundColor: colors.borderStrong,
+    marginBottom: 20,
+  },
+
+  // ── Loader ───────────────────────────────────────────────────────
   loaderContainer: {
     height: 300,
     justifyContent: 'center',
     alignItems: 'center',
   },
+
+  // ── Section Header ───────────────────────────────────────────────
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 20,
-    marginBottom: 8,
+    alignItems: 'flex-end',
+    marginTop: 24,
+    marginBottom: 10,
+  },
+  sectionLabel: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    marginBottom: 2,
   },
   sectionTitle: {
+    ...typography.display.md,
     fontSize: 17,
-    fontWeight: '700',
     color: colors.textPrimary,
   },
-  seeAllButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
+  seeAllBtn: {},
   seeAllText: {
-    fontSize: 13,
-    fontWeight: '600',
+    ...typography.monoPrimary.tiny,
     color: colors.secondary,
+    letterSpacing: 1,
   },
-  transactionsContainer: {
+
+  // ── Ledger container ─────────────────────────────────────────────
+  ledgerContainer: {
+    borderWidth: 2,
+    borderColor: colors.borderHard,
+    borderRadius: 2,
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 16,
     paddingHorizontal: 16,
-    paddingVertical: 4,
   },
   emptyState: {
     paddingVertical: 32,
     alignItems: 'center',
   },
-  emptyStateText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  emptyStateSubtext: {
-    fontSize: 12,
+  emptyLabel: {
+    ...typography.monoPrimary.label,
     color: colors.textMuted,
-    marginTop: 4,
+    marginBottom: 6,
+  },
+  emptySubtext: {
+    ...typography.body.sm,
+    color: colors.textMuted,
+    textAlign: 'center',
   },
 });

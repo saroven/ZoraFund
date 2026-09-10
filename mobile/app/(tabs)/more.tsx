@@ -8,6 +8,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import {
   User,
@@ -26,6 +27,7 @@ import {
 import { useAuthStore } from '../../src/store/authStore';
 import { useLogout, useDeleteAccount } from '../../src/api/hooks/useAuth';
 import { api } from '../../src/api/client';
+import { useQueryClient } from '@tanstack/react-query';
 import { Card } from '../../src/components/ui/Card';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
@@ -34,6 +36,8 @@ import { colors } from '../../src/theme/colors';
 
 export default function MoreScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
   const logoutMutation = useLogout();
   const deleteAccountMutation = useDeleteAccount();
@@ -46,6 +50,8 @@ export default function MoreScreen() {
     setIsSyncing(true);
     try {
       const res = await api.syncDelta();
+      // Refresh all cached data to reflect the synced state
+      await queryClient.invalidateQueries();
       Alert.alert(
         'Sync Complete',
         `Successfully synced latest financial state.\nServer timestamp: ${res.data?.server_timestamp}`
@@ -96,7 +102,7 @@ export default function MoreScreen() {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 14 }]}>
         <View style={styles.header}>
           <Text style={styles.title}>Settings & More</Text>
         </View>
@@ -274,7 +280,6 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 20,
-    paddingTop: 54,
     paddingBottom: 100,
   },
   header: {

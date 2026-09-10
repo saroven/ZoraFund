@@ -21,8 +21,8 @@ export default function RecurringFormModal() {
   const { data: items = [] } = useRecurring();
   const existing = items.find((r) => r.id === id);
 
-  const [name, setName] = useState(existing?.name ?? (existing as any)?.title ?? "");
-  const [type, setType] = useState<string>(existing?.type ?? "expense");
+  const [name, setName] = useState((existing as any)?.name ?? existing?.title ?? "");
+  const [type, setType] = useState<string>((existing as any)?.type ?? "expense");
   const [amount, setAmount] = useState(String(existing?.amount ?? ""));
   const [frequency, setFrequency] = useState<string>(existing?.frequency ?? "monthly");
   const [nextDueDate, setNextDueDate] = useState(existing?.next_due_date ?? "");
@@ -45,12 +45,11 @@ export default function RecurringFormModal() {
         {
           id,
           payload: {
-            name: name.trim(),
             title: name.trim(),
             amount: Number(amount),
             frequency: frequency as any,
             next_due_date: nextDueDate || undefined,
-          },
+          } as any,
         },
         {
           onSuccess: () => router.back(),
@@ -68,7 +67,7 @@ export default function RecurringFormModal() {
           next_due_date: nextDueDate,
           account_id: accountId.trim() || undefined,
           category_id: categoryId.trim() || undefined,
-        },
+        } as any,
         {
           onSuccess: () => router.back(),
           onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to create recurring rule.")),

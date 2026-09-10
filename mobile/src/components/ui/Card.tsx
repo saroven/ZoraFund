@@ -1,39 +1,61 @@
 import React from 'react';
-import { View, StyleSheet, type ViewProps } from 'react-native';
+import { View, ViewStyle, StyleSheet, StyleProp } from 'react-native';
 import { colors } from '../../theme/colors';
 
-interface CardProps extends ViewProps {
+interface CardProps {
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  /** elevated: adds a stronger border — matches web's border-2 border-slate-900 cards */
   elevated?: boolean;
+  /** variant: 'default' (dark surface) | 'inverse' (light bg, hard border) */
+  variant?: 'default' | 'inverse';
+  /** padding inside the card */
+  padding?: number;
 }
 
-export function Card({ style, elevated = false, children, ...props }: CardProps) {
-  return (
-    <View
-      style={[
-        styles.card,
-        elevated ? styles.elevated : styles.standard,
-        style,
-      ]}
-      {...props}
-    >
-      {children}
-    </View>
-  );
+/**
+ * ZoraFund Card — neobrutalist style aligned with the web's StatCard / FinancialHero panels.
+ * Sharp corners, hard border, no shadows.
+ */
+export function Card({
+  children,
+  style,
+  elevated = false,
+  variant = 'default',
+  padding,
+}: CardProps) {
+  const containerStyle: ViewStyle[] = [
+    styles.base,
+    elevated ? styles.elevated : styles.default,
+    variant === 'inverse' ? styles.inverse : {},
+    padding !== undefined ? { padding } : {},
+  ];
+
+  const styleArray = Array.isArray(style) ? style : style ? [style] : [];
+
+  return <View style={[...containerStyle, ...styleArray]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: 16,
-    padding: 16,
-    marginVertical: 6,
-    borderWidth: 1,
+  base: {
+    // Sharp corners — neobrutalist, matching the web's zero-radius cards
+    borderRadius: 2,
+    overflow: 'hidden',
   },
-  standard: {
+  default: {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
   },
   elevated: {
-    backgroundColor: colors.surfaceElevated,
-    borderColor: colors.borderLight,
+    backgroundColor: colors.surface,
+    // Heavier border matching web's border-2 border-slate-900
+    borderWidth: 2,
+    borderColor: colors.borderHard,
+  },
+  inverse: {
+    backgroundColor: colors.surfaceInverse,
+    borderWidth: 2,
+    borderColor: colors.textInverse,
   },
 });

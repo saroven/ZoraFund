@@ -1,63 +1,77 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  StyleSheet,
-  type TextInputProps,
-} from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TextInput, TextInputProps, StyleSheet, ViewStyle } from 'react-native';
 import { colors } from '../../theme/colors';
+import { typography } from '../../theme/typography';
 
 interface InputProps extends TextInputProps {
   label?: string;
   error?: string;
+  containerStyle?: ViewStyle;
 }
 
-export function Input({ label, error, style, ...props }: InputProps) {
+/**
+ * ZoraFund Input — sharp-bordered field with mono uppercase label.
+ * Mirrors the web's TextInput + InputLabel pattern:
+ *   label: `text-xs font-mono font-bold text-slate-500 uppercase tracking-wider`
+ *   field: `border border-slate-300 bg-white focus:border-slate-900`
+ */
+export function Input({ label, error, containerStyle, style, ...rest }: InputProps) {
+  const [focused, setFocused] = useState(false);
+
   return (
-    <View style={styles.container}>
-      {label ? <Text style={styles.label}>{label}</Text> : null}
+    <View style={[styles.wrapper, containerStyle]}>
+      {label && (
+        <Text style={styles.label}>{label.toUpperCase()}</Text>
+      )}
       <TextInput
-        placeholderTextColor={colors.textMuted}
         style={[
           styles.input,
-          error ? styles.inputError : null,
+          focused && styles.inputFocused,
+          error ? styles.inputError : {},
           style,
         ]}
-        {...props}
+        placeholderTextColor={colors.textMuted}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        {...rest}
       />
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error && <Text style={styles.errorText}>{error}</Text>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    marginVertical: 6,
-    width: '100%',
+  wrapper: {
+    marginBottom: 14,
   },
   label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    ...typography.monoPrimary.label,
+    color: colors.textMuted,
     marginBottom: 6,
+    letterSpacing: 1.2,
   },
   input: {
-    height: 48,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 14,
+    height: 46,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+    paddingHorizontal: 12,
     color: colors.textPrimary,
-    fontSize: 15,
+    backgroundColor: colors.surface,
+    ...typography.body.md,
+    fontFamily: typography.mono,
+    fontSize: 13,
+  },
+  inputFocused: {
+    borderColor: colors.primary,
+    borderWidth: 2,
   },
   inputError: {
     borderColor: colors.danger,
   },
   errorText: {
+    ...typography.body.sm,
     color: colors.danger,
-    fontSize: 12,
     marginTop: 4,
   },
 });

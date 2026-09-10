@@ -1,5 +1,5 @@
 {
-  "name": "zorafund-mobile",
+  "name": "zorafund",
   "version": "1.0.0",
   "main": "expo-router/entry",
   "scripts": {

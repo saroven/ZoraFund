@@ -54,7 +54,7 @@ export interface FinancialInsight {
   title: string;
   description: string;
   message?: string;
-  type: string;
+  type: 'savings' | 'spending' | 'debt' | 'budget' | 'goal' | 'investment' | 'general';
   severity: 'critical' | 'warning' | 'info';
   is_read: boolean;
   data?: Record<string, any>;
@@ -144,7 +144,18 @@ export class ZoraFundApiClient {
     }
 
     if (response.status === 401) {
-      // Auto-logout upon token revocation or expiration
+      // Fire-and-forget server token revocation (best-effort; network may be down)
+      fetch(`${this.baseUrl}/api/v1/auth/logout`, {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          ...(useAuthStore.getState().token
+            ? { Authorization: `Bearer ${useAuthStore.getState().token}` }
+            : {}),
+        },
+      }).catch(() => {});
+      // Clear local session
       useAuthStore.getState().logout();
       throw new Error('Your session has expired. Please log in again.');
     }

@@ -8,12 +8,15 @@ import {
   ActivityIndicator,
   StyleSheet,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTransactions } from '../../src/api/hooks/useTransactions';
 import { TransactionItem } from '../../src/components/transactions/TransactionItem';
 import { colors } from '../../src/theme/colors';
+import { typography } from '../../src/theme/typography';
 
 export default function TransactionsScreen() {
   const [selectedType, setSelectedType] = useState<string>('all');
+  const insets = useSafeAreaInsets();
 
   const queryParams = selectedType === 'all' ? undefined : { type: selectedType };
   const { data, isLoading, refetch, isRefetching } = useTransactions(queryParams);
@@ -27,10 +30,11 @@ export default function TransactionsScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
+        <Text style={styles.commandLabel}>TRANSACTION LEDGER</Text>
         <Text style={styles.title}>Transactions</Text>
 
-        {/* Filter Pills */}
+        {/* Filter tabs — sharp mono pills matching web's StatusPill */}
         <View style={styles.filterRow}>
           {filterTabs.map((tab) => (
             <TouchableOpacity
@@ -47,12 +51,14 @@ export default function TransactionsScreen() {
                   selectedType === tab.value ? styles.filterPillTextActive : null,
                 ]}
               >
-                {tab.label}
+                {tab.label.toUpperCase()}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
       </View>
+      {/* Hard bottom rule */}
+      <View style={styles.headerRule} />
 
       {isLoading && !data ? (
         <View style={styles.loaderContainer}>
@@ -61,7 +67,7 @@ export default function TransactionsScreen() {
       ) : (
         <FlatList
           data={data?.items || []}
-          keyExtractor={(item) => item.id || Math.random().toString()}
+          keyExtractor={(item) => item.id ?? `tx-${item.created_at}`}
           renderItem={({ item }) => <TransactionItem transaction={item} />}
           contentContainerStyle={styles.listContent}
           refreshControl={
@@ -89,70 +95,53 @@ export default function TransactionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  container: { flex: 1, backgroundColor: colors.background },
+  header: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
     backgroundColor: colors.background,
   },
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 54,
-    paddingBottom: 14,
-    backgroundColor: colors.background,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+  headerRule: {
+    height: 2,
+    backgroundColor: colors.borderStrong,
+  },
+  commandLabel: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    marginBottom: 2,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '800',
+    ...typography.display.lg,
+    fontSize: 22,
     color: colors.textPrimary,
-    marginBottom: 14,
+    marginBottom: 12,
   },
-  filterRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
+  filterRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  // Sharp mono filter badge — matches web's StatusPill component
   filterPill: {
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 1,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    backgroundColor: 'transparent',
   },
   filterPillActive: {
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
     borderColor: colors.primary,
+    backgroundColor: 'rgba(16,185,129,0.12)',
   },
   filterPillText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    fontSize: 10,
+    letterSpacing: 0.8,
   },
   filterPillTextActive: {
     color: colors.primary,
-    fontWeight: '700',
   },
-  listContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 100,
-  },
-  loaderContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emptyContainer: {
-    paddingVertical: 60,
-    alignItems: 'center',
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginTop: 4,
-  },
+  listContent: { paddingHorizontal: 16, paddingBottom: 110 },
+  loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  emptyContainer: { paddingVertical: 60, alignItems: 'center' },
+  emptyTitle: { ...typography.display.md, fontSize: 14, color: colors.textPrimary },
+  emptySubtitle: { ...typography.body.sm, color: colors.textMuted, marginTop: 4 },
 });

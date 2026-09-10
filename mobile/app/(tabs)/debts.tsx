@@ -1,8 +1,9 @@
-﻿import React from "react";
+import React from "react";
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, Alert, RefreshControl, ActivityIndicator,
 } from "react-native";
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
 import { Plus, Scale, AlertTriangle, TrendingDown } from "lucide-react-native";
 import { useDebts, useDeleteDebt } from "../../src/api/hooks/useDebts";
@@ -14,6 +15,7 @@ import type { Debt } from "../../src/api/client";
 
 export default function DebtsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { data: debts = [], isLoading, refetch, isRefetching } = useDebts();
   const deleteMutation = useDeleteDebt();
 
@@ -45,12 +47,17 @@ export default function DebtsScreen() {
     <View style={styles.container}>
       <OfflineBanner />
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 14 }]}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} />}
       >
         <View style={styles.headerRow}>
           <Text style={styles.title}>Debt Tracker</Text>
-          <TouchableOpacity style={styles.addBtn} onPress={() => router.push("/modal/debt-form")}>
+          <TouchableOpacity
+            style={styles.addBtn}
+            onPress={() => router.push("/modal/debt-form")}
+            accessibilityLabel="Add new debt"
+            accessibilityRole="button"
+          >
             <Plus size={18} color="#090D16" strokeWidth={2.5} />
           </TouchableOpacity>
         </View>
@@ -116,7 +123,7 @@ export default function DebtsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, paddingTop: 54, paddingBottom: 100 },
+  content: { padding: 20, paddingBottom: 100 },
   headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
   title: { fontSize: 24, fontWeight: "800", color: colors.textPrimary },
   addBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, justifyContent: "center", alignItems: "center" },

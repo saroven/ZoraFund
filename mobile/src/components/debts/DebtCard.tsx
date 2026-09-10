@@ -13,7 +13,7 @@ interface DebtCardProps {
 
 export function DebtCard({ debt, onEdit, onDelete }: DebtCardProps) {
   const balance = Number(debt.current_balance ?? 0);
-  const original = Number(debt.total_amount ?? debt.original_balance ?? balance);
+  const original = Number((debt as any).total_amount ?? debt.original_balance ?? balance);
   const paid = original - balance;
   const progress = original > 0 ? Math.min(paid / original, 1) : 0;
   const pct = Math.round(progress * 100);

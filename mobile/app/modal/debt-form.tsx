@@ -29,8 +29,8 @@ export default function DebtFormModal() {
   const existing = debts.find((d) => d.id === id);
 
   const [name, setName] = useState(existing?.name ?? "");
-  const [type, setType] = useState<string>(existing?.type ?? "personal_loan");
-  const [totalAmount, setTotalAmount] = useState(String(existing?.total_amount ?? (existing as any)?.original_balance ?? ""));
+  const [type, setType] = useState<string>((existing as any)?.type ?? "personal_loan");
+  const [totalAmount, setTotalAmount] = useState(String((existing as any)?.total_amount ?? existing?.original_balance ?? ""));
   const [currentBalance, setCurrentBalance] = useState(String(existing?.current_balance ?? ""));
   const [interestRate, setInterestRate] = useState(String(existing?.interest_rate ?? ""));
   const [minimumPayment, setMinimumPayment] = useState(String(existing?.minimum_payment ?? ""));

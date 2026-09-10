@@ -8,6 +8,7 @@ import {
   StyleSheet,
   TouchableOpacity,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { AlertCircle, CheckCircle2, Plus } from 'lucide-react-native';
 import { useBudgets } from '../../src/api/hooks/useBudgets';
@@ -18,14 +19,17 @@ import { formatCurrency } from '../../src/utils/currency';
 
 export default function BudgetsScreen() {
   const router = useRouter();
-  const currentMonth = new Date().getMonth() + 1;
-  const currentYear = new Date().getFullYear();
+  const insets = useSafeAreaInsets();
+  // Single Date instance to avoid midnight boundary bugs
+  const now = new Date();
+  const currentMonth = now.getMonth() + 1;
+  const currentYear = now.getFullYear();
 
   const { data: budgets, isLoading, refetch, isRefetching } = useBudgets(currentMonth, currentYear);
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
         <View style={styles.headerLeft}>
           <Text style={styles.title}>Monthly Budgets</Text>
           <Text style={styles.subtitle}>
@@ -36,6 +40,8 @@ export default function BudgetsScreen() {
           style={styles.addButton}
           onPress={() => router.push('/modal/budget-form')}
           activeOpacity={0.8}
+          accessibilityLabel="Add new budget"
+          accessibilityRole="button"
         >
           <Plus size={18} color="#090D16" />
           <Text style={styles.addButtonText}>Add</Text>
@@ -49,7 +55,7 @@ export default function BudgetsScreen() {
       ) : (
         <FlatList
           data={budgets || []}
-          keyExtractor={(item) => item.id || Math.random().toString()}
+          keyExtractor={(item) => item.id ?? `budget-${item.category_id}`}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
@@ -167,7 +173,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: 54,
     paddingBottom: 14,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,

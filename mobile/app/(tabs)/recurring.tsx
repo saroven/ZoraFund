@@ -3,6 +3,7 @@ import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, Alert, RefreshControl, ActivityIndicator,
 } from "react-native";
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
 import { Plus, RefreshCw } from "lucide-react-native";
 import { useRecurring, useDeleteRecurring } from "../../src/api/hooks/useRecurring";
@@ -22,13 +23,14 @@ function monthlyAmount(item: Recurring): number {
 
 export default function RecurringScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { data: items = [], isLoading, refetch, isRefetching } = useRecurring();
   const deleteMutation = useDeleteRecurring();
 
   const totalMonthly = items.filter((i) => i.is_active !== false).reduce((s, i) => s + monthlyAmount(i), 0);
 
   const handleDelete = (item: Recurring) => {
-    Alert.alert("Delete Rule", "Remove " + (item.name ?? (item as any).title ?? "this rule") + "?", [
+    Alert.alert("Delete Rule", "Remove " + ((item as any).name ?? item.title ?? "this rule") + "?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -49,12 +51,17 @@ export default function RecurringScreen() {
     <View style={styles.container}>
       <OfflineBanner />
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 14 }]}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} />}
       >
         <View style={styles.headerRow}>
           <Text style={styles.title}>Recurring</Text>
-          <TouchableOpacity style={styles.addBtn} onPress={() => router.push("/modal/recurring-form")}>
+          <TouchableOpacity
+            style={styles.addBtn}
+            onPress={() => router.push("/modal/recurring-form")}
+            accessibilityLabel="Add new recurring rule"
+            accessibilityRole="button"
+          >
             <Plus size={18} color="#090D16" strokeWidth={2.5} />
           </TouchableOpacity>
         </View>
@@ -103,7 +110,7 @@ export default function RecurringScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, paddingTop: 54, paddingBottom: 100 },
+  content: { padding: 20, paddingBottom: 100 },
   headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
   title: { fontSize: 24, fontWeight: "800", color: colors.textPrimary },
   addBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, justifyContent: "center", alignItems: "center" },

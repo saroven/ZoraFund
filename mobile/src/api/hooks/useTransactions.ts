@@ -25,8 +25,11 @@ export function useCategories() {
     queryKey: ['categories'],
     queryFn: async () => {
       const response = await api.getCategories();
-      const raw = response.data as any;
-      return Array.isArray(raw) ? raw : Array.isArray(raw?.categories) ? raw.categories : [];
+      // Backend returns data as a direct array or nested under .categories
+      const raw = response.data;
+      if (Array.isArray(raw)) return raw;
+      const nested = (raw as any)?.categories;
+      return Array.isArray(nested) ? nested : [];
     },
     enabled: isAuthenticated,
     staleTime: 1000 * 60 * 10, // 10 minutes

@@ -31,7 +31,7 @@ export function RecurringItem({ item, onEdit, onDelete }: RecurringItemProps) {
         <RefreshCw size={16} color={colors.secondary} />
       </View>
       <View style={styles.info}>
-        <Text style={styles.title} numberOfLines={1}>{item.name ?? (item as any).title}</Text>
+        <Text style={styles.title} numberOfLines={1}>{(item as any).name ?? item.title}</Text>
         <View style={styles.meta}>
           <View style={styles.freqBadge}>
             <Text style={styles.freqText}>{freq}</Text>

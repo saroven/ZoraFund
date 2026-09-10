@@ -3,6 +3,7 @@ import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, Alert, RefreshControl, ActivityIndicator,
 } from "react-native";
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
 import { Plus, Target, TrendingUp } from "lucide-react-native";
 import { useGoals, useDeleteGoal } from "../../src/api/hooks/useGoals";
@@ -14,15 +15,16 @@ import type { Goal } from "../../src/api/client";
 
 export default function GoalsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { data: goals = [], isLoading, refetch, isRefetching } = useGoals();
   const deleteMutation = useDeleteGoal();
 
   const totalTarget = goals.reduce((s, g) => s + Number(g.target_amount ?? 0), 0);
   const totalSaved = goals.reduce((s, g) => s + Number(g.current_amount ?? 0), 0);
-  const completed = goals.filter((g) => Number(g.progress_percentage ?? (g as any).percentage_completed ?? 0) >= 100).length;
+  const completed = goals.filter((g) => Number((g as any).progress_percentage ?? g.percentage_completed ?? 0) >= 100).length;
 
   const handleDelete = (goal: Goal) => {
-    Alert.alert("Delete Goal", "Remove " + (goal.name ?? (goal as any).title ?? "this goal") + "? This cannot be undone.", [
+    Alert.alert("Delete Goal", "Remove " + ((goal as any).name ?? goal.title ?? "this goal") + "? This cannot be undone.", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -43,12 +45,17 @@ export default function GoalsScreen() {
     <View style={styles.container}>
       <OfflineBanner />
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 14 }]}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} />}
       >
         <View style={styles.headerRow}>
           <Text style={styles.title}>Savings Goals</Text>
-          <TouchableOpacity style={styles.addBtn} onPress={() => router.push("/modal/goal-form")}>
+          <TouchableOpacity
+            style={styles.addBtn}
+            onPress={() => router.push("/modal/goal-form")}
+            accessibilityLabel="Add new savings goal"
+            accessibilityRole="button"
+          >
             <Plus size={18} color="#090D16" strokeWidth={2.5} />
           </TouchableOpacity>
         </View>
@@ -103,7 +110,7 @@ export default function GoalsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, paddingTop: 54, paddingBottom: 100 },
+  content: { padding: 20, paddingBottom: 100 },
   headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
   title: { fontSize: 24, fontWeight: "800", color: colors.textPrimary },
   addBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, justifyContent: "center", alignItems: "center" },
