@@ -79,7 +79,7 @@ export function DebtCard({ debt, onEdit, onDelete }: DebtCardProps) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 2, borderWidth: 1.5, borderColor: colors.borderStrong, padding: 12, marginBottom: 8 },
+  card: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.borderStrong },
   cardWarning: { borderColor: colors.warning, backgroundColor: `${colors.warning}10` },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 6, flex: 1 },

@@ -113,25 +113,32 @@ export default function TransactionsScreen() {
           {items.length > 0 && (
             <Card style={styles.summaryCard}>
               <View style={styles.summaryTopRow}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={styles.summaryTitleGroup}>
                   <Receipt size={14} color={colors.primary} />
                   <Text style={styles.summaryTitle}>LEDGER SUMMARY</Text>
                 </View>
-                <Text style={[styles.summaryPercent, { color: netTotal >= 0 ? colors.income : colors.expense }]}>
-                  NET: {netTotal >= 0 ? '+' : ''}{formatCurrency(netTotal)}
-                </Text>
+                <View style={[styles.summaryBadge, { borderColor: netTotal >= 0 ? `${colors.income}60` : `${colors.expense}60`, backgroundColor: netTotal >= 0 ? `${colors.income}15` : `${colors.expense}15` }]}>
+                  <Text style={[styles.summaryBadgeText, { color: netTotal >= 0 ? colors.income : colors.expense }]}>
+                    NET {netTotal >= 0 ? '+' : ''}{formatCurrency(netTotal)}
+                  </Text>
+                </View>
               </View>
 
-              <View style={styles.summaryMetricsRow}>
-                <Text style={styles.summaryMetricText}>
-                  In: <Text style={{ color: colors.income, fontWeight: '700' }}>+{formatCurrency(totalIncome)}</Text>
-                </Text>
-                <Text style={styles.summaryMetricText}>
-                  Out: <Text style={{ color: colors.expense, fontWeight: '700' }}>-{formatCurrency(totalExpense)}</Text>
-                </Text>
-                <Text style={styles.summaryMetricText}>
-                  Count: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{items.length}</Text>
-                </Text>
+              <View style={styles.summaryMetricsGrid}>
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>TOTAL INFLOW</Text>
+                  <Text style={[styles.metricValue, { color: colors.income }]}>+{formatCurrency(totalIncome)}</Text>
+                </View>
+                <View style={styles.metricDivider} />
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>TOTAL OUTFLOW</Text>
+                  <Text style={[styles.metricValue, { color: colors.expense }]}>-{formatCurrency(totalExpense)}</Text>
+                </View>
+                <View style={styles.metricDivider} />
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>RECORDS</Text>
+                  <Text style={styles.metricValue}>{items.length}</Text>
+                </View>
               </View>
             </Card>
           )}
@@ -241,26 +248,55 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 10,
+  },
+  summaryTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   summaryTitle: {
     ...typography.monoPrimary.label,
     fontSize: 10,
     color: colors.textPrimary,
   },
-  summaryPercent: {
+  summaryBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 2,
+    borderWidth: 1,
+  },
+  summaryBadgeText: {
     ...typography.monoPrimary.label,
     fontSize: 10,
+    fontWeight: '700',
   },
-  summaryMetricsRow: {
+  summaryMetricsGrid: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    paddingTop: 2,
+  },
+  metricCol: {
+    flex: 1,
     alignItems: 'center',
   },
-  summaryMetricText: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
+  metricDivider: {
+    width: 1,
+    height: 22,
+    backgroundColor: colors.borderStrong,
+  },
+  metricLabel: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
     color: colors.textMuted,
+    marginBottom: 2,
+  },
+  metricValue: {
+    ...typography.monoPrimary.sm,
+    fontSize: 11.5,
+    color: colors.textPrimary,
+    fontWeight: '700',
   },
   loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   emptyContainer: { paddingVertical: 60, alignItems: 'center' },

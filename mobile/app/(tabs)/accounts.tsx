@@ -142,26 +142,32 @@ export default function AccountsScreen() {
           {/* Summary Card — matches Transactions page summary widget */}
           <Card style={styles.summaryCard}>
             <View style={styles.summaryTopRow}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={styles.summaryTitleGroup}>
                 <Wallet size={14} color={colors.primary} />
                 <Text style={styles.summaryTitle}>PORTFOLIO SUMMARY</Text>
               </View>
-              <Text style={styles.summaryPercent}>
-                {accounts.length} ACCOUNTS
-              </Text>
+              <View style={[styles.summaryBadge, { borderColor: `${colors.primary}60`, backgroundColor: `${colors.primary}15` }]}>
+                <Text style={[styles.summaryBadgeText, { color: colors.primary }]}>
+                  NET {formatCurrency(totalBalance, 'BDT')}
+                </Text>
+              </View>
             </View>
 
-            <View style={styles.summaryMetricsRow}>
-              <Text style={styles.summaryMetricText}>
-                Total Balance:{' '}
-                <Text style={{ color: totalBalance >= 0 ? colors.income : colors.expense, fontWeight: '700' }}>
-                  {formatCurrency(totalBalance, 'BDT')}
-                </Text>
-              </Text>
-              <Text style={styles.summaryMetricText}>
-                Filtered:{' '}
-                <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{filteredAccounts.length}</Text>
-              </Text>
+            <View style={styles.summaryMetricsGrid}>
+              <View style={styles.metricCol}>
+                <Text style={styles.metricLabel}>TOTAL BALANCE</Text>
+                <Text style={[styles.metricValue, { color: totalBalance >= 0 ? colors.income : colors.expense }]}>{formatCurrency(totalBalance, 'BDT')}</Text>
+              </View>
+              <View style={styles.metricDivider} />
+              <View style={styles.metricCol}>
+                <Text style={styles.metricLabel}>FILTERED</Text>
+                <Text style={[styles.metricValue, { color: colors.primary }]}>{filteredAccounts.length}</Text>
+              </View>
+              <View style={styles.metricDivider} />
+              <View style={styles.metricCol}>
+                <Text style={styles.metricLabel}>TOTAL ACCOUNTS</Text>
+                <Text style={styles.metricValue}>{accounts.length}</Text>
+              </View>
             </View>
           </Card>
 
@@ -351,27 +357,55 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 10,
+  },
+  summaryTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   summaryTitle: {
     ...typography.monoPrimary.label,
     fontSize: 10,
     color: colors.textPrimary,
   },
-  summaryPercent: {
+  summaryBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 2,
+    borderWidth: 1,
+  },
+  summaryBadgeText: {
     ...typography.monoPrimary.label,
     fontSize: 10,
-    color: colors.primary,
+    fontWeight: '700',
   },
-  summaryMetricsRow: {
+  summaryMetricsGrid: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    paddingTop: 2,
+  },
+  metricCol: {
+    flex: 1,
     alignItems: 'center',
   },
-  summaryMetricText: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
+  metricDivider: {
+    width: 1,
+    height: 22,
+    backgroundColor: colors.borderStrong,
+  },
+  metricLabel: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
     color: colors.textMuted,
+    marginBottom: 2,
+  },
+  metricValue: {
+    ...typography.monoPrimary.sm,
+    fontSize: 11.5,
+    color: colors.textPrimary,
+    fontWeight: '700',
   },
 
   // ── Ledger Container — Identical to Transactions page ────────────

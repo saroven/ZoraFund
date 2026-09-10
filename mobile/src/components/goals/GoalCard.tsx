@@ -110,12 +110,9 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderRadius: 2,
-    padding: 12,
-    marginBottom: 8,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderStrong,
   },
   headerRow: {
     flexDirection: 'row',

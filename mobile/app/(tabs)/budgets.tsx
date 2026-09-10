@@ -2,6 +2,7 @@ import React from 'react';
 import {
   View,
   Text,
+  ScrollView,
   FlatList,
   RefreshControl,
   ActivityIndicator,
@@ -66,51 +67,8 @@ export default function BudgetsScreen() {
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
-        <FlatList
-          data={budgets || []}
-          keyExtractor={(item) => item.id ?? `budget-${item.category_id}`}
+        <ScrollView
           contentContainerStyle={styles.listContent}
-          ListHeaderComponent={
-            budgets && budgets.length > 0 ? (
-              /* Ultra-Compact Monthly Pool Summary Card */
-              <Card style={styles.summaryCard}>
-                <View style={styles.summaryTopRow}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Wallet size={14} color={colors.primary} />
-                    <Text style={styles.summaryTitle}>TOTAL POOL BURN</Text>
-                  </View>
-                  <Text style={[styles.summaryPercent, { color: isOverallOver ? colors.danger : colors.primary }]}>
-                    {overallPercentage}% USED
-                  </Text>
-                </View>
-
-                {/* Overall pool bar */}
-                <View style={styles.poolTrack}>
-                  <View
-                    style={[
-                      styles.poolFill,
-                      {
-                        width: `${overallPercentage}%`,
-                        backgroundColor: isOverallOver ? colors.danger : colors.primary,
-                      },
-                    ]}
-                  />
-                </View>
-
-                <View style={styles.summaryMetricsRow}>
-                  <Text style={styles.summaryMetricText}>
-                    Spent: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{formatCurrency(totalSpent)}</Text>
-                  </Text>
-                  <Text style={styles.summaryMetricText}>
-                    Pool: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{formatCurrency(totalLimit)}</Text>
-                  </Text>
-                  <Text style={styles.summaryMetricText}>
-                    Left: <Text style={{ color: colors.primary, fontWeight: '700' }}>{formatCurrency(totalRemaining)}</Text>
-                  </Text>
-                </View>
-              </Card>
-            ) : null
-          }
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}
@@ -119,97 +77,148 @@ export default function BudgetsScreen() {
               colors={[colors.primary]}
             />
           }
-          renderItem={({ item }) => {
-            const percentage = item.percentage_used || 0;
-            const isOver = item.is_over_budget || percentage > 100;
-            const isWarning = percentage >= 80 && !isOver;
+        >
+          {budgets && budgets.length > 0 ? (
+            /* Ultra-Compact Monthly Pool Summary Card */
+            <Card style={styles.summaryCard}>
+              <View style={styles.summaryTopRow}>
+                <View style={styles.summaryTitleGroup}>
+                  <Wallet size={14} color={colors.primary} />
+                  <Text style={styles.summaryTitle}>TOTAL POOL BURN</Text>
+                </View>
+                <View style={[styles.summaryBadge, { borderColor: isOverallOver ? `${colors.danger}60` : `${colors.primary}60`, backgroundColor: isOverallOver ? `${colors.danger}15` : `${colors.primary}15` }]}>
+                  <Text style={[styles.summaryBadgeText, { color: isOverallOver ? colors.danger : colors.primary }]}>
+                    {overallPercentage}% USED
+                  </Text>
+                </View>
+              </View>
 
-            const spent = Number(item.spent || 0);
-            const limit = Number(item.amount || 0);
-            const remaining = Math.max(0, limit - spent);
-
-            const progressColor = isOver
-              ? colors.danger
-              : isWarning
-              ? colors.warning
-              : colors.primary;
-
-            return (
-              <TouchableOpacity
-                activeOpacity={0.75}
-                onPress={() =>
-                  router.push({
-                    pathname: '/modal/budget-form',
-                    params: {
-                      id: item.id || '',
-                      categoryId: item.category_id || '',
-                      categoryName: item.category_name || '',
-                      amount: String(item.amount || ''),
+              {/* Overall pool bar */}
+              <View style={styles.poolTrack}>
+                <View
+                  style={[
+                    styles.poolFill,
+                    {
+                      width: `${overallPercentage}%`,
+                      backgroundColor: isOverallOver ? colors.danger : colors.primary,
                     },
-                  })
-                }
-              >
-                <Card style={styles.budgetCard}>
-                  {/* Single Line Title Row */}
-                  <View style={styles.titleRow}>
-                    <Text style={styles.categoryName} numberOfLines={1}>
-                      {item.category_name || 'Category'}
-                    </Text>
+                  ]}
+                />
+              </View>
 
-                    <View style={styles.statusGroup}>
-                      <View style={[styles.statusBadge, { borderColor: `${progressColor}50`, backgroundColor: `${progressColor}12` }]}>
-                        {isOver ? (
-                          <AlertCircle size={10} color={colors.danger} style={{ marginRight: 2 }} />
-                        ) : (
-                          <CheckCircle2 size={10} color={progressColor} style={{ marginRight: 2 }} />
-                        )}
-                        <Text style={[styles.statusText, { color: progressColor }]}>
-                          {isOver ? `OVER (${Math.round(percentage)}%)` : `${Math.round(percentage)}%`}
-                        </Text>
-                      </View>
+              <View style={styles.summaryMetricsGrid}>
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>TOTAL SPENT</Text>
+                  <Text style={[styles.metricValue, { color: isOverallOver ? colors.danger : colors.textPrimary }]}>{formatCurrency(totalSpent)}</Text>
+                </View>
+                <View style={styles.metricDivider} />
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>BUDGET POOL</Text>
+                  <Text style={styles.metricValue}>{formatCurrency(totalLimit)}</Text>
+                </View>
+                <View style={styles.metricDivider} />
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>REMAINING</Text>
+                  <Text style={[styles.metricValue, { color: colors.primary }]}>{formatCurrency(totalRemaining)}</Text>
+                </View>
+              </View>
+            </Card>
+          ) : null}
 
-                      <View style={styles.editBtn}>
-                        <Edit2 size={12} color={colors.textSecondary} />
+          {budgets && budgets.length > 0 ? (
+            <View style={styles.ledgerContainer}>
+              {budgets.map((item: any) => {
+                const percentage = item.percentage_used || 0;
+                const isOver = item.is_over_budget || percentage > 100;
+                const isWarning = percentage >= 80 && !isOver;
+
+                const spent = Number(item.spent || 0);
+                const limit = Number(item.amount || 0);
+                const remaining = Math.max(0, limit - spent);
+
+                const progressColor = isOver
+                  ? colors.danger
+                  : isWarning
+                  ? colors.warning
+                  : colors.primary;
+
+                return (
+                  <TouchableOpacity
+                    key={item.id ?? `budget-${item.category_id}`}
+                    activeOpacity={0.75}
+                    style={styles.budgetRow}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/modal/budget-form',
+                        params: {
+                          id: item.id || '',
+                          categoryId: item.category_id || '',
+                          categoryName: item.category_name || '',
+                          amount: String(item.amount || ''),
+                        },
+                      })
+                    }
+                  >
+                    {/* Single Line Title Row */}
+                    <View style={styles.titleRow}>
+                      <Text style={styles.categoryName} numberOfLines={1}>
+                        {item.category_name || 'Category'}
+                      </Text>
+
+                      <View style={styles.statusGroup}>
+                        <View style={[styles.statusBadge, { borderColor: `${progressColor}50`, backgroundColor: `${progressColor}12` }]}>
+                          {isOver ? (
+                            <AlertCircle size={10} color={colors.danger} style={{ marginRight: 2 }} />
+                          ) : (
+                            <CheckCircle2 size={10} color={progressColor} style={{ marginRight: 2 }} />
+                          )}
+                          <Text style={[styles.statusText, { color: progressColor }]}>
+                            {isOver ? `OVER (${Math.round(percentage)}%)` : `${Math.round(percentage)}%`}
+                          </Text>
+                        </View>
+
+                        <View style={styles.editBtn}>
+                          <Edit2 size={12} color={colors.textSecondary} />
+                        </View>
                       </View>
                     </View>
-                  </View>
 
-                  {/* Compact Progress Bar */}
-                  <View style={styles.progressBarBackground}>
-                    <View
-                      style={[
-                        styles.progressBarFill,
-                        {
-                          width: `${Math.min(percentage, 100)}%`,
-                          backgroundColor: progressColor,
-                        },
-                      ]}
-                    />
-                  </View>
+                    {/* Compact Progress Bar */}
+                    <View style={styles.progressBarBackground}>
+                      <View
+                        style={[
+                          styles.progressBarFill,
+                          {
+                            width: `${Math.min(percentage, 100)}%`,
+                            backgroundColor: progressColor,
+                          },
+                        ]}
+                      />
+                    </View>
 
-                  {/* High-density Single Line Figures */}
-                  <View style={styles.amountsRow}>
-                    <Text style={styles.amountText}>
-                      <Text style={{ color: colors.textMuted }}>Spent: </Text>
-                      <Text style={{ color: isOver ? colors.danger : colors.textPrimary, fontWeight: '700' }}>
-                        {formatCurrency(spent)}
+                    {/* High-density Single Line Figures */}
+                    <View style={styles.amountsRow}>
+                      <Text style={styles.amountText}>
+                        <Text style={{ color: colors.textMuted }}>Spent: </Text>
+                        <Text style={{ color: isOver ? colors.danger : colors.textPrimary, fontWeight: '700' }}>
+                          {formatCurrency(spent)}
+                        </Text>
+                        <Text style={{ color: colors.textMuted }}> / {formatCurrency(limit)}</Text>
                       </Text>
-                      <Text style={{ color: colors.textMuted }}> / {formatCurrency(limit)}</Text>
-                    </Text>
 
-                    <Text style={styles.remainingText}>
-                      {isOver ? (
-                        <Text style={{ color: colors.danger }}>+ {formatCurrency(spent - limit)}</Text>
-                      ) : (
-                        <Text style={{ color: colors.primary }}>{formatCurrency(remaining)} left</Text>
-                      )}
-                    </Text>
-                  </View>
-                </Card>
-              </TouchableOpacity>
-            );
-          }}
-          ListEmptyComponent={
+                      <Text style={styles.remainingText}>
+                        {isOver ? (
+                          <Text style={{ color: colors.danger }}>+ {formatCurrency(spent - limit)}</Text>
+                        ) : (
+                          <Text style={{ color: colors.primary }}>{formatCurrency(remaining)} left</Text>
+                        )}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ) : (
             <Card style={styles.emptyCard}>
               <View style={styles.emptyIconBox}>
                 <PieChart size={30} color={colors.primary} />
@@ -224,8 +233,8 @@ export default function BudgetsScreen() {
                 style={styles.emptyButton}
               />
             </Card>
-          }
-        />
+          )}
+        </ScrollView>
       )}
     </View>
   );
@@ -290,20 +299,45 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 12,
   },
+  ledgerContainer: {
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+    paddingHorizontal: 12,
+    overflow: 'hidden',
+  },
+  budgetRow: {
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderStrong,
+  },
   summaryTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 10,
+  },
+  summaryTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   summaryTitle: {
     ...typography.monoPrimary.label,
     fontSize: 10,
     color: colors.textPrimary,
   },
-  summaryPercent: {
+  summaryBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 2,
+    borderWidth: 1,
+  },
+  summaryBadgeText: {
     ...typography.monoPrimary.label,
     fontSize: 10,
+    fontWeight: '700',
   },
   poolTrack: {
     height: 6,
@@ -312,21 +346,38 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderStrong,
     overflow: 'hidden',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   poolFill: {
     height: '100%',
     borderRadius: 1,
   },
-  summaryMetricsRow: {
+  summaryMetricsGrid: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    paddingTop: 2,
+  },
+  metricCol: {
+    flex: 1,
     alignItems: 'center',
   },
-  summaryMetricText: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
+  metricDivider: {
+    width: 1,
+    height: 22,
+    backgroundColor: colors.borderStrong,
+  },
+  metricLabel: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
     color: colors.textMuted,
+    marginBottom: 2,
+  },
+  metricValue: {
+    ...typography.monoPrimary.sm,
+    fontSize: 11.5,
+    color: colors.textPrimary,
+    fontWeight: '700',
   },
   budgetCard: {
     marginBottom: 8,

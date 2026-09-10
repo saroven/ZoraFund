@@ -77,25 +77,32 @@ export default function DebtsScreen() {
         {debts && debts.length > 0 ? (
           <Card style={styles.summaryCard}>
             <View style={styles.summaryTopRow}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={styles.summaryTitleGroup}>
                 <TrendingDown size={14} color={colors.expense} />
                 <Text style={styles.summaryTitle}>TOTAL DEBT OUTSTANDING</Text>
               </View>
-              <Text style={styles.summaryAmount}>
-                {formatCurrency(totalBalance)}
-              </Text>
+              <View style={[styles.summaryBadge, { borderColor: `${colors.expense}60`, backgroundColor: `${colors.expense}15` }]}>
+                <Text style={[styles.summaryBadgeText, { color: colors.expense }]}>
+                  {formatCurrency(totalBalance)}
+                </Text>
+              </View>
             </View>
 
-            <View style={styles.summaryMetricsRow}>
-              <Text style={styles.summaryMetricText}>
-                Avg Rate: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{avgRate.toFixed(1)}%</Text>
-              </Text>
-              <Text style={styles.summaryMetricText}>
-                High Interest: <Text style={{ color: highInterestCount > 0 ? colors.warning : colors.textPrimary, fontWeight: '700' }}>{highInterestCount}</Text>
-              </Text>
-              <Text style={styles.summaryMetricText}>
-                Debts: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{debts.length}</Text>
-              </Text>
+            <View style={styles.summaryMetricsGrid}>
+              <View style={styles.metricCol}>
+                <Text style={styles.metricLabel}>AVG. APR</Text>
+                <Text style={styles.metricValue}>{avgRate.toFixed(1)}%</Text>
+              </View>
+              <View style={styles.metricDivider} />
+              <View style={styles.metricCol}>
+                <Text style={styles.metricLabel}>HIGH INTEREST</Text>
+                <Text style={[styles.metricValue, highInterestCount > 0 ? { color: colors.warning } : {}]}>{highInterestCount}</Text>
+              </View>
+              <View style={styles.metricDivider} />
+              <View style={styles.metricCol}>
+                <Text style={styles.metricLabel}>TOTAL DEBTS</Text>
+                <Text style={styles.metricValue}>{debts.length}</Text>
+              </View>
             </View>
           </Card>
         ) : null}
@@ -127,9 +134,11 @@ export default function DebtsScreen() {
             />
           </Card>
         ) : (
-          debts.map((debt) => (
-            <DebtCard key={debt.id} debt={debt} onEdit={handleEdit} onDelete={handleDelete} />
-          ))
+          <View style={styles.ledgerContainer}>
+            {debts.map((debt) => (
+              <DebtCard key={debt.id} debt={debt} onEdit={handleEdit} onDelete={handleDelete} />
+            ))}
+          </View>
         )}
       </ScrollView>
     </View>
@@ -190,32 +199,67 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 12,
   },
+  ledgerContainer: {
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+    paddingHorizontal: 12,
+    overflow: 'hidden',
+  },
   summaryTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 10,
+  },
+  summaryTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   summaryTitle: {
     ...typography.monoPrimary.label,
     fontSize: 10,
     color: colors.textPrimary,
   },
-  summaryAmount: {
+  summaryBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 2,
+    borderWidth: 1,
+  },
+  summaryBadgeText: {
     ...typography.monoPrimary.label,
     fontSize: 10,
-    color: colors.expense,
     fontWeight: '700',
   },
-  summaryMetricsRow: {
+  summaryMetricsGrid: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    paddingTop: 2,
+  },
+  metricCol: {
+    flex: 1,
     alignItems: 'center',
   },
-  summaryMetricText: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
+  metricDivider: {
+    width: 1,
+    height: 22,
+    backgroundColor: colors.borderStrong,
+  },
+  metricLabel: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
     color: colors.textMuted,
+    marginBottom: 2,
+  },
+  metricValue: {
+    ...typography.monoPrimary.sm,
+    fontSize: 11.5,
+    color: colors.textPrimary,
+    fontWeight: '700',
   },
   warningBanner: {
     flexDirection: "row",

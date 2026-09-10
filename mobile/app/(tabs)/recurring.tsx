@@ -90,25 +90,32 @@ export default function RecurringScreen() {
           {items.length > 0 && (
             <Card style={styles.summaryCard}>
               <View style={styles.summaryTopRow}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={styles.summaryTitleGroup}>
                   <Clock size={14} color={colors.primary} />
                   <Text style={styles.summaryTitle}>SCHEDULE SUMMARY</Text>
                 </View>
-                <Text style={styles.summaryPercent}>
-                  {activeCount} ACTIVE
-                </Text>
+                <View style={[styles.summaryBadge, { borderColor: `${colors.expense}60`, backgroundColor: `${colors.expense}15` }]}>
+                  <Text style={[styles.summaryBadgeText, { color: colors.expense }]}>
+                    {formatCurrency(totalMonthly)} / MO
+                  </Text>
+                </View>
               </View>
 
-              <View style={styles.summaryMetricsRow}>
-                <Text style={styles.summaryMetricText}>
-                  Est. Monthly: <Text style={{ color: colors.expense, fontWeight: '700' }}>{formatCurrency(totalMonthly)}</Text>
-                </Text>
-                <Text style={styles.summaryMetricText}>
-                  Active: <Text style={{ color: colors.primary, fontWeight: '700' }}>{activeCount}</Text>
-                </Text>
-                <Text style={styles.summaryMetricText}>
-                  Paused: <Text style={{ color: colors.warning, fontWeight: '700' }}>{pausedCount}</Text>
-                </Text>
+              <View style={styles.summaryMetricsGrid}>
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>EST. MONTHLY</Text>
+                  <Text style={[styles.metricValue, { color: colors.expense }]}>{formatCurrency(totalMonthly)}</Text>
+                </View>
+                <View style={styles.metricDivider} />
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>ACTIVE</Text>
+                  <Text style={[styles.metricValue, { color: colors.primary }]}>{activeCount}</Text>
+                </View>
+                <View style={styles.metricDivider} />
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>PAUSED</Text>
+                  <Text style={[styles.metricValue, { color: pausedCount > 0 ? colors.warning : colors.textPrimary }]}>{pausedCount}</Text>
+                </View>
               </View>
             </Card>
           )}
@@ -196,27 +203,55 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 10,
+  },
+  summaryTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   summaryTitle: {
     ...typography.monoPrimary.label,
     fontSize: 10,
     color: colors.textPrimary,
   },
-  summaryPercent: {
+  summaryBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 2,
+    borderWidth: 1,
+  },
+  summaryBadgeText: {
     ...typography.monoPrimary.label,
     fontSize: 10,
-    color: colors.primary,
+    fontWeight: '700',
   },
-  summaryMetricsRow: {
+  summaryMetricsGrid: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    paddingTop: 2,
+  },
+  metricCol: {
+    flex: 1,
     alignItems: 'center',
   },
-  summaryMetricText: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
+  metricDivider: {
+    width: 1,
+    height: 22,
+    backgroundColor: colors.borderStrong,
+  },
+  metricLabel: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
     color: colors.textMuted,
+    marginBottom: 2,
+  },
+  metricValue: {
+    ...typography.monoPrimary.sm,
+    fontSize: 11.5,
+    color: colors.textPrimary,
+    fontWeight: '700',
   },
 
   // ── Ledger Container — Identical to Transactions & Accounts page ──

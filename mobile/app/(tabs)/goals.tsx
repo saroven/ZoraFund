@@ -86,13 +86,15 @@ export default function GoalsScreen() {
         {goals && goals.length > 0 ? (
           <Card style={styles.summaryCard}>
             <View style={styles.summaryTopRow}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={styles.summaryTitleGroup}>
                 <Target size={14} color={colors.primary} />
                 <Text style={styles.summaryTitle}>TOTAL SAVINGS PROGRESS</Text>
               </View>
-              <Text style={styles.summaryPercent}>
-                {overallPct}% SAVED
-              </Text>
+              <View style={[styles.summaryBadge, { borderColor: `${colors.primary}60`, backgroundColor: `${colors.primary}15` }]}>
+                <Text style={[styles.summaryBadgeText, { color: colors.primary }]}>
+                  {overallPct}% SAVED
+                </Text>
+              </View>
             </View>
 
             {/* Progress track bar */}
@@ -107,16 +109,21 @@ export default function GoalsScreen() {
               />
             </View>
 
-            <View style={styles.summaryMetricsRow}>
-              <Text style={styles.summaryMetricText}>
-                Saved: <Text style={{ color: colors.primary, fontWeight: '700' }}>{formatCurrency(totalSaved)}</Text>
-              </Text>
-              <Text style={styles.summaryMetricText}>
-                Target: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{formatCurrency(totalTarget)}</Text>
-              </Text>
-              <Text style={styles.summaryMetricText}>
-                Done: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{completed}/{goals.length}</Text>
-              </Text>
+            <View style={styles.summaryMetricsGrid}>
+              <View style={styles.metricCol}>
+                <Text style={styles.metricLabel}>CURRENT SAVED</Text>
+                <Text style={[styles.metricValue, { color: colors.primary }]}>{formatCurrency(totalSaved)}</Text>
+              </View>
+              <View style={styles.metricDivider} />
+              <View style={styles.metricCol}>
+                <Text style={styles.metricLabel}>TARGET POOL</Text>
+                <Text style={styles.metricValue}>{formatCurrency(totalTarget)}</Text>
+              </View>
+              <View style={styles.metricDivider} />
+              <View style={styles.metricCol}>
+                <Text style={styles.metricLabel}>COMPLETED</Text>
+                <Text style={styles.metricValue}>{completed}/{goals.length}</Text>
+              </View>
             </View>
           </Card>
         ) : null}
@@ -139,9 +146,11 @@ export default function GoalsScreen() {
             />
           </Card>
         ) : (
-          goals.map((goal) => (
-            <GoalCard key={goal.id} goal={goal} onEdit={handleEdit} onDelete={handleDelete} />
-          ))
+          <View style={styles.ledgerContainer}>
+            {goals.map((goal) => (
+              <GoalCard key={goal.id} goal={goal} onEdit={handleEdit} onDelete={handleDelete} />
+            ))}
+          </View>
         )}
       </ScrollView>
     </View>
@@ -202,21 +211,40 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 12,
   },
+  ledgerContainer: {
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+    paddingHorizontal: 12,
+    overflow: 'hidden',
+  },
   summaryTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 10,
+  },
+  summaryTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   summaryTitle: {
     ...typography.monoPrimary.label,
     fontSize: 10,
     color: colors.textPrimary,
   },
-  summaryPercent: {
+  summaryBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 2,
+    borderWidth: 1,
+  },
+  summaryBadgeText: {
     ...typography.monoPrimary.label,
     fontSize: 10,
-    color: colors.primary,
+    fontWeight: '700',
   },
   poolTrack: {
     height: 6,
@@ -225,17 +253,39 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderStrong,
     overflow: 'hidden',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   poolFill: {
     height: '100%',
     backgroundColor: colors.primary,
     borderRadius: 1,
   },
-  summaryMetricsRow: {
+  summaryMetricsGrid: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 2,
+  },
+  metricCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  metricDivider: {
+    width: 1,
+    height: 22,
+    backgroundColor: colors.borderStrong,
+  },
+  metricLabel: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
+    color: colors.textMuted,
+    marginBottom: 2,
+  },
+  metricValue: {
+    ...typography.monoPrimary.sm,
+    fontSize: 11.5,
+    color: colors.textPrimary,
+    fontWeight: '700',
   },
   summaryMetricText: {
     ...typography.monoPrimary.label,
