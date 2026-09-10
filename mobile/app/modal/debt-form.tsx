@@ -10,14 +10,15 @@ import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
+import { typography } from "../../src/theme/typography";
 
 const DEBT_TYPES = [
-  { label: "Loan", value: "personal_loan" },
-  { label: "Card", value: "credit_card" },
-  { label: "Mortgage", value: "mortgage" },
-  { label: "Auto", value: "car_loan" },
-  { label: "Student", value: "student_loan" },
-  { label: "Other", value: "other" },
+  { label: "LOAN", value: "personal_loan" },
+  { label: "CARD", value: "credit_card" },
+  { label: "MORTGAGE", value: "mortgage" },
+  { label: "AUTO", value: "car_loan" },
+  { label: "STUDENT", value: "student_loan" },
+  { label: "OTHER", value: "other" },
 ] as const;
 
 export default function DebtFormModal() {
@@ -31,7 +32,7 @@ export default function DebtFormModal() {
   const [name, setName] = useState(existing?.name ?? "");
   const [type, setType] = useState<string>((existing as any)?.type ?? "personal_loan");
   const [totalAmount, setTotalAmount] = useState(String((existing as any)?.total_amount ?? existing?.original_balance ?? ""));
-  const [currentBalance, setCurrentBalance] = useState(String(existing?.current_balance ?? ""));
+  const [currentBalance, setCurrentBalance] = useState(String((existing as any)?.current_balance ?? existing?.original_balance ?? (existing as any)?.balance ?? ""));
   const [interestRate, setInterestRate] = useState(String(existing?.interest_rate ?? ""));
   const [minimumPayment, setMinimumPayment] = useState(String(existing?.minimum_payment ?? ""));
   const [dueDay, setDueDay] = useState(String(existing?.due_day ?? ""));
@@ -42,32 +43,31 @@ export default function DebtFormModal() {
 
   const handleSubmit = () => {
     if (!name.trim()) return Alert.alert("Validation", "Name is required.");
-    if (!currentBalance || isNaN(Number(currentBalance))) return Alert.alert("Validation", "Enter a valid current balance.");
-    if (!isEdit && (!interestRate || isNaN(Number(interestRate)))) return Alert.alert("Validation", "Interest rate is required.");
-    if (!isEdit && (!minimumPayment || isNaN(Number(minimumPayment)))) return Alert.alert("Validation", "Minimum payment is required.");
+    if (!currentBalance || isNaN(Number(currentBalance))) {
+      return Alert.alert("Validation", "Enter a valid current balance.");
+    }
 
-    const total = Number(totalAmount) || Number(currentBalance);
-    const payload = {
+    const payload: any = {
       name: name.trim(),
       type,
-      total_amount: total,
-      original_balance: total,
-      current_balance: Number(currentBalance),
-      interest_rate: Number(interestRate) || 0,
-      minimum_payment: Number(minimumPayment) || 0,
-      ...(dueDay ? { due_day: Number(dueDay) } : {}),
+      balance: Number(currentBalance),
+      original_balance: totalAmount ? Number(totalAmount) : Number(currentBalance),
+      total_amount: totalAmount ? Number(totalAmount) : Number(currentBalance),
+      interest_rate: interestRate ? Number(interestRate) : 0,
+      minimum_payment: minimumPayment ? Number(minimumPayment) : 0,
+      due_day: dueDay ? Number(dueDay) : undefined,
     };
 
     if (isEdit && id) {
       updateMutation.mutate(
-        { id, payload: payload as any },
+        { id, payload },
         {
           onSuccess: () => router.back(),
           onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to update debt.")),
         }
       );
     } else {
-      createMutation.mutate(payload as any, {
+      createMutation.mutate(payload, {
         onSuccess: () => router.back(),
         onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to add debt.")),
       });
@@ -81,7 +81,10 @@ export default function DebtFormModal() {
     >
       <View style={styles.handle} />
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>{isEdit ? "Edit Debt" : "Add Debt"}</Text>
+        <View>
+          <Text style={styles.headerSubtitle}>[ {isEdit ? "EDIT DEBT" : "ADD DEBT"} ]</Text>
+          <Text style={styles.headerTitle}>{isEdit ? "Update Debt Account" : "New Debt Account"}</Text>
+        </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <X size={22} color={colors.textMuted} />
         </TouchableOpacity>
@@ -146,13 +149,14 @@ export default function DebtFormModal() {
           keyboardType="number-pad"
         />
 
-        <Button
-          title={isEdit ? "Update Debt" : "Add Debt"}
-          onPress={handleSubmit}
-          loading={isPending}
-          style={{ marginTop: 8 }}
-        />
-        <Button title="Cancel" variant="outline" onPress={() => router.back()} />
+        <View style={styles.buttonStack}>
+          <Button
+            title={isEdit ? "UPDATE DEBT" : "ADD DEBT"}
+            onPress={handleSubmit}
+            loading={isPending}
+          />
+          <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -160,14 +164,16 @@ export default function DebtFormModal() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, alignSelf: "center", marginTop: 12, marginBottom: 8 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: colors.textPrimary },
+  handle: { width: 36, height: 3, backgroundColor: colors.border, alignSelf: "center", marginTop: 12, marginBottom: 8 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 2, borderBottomColor: colors.border },
+  headerSubtitle: { ...typography.monoPrimary.label, fontSize: 10, color: colors.primary, marginBottom: 2 },
+  headerTitle: { ...typography.display.md, fontSize: 20, color: colors.textPrimary },
   form: { padding: 20, paddingBottom: 60 },
-  label: { fontSize: 13, fontWeight: "600", color: colors.textSecondary, marginBottom: 8, marginTop: 4 },
+  label: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textSecondary, marginBottom: 8, marginTop: 4 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 13, fontWeight: "600", color: colors.textMuted },
-  chipTextActive: { color: "#090D16" },
+  chipText: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textMuted },
+  chipTextActive: { color: "#FFFFFF" },
+  buttonStack: { marginTop: 16, gap: 10 },
 });

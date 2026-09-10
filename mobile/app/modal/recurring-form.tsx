@@ -10,6 +10,7 @@ import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
+import { typography } from "../../src/theme/typography";
 
 const FREQUENCIES = ["daily", "weekly", "biweekly", "monthly", "quarterly", "yearly"] as const;
 
@@ -83,7 +84,10 @@ export default function RecurringFormModal() {
     >
       <View style={styles.handle} />
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>{isEdit ? "Edit Recurring Rule" : "New Recurring Rule"}</Text>
+        <View>
+          <Text style={styles.headerSubtitle}>[ {isEdit ? "EDIT RULE" : "NEW RULE"} ]</Text>
+          <Text style={styles.headerTitle}>{isEdit ? "Update Recurring Rule" : "Create Recurring Rule"}</Text>
+        </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <X size={22} color={colors.textMuted} />
         </TouchableOpacity>
@@ -106,7 +110,7 @@ export default function RecurringFormModal() {
               onPress={() => setType(t)}
             >
               <Text style={[styles.chipText, type === t && styles.chipTextActive]}>
-                {t.charAt(0).toUpperCase() + t.slice(1)}
+                {t.toUpperCase()}
               </Text>
             </TouchableOpacity>
           ))}
@@ -129,7 +133,7 @@ export default function RecurringFormModal() {
               onPress={() => setFrequency(f)}
             >
               <Text style={[styles.chipText, frequency === f && styles.chipTextActive]}>
-                {f.charAt(0).toUpperCase() + f.slice(1)}
+                {f.toUpperCase()}
               </Text>
             </TouchableOpacity>
           ))}
@@ -161,13 +165,14 @@ export default function RecurringFormModal() {
           </>
         )}
 
-        <Button
-          title={isEdit ? "Update Rule" : "Create Rule"}
-          onPress={handleSubmit}
-          loading={isPending}
-          style={{ marginTop: 8 }}
-        />
-        <Button title="Cancel" variant="outline" onPress={() => router.back()} />
+        <View style={styles.buttonStack}>
+          <Button
+            title={isEdit ? "UPDATE RULE" : "CREATE RULE"}
+            onPress={handleSubmit}
+            loading={isPending}
+          />
+          <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -175,14 +180,16 @@ export default function RecurringFormModal() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, alignSelf: "center", marginTop: 12, marginBottom: 8 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: colors.textPrimary },
+  handle: { width: 36, height: 3, backgroundColor: colors.border, alignSelf: "center", marginTop: 12, marginBottom: 8 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 2, borderBottomColor: colors.border },
+  headerSubtitle: { ...typography.monoPrimary.label, fontSize: 10, color: colors.primary, marginBottom: 2 },
+  headerTitle: { ...typography.display.md, fontSize: 20, color: colors.textPrimary },
   form: { padding: 20, paddingBottom: 60 },
-  label: { fontSize: 13, fontWeight: "600", color: colors.textSecondary, marginBottom: 8, marginTop: 4 },
+  label: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textSecondary, marginBottom: 8, marginTop: 4 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 13, fontWeight: "600", color: colors.textMuted },
-  chipTextActive: { color: "#090D16" },
+  chipText: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textMuted },
+  chipTextActive: { color: "#FFFFFF" },
+  buttonStack: { marginTop: 16, gap: 10 },
 });

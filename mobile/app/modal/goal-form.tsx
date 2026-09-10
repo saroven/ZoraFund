@@ -10,6 +10,7 @@ import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
+import { typography } from "../../src/theme/typography";
 
 export default function GoalFormModal() {
   const router = useRouter();
@@ -62,7 +63,10 @@ export default function GoalFormModal() {
     >
       <View style={styles.handle} />
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>{isEdit ? "Edit Goal" : "New Savings Goal"}</Text>
+        <View>
+          <Text style={styles.headerSubtitle}>[ {isEdit ? "EDIT GOAL" : "NEW GOAL"} ]</Text>
+          <Text style={styles.headerTitle}>{isEdit ? "Update Savings Goal" : "New Savings Goal"}</Text>
+        </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <X size={22} color={colors.textMuted} />
         </TouchableOpacity>
@@ -89,13 +93,14 @@ export default function GoalFormModal() {
           onChangeText={setTargetDate}
         />
 
-        <Button
-          title={isEdit ? "Update Goal" : "Create Goal"}
-          onPress={handleSubmit}
-          loading={isPending}
-          style={{ marginTop: 8 }}
-        />
-        <Button title="Cancel" variant="outline" onPress={() => router.back()} />
+        <View style={styles.buttonStack}>
+          <Button
+            title={isEdit ? "UPDATE GOAL" : "CREATE GOAL"}
+            onPress={handleSubmit}
+            loading={isPending}
+          />
+          <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -103,8 +108,10 @@ export default function GoalFormModal() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, alignSelf: "center", marginTop: 12, marginBottom: 8 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: colors.textPrimary },
+  handle: { width: 36, height: 3, backgroundColor: colors.border, alignSelf: "center", marginTop: 12, marginBottom: 8 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 2, borderBottomColor: colors.border },
+  headerSubtitle: { ...typography.monoPrimary.label, fontSize: 10, color: colors.primary, marginBottom: 2 },
+  headerTitle: { ...typography.display.md, fontSize: 20, color: colors.textPrimary },
   form: { padding: 20, paddingBottom: 60 },
+  buttonStack: { marginTop: 16, gap: 10 },
 });

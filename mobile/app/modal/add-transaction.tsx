@@ -16,6 +16,7 @@ import { useCategories, useCreateTransaction } from '../../src/api/hooks/useTran
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
+import { typography } from '../../src/theme/typography';
 
 export default function AddTransactionModal() {
   const router = useRouter();
@@ -96,8 +97,12 @@ export default function AddTransactionModal() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
+      <View style={styles.handle} />
       <View style={styles.header}>
-        <Text style={styles.title}>New Transaction</Text>
+        <View>
+          <Text style={styles.headerSubtitle}>[ QUICK ENTRY ]</Text>
+          <Text style={styles.title}>New Transaction</Text>
+        </View>
         <TouchableOpacity style={styles.closeButton} onPress={() => router.back()}>
           <X size={22} color={colors.textPrimary} />
         </TouchableOpacity>
@@ -119,7 +124,7 @@ export default function AddTransactionModal() {
           >
             <ArrowUpRight size={18} color={type === 'expense' ? '#FFFFFF' : colors.textSecondary} />
             <Text style={[styles.typeText, type === 'expense' ? styles.typeTextActive : null]}>
-              Expense
+              EXPENSE
             </Text>
           </TouchableOpacity>
 
@@ -129,7 +134,7 @@ export default function AddTransactionModal() {
           >
             <ArrowDownLeft size={18} color={type === 'income' ? '#FFFFFF' : colors.textSecondary} />
             <Text style={[styles.typeText, type === 'income' ? styles.typeTextActive : null]}>
-              Income
+              INCOME
             </Text>
           </TouchableOpacity>
         </View>
@@ -158,7 +163,7 @@ export default function AddTransactionModal() {
               style={styles.createAccountLink}
               onPress={() => router.push('/modal/account-form')}
             >
-              <Text style={styles.createAccountLinkText}>+ Add Account</Text>
+              <Text style={styles.createAccountLinkText}>+ ADD ACCOUNT</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -172,7 +177,7 @@ export default function AddTransactionModal() {
                   onPress={() => setSelectedAccountId(acc.id || '')}
                 >
                   <Text style={[styles.pillText, isSelected ? styles.pillTextActive : null]}>
-                    {acc.name}
+                    {acc.name.toUpperCase()}
                   </Text>
                 </TouchableOpacity>
               );
@@ -192,7 +197,7 @@ export default function AddTransactionModal() {
                 onPress={() => setSelectedCategoryId(cat.id || '')}
               >
                 <Text style={[styles.pillText, isSelected ? styles.pillTextActive : null]}>
-                  {cat.name}
+                  {cat.name.toUpperCase()}
                 </Text>
               </TouchableOpacity>
             );
@@ -214,12 +219,14 @@ export default function AddTransactionModal() {
           onChangeText={setTags}
         />
 
-        <Button
-          title={type === 'expense' ? 'Record Expense' : 'Record Income'}
-          onPress={handleSubmit}
-          loading={createMutation.isPending}
-          style={styles.submitButton}
-        />
+        <View style={styles.buttonStack}>
+          <Button
+            title={type === 'expense' ? 'RECORD EXPENSE' : 'RECORD INCOME'}
+            onPress={handleSubmit}
+            loading={createMutation.isPending}
+          />
+          <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -230,26 +237,41 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  handle: {
+    width: 36,
+    height: 3,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginTop: 12,
+    marginBottom: 8,
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: 20,
     paddingBottom: 16,
-    borderBottomWidth: 1,
+    borderBottomWidth: 2,
     borderBottomColor: colors.border,
   },
+  headerSubtitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.primary,
+    marginBottom: 2,
+  },
   title: {
+    ...typography.display.md,
     fontSize: 20,
-    fontWeight: '800',
     color: colors.textPrimary,
   },
   closeButton: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 2,
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -259,9 +281,7 @@ const styles = StyleSheet.create({
   },
   typeSelector: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    padding: 4,
+    gap: 10,
     marginBottom: 20,
   },
   typeButton: {
@@ -270,18 +290,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 10,
-    borderRadius: 8,
+    paddingVertical: 12,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   typeButtonExpense: {
     backgroundColor: colors.expense,
+    borderColor: colors.expense,
   },
   typeButtonIncome: {
     backgroundColor: colors.income,
+    borderColor: colors.income,
   },
   typeText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...typography.monoPrimary.label,
+    fontSize: 12,
     color: colors.textSecondary,
   },
   typeTextActive: {
@@ -293,19 +318,17 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   currencyPrefix: {
+    ...typography.monoPrimary.hero,
     fontSize: 32,
-    fontWeight: '800',
     marginRight: 8,
   },
   amountInput: {
     flex: 1,
-    fontSize: 28,
-    fontWeight: '800',
     height: 60,
   },
   inputLabel: {
-    fontSize: 13,
-    fontWeight: '600',
+    ...typography.monoPrimary.label,
+    fontSize: 11,
     color: colors.textSecondary,
     marginBottom: 8,
     marginTop: 4,
@@ -315,29 +338,29 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   pill: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 2,
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
     marginRight: 8,
   },
   pillActive: {
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
   pillText: {
-    fontSize: 13,
-    fontWeight: '600',
+    ...typography.monoPrimary.label,
+    fontSize: 11,
     color: colors.textSecondary,
   },
   pillTextActive: {
-    color: colors.primary,
-    fontWeight: '700',
+    color: '#FFFFFF',
   },
-  submitButton: {
-    marginTop: 20,
+  buttonStack: {
+    marginTop: 16,
+    gap: 10,
   },
   errorBanner: {
     flexDirection: 'row',
@@ -348,7 +371,7 @@ const styles = StyleSheet.create({
     borderColor: `${colors.danger}40`,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 8,
+    borderRadius: 2,
     marginBottom: 14,
   },
   errorBannerText: {
@@ -362,7 +385,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: `${colors.warning}30`,
     padding: 12,
-    borderRadius: 8,
+    borderRadius: 2,
     marginBottom: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -379,11 +402,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 6,
+    borderRadius: 2,
   },
   createAccountLinkText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#090D16',
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: '#FFFFFF',
   },
 });

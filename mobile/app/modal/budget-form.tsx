@@ -16,6 +16,7 @@ import { useCategories } from '../../src/api/hooks/useTransactions';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
+import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 
 export default function BudgetFormModal() {
@@ -113,7 +114,10 @@ export default function BudgetFormModal() {
     >
       <View style={styles.handle} />
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>{isEdit ? 'Edit Budget Limit' : 'Set Category Budget'}</Text>
+        <View>
+          <Text style={styles.headerSubtitle}>[ {isEdit ? 'EDIT BUDGET' : 'NEW BUDGET'} ]</Text>
+          <Text style={styles.headerTitle}>{isEdit ? 'Edit Budget Limit' : 'Set Category Budget'}</Text>
+        </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <X size={22} color={colors.textMuted} />
         </TouchableOpacity>
@@ -131,7 +135,7 @@ export default function BudgetFormModal() {
                 onPress={() => setSelectedCategoryId(cat.id || '')}
               >
                 <Text style={[styles.pillText, isSelected && styles.pillTextActive]}>
-                  {cat.name}
+                  {cat.name.toUpperCase()}
                 </Text>
               </TouchableOpacity>
             );
@@ -147,25 +151,26 @@ export default function BudgetFormModal() {
           autoFocus={!isEdit}
         />
 
-        <Button
-          title={isEdit ? 'Update Budget' : 'Set Budget Limit'}
-          onPress={handleSubmit}
-          loading={isPending}
-          style={styles.submitBtn}
-        />
+        <View style={styles.buttonStack}>
+          <Button
+            title={isEdit ? 'UPDATE BUDGET' : 'SET BUDGET LIMIT'}
+            onPress={handleSubmit}
+            loading={isPending}
+          />
 
-        {isEdit && (
-          <TouchableOpacity
-            style={styles.deleteBtn}
-            onPress={handleDelete}
-            disabled={isPending}
-          >
-            <Trash2 size={18} color={colors.danger} />
-            <Text style={styles.deleteBtnText}>Delete Budget Limit</Text>
-          </TouchableOpacity>
-        )}
+          {isEdit && (
+            <TouchableOpacity
+              style={styles.deleteBtn}
+              onPress={handleDelete}
+              disabled={isPending}
+            >
+              <Trash2 size={16} color={colors.danger} />
+              <Text style={styles.deleteBtnText}>DELETE BUDGET LIMIT</Text>
+            </TouchableOpacity>
+          )}
 
-        <Button title="Cancel" variant="outline" onPress={() => router.back()} />
+          <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -177,9 +182,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
+    width: 36,
+    height: 3,
     backgroundColor: colors.border,
     alignSelf: 'center',
     marginTop: 12,
@@ -191,12 +195,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingBottom: 16,
-    borderBottomWidth: 1,
+    borderBottomWidth: 2,
     borderBottomColor: colors.border,
   },
+  headerSubtitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.primary,
+    marginBottom: 2,
+  },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
+    ...typography.display.md,
+    fontSize: 20,
     color: colors.textPrimary,
   },
   form: {
@@ -204,8 +214,8 @@ const styles = StyleSheet.create({
     paddingBottom: 60,
   },
   label: {
-    fontSize: 13,
-    fontWeight: '600',
+    ...typography.monoPrimary.label,
+    fontSize: 11,
     color: colors.textSecondary,
     marginBottom: 8,
     marginTop: 4,
@@ -215,9 +225,9 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   pill: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 2,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -228,33 +238,31 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
   },
   pillText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.textMuted,
   },
   pillTextActive: {
-    color: '#090D16',
-    fontWeight: '700',
+    color: '#FFFFFF',
   },
-  submitBtn: {
-    marginTop: 12,
+  buttonStack: {
+    marginTop: 16,
+    gap: 10,
   },
   deleteBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 14,
-    borderRadius: 8,
+    paddingVertical: 12,
+    borderRadius: 2,
     borderWidth: 1,
-    borderColor: `${colors.danger}40`,
-    backgroundColor: `${colors.danger}10`,
-    marginTop: 10,
-    marginBottom: 10,
+    borderColor: `${colors.danger}60`,
+    backgroundColor: `${colors.danger}15`,
   },
   deleteBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...typography.monoPrimary.label,
+    fontSize: 11,
     color: colors.danger,
   },
 });
