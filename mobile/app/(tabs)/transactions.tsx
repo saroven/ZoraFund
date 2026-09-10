@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 2,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     backgroundColor: colors.surface,
   },
   filterPillActive: {
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   ledgerContainer: {
     backgroundColor: colors.surface,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     borderRadius: 2,
     paddingHorizontal: 12,
     overflow: 'hidden',

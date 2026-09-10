@@ -54,18 +54,18 @@ export function RecurringItem({ item, onEdit, onDelete }: RecurringItemProps) {
             <TouchableOpacity
               style={styles.actionBtn}
               onPress={() => onEdit!(item)}
-              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Edit2 size={11} color={colors.textSecondary} />
+              <Edit2 size={12} color={colors.textSecondary} />
             </TouchableOpacity>
           )}
           {onDelete != null && (
             <TouchableOpacity
               style={styles.actionBtn}
               onPress={() => onDelete!(item)}
-              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Trash2 size={11} color={colors.danger} />
+              <Trash2 size={12} color={colors.danger} />
             </TouchableOpacity>
           )}
         </View>
@@ -75,12 +75,12 @@ export function RecurringItem({ item, onEdit, onDelete }: RecurringItemProps) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 8 },
-  iconWrap: { width: 30, height: 30, borderRadius: 2, backgroundColor: "rgba(56,189,248,0.12)", borderWidth: 1, borderColor: colors.border, justifyContent: "center", alignItems: "center" },
+  row: { flexDirection: "row", alignItems: "center", paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: colors.borderStrong, gap: 8 },
+  iconWrap: { width: 30, height: 30, borderRadius: 2, backgroundColor: "rgba(56,189,248,0.12)", borderWidth: 1, borderColor: colors.borderStrong, justifyContent: "center", alignItems: "center" },
   info: { flex: 1, paddingRight: 4 },
   title: { ...typography.heading.card, color: colors.textPrimary, marginBottom: 2 },
   meta: { flexDirection: "row", alignItems: "center", gap: 5, flexWrap: "wrap" },
-  freqBadge: { backgroundColor: colors.background, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 2, borderWidth: 1, borderColor: colors.border },
+  freqBadge: { backgroundColor: colors.background, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 2, borderWidth: 1, borderColor: colors.borderStrong },
   freqText: { ...typography.monoPrimary.tiny, color: colors.textSecondary },
   nextDue: { ...typography.monoPrimary.tiny, color: colors.textMuted },
   pausedBadge: { backgroundColor: "rgba(245,158,11,0.15)", paddingHorizontal: 5, paddingVertical: 1, borderRadius: 2, borderWidth: 1, borderColor: colors.warning },
@@ -89,11 +89,11 @@ const styles = StyleSheet.create({
   amount: { ...typography.monoPrimary.sm, color: colors.textPrimary, textAlign: "right" },
   actions: { flexDirection: "row", alignItems: "center", gap: 4 },
   actionBtn: {
-    width: 22,
-    height: 22,
+    width: 26,
+    height: 26,
     borderRadius: 2,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     backgroundColor: colors.background,
     alignItems: "center",
     justifyContent: "center",

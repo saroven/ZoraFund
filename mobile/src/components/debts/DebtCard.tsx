@@ -26,19 +26,19 @@ export function DebtCard({ debt, onEdit, onDelete }: DebtCardProps) {
     <View style={[styles.card, isHighInterest && styles.cardWarning]}>
       <View style={styles.header}>
         <View style={styles.titleRow}>
-          <Scale size={18} color={isHighInterest ? colors.warning : colors.secondary} />
+          <Scale size={16} color={isHighInterest ? colors.warning : colors.secondary} />
           <Text style={styles.name} numberOfLines={1}>{debt.name}</Text>
           {isHighInterest && <AlertTriangle size={14} color={colors.warning} />}
         </View>
         <View style={styles.actions}>
           {onEdit != null && (
-            <TouchableOpacity style={styles.actionBtn} onPress={() => onEdit!(debt)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
-              <Edit2 size={11} color={colors.textSecondary} />
+            <TouchableOpacity style={styles.actionBtn} onPress={() => onEdit!(debt)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Edit2 size={12} color={colors.textSecondary} />
             </TouchableOpacity>
           )}
           {onDelete != null && (
-            <TouchableOpacity style={styles.actionBtn} onPress={() => onDelete!(debt)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
-              <Trash2 size={11} color={colors.danger} />
+            <TouchableOpacity style={styles.actionBtn} onPress={() => onDelete!(debt)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Trash2 size={12} color={colors.danger} />
             </TouchableOpacity>
           )}
         </View>
@@ -46,23 +46,23 @@ export function DebtCard({ debt, onEdit, onDelete }: DebtCardProps) {
 
       <View style={styles.statsRow}>
         <View style={styles.stat}>
-          <Text style={styles.statLabel}>Balance</Text>
+          <Text style={styles.statLabel}>BALANCE</Text>
           <Text style={[styles.statValue, { color: colors.expense }]}>{formatCurrency(balance)}</Text>
         </View>
         <View style={styles.stat}>
-          <Text style={styles.statLabel}>Rate</Text>
+          <Text style={styles.statLabel}>APR</Text>
           <Text style={[styles.statValue, isHighInterest && { color: colors.warning }]}>
             {interestRate.toFixed(1)}%
           </Text>
         </View>
         {debt.minimum_payment != null && (
           <View style={styles.stat}>
-            <Text style={styles.statLabel}>Min. Pay</Text>
+            <Text style={styles.statLabel}>MIN. PAY</Text>
             <Text style={styles.statValue}>{formatCurrency(Number(debt.minimum_payment))}</Text>
           </View>
         )}
         <View style={styles.stat}>
-          <Text style={styles.statLabel}>Paid Off</Text>
+          <Text style={styles.statLabel}>PAID OFF</Text>
           <Text style={[styles.statValue, { color: colors.primary }]}>{pctStr}</Text>
         </View>
       </View>
@@ -79,27 +79,27 @@ export function DebtCard({ debt, onEdit, onDelete }: DebtCardProps) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 2, borderWidth: 2, borderColor: colors.border, padding: 12, marginBottom: 8 },
+  card: { backgroundColor: colors.surface, borderRadius: 2, borderWidth: 1.5, borderColor: colors.borderStrong, padding: 12, marginBottom: 8 },
   cardWarning: { borderColor: colors.warning, backgroundColor: `${colors.warning}10` },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 6, flex: 1 },
   name: { ...typography.heading.card, color: colors.textPrimary, flex: 1 },
   actions: { flexDirection: "row", alignItems: "center", gap: 4 },
   actionBtn: {
-    width: 22,
-    height: 22,
+    width: 26,
+    height: 26,
     borderRadius: 2,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     backgroundColor: colors.background,
     alignItems: "center",
     justifyContent: "center",
   },
   statsRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
   stat: { alignItems: "center" },
-  statLabel: { ...typography.monoPrimary.label, fontSize: 8, color: colors.textMuted, marginBottom: 1 },
-  statValue: { ...typography.monoPrimary.sm, color: colors.textPrimary },
-  progressTrack: { height: 5, backgroundColor: colors.background, borderRadius: 2, borderWidth: 1, borderColor: colors.border, overflow: "hidden", marginBottom: 4 },
+  statLabel: { ...typography.monoPrimary.tiny, fontSize: 9, color: colors.textMuted, marginBottom: 2 },
+  statValue: { ...typography.monoPrimary.sm, fontSize: 11, color: colors.textPrimary },
+  progressTrack: { height: 6, backgroundColor: colors.background, borderRadius: 2, borderWidth: 1, borderColor: colors.borderStrong, overflow: "hidden", marginBottom: 4 },
   progressFill: { height: "100%", backgroundColor: colors.primary, borderRadius: 1 },
-  paidLabel: { ...typography.monoPrimary.tiny, color: colors.textMuted, textAlign: "right" },
+  paidLabel: { ...typography.monoPrimary.tiny, fontSize: 9.5, color: colors.textMuted, textAlign: "right" },
 });

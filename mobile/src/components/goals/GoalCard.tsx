@@ -37,7 +37,7 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
         </Text>
 
         <View style={styles.badgeGroup}>
-          <View style={[styles.pctBadge, { borderColor: `${pctColor}60`, backgroundColor: `${pctColor}12` }]}>
+          <View style={[styles.pctBadge, { borderColor: `${pctColor}60`, backgroundColor: `${pctColor}15` }]}>
             <Text style={[styles.pctText, { color: pctColor }]}>{pct}%</Text>
           </View>
 
@@ -46,22 +46,23 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
               {priority.toUpperCase()}
             </Text>
           </View>
-          <View style={[styles.statusBadge, isComplete && styles.statusBadgeComplete]}>
-            {isComplete && <CheckCircle2 size={9} color={colors.primary} style={{ marginRight: 2 }} />}
-            <Text style={[styles.statusText, isComplete && { color: colors.primary }]}>
-              {isComplete ? 'DONE' : status.toUpperCase()}
-            </Text>
-          </View>
+
+          {isComplete && (
+            <View style={styles.statusBadgeComplete}>
+              <CheckCircle2 size={10} color={colors.primary} style={{ marginRight: 2 }} />
+              <Text style={styles.statusTextComplete}>DONE</Text>
+            </View>
+          )}
 
           <View style={styles.actionRow}>
             {onEdit != null && (
               <TouchableOpacity style={styles.actionBtn} onPress={() => onEdit(goal)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Edit2 size={11} color={colors.textSecondary} />
+                <Edit2 size={12} color={colors.textSecondary} />
               </TouchableOpacity>
             )}
             {onDelete != null && (
               <TouchableOpacity style={styles.actionBtn} onPress={() => onDelete(goal)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Trash2 size={11} color={colors.danger} />
+                <Trash2 size={12} color={colors.danger} />
               </TouchableOpacity>
             )}
           </View>
@@ -97,7 +98,7 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
 
           {goal.target_date ? (
             <View style={styles.dateTag}>
-              <Calendar size={10} color={colors.textMuted} />
+              <Calendar size={11} color={colors.textMuted} />
               <Text style={styles.dateText} numberOfLines={1}>{formatDate(goal.target_date)}</Text>
             </View>
           ) : null}
@@ -110,8 +111,8 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
     borderRadius: 2,
     padding: 12,
     marginBottom: 8,
@@ -120,13 +121,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   title: {
     ...typography.heading.card,
     color: colors.textPrimary,
     flex: 1,
-    paddingRight: 6,
+    paddingRight: 8,
   },
   badgeGroup: {
     flexDirection: 'row',
@@ -134,64 +135,64 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   pctBadge: {
-    paddingHorizontal: 4,
-    paddingVertical: 1,
+    paddingHorizontal: 5,
+    paddingVertical: 1.5,
     borderRadius: 2,
     borderWidth: 1,
   },
   pctText: {
     ...typography.monoPrimary.tiny,
+    fontSize: 9.5,
   },
   priorityBadge: {
-    paddingHorizontal: 4,
-    paddingVertical: 1,
+    paddingHorizontal: 5,
+    paddingVertical: 1.5,
     borderRadius: 2,
     borderWidth: 1,
     backgroundColor: colors.background,
   },
   priorityText: {
     ...typography.monoPrimary.tiny,
-  },
-  statusBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: 2,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
+    fontSize: 9.5,
   },
   statusBadgeComplete: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 5,
+    paddingVertical: 1.5,
+    borderRadius: 2,
+    borderWidth: 1,
     borderColor: colors.primary,
+    backgroundColor: 'rgba(16,185,129,0.12)',
   },
-  statusText: {
+  statusTextComplete: {
     ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
+    color: colors.primary,
+    fontSize: 9.5,
   },
   actionRow: {
     flexDirection: 'row',
     gap: 4,
-    marginLeft: 2,
+    marginLeft: 4,
   },
   actionBtn: {
-    width: 22,
-    height: 22,
+    width: 26,
+    height: 26,
     borderRadius: 2,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
   progressTrack: {
-    height: 5,
+    height: 6,
     backgroundColor: colors.background,
     borderRadius: 2,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     overflow: 'hidden',
-    marginBottom: 6,
+    marginBottom: 8,
   },
   progressFill: {
     height: '100%',
@@ -210,21 +211,22 @@ const styles = StyleSheet.create({
   },
   amountText: {
     ...typography.monoPrimary.sm,
-    fontSize: 10,
+    fontSize: 11,
     flexShrink: 1,
   },
   remainingText: {
     ...typography.monoPrimary.sm,
-    fontSize: 10,
+    fontSize: 11,
     color: colors.textMuted,
   },
   dateTag: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: 3.5,
   },
   dateText: {
     ...typography.monoPrimary.tiny,
     color: colors.textMuted,
+    fontSize: 10,
   },
 });
