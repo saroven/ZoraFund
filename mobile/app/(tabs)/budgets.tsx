@@ -42,7 +42,7 @@ export default function BudgetsScreen() {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerLeft}>
           <Text style={styles.headerSubtitle}>[ {currentMonthLabel} BUDGET POOL ]</Text>
           <Text style={styles.title}>Category Budgets</Text>
@@ -51,6 +51,7 @@ export default function BudgetsScreen() {
           style={styles.addButton}
           onPress={() => router.push('/modal/budget-form')}
           activeOpacity={0.8}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityLabel="Add new budget"
           accessibilityRole="button"
         >

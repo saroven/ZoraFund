@@ -59,14 +59,16 @@ export default function GoalsScreen() {
     <View style={styles.container}>
       <OfflineBanner />
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerLeft}>
-          <Text style={styles.headerSubtitle}>[ SAVINGS GOALS ]</Text>
+          <Text style={styles.headerSubtitle}>[ SAVINGS TARGETS ]</Text>
           <Text style={styles.title}>Goal Trackers</Text>
         </View>
         <TouchableOpacity
           style={styles.addBtn}
           onPress={() => router.push("/modal/goal-form")}
+          activeOpacity={0.8}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityLabel="Add new savings goal"
           accessibilityRole="button"
         >

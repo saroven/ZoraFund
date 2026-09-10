@@ -9,6 +9,8 @@ import { Plus, Scale, AlertTriangle, TrendingDown } from "lucide-react-native";
 import { useDebts, useDeleteDebt } from "../../src/api/hooks/useDebts";
 import { DebtCard } from "../../src/components/debts/DebtCard";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
+import { Card } from "../../src/components/ui/Card";
+import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
 import { formatCurrency } from "../../src/utils/currency";
@@ -48,14 +50,16 @@ export default function DebtsScreen() {
     <View style={styles.container}>
       <OfflineBanner />
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerLeft}>
-          <Text style={styles.headerSubtitle}>[ DEBT MANAGEMENT ]</Text>
+          <Text style={styles.headerSubtitle}>[ DEBT OBLIGATIONS ]</Text>
           <Text style={styles.title}>Debt Tracker</Text>
         </View>
         <TouchableOpacity
           style={styles.addBtn}
           onPress={() => router.push("/modal/debt-form")}
+          activeOpacity={0.8}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityLabel="Add new debt"
           accessibilityRole="button"
         >
@@ -67,34 +71,34 @@ export default function DebtsScreen() {
 
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} />}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} colors={[colors.primary]} />}
       >
-        <View style={styles.summaryRow}>
-          <View style={styles.summaryItem}>
-            <TrendingDown size={14} color={colors.expense} />
-            <View>
-              <Text style={styles.summaryLabel}>Total Owed</Text>
-              <Text style={[styles.summaryValue, { color: colors.expense }]}>{formatCurrency(totalBalance)}</Text>
-            </View>
-          </View>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryItem}>
-            <View>
-              <Text style={styles.summaryLabel}>Avg. Rate</Text>
-              <Text style={styles.summaryValue}>{avgRate.toFixed(1)}%</Text>
-            </View>
-          </View>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryItem}>
-            {highInterestCount > 0 && <AlertTriangle size={12} color={colors.warning} />}
-            <View>
-              <Text style={styles.summaryLabel}>High Interest</Text>
-              <Text style={[styles.summaryValue, highInterestCount > 0 ? { color: colors.warning } : {}]}>
-                {highInterestCount}
+        {/* Ultra-Compact Debt Summary Card */}
+        {debts && debts.length > 0 ? (
+          <Card style={styles.summaryCard}>
+            <View style={styles.summaryTopRow}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <TrendingDown size={14} color={colors.expense} />
+                <Text style={styles.summaryTitle}>TOTAL DEBT OUTSTANDING</Text>
+              </View>
+              <Text style={styles.summaryAmount}>
+                {formatCurrency(totalBalance)}
               </Text>
             </View>
-          </View>
-        </View>
+
+            <View style={styles.summaryMetricsRow}>
+              <Text style={styles.summaryMetricText}>
+                Avg Rate: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{avgRate.toFixed(1)}%</Text>
+              </Text>
+              <Text style={styles.summaryMetricText}>
+                High Interest: <Text style={{ color: highInterestCount > 0 ? colors.warning : colors.textPrimary, fontWeight: '700' }}>{highInterestCount}</Text>
+              </Text>
+              <Text style={styles.summaryMetricText}>
+                Debts: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{debts.length}</Text>
+              </Text>
+            </View>
+          </Card>
+        ) : null}
 
         {highInterestCount > 0 && (
           <View style={styles.warningBanner}>
@@ -105,19 +109,23 @@ export default function DebtsScreen() {
           </View>
         )}
 
-        {isLoading ? (
+        {isLoading && debts.length === 0 ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
         ) : debts.length === 0 ? (
-          <View style={styles.empty}>
-            <Scale size={36} color={colors.borderStrong} />
-            <Text style={styles.emptyTitle}>No debts tracked</Text>
-            <Text style={styles.emptyDesc}>
+          <Card style={styles.emptyCard}>
+            <View style={styles.emptyIconBox}>
+              <Scale size={36} color={colors.primary} />
+            </View>
+            <Text style={styles.emptyTitle}>No Debts Tracked</Text>
+            <Text style={styles.emptySubtitle}>
               Track loans, credit cards, and other obligations to plan your payoff strategy.
             </Text>
-            <TouchableOpacity style={styles.emptyBtn} onPress={() => router.push("/modal/debt-form")}>
-              <Text style={styles.emptyBtnText}>ADD DEBT</Text>
-            </TouchableOpacity>
-          </View>
+            <Button
+              title="ADD FIRST DEBT"
+              onPress={() => router.push("/modal/debt-form")}
+              style={{ marginTop: 12 }}
+            />
+          </Card>
         ) : (
           debts.map((debt) => (
             <DebtCard key={debt.id} debt={debt} onEdit={handleEdit} onDelete={handleDelete} />
@@ -129,7 +137,10 @@ export default function DebtsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -171,36 +182,85 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: '#090D16',
   },
-  content: { padding: 16, paddingBottom: 80 },
-  summaryRow: {
-    flexDirection: "row",
-    backgroundColor: colors.surface,
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+  content: {
+    padding: 16,
+    paddingBottom: 80,
+  },
+  summaryCard: {
     padding: 12,
     marginBottom: 12,
-    alignItems: "center",
   },
-  summaryItem: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6 },
-  summaryDivider: { width: 1, height: 24, backgroundColor: colors.borderStrong, marginHorizontal: 6 },
-  summaryLabel: { ...typography.monoPrimary.label, fontSize: 8, color: colors.textMuted, marginBottom: 1 },
-  summaryValue: { ...typography.monoPrimary.sm, color: colors.textPrimary },
+  summaryTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  summaryTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.textPrimary,
+  },
+  summaryAmount: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.expense,
+    fontWeight: '700',
+  },
+  summaryMetricsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  summaryMetricText: {
+    ...typography.monoPrimary.label,
+    fontSize: 9,
+    color: colors.textMuted,
+  },
   warningBanner: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "rgba(245,158,11,0.12)",
+    backgroundColor: "rgba(245, 158, 11, 0.12)",
     borderWidth: 1,
     borderColor: colors.warning,
     borderRadius: 2,
     padding: 8,
     marginBottom: 12,
   },
-  warningText: { ...typography.monoPrimary.tiny, color: colors.warning, flex: 1 },
-  empty: { alignItems: "center", paddingVertical: 40, gap: 8 },
-  emptyTitle: { ...typography.heading.md, fontSize: 16, color: colors.textPrimary },
-  emptyDesc: { ...typography.body.sm, color: colors.textMuted, textAlign: "center", maxWidth: 260 },
-  emptyBtn: { backgroundColor: colors.primary, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 2, marginTop: 4 },
-  emptyBtnText: { ...typography.monoPrimary.label, color: "#090D16", fontSize: 10 },
+  warningText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.warning,
+    flex: 1,
+  },
+  emptyCard: {
+    alignItems: "center",
+    padding: 24,
+    marginTop: 10,
+  },
+  emptyIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 2,
+    backgroundColor: `${colors.primary}15`,
+    borderWidth: 1,
+    borderColor: `${colors.primary}40`,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  emptyTitle: {
+    ...typography.display.md,
+    fontSize: 16,
+    color: colors.textPrimary,
+    marginBottom: 4,
+    textAlign: 'center',
+  },
+  emptySubtitle: {
+    ...typography.body.sm,
+    color: colors.textMuted,
+    textAlign: 'center',
+    maxWidth: 260,
+    marginBottom: 12,
+  },
 });
