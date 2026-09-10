@@ -216,8 +216,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   headerTitle: {
-    ...typography.display.md,
-    fontSize: 20,
+    ...typography.heading.lg,
     color: colors.textPrimary,
   },
   form: {

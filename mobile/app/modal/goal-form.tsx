@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   handle: { width: 36, height: 3, backgroundColor: colors.border, alignSelf: "center", marginTop: 12, marginBottom: 8 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 2, borderBottomColor: colors.border },
   headerSubtitle: { ...typography.monoPrimary.label, fontSize: 10, color: colors.primary, marginBottom: 2 },
-  headerTitle: { ...typography.display.md, fontSize: 20, color: colors.textPrimary },
+  headerTitle: { ...typography.heading.lg, color: colors.textPrimary },
   form: { padding: 20, paddingBottom: 60 },
   label: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textSecondary, marginBottom: 8, marginTop: 4 },
   chipRow: { flexDirection: 'row', gap: 8, marginBottom: 16, flexWrap: 'wrap' },

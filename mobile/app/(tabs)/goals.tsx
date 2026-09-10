@@ -5,11 +5,14 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
-import { Plus, Target, TrendingUp } from "lucide-react-native";
+import { Plus, Target, TrendingUp, ShieldCheck } from "lucide-react-native";
 import { useGoals, useDeleteGoal } from "../../src/api/hooks/useGoals";
 import { GoalCard } from "../../src/components/goals/GoalCard";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
+import { Card } from "../../src/components/ui/Card";
+import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
+import { typography } from "../../src/theme/typography";
 import { formatCurrency } from "../../src/utils/currency";
 import type { Goal } from "../../src/api/client";
 
@@ -21,20 +24,31 @@ export default function GoalsScreen() {
 
   const totalTarget = goals.reduce((s, g) => s + Number(g.target_amount ?? 0), 0);
   const totalSaved = goals.reduce((s, g) => s + Number(g.current_amount ?? 0), 0);
-  const completed = goals.filter((g) => Number((g as any).progress_percentage ?? g.percentage_completed ?? 0) >= 100).length;
+  const totalRemaining = Math.max(0, totalTarget - totalSaved);
+  const overallPct = totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 100)) : 0;
+
+  const completed = goals.filter((g) => {
+    const cur = Number(g.current_amount ?? 0);
+    const tgt = Number(g.target_amount ?? 1);
+    return (cur / tgt) >= 1 || Number((g as any).progress_percentage ?? g.percentage_completed ?? 0) >= 100;
+  }).length;
 
   const handleDelete = (goal: Goal) => {
-    Alert.alert("Delete Goal", "Remove " + ((goal as any).name ?? goal.title ?? "this goal") + "? This cannot be undone.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () =>
-          deleteMutation.mutate(goal.id!, {
-            onError: (e: any) => Alert.alert("Error", e.message),
-          }),
-      },
-    ]);
+    Alert.alert(
+      "Delete Goal",
+      "Are you sure you want to remove " + ((goal as any).name ?? goal.title ?? "this goal") + "?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () =>
+            deleteMutation.mutate(goal.id!, {
+              onError: (e: any) => Alert.alert("Error", e.message || "Failed to delete goal."),
+            }),
+        },
+      ]
+    );
   };
 
   const handleEdit = (goal: Goal) => {
@@ -46,58 +60,81 @@ export default function GoalsScreen() {
       <OfflineBanner />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 14 }]}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} />}
+        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} colors={[colors.primary]} />}
       >
+        {/* Header */}
         <View style={styles.headerRow}>
-          <Text style={styles.title}>Savings Goals</Text>
+          <View>
+            <Text style={styles.headerSubtitle}>[ SAVINGS GOALS ]</Text>
+            <Text style={styles.title}>Goal Trackers</Text>
+          </View>
           <TouchableOpacity
             style={styles.addBtn}
             onPress={() => router.push("/modal/goal-form")}
             accessibilityLabel="Add new savings goal"
             accessibilityRole="button"
           >
-            <Plus size={18} color="#090D16" strokeWidth={2.5} />
+            <Plus size={14} color="#090D16" strokeWidth={2.5} />
+            <Text style={styles.addBtnText}>ADD GOAL</Text>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.summaryRow}>
-          <View style={styles.summaryItem}>
-            <Target size={16} color={colors.primary} />
-            <View>
-              <Text style={styles.summaryLabel}>Total Target</Text>
-              <Text style={styles.summaryValue}>{formatCurrency(totalTarget)}</Text>
+        {/* Ultra-Compact Savings Summary Card */}
+        {goals && goals.length > 0 ? (
+          <Card style={styles.summaryCard}>
+            <View style={styles.summaryTopRow}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Target size={14} color={colors.primary} />
+                <Text style={styles.summaryTitle}>TOTAL SAVINGS PROGRESS</Text>
+              </View>
+              <Text style={styles.summaryPercent}>
+                {overallPct}% SAVED
+              </Text>
             </View>
-          </View>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryItem}>
-            <TrendingUp size={16} color={colors.secondary} />
-            <View>
-              <Text style={styles.summaryLabel}>Total Saved</Text>
-              <Text style={[styles.summaryValue, { color: colors.primary }]}>{formatCurrency(totalSaved)}</Text>
-            </View>
-          </View>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryItem}>
-            <View>
-              <Text style={styles.summaryLabel}>Completed</Text>
-              <Text style={styles.summaryValue}>{completed} / {goals.length}</Text>
-            </View>
-          </View>
-        </View>
 
-        {isLoading ? (
+            {/* Progress track bar */}
+            <View style={styles.poolTrack}>
+              <View
+                style={[
+                  styles.poolFill,
+                  {
+                    width: `${overallPct}%`,
+                  },
+                ]}
+              />
+            </View>
+
+            <View style={styles.summaryMetricsRow}>
+              <Text style={styles.summaryMetricText}>
+                Saved: <Text style={{ color: colors.primary, fontWeight: '700' }}>{formatCurrency(totalSaved)}</Text>
+              </Text>
+              <Text style={styles.summaryMetricText}>
+                Target: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{formatCurrency(totalTarget)}</Text>
+              </Text>
+              <Text style={styles.summaryMetricText}>
+                Done: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{completed}/{goals.length}</Text>
+              </Text>
+            </View>
+          </Card>
+        ) : null}
+
+        {isLoading && goals.length === 0 ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
         ) : goals.length === 0 ? (
-          <View style={styles.empty}>
-            <Target size={48} color={colors.border} />
-            <Text style={styles.emptyTitle}>No savings goals yet</Text>
+          <Card style={styles.emptyCard}>
+            <View style={styles.emptyIconBox}>
+              <Target size={36} color={colors.primary} />
+            </View>
+            <Text style={styles.emptyTitle}>No Savings Goals Created</Text>
             <Text style={styles.emptyDesc}>
-              Set a goal and track your progress toward financial milestones.
+              Set up dedicated targets for your emergency funds, big purchases, or long-term financial milestones.
             </Text>
-            <TouchableOpacity style={styles.emptyBtn} onPress={() => router.push("/modal/goal-form")}>
-              <Text style={styles.emptyBtnText}>Add First Goal</Text>
-            </TouchableOpacity>
-          </View>
+            <Button
+              title="SET FIRST SAVINGS GOAL"
+              onPress={() => router.push("/modal/goal-form")}
+              style={{ marginTop: 12 }}
+            />
+          </Card>
         ) : (
           goals.map((goal) => (
             <GoalCard key={goal.id} goal={goal} onEdit={handleEdit} onDelete={handleDelete} />
@@ -109,19 +146,118 @@ export default function GoalsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, paddingBottom: 100 },
-  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
-  title: { fontSize: 24, fontWeight: "800", color: colors.textPrimary },
-  addBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, justifyContent: "center", alignItems: "center" },
-  summaryRow: { flexDirection: "row", backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, marginBottom: 20, alignItems: "center" },
-  summaryItem: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8 },
-  summaryDivider: { width: 1, height: 30, backgroundColor: colors.border, marginHorizontal: 8 },
-  summaryLabel: { fontSize: 10, color: colors.textMuted, marginBottom: 2 },
-  summaryValue: { fontSize: 13, fontWeight: "700", color: colors.textPrimary },
-  empty: { alignItems: "center", paddingVertical: 60, gap: 12 },
-  emptyTitle: { fontSize: 18, fontWeight: "700", color: colors.textPrimary },
-  emptyDesc: { fontSize: 14, color: colors.textMuted, textAlign: "center", maxWidth: 260 },
-  emptyBtn: { backgroundColor: colors.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, marginTop: 8 },
-  emptyBtnText: { color: "#090D16", fontWeight: "700", fontSize: 15 },
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    padding: 16,
+    paddingBottom: 80,
+  },
+  headerRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  headerSubtitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 9,
+    color: colors.primary,
+    marginBottom: 1,
+  },
+  title: {
+    ...typography.heading.md,
+    color: colors.textPrimary,
+  },
+  addBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 2,
+    backgroundColor: colors.primary,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  addBtnText: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: "#090D16",
+  },
+  summaryCard: {
+    padding: 12,
+    marginBottom: 12,
+  },
+  summaryTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  summaryTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.textPrimary,
+  },
+  summaryPercent: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.primary,
+  },
+  poolTrack: {
+    height: 6,
+    backgroundColor: colors.background,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  poolFill: {
+    height: '100%',
+    backgroundColor: colors.primary,
+    borderRadius: 1,
+  },
+  summaryMetricsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  summaryMetricText: {
+    ...typography.monoPrimary.label,
+    fontSize: 9,
+    color: colors.textMuted,
+  },
+  emptyCard: {
+    alignItems: "center",
+    padding: 32,
+    marginTop: 10,
+  },
+  emptyIconBox: {
+    width: 56,
+    height: 56,
+    borderRadius: 2,
+    backgroundColor: `${colors.primary}15`,
+    borderWidth: 1,
+    borderColor: `${colors.primary}40`,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+  emptyTitle: {
+    ...typography.heading.md,
+    fontSize: 16,
+    color: colors.textPrimary,
+    marginBottom: 6,
+    textAlign: "center",
+  },
+  emptyDesc: {
+    ...typography.body.sm,
+    color: colors.textMuted,
+    textAlign: "center",
+    maxWidth: 260,
+    marginBottom: 12,
+  },
 });

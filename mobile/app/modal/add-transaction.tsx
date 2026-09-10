@@ -11,7 +11,7 @@ import {
   Switch,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Trash2, AlertCircle } from 'lucide-react-native';
+import { X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Trash2, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import {
   useCategories,
@@ -25,153 +25,158 @@ import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type TransactionKind = 'expense' | 'income' | 'transfer';
 
 export default function AddTransactionModal() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id?: string }>();
-  const isEdit = Boolean(id);
+  const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ id?: string; type?: string }>();
+  const isEdit = !!params.id;
 
-  const { data: existingTx } = useTransaction(id);
+  const [type, setType] = useState<TransactionKind>((params.type as TransactionKind) || 'expense');
+  const [amount, setAmount] = useState('');
+  const [selectedAccountId, setSelectedAccountId] = useState('');
+  const [selectedToAccountId, setSelectedToAccountId] = useState('');
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [payee, setPayee] = useState('');
+  const [description, setDescription] = useState('');
+  const [reference, setReference] = useState('');
+  const [notes, setNotes] = useState('');
+  const [tags, setTags] = useState('');
+  const [transactionDate, setTransactionDate] = useState(new Date().toISOString().split('T')[0]);
+  const [isRecurring, setIsRecurring] = useState(false);
+  const [generalError, setGeneralError] = useState('');
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
+
   const { data: accountsData } = useAccounts();
-  const { data: categories } = useCategories();
+  const accounts = accountsData?.accounts ?? [];
+  const { data: categories = [] } = useCategories();
+  const { data: existingTx } = useTransaction(params.id);
 
   const createMutation = useCreateTransaction();
   const updateMutation = useUpdateTransaction();
   const deleteMutation = useDeleteTransaction();
-  const isPending =
-    createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
-  const accounts: any[] = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
-  const categoriesList: any[] = Array.isArray(categories) ? categories : [];
+  const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
-  const [type, setType] = useState<TransactionKind>('expense');
-  const [amount, setAmount] = useState('');
-  const [description, setDescription] = useState('');
-  const [selectedAccountId, setSelectedAccountId] = useState<string>('');
-  const [selectedToAccountId, setSelectedToAccountId] = useState<string>('');
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('');
-  const [payee, setPayee] = useState('');
-  const [transactionDate, setTransactionDate] = useState<string>(
-    new Date().toISOString().split('T')[0]
-  );
-  const [reference, setReference] = useState('');
-  const [notes, setNotes] = useState('');
-  const [tags, setTags] = useState('');
-  const [isRecurring, setIsRecurring] = useState(false);
-
-  const [generalError, setGeneralError] = useState<string | null>(null);
-
-  // Pre-fill fields when editing an existing transaction
+  // Pre-fill existing data in edit mode
   useEffect(() => {
-    if (existingTx) {
-      const rawType = (existingTx.type as string);
-      const txType: TransactionKind =
-        rawType === 'credit' || rawType === 'income'
-          ? 'income'
-          : rawType === 'transfer'
-          ? 'transfer'
-          : 'expense';
-
+    if (existingTx && isEdit) {
+      const tx = existingTx as any;
+      const txType: TransactionKind = tx.type === 'income' ? 'income' : tx.type === 'transfer' ? 'transfer' : 'expense';
       setType(txType);
-      setAmount(String(existingTx.amount ?? ''));
-      setDescription(existingTx.description ?? '');
-      setSelectedAccountId(existingTx.account_id ?? '');
-      setSelectedToAccountId((existingTx as any).to_account_id ?? '');
-      setSelectedCategoryId(existingTx.category_id ?? '');
-      setPayee((existingTx as any).payee ?? '');
-      setTransactionDate(
-        existingTx.transaction_date ? existingTx.transaction_date.split('T')[0] : new Date().toISOString().split('T')[0]
-      );
-      setReference((existingTx as any).reference ?? '');
-      setNotes((existingTx as any).notes ?? '');
-      const rawTags = (existingTx as any).tags;
-      setTags(Array.isArray(rawTags) ? rawTags.join(', ') : rawTags ?? '');
-      setIsRecurring((existingTx as any).is_recurring ?? false);
+      setAmount(String(tx.amount || ''));
+      setSelectedAccountId(tx.account_id || '');
+      setSelectedToAccountId(tx.to_account_id || '');
+      setSelectedCategoryId(tx.category_id || '');
+      setPayee(tx.payee || '');
+      setDescription(tx.description || '');
+      setReference(tx.reference || '');
+      setNotes(tx.notes || '');
+      setTags(Array.isArray(tx.tags) ? tx.tags.join(', ') : (tx.tags || ''));
+      if (tx.transaction_date) {
+        setTransactionDate(tx.transaction_date.split('T')[0]);
+      }
+      setIsRecurring(!!tx.is_recurring);
     }
-  }, [existingTx]);
+  }, [existingTx, isEdit]);
 
-  const filteredCategories: any[] = categoriesList.filter((c: any) => c.type === type);
+  // Set default selection when accounts/categories load
+  useEffect(() => {
+    if (accounts.length > 0 && !selectedAccountId) {
+      setSelectedAccountId(accounts[0].id || '');
+    }
+  }, [accounts, selectedAccountId]);
 
-  const handleSubmit = () => {
-    setGeneralError(null);
-    const numericAmount = parseFloat(amount);
-    if (isNaN(numericAmount) || numericAmount <= 0) {
-      setGeneralError('Please enter a valid amount greater than zero.');
+  const filteredCategories = categories.filter((c) => {
+    if (type === 'expense') return c.type === 'expense' || !c.type;
+    if (type === 'income') return c.type === 'income' || !c.type;
+    return true;
+  });
+
+  useEffect(() => {
+    if (filteredCategories.length > 0 && !selectedCategoryId) {
+      setSelectedCategoryId(filteredCategories[0].id || '');
+    }
+  }, [filteredCategories, selectedCategoryId]);
+
+  const currency = accounts.find((a) => a.id === (selectedAccountId || accounts[0]?.id))?.currency || 'BDT';
+
+  const handleSubmit = async () => {
+    setGeneralError('');
+
+    const parsedAmount = parseFloat(amount);
+    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+      setGeneralError('Please enter a valid amount greater than 0.');
       return;
     }
 
     const accountId = selectedAccountId || accounts[0]?.id;
     if (!accountId) {
-      setGeneralError('Please create or select a funding account.');
+      setGeneralError('Please select a valid account.');
       return;
     }
-
-    if (type === 'transfer' && !selectedToAccountId) {
-      setGeneralError('Please select a destination account for transfer.');
-      return;
-    }
-
-    const categoryId = type !== 'transfer' ? (selectedCategoryId || filteredCategories[0]?.id) : undefined;
-    const backendType = type === 'income' ? 'credit' : type === 'transfer' ? 'transfer' : 'debit';
-
-    const parsedTags = tags ? tags.split(',').map((t) => t.trim()).filter(Boolean) : undefined;
 
     const payload: any = {
+      type,
+      amount: parsedAmount,
       account_id: accountId,
-      to_account_id: type === 'transfer' ? selectedToAccountId : undefined,
-      category_id: categoryId,
-      type: backendType,
-      amount: numericAmount,
-      transaction_date: transactionDate || new Date().toISOString().split('T')[0],
-      description: description.trim() || undefined,
+      transaction_date: transactionDate,
       payee: payee.trim() || undefined,
+      description: (description.trim() || payee.trim() || (type.toUpperCase() + ' transaction')),
       reference: reference.trim() || undefined,
       notes: notes.trim() || undefined,
-      tags: parsedTags,
+      tags: tags.trim() ? tags.split(',').map((t) => t.trim()).filter(Boolean) : undefined,
       is_recurring: isRecurring,
+      currency,
     };
 
-    if (isEdit && id) {
-      updateMutation.mutate(
-        { id, payload },
-        {
-          onSuccess: () => router.back(),
-          onError: (err: any) => {
-            const msg = getErrorMessage(err, 'Failed to update transaction.');
-            setGeneralError(msg);
-            Alert.alert('Update Failed', msg);
-          },
-        }
-      );
+    if (type === 'transfer') {
+      if (!selectedToAccountId) {
+        setGeneralError('Please select a destination (To) account for transfer.');
+        return;
+      }
+      if (selectedToAccountId === accountId) {
+        setGeneralError('Source and destination accounts must be different.');
+        return;
+      }
+      payload.to_account_id = selectedToAccountId;
     } else {
-      createMutation.mutate(payload, {
-        onSuccess: () => router.back(),
-        onError: (err: any) => {
-          const msg = getErrorMessage(err, 'Failed to record transaction.');
-          setGeneralError(msg);
-          Alert.alert('Failed to Record', msg);
-        },
-      });
+      const catId = selectedCategoryId || filteredCategories[0]?.id;
+      if (catId) payload.category_id = catId;
+    }
+
+    try {
+      if (isEdit && params.id) {
+        await updateMutation.mutateAsync({ id: params.id, ...payload });
+      } else {
+        await createMutation.mutateAsync(payload);
+      }
+      router.back();
+    } catch (err: any) {
+      setGeneralError(getErrorMessage(err, 'Failed to save transaction. Please check inputs.'));
     }
   };
 
   const handleDelete = () => {
-    if (!id) return;
+    if (!params.id) return;
     Alert.alert(
       'Delete Transaction',
-      'Are you sure you want to delete this transaction record? Account balances will be recalculated.',
+      'Are you sure you want to delete this transaction record?',
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => {
-            deleteMutation.mutate(id, {
-              onSuccess: () => router.back(),
-              onError: (err: any) => Alert.alert('Error', err.message || 'Failed to delete transaction.'),
-            });
+          onPress: async () => {
+            try {
+              await deleteMutation.mutateAsync(params.id!);
+              router.back();
+            } catch (err: any) {
+              setGeneralError(getErrorMessage(err, 'Failed to delete transaction.'));
+            }
           },
         },
       ]
@@ -208,7 +213,7 @@ export default function AddTransactionModal() {
             style={[styles.typeButton, type === 'expense' ? styles.typeButtonExpense : null]}
             onPress={() => setType('expense')}
           >
-            <ArrowUpRight size={16} color={type === 'expense' ? '#FFFFFF' : colors.textSecondary} />
+            <ArrowUpRight size={14} color={type === 'expense' ? '#FFFFFF' : colors.textSecondary} />
             <Text style={[styles.typeText, type === 'expense' ? styles.typeTextActive : null]}>
               EXPENSE
             </Text>
@@ -218,7 +223,7 @@ export default function AddTransactionModal() {
             style={[styles.typeButton, type === 'income' ? styles.typeButtonIncome : null]}
             onPress={() => setType('income')}
           >
-            <ArrowDownLeft size={16} color={type === 'income' ? '#FFFFFF' : colors.textSecondary} />
+            <ArrowDownLeft size={14} color={type === 'income' ? '#FFFFFF' : colors.textSecondary} />
             <Text style={[styles.typeText, type === 'income' ? styles.typeTextActive : null]}>
               INCOME
             </Text>
@@ -228,7 +233,7 @@ export default function AddTransactionModal() {
             style={[styles.typeButton, type === 'transfer' ? styles.typeButtonTransfer : null]}
             onPress={() => setType('transfer')}
           >
-            <ArrowLeftRight size={16} color={type === 'transfer' ? '#FFFFFF' : colors.textSecondary} />
+            <ArrowLeftRight size={14} color={type === 'transfer' ? '#FFFFFF' : colors.textSecondary} />
             <Text style={[styles.typeText, type === 'transfer' ? styles.typeTextActive : null]}>
               TRANSFER
             </Text>
@@ -236,6 +241,7 @@ export default function AddTransactionModal() {
         </View>
 
         {/* Big Amount Input */}
+        <Text style={styles.inputLabel}>AMOUNT ({currency})</Text>
         <View style={styles.amountContainer}>
           <Text
             style={[
@@ -250,6 +256,7 @@ export default function AddTransactionModal() {
             keyboardType="decimal-pad"
             value={amount}
             onChangeText={setAmount}
+            containerStyle={{ flex: 1, marginBottom: 0 }}
             style={styles.amountInput}
             autoFocus={!isEdit}
           />
@@ -257,34 +264,22 @@ export default function AddTransactionModal() {
 
         {/* Account Selector Pills */}
         <Text style={styles.inputLabel}>{type === 'transfer' ? 'From Account' : 'Account'}</Text>
-        {accounts.length === 0 ? (
-          <View style={styles.noAccountBox}>
-            <Text style={styles.noAccountText}>No accounts found. Create an account first.</Text>
-            <TouchableOpacity
-              style={styles.createAccountLink}
-              onPress={() => router.push('/modal/account-form')}
-            >
-              <Text style={styles.createAccountLinkText}>+ ADD ACCOUNT</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
-            {accounts.map((acc) => {
-              const isSelected = (selectedAccountId || accounts[0]?.id) === acc.id;
-              return (
-                <TouchableOpacity
-                  key={acc.id}
-                  style={[styles.pill, isSelected ? styles.pillActive : null]}
-                  onPress={() => setSelectedAccountId(acc.id || '')}
-                >
-                  <Text style={[styles.pillText, isSelected ? styles.pillTextActive : null]}>
-                    {acc.name.toUpperCase()}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        )}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
+          {accounts.map((acc) => {
+            const isSelected = (selectedAccountId || accounts[0]?.id) === acc.id;
+            return (
+              <TouchableOpacity
+                key={acc.id}
+                style={[styles.pill, isSelected ? styles.pillActive : null]}
+                onPress={() => setSelectedAccountId(acc.id || '')}
+              >
+                <Text style={[styles.pillText, isSelected ? styles.pillTextActive : null]}>
+                  {(acc.name || '').toUpperCase()}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
 
         {/* Destination Account selector for Transfer */}
         {type === 'transfer' && (
@@ -302,7 +297,7 @@ export default function AddTransactionModal() {
                       onPress={() => setSelectedToAccountId(acc.id || '')}
                     >
                       <Text style={[styles.pillText, isSelected ? styles.pillTextActive : null]}>
-                        {acc.name.toUpperCase()}
+                        {(acc.name || '').toUpperCase()}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -334,93 +329,112 @@ export default function AddTransactionModal() {
           </>
         )}
 
+        {/* Quick Description Input */}
         <Input
-          label="Date (YYYY-MM-DD)"
-          placeholder="2026-09-10"
-          value={transactionDate}
-          onChangeText={setTransactionDate}
+          label="Description / Merchant"
+          placeholder="e.g. Starburst Supermarket, Uber, Rent"
+          value={description || payee}
+          onChangeText={(txt) => {
+            setDescription(txt);
+            if (!payee) setPayee(txt);
+          }}
         />
 
-        <Input
-          label="Payee / Merchant (optional)"
-          placeholder="e.g. Starburst Supermarket, Uber, Amazon"
-          value={payee}
-          onChangeText={setPayee}
-        />
+        {/* Expandable Optional Details Toggle */}
+        <TouchableOpacity
+          style={styles.moreDetailsToggle}
+          onPress={() => setShowMoreDetails(!showMoreDetails)}
+          activeOpacity={0.7}
+        >
+          {showMoreDetails ? <ChevronUp size={14} color={colors.primary} /> : <ChevronDown size={14} color={colors.primary} />}
+          <Text style={styles.moreDetailsText}>
+            {showMoreDetails ? 'HIDE OPTIONAL DETAILS' : '+ MORE DETAILS (DATE, NOTES, TAGS)'}
+          </Text>
+        </TouchableOpacity>
 
-        <Input
-          label="Description / Title"
-          placeholder="e.g. Monthly Grocery Restock"
-          value={description}
-          onChangeText={setDescription}
-        />
+        {showMoreDetails && (
+          <View style={styles.moreDetailsContainer}>
+            <Input
+              label="Date (YYYY-MM-DD)"
+              placeholder="2026-09-10"
+              value={transactionDate}
+              onChangeText={setTransactionDate}
+            />
 
-        <Input
-          label="Reference Number (optional)"
-          placeholder="e.g. TXN-984210"
-          value={reference}
-          onChangeText={setReference}
-        />
+            <Input
+              label="Payee / Merchant"
+              placeholder="e.g. Starburst Supermarket, Uber, Amazon"
+              value={payee}
+              onChangeText={setPayee}
+            />
 
-        <Input
-          label="Notes (optional)"
-          placeholder="Additional comments or context..."
-          value={notes}
-          onChangeText={setNotes}
-          multiline
-          numberOfLines={2}
-        />
+            <Input
+              label="Reference Number"
+              placeholder="e.g. TXN-984210"
+              value={reference}
+              onChangeText={setReference}
+            />
 
-        <Input
-          label="Tags (comma separated)"
-          placeholder="food, grocery, essential"
-          value={tags}
-          onChangeText={setTags}
-        />
+            <Input
+              label="Notes"
+              placeholder="Additional comments or context..."
+              value={notes}
+              onChangeText={setNotes}
+              multiline
+              numberOfLines={2}
+            />
 
-        {/* Is Recurring Switch */}
-        <View style={styles.switchRow}>
-          <View style={styles.switchInfo}>
-            <Text style={styles.switchTitle}>Recurring Transaction</Text>
-            <Text style={styles.switchSubtitle}>Flag this transaction as part of a recurring schedule</Text>
+            <Input
+              label="Tags (comma separated)"
+              placeholder="food, grocery, essential"
+              value={tags}
+              onChangeText={setTags}
+            />
+
+            {/* Is Recurring Switch */}
+            <View style={styles.switchRow}>
+              <View style={styles.switchInfo}>
+                <Text style={styles.switchTitle}>Recurring Transaction</Text>
+                <Text style={styles.switchSubtitle}>Flag this transaction as part of a recurring schedule</Text>
+              </View>
+              <Switch
+                value={isRecurring}
+                onValueChange={setIsRecurring}
+                trackColor={{ false: colors.border, true: colors.primary }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
           </View>
-          <Switch
-            value={isRecurring}
-            onValueChange={setIsRecurring}
-            trackColor={{ false: colors.border, true: colors.primary }}
-            thumbColor="#FFFFFF"
-          />
-        </View>
-
-        <View style={styles.buttonStack}>
-          <Button
-            title={
-              isEdit
-                ? 'UPDATE TRANSACTION'
-                : type === 'expense'
-                ? 'RECORD EXPENSE'
-                : type === 'income'
-                ? 'RECORD INCOME'
-                : 'RECORD TRANSFER'
-            }
-            onPress={handleSubmit}
-            loading={isPending}
-          />
-
-          {isEdit && (
-            <TouchableOpacity
-              style={styles.deleteBtn}
-              onPress={handleDelete}
-              disabled={isPending}
-            >
-              <Trash2 size={16} color={colors.danger} />
-              <Text style={styles.deleteBtnText}>DELETE TRANSACTION</Text>
-            </TouchableOpacity>
-          )}
-
-          <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
-        </View>
+        )}
       </ScrollView>
+
+      {/* Sticky Bottom Action Bar — ALWAYS 100% VISIBLE WITHOUT SCROLLING */}
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom + 8, 14) }]}>
+        <Button
+          title={
+            isEdit
+              ? 'UPDATE TRANSACTION'
+              : type === 'expense'
+              ? 'RECORD EXPENSE'
+              : type === 'income'
+              ? 'RECORD INCOME'
+              : 'RECORD TRANSFER'
+          }
+          onPress={handleSubmit}
+          loading={isPending}
+        />
+
+        {isEdit && (
+          <TouchableOpacity
+            style={styles.deleteBtn}
+            onPress={handleDelete}
+            disabled={isPending}
+          >
+            <Trash2 size={14} color={colors.danger} />
+            <Text style={styles.deleteBtnText}>DELETE TRANSACTION</Text>
+          </TouchableOpacity>
+        )}
+      </View>
     </KeyboardAvoidingView>
   );
 }
@@ -443,7 +457,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingBottom: 14,
     borderBottomWidth: 2,
     borderBottomColor: colors.border,
   },
@@ -454,28 +468,20 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   title: {
-    ...typography.display.md,
-    fontSize: 20,
+    ...typography.heading.lg,
     color: colors.textPrimary,
   },
   closeButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 2,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    justifyContent: 'center',
-    alignItems: 'center',
+    padding: 4,
   },
   scrollContent: {
     padding: 20,
-    paddingBottom: 60,
+    paddingBottom: 16,
   },
   typeSelector: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   typeButton: {
     flex: 1,
@@ -485,7 +491,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingVertical: 10,
     borderRadius: 2,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
@@ -513,15 +519,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 16,
+    gap: 8,
   },
   currencyPrefix: {
     ...typography.monoPrimary.hero,
-    fontSize: 32,
-    marginRight: 8,
+    fontSize: 24,
   },
   amountInput: {
-    flex: 1,
-    height: 60,
+    height: 48,
+    fontSize: 20,
+    fontWeight: '700',
   },
   inputLabel: {
     ...typography.monoPrimary.label,
@@ -539,8 +546,8 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 2,
     backgroundColor: colors.surface,
-    borderColor: colors.border,
     borderWidth: 1,
+    borderColor: colors.border,
     marginRight: 8,
   },
   pillActive: {
@@ -550,18 +557,43 @@ const styles = StyleSheet.create({
   pillText: {
     ...typography.monoPrimary.label,
     fontSize: 11,
-    color: colors.textSecondary,
+    color: colors.textMuted,
   },
   pillTextActive: {
-    color: '#FFFFFF',
+    color: '#090D16',
+    fontWeight: '700',
+  },
+  moreDetailsToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 2,
+    marginTop: 4,
+    marginBottom: 14,
+  },
+  moreDetailsText: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.primary,
+  },
+  moreDetailsContainer: {
+    marginTop: 4,
   },
   switchRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    paddingHorizontal: 14,
+    backgroundColor: colors.surface,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
     marginBottom: 16,
   },
   switchInfo: {
@@ -578,16 +610,20 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     marginTop: 2,
   },
-  buttonStack: {
-    marginTop: 16,
-    gap: 10,
+  bottomBar: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    backgroundColor: colors.background,
+    borderTopWidth: 2,
+    borderTopColor: colors.border,
+    gap: 8,
   },
   deleteBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
+    gap: 6,
+    paddingVertical: 10,
     borderRadius: 2,
     borderWidth: 1,
     borderColor: `${colors.danger}60`,
@@ -595,7 +631,7 @@ const styles = StyleSheet.create({
   },
   deleteBtnText: {
     ...typography.monoPrimary.label,
-    fontSize: 11,
+    fontSize: 10,
     color: colors.danger,
   },
   errorBanner: {
@@ -616,34 +652,9 @@ const styles = StyleSheet.create({
     color: colors.danger,
     fontWeight: '600',
   },
-  noAccountBox: {
-    backgroundColor: `${colors.warning}10`,
-    borderWidth: 1,
-    borderColor: `${colors.warning}30`,
-    padding: 12,
-    borderRadius: 2,
-    marginBottom: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  noAccountText: {
-    flex: 1,
-    fontSize: 12,
-    color: colors.textSecondary,
-    fontWeight: '500',
-  },
-  createAccountLink: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 2,
-  },
   createAccountLinkText: {
     ...typography.monoPrimary.label,
     fontSize: 11,
-    color: '#FFFFFF',
+    color: '#090D16',
   },
 });
-

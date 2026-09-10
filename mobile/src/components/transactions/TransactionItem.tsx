@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowDownLeft, ArrowUpRight, Repeat, Paperclip } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowUpRight, Repeat, Paperclip, Edit2, Trash2 } from 'lucide-react-native';
 import type { Transaction } from '../../api/client';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
@@ -11,6 +11,8 @@ import { formatDate } from '../../utils/dates';
 interface TransactionItemProps {
   transaction: Transaction;
   onPress?: () => void;
+  onEdit?: (transaction: Transaction) => void;
+  onDelete?: (transaction: Transaction) => void;
 }
 
 // Transaction type schema is: 'income' | 'expense' | 'transfer'
@@ -22,9 +24,9 @@ function getTransactionKind(type?: string): 'income' | 'expense' | 'transfer' {
 
 /**
  * ZoraFund TransactionItem — aligned with the web's TransactionLedgerWidget row.
- * Style: mono uppercase type pill, mono amount, hard bottom border row.
+ * Style: mono uppercase type pill, mono amount, hard bottom border row, side-by-side actions.
  */
-export function TransactionItem({ transaction, onPress }: TransactionItemProps) {
+export function TransactionItem({ transaction, onPress, onEdit, onDelete }: TransactionItemProps) {
   const router = useRouter();
   const kind = getTransactionKind(transaction.type);
 
@@ -45,11 +47,27 @@ export function TransactionItem({ transaction, onPress }: TransactionItemProps) 
     kind === 'expense' ? styles.pillTextExpense :
     styles.pillTextTransfer;
 
+  const handleEditPress = (e: any) => {
+    e.stopPropagation();
+    if (onEdit) {
+      onEdit(transaction);
+    } else if (transaction.id) {
+      router.push({ pathname: '/modal/add-transaction', params: { id: transaction.id } });
+    }
+  };
+
+  const handleDeletePress = (e: any) => {
+    e.stopPropagation();
+    if (onDelete) {
+      onDelete(transaction);
+    }
+  };
+
   const handlePress = () => {
     if (onPress) {
       onPress();
     } else if (transaction.id) {
-      router.push({ pathname: '/modal/transaction-detail', params: { id: transaction.id } });
+      router.push({ pathname: '/modal/add-transaction', params: { id: transaction.id } });
     }
   };
 
@@ -59,10 +77,10 @@ export function TransactionItem({ transaction, onPress }: TransactionItemProps) 
     Repeat;
 
   return (
-    <TouchableOpacity style={styles.row} onPress={handlePress} activeOpacity={0.7}>
+    <TouchableOpacity style={styles.row} onPress={handlePress} activeOpacity={0.75}>
       {/* Icon mark */}
       <View style={[styles.iconMark, { backgroundColor: `${amountColor}18` }]}>
-        <Icon size={15} color={amountColor} />
+        <Icon size={14} color={amountColor} />
       </View>
 
       {/* Description + meta */}
@@ -87,14 +105,35 @@ export function TransactionItem({ transaction, onPress }: TransactionItemProps) 
         </View>
       </View>
 
-      {/* Amount + account */}
-      <View style={styles.right}>
-        <Text style={[styles.amount, { color: amountColor }]}>
-          {prefix}{formatCurrency(transaction.amount || 0, transaction.currency || 'BDT')}
-        </Text>
-        {transaction.account?.name && (
-          <Text style={styles.account} numberOfLines={1}>{transaction.account.name}</Text>
-        )}
+      {/* Right Group: Amount + Account + Actions */}
+      <View style={styles.rightGroup}>
+        <View style={styles.rightInfo}>
+          <Text style={[styles.amount, { color: amountColor }]}>
+            {prefix}{formatCurrency(transaction.amount || 0, transaction.currency || 'BDT')}
+          </Text>
+          {transaction.account?.name && (
+            <Text style={styles.account} numberOfLines={1}>{transaction.account.name}</Text>
+          )}
+        </View>
+
+        <View style={styles.actions}>
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={handleEditPress}
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+          >
+            <Edit2 size={11} color={colors.textSecondary} />
+          </TouchableOpacity>
+          {onDelete != null && (
+            <TouchableOpacity
+              style={styles.actionBtn}
+              onPress={handleDeletePress}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            >
+              <Trash2 size={11} color={colors.danger} />
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -104,24 +143,24 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 11,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-    gap: 12,
+    gap: 8,
   },
   iconMark: {
-    width: 34,
-    height: 34,
+    width: 32,
+    height: 32,
     borderRadius: 2,
     justifyContent: 'center',
     alignItems: 'center',
-    // Sharp square — matches web's hard-edged iconography
     borderWidth: 1,
     borderColor: colors.border,
   },
   details: {
     flex: 1,
     gap: 3,
+    paddingRight: 4,
   },
   titleRow: {
     flexDirection: 'row',
@@ -130,26 +169,23 @@ const styles = StyleSheet.create({
   },
   description: {
     flex: 1,
-    fontSize: 13,
-    fontWeight: '600',
+    ...typography.heading.card,
     color: colors.textPrimary,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     flexWrap: 'wrap',
   },
-  // StatusPill — matches web's mono uppercase colored pill
   typePill: {
     paddingHorizontal: 5,
-    paddingVertical: 2,
+    paddingVertical: 1,
     borderWidth: 1,
-    borderRadius: 1,
+    borderRadius: 2,
   },
   typePillText: {
     ...typography.monoPrimary.tiny,
-    letterSpacing: 0.8,
   },
   pillIncome:      { borderColor: colors.income,    backgroundColor: 'rgba(16,185,129,0.12)' },
   pillExpense:     { borderColor: colors.expense,   backgroundColor: 'rgba(244,63,94,0.12)' },
@@ -161,23 +197,41 @@ const styles = StyleSheet.create({
   category: {
     ...typography.body.sm,
     color: colors.textMuted,
+    fontSize: 10,
   },
   date: {
     ...typography.monoPrimary.tiny,
     color: colors.textMuted,
-    fontSize: 10,
-    letterSpacing: 0.5,
   },
-  right: {
+  rightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  rightInfo: {
     alignItems: 'flex-end',
     gap: 2,
   },
   amount: {
-    ...typography.monoPrimary.md,
+    ...typography.monoPrimary.sm,
   },
   account: {
     ...typography.monoPrimary.tiny,
     color: colors.textMuted,
-    fontSize: 10,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  actionBtn: {
+    width: 22,
+    height: 22,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

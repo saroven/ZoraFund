@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Scale, Trash2, Edit2, AlertTriangle } from "lucide-react-native";
 import { colors } from "../../theme/colors";
+import { typography } from "../../theme/typography";
 import type { Debt } from "../../api/client";
 import { formatCurrency } from "../../utils/currency";
 
@@ -31,17 +32,13 @@ export function DebtCard({ debt, onEdit, onDelete }: DebtCardProps) {
         </View>
         <View style={styles.actions}>
           {onEdit != null && (
-            <TouchableOpacity onPress={() => onEdit!(debt)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Edit2 size={16} color={colors.textMuted} />
+            <TouchableOpacity style={styles.actionBtn} onPress={() => onEdit!(debt)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+              <Edit2 size={11} color={colors.textSecondary} />
             </TouchableOpacity>
           )}
           {onDelete != null && (
-            <TouchableOpacity
-              onPress={() => onDelete!(debt)}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={{ marginLeft: 12 }}
-            >
-              <Trash2 size={16} color={colors.danger} />
+            <TouchableOpacity style={styles.actionBtn} onPress={() => onDelete!(debt)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+              <Trash2 size={11} color={colors.danger} />
             </TouchableOpacity>
           )}
         </View>
@@ -82,17 +79,27 @@ export function DebtCard({ debt, onEdit, onDelete }: DebtCardProps) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 12 },
-  cardWarning: { borderColor: "rgba(245, 158, 11, 0.35)", backgroundColor: "#141008" },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
-  name: { fontSize: 15, fontWeight: "700", color: colors.textPrimary, flex: 1 },
-  actions: { flexDirection: "row", alignItems: "center" },
-  statsRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 10 },
+  card: { backgroundColor: colors.surface, borderRadius: 2, borderWidth: 2, borderColor: colors.border, padding: 12, marginBottom: 8 },
+  cardWarning: { borderColor: colors.warning, backgroundColor: `${colors.warning}10` },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 6, flex: 1 },
+  name: { ...typography.heading.card, color: colors.textPrimary, flex: 1 },
+  actions: { flexDirection: "row", alignItems: "center", gap: 4 },
+  actionBtn: {
+    width: 22,
+    height: 22,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  statsRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
   stat: { alignItems: "center" },
-  statLabel: { fontSize: 11, color: colors.textMuted, marginBottom: 2 },
-  statValue: { fontSize: 13, fontWeight: "700", color: colors.textPrimary },
-  progressTrack: { height: 6, backgroundColor: colors.border, borderRadius: 3, overflow: "hidden", marginBottom: 4 },
-  progressFill: { height: 6, backgroundColor: colors.primary, borderRadius: 3 },
-  paidLabel: { fontSize: 11, color: colors.textMuted, textAlign: "right" },
+  statLabel: { ...typography.monoPrimary.label, fontSize: 8, color: colors.textMuted, marginBottom: 1 },
+  statValue: { ...typography.monoPrimary.sm, color: colors.textPrimary },
+  progressTrack: { height: 5, backgroundColor: colors.background, borderRadius: 2, borderWidth: 1, borderColor: colors.border, overflow: "hidden", marginBottom: 4 },
+  progressFill: { height: "100%", backgroundColor: colors.primary, borderRadius: 1 },
+  paidLabel: { ...typography.monoPrimary.tiny, color: colors.textMuted, textAlign: "right" },
 });

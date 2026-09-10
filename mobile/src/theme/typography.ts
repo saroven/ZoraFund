@@ -1,39 +1,52 @@
 import { Platform } from 'react-native';
 
 /**
- * ZoraFund Typography System — mirrors the web app's three-font design language:
- *   serif   → display/brand moments (titles, hero numbers)
- *   mono    → data labels, financial figures, status pills
- *   sans    → body text, descriptions
+ * ZoraFund Typography System — Unified Design Tokens:
+ *   sans  → display titles, screen headers, card names, body copy
+ *   mono  → financial figures, percentages, uppercase status pills & badges
  */
+
+const sansFont = Platform.select({ ios: 'System', android: 'sans-serif', default: 'sans-serif' });
+const monoFont = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
+
 export const typography = {
   // Font families
-  serif: Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' }),
-  mono: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-  sans: Platform.select({ ios: 'System', android: 'sans-serif', default: 'sans-serif' }),
+  serif: sansFont, // Standardized to sans-serif across all cards & screens
+  mono: monoFont,
+  sans: sansFont,
 
-  // Display scale (serif) — hero numbers, screen titles
+  // Headings & Screen Titles
+  heading: {
+    xl: { fontFamily: sansFont, fontSize: 24, fontWeight: '700' as const, letterSpacing: -0.3 },
+    lg: { fontFamily: sansFont, fontSize: 20, fontWeight: '700' as const, letterSpacing: -0.2 },
+    md: { fontFamily: sansFont, fontSize: 18, fontWeight: '700' as const },
+    sm: { fontFamily: sansFont, fontSize: 16, fontWeight: '600' as const },
+    card: { fontFamily: sansFont, fontSize: 14, fontWeight: '700' as const },
+  },
+
+  // Display scale — unified to clean sans-serif
   display: {
-    xl:   { fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' }), fontSize: 36, fontWeight: '700' as const, letterSpacing: -0.5 },
-    lg:   { fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' }), fontSize: 28, fontWeight: '700' as const, letterSpacing: -0.5 },
-    md:   { fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' }), fontSize: 22, fontWeight: '700' as const },
+    xl:   { fontFamily: sansFont, fontSize: 24, fontWeight: '700' as const, letterSpacing: -0.3 },
+    lg:   { fontFamily: sansFont, fontSize: 20, fontWeight: '700' as const, letterSpacing: -0.2 },
+    md:   { fontFamily: sansFont, fontSize: 14, fontWeight: '700' as const },
   },
 
-  // Mono scale — all financial numbers, uppercase labels
+  // Mono scale — all financial numbers, tabular amounts, uppercase badges
   monoPrimary: {
-    hero:   { fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }), fontSize: 30, fontWeight: '700' as const, letterSpacing: -0.5 },
-    lg:     { fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }), fontSize: 18, fontWeight: '700' as const },
-    md:     { fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }), fontSize: 14, fontWeight: '700' as const },
-    sm:     { fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }), fontSize: 12, fontWeight: '700' as const },
-    label:  { fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }), fontSize: 10, fontWeight: '700' as const, letterSpacing: 1.2, textTransform: 'uppercase' as const },
-    tiny:   { fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }), fontSize: 9,  fontWeight: '700' as const, letterSpacing: 1.0, textTransform: 'uppercase' as const },
+    hero:   { fontFamily: monoFont, fontSize: 28, fontWeight: '700' as const, letterSpacing: -0.5 },
+    lg:     { fontFamily: monoFont, fontSize: 18, fontWeight: '700' as const },
+    md:     { fontFamily: monoFont, fontSize: 14, fontWeight: '700' as const },
+    sm:     { fontFamily: monoFont, fontSize: 12, fontWeight: '700' as const },
+    label:  { fontFamily: monoFont, fontSize: 10, fontWeight: '700' as const, letterSpacing: 1.2, textTransform: 'uppercase' as const },
+    tiny:   { fontFamily: monoFont, fontSize: 9,  fontWeight: '700' as const, letterSpacing: 1.0, textTransform: 'uppercase' as const },
   },
 
-  // Sans scale — body, descriptions
+  // Sans scale — body text, descriptions, inputs
   body: {
-    lg:   { fontSize: 15, fontWeight: '400' as const, lineHeight: 22 },
-    md:   { fontSize: 13, fontWeight: '400' as const, lineHeight: 19 },
-    sm:   { fontSize: 11, fontWeight: '400' as const, lineHeight: 16 },
-    bold: { fontSize: 13, fontWeight: '600' as const },
+    lg:   { fontFamily: sansFont, fontSize: 15, fontWeight: '400' as const, lineHeight: 22 },
+    md:   { fontFamily: sansFont, fontSize: 13, fontWeight: '400' as const, lineHeight: 19 },
+    sm:   { fontFamily: sansFont, fontSize: 11, fontWeight: '400' as const, lineHeight: 16 },
+    bold: { fontFamily: sansFont, fontSize: 13, fontWeight: '600' as const },
   },
 } as const;
+
