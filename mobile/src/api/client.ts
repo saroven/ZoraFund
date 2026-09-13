@@ -24,7 +24,11 @@ export type Recurring = Schemas['RecurringResource'] & {
   account?: { id: string; name: string; type: string } | null;
   cycles_completed?: number;
 };
-export type DashboardData = Schemas['DashboardResponse']['data'];
+export type DashboardData = Schemas['DashboardResponse']['data'] & {
+  monthly_income?: number;
+  monthly_expenses?: number;
+  upcoming_recurring?: Recurring[];
+};
 export type SyncDelta = Schemas['SyncDeltaResponse']['data'];
 export type AppConfig = Schemas['AppConfigResponse']['data'];
 

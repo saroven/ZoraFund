@@ -6,7 +6,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
 import { Plus, RefreshCw, Clock } from "lucide-react-native";
-import { useRecurring, useDeleteRecurring, useSettleRecurring } from "../../src/api/hooks/useRecurring";
+import { useRecurringData, useDeleteRecurring, useSettleRecurring } from "../../src/api/hooks/useRecurring";
 import { RecurringItem } from "../../src/components/recurring/RecurringItem";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
 import { Card } from "../../src/components/ui/Card";
@@ -28,7 +28,10 @@ export default function RecurringScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [selectedFilter, setSelectedFilter] = React.useState<string>('all');
-  const { data: items = [], isLoading, refetch, isRefetching } = useRecurring();
+  const { data: recurringData, isLoading, refetch, isRefetching } = useRecurringData();
+  const items = recurringData?.recurring || [];
+  const summary = recurringData?.summary;
+
   const deleteMutation = useDeleteRecurring();
   const settleMutation = useSettleRecurring();
 
@@ -51,9 +54,9 @@ export default function RecurringScreen() {
     });
   }, [items, selectedFilter]);
 
-  const totalMonthly = items.filter((i) => i.is_active !== false && i.status !== 'paused').reduce((s, i) => s + monthlyAmount(i), 0);
-  const activeCount = items.filter((i) => i.is_active !== false && i.status !== 'paused').length;
-  const pausedCount = items.filter((i) => i.is_active === false || i.status === 'paused').length;
+  const totalMonthly = summary?.monthly_outflow ?? summary?.monthly_expense ?? items.filter((i) => i.is_active !== false && i.status !== 'paused').reduce((s, i) => s + monthlyAmount(i), 0);
+  const activeCount = summary?.active_count ?? items.filter((i) => i.is_active !== false && i.status !== 'paused').length;
+  const pausedCount = summary?.paused_count ?? items.filter((i) => i.is_active === false || i.status === 'paused').length;
 
   const handleDelete = (item: Recurring) => {
     Alert.alert("Delete Rule", "Remove " + ((item as any).name ?? item.title ?? "this rule") + "?", [

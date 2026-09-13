@@ -15,6 +15,7 @@ import { useDashboard } from '../../src/api/hooks/useDashboard';
 import { useAuthStore } from '../../src/store/authStore';
 import { HeroBalanceCard } from '../../src/components/dashboard/HeroBalanceCard';
 import { AnalyticsSegmentHub } from '../../src/components/dashboard/AnalyticsSegmentHub';
+import { UpcomingCommitmentsWidget } from '../../src/components/dashboard/UpcomingCommitmentsWidget';
 import { HealthScoreBadge } from '../../src/components/dashboard/HealthScoreBadge';
 import { TransactionItem } from '../../src/components/transactions/TransactionItem';
 import { colors } from '../../src/theme/colors';
@@ -94,6 +95,9 @@ export default function DashboardScreen() {
               categoryBreakdown={(dashboard as any)?.category_breakdown || []}
               currency={user?.currency || 'BDT'}
             />
+
+            {/* ── Upcoming & Due Soon Commitments Widget ────────────── */}
+            <UpcomingCommitmentsWidget items={(dashboard as any)?.upcoming_recurring} />
 
             {/* ── Recent Transactions Ledger ───────────────────────── */}
             <View style={styles.sectionHeader}>

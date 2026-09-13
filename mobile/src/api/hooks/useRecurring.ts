@@ -3,15 +3,48 @@ import { api, type Schemas, type Recurring, type SettlementSchedule, type Settle
 
 export const RECURRING_KEY = ['recurring'] as const;
 
-export function useRecurring() {
+export interface RecurringSummary {
+  active_count: number;
+  overdue_count: number;
+  due_soon_count: number;
+  monthly_inflow: number;
+  monthly_outflow: number;
+  monthly_expense: number;
+  monthly_transfer: number;
+  net_monthly: number;
+  total_count: number;
+  expense_count: number;
+  income_count: number;
+  transfer_count: number;
+  paused_count: number;
+  completed_count: number;
+}
+
+export function useRecurringData() {
   return useQuery({
     queryKey: RECURRING_KEY,
     queryFn: () => api.getRecurring(),
-    select: (res): Recurring[] => {
-      const raw = res.data as any;
-      return Array.isArray(raw) ? raw : Array.isArray(raw?.recurring) ? raw.recurring : [];
+    select: (res) => {
+      const data = (res as any)?.data ?? res;
+      return {
+        recurring: (Array.isArray(data?.recurring) ? data.recurring : Array.isArray(data) ? data : []) as Recurring[],
+        upcoming: (Array.isArray(data?.upcoming) ? data.upcoming : []) as Recurring[],
+        summary: (data?.summary ?? null) as RecurringSummary | null,
+      };
     },
   });
+}
+
+export function useRecurring() {
+  const query = useQuery({
+    queryKey: RECURRING_KEY,
+    queryFn: () => api.getRecurring(),
+    select: (res): Recurring[] => {
+      const data = (res as any)?.data ?? res;
+      return Array.isArray(data) ? data : Array.isArray(data?.recurring) ? data.recurring : [];
+    },
+  });
+  return query;
 }
 
 export function useCreateRecurring() {
@@ -79,6 +112,19 @@ export function useToggleRecurring() {
     onSuccess: (_, id) => {
       qc.invalidateQueries({ queryKey: RECURRING_KEY });
       qc.invalidateQueries({ queryKey: ['recurring', id, 'history'] });
+    },
+  });
+}
+
+export function useUpcomingRecurring() {
+  return useQuery({
+    queryKey: RECURRING_KEY,
+    queryFn: () => api.getRecurring(),
+    select: (res): Recurring[] => {
+      const data = (res as any)?.data ?? res;
+      if (Array.isArray(data?.upcoming)) return data.upcoming;
+      const list: Recurring[] = Array.isArray(data) ? data : Array.isArray(data?.recurring) ? data.recurring : [];
+      return list.filter((i) => i.is_overdue || i.is_due_soon || i.days_until_due === 0).slice(0, 5);
     },
   });
 }
