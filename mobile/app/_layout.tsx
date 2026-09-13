@@ -9,6 +9,7 @@ import { useSecurityStore } from '../src/store/securityStore';
 import { api } from '../src/api/client';
 import { OfflineBanner } from '../src/components/common/OfflineBanner';
 import { AppLockScreen } from '../src/components/common/AppLockScreen';
+import { ToastContainer } from '../src/components/ui/ToastContainer';
 import { colors } from '../src/theme/colors';
 import { typography } from '../src/theme/typography';
 import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
@@ -108,6 +109,7 @@ function RootNavigation() {
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
+      <ToastContainer />
       <OfflineBanner />
       <AppLockScreen />
       <Stack screenOptions={{ headerShown: false }}>

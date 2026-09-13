@@ -93,38 +93,26 @@ export default function DebtDetailModal() {
 
     const newBalance = Math.max(0, currentBalance - amountToPay);
 
-    Alert.alert(
-      'Confirm Repayment',
-      `Are you sure you want to apply a repayment of ${formatCurrency(amountToPay)} to "${debt.name}"?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm Repayment',
-          onPress: () => {
-            updateMutation.mutate(
-              {
-                id: debt.id!,
-                payload: {
-                  current_balance: newBalance,
-                } as any,
-              },
-              {
-                onSuccess: () => {
-                  setPaymentAmount('');
-                  Alert.alert(
-                    'Repayment Logged!',
-                    `Successfully applied ${formatCurrency(amountToPay)} to ${debt.name}. ${
-                      newBalance <= 0 ? 'Debt Fully Paid Off!' : ''
-                    }`
-                  );
-                },
-                onError: (e: any) =>
-                  Alert.alert('Error', getErrorMessage(e, 'Failed to log debt payment.')),
-              }
-            );
-          },
+    updateMutation.mutate(
+      {
+        id: debt.id!,
+        payload: {
+          current_balance: newBalance,
+        } as any,
+      },
+      {
+        onSuccess: () => {
+          setPaymentAmount('');
+          Alert.alert(
+            'Repayment Logged!',
+            `Successfully applied ${formatCurrency(amountToPay)} to ${debt.name}. ${
+              newBalance <= 0 ? 'Debt Fully Paid Off!' : ''
+            }`
+          );
         },
-      ]
+        onError: (e: any) =>
+          Alert.alert('Error', getErrorMessage(e, 'Failed to log debt payment.')),
+      }
     );
   };
 

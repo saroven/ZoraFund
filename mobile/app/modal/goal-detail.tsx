@@ -107,39 +107,27 @@ export default function GoalDetailModal() {
     const newCurrent = current + amountToAdd;
     const newStatus = newCurrent >= target ? 'completed' : status;
 
-    Alert.alert(
-      'Confirm Savings Deposit',
-      `Are you sure you want to add a deposit of ${formatCurrency(amountToAdd)} to "${title}"?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm Deposit',
-          onPress: () => {
-            updateMutation.mutate(
-              {
-                id: goal.id!,
-                payload: {
-                  current_amount: newCurrent,
-                  status: newStatus,
-                } as any,
-              },
-              {
-                onSuccess: () => {
-                  setDepositAmount('');
-                  Alert.alert(
-                    'Savings Logged!',
-                    `Successfully added ${formatCurrency(amountToAdd)} to ${title}. ${
-                      newCurrent >= target ? 'Goal Achieved!' : ''
-                    }`
-                  );
-                },
-                onError: (e: any) =>
-                  Alert.alert('Error', getErrorMessage(e, 'Failed to update goal deposit.')),
-              }
-            );
-          },
+    updateMutation.mutate(
+      {
+        id: goal.id!,
+        payload: {
+          current_amount: newCurrent,
+          status: newStatus,
+        } as any,
+      },
+      {
+        onSuccess: () => {
+          setDepositAmount('');
+          Alert.alert(
+            'Savings Logged!',
+            `Successfully added ${formatCurrency(amountToAdd)} to ${title}. ${
+              newCurrent >= target ? 'Goal Achieved!' : ''
+            }`
+          );
         },
-      ]
+        onError: (e: any) =>
+          Alert.alert('Error', getErrorMessage(e, 'Failed to update goal deposit.')),
+      }
     );
   };
 
