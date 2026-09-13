@@ -26,7 +26,7 @@ class TransactionResource extends BaseApiResource
             'receipt_url' => ! empty($this->metadata['receipt_path'])
                 ? asset('storage/'.$this->metadata['receipt_path'])
                 : ($this->metadata['receipt_url'] ?? null),
-            'has_receipt' => ! empty($this->metadata['receipt_url']),
+            'has_receipt' => ! empty($this->metadata['receipt_path']) || ! empty($this->metadata['receipt_url']),
             'account' => $this->whenLoaded('account', function () {
                 return $this->account ? [
                     'id' => $this->account->id,

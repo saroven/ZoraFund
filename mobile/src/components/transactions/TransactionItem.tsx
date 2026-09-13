@@ -83,7 +83,7 @@ export function TransactionItem({ transaction, isLast, onPress, onEdit, onDelete
     if (onPress) {
       onPress();
     } else if (transaction.id) {
-      router.push({ pathname: '/modal/add-transaction', params: { id: transaction.id } });
+      router.push({ pathname: '/modal/transaction-detail', params: { id: transaction.id } });
     }
   };
 

@@ -133,7 +133,7 @@ export default function MoreScreen() {
               <Text style={styles.profileEmail}>{user?.email}</Text>
               <View style={styles.tierPill}>
                 <Text style={styles.tierText}>
-                  PLAN: {(user?.tier || 'FREE').toUpperCase()} • {user?.currency || 'BDT'}
+                  PLAN: {((user as any)?.subscription?.plan || (user as any)?.subscription?.slug || user?.tier || 'FREE').toUpperCase()} • {user?.currency || 'BDT'}
                 </Text>
               </View>
             </View>

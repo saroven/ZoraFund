@@ -34,6 +34,15 @@ class UserResource extends BaseApiResource
                 'receipt_uploads_enabled' => method_exists($this->resource, 'canUseFeature')
                     ? $this->resource->canUseFeature('receipt_uploads_enabled')
                     : false,
+                'ai_insights_enabled' => method_exists($this->resource, 'canUseFeature')
+                    ? $this->resource->canUseFeature('ai_insights_enabled')
+                    : false,
+                'report_exports_enabled' => method_exists($this->resource, 'canUseFeature')
+                    ? $this->resource->canUseFeature('report_exports_enabled')
+                    : false,
+                'recurring_rules_enabled' => method_exists($this->resource, 'canUseFeature')
+                    ? ($this->resource->getEntitlementLimit('max_recurring', 5) !== 0)
+                    : true,
             ],
             ...$this->timestamps(),
         ];

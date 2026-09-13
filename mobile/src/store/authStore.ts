@@ -1,9 +1,24 @@
 import { Platform } from 'react-native';
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
+import { api } from '../api/client';
 import type { components } from '../api/schema';
 
-export type User = components['schemas']['UserResource'];
+export type User = components['schemas']['UserResource'] & {
+  permissions?: string[];
+  features?: Record<string, boolean>;
+  is_pro?: boolean;
+  subscription?: {
+    plan?: string;
+    slug?: string;
+    max_accounts?: number;
+    health_diagnostics_enabled?: boolean;
+    receipt_uploads_enabled?: boolean;
+    ai_insights_enabled?: boolean;
+    report_exports_enabled?: boolean;
+    recurring_rules_enabled?: boolean;
+  };
+};
 
 interface AuthState {
   user: User | null;
@@ -12,6 +27,7 @@ interface AuthState {
   isAuthenticated: boolean;
   setSession: (token: string, user: User) => Promise<void>;
   updateUser: (user: Partial<User>) => void;
+  refreshProfile: () => Promise<void>;
   logout: () => Promise<void>;
   initializeAuth: () => Promise<void>;
 }
@@ -98,6 +114,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     storage.setItem(USER_KEY, JSON.stringify(newUser)).catch(() => {});
   },
 
+  refreshProfile: async () => {
+    try {
+      const response = await api.getProfile();
+      if (response && response.data) {
+        get().updateUser(response.data as User);
+      }
+    } catch (e) {
+      console.warn('Failed to refresh user profile from API:', e);
+    }
+  },
+
   logout: async () => {
     await storage.deleteItem(TOKEN_KEY);
     await storage.deleteItem(USER_KEY);
@@ -123,6 +150,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           isAuthenticated: true,
           isLoading: false,
         });
+
+        // Silently refresh permissions & feature flags from API in background
+        get().refreshProfile().catch(() => {});
         return;
       }
     } catch (e) {

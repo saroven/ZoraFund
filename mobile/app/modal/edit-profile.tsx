@@ -86,7 +86,9 @@ export default function EditProfileModal() {
 
         <View style={styles.readonlyField}>
           <Text style={styles.readonlyLabel}>Plan</Text>
-          <Text style={styles.readonlyValue}>{((user as any)?.tier ?? "FREE").toUpperCase()}</Text>
+          <Text style={styles.readonlyValue}>
+            {((user as any)?.subscription?.plan ?? (user as any)?.subscription?.slug ?? (user as any)?.tier ?? "FREE").toUpperCase()}
+          </Text>
         </View>
 
         <Button

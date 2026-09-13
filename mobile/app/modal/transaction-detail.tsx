@@ -10,18 +10,24 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { X, Trash2, Camera, Paperclip, ArrowDownLeft, ArrowUpRight, Repeat, Calendar, CreditCard, Tag, AlertCircle } from 'lucide-react-native';
+import { X, Trash2, Camera, Paperclip, ArrowDownLeft, ArrowUpRight, Repeat, Calendar, CreditCard, Tag, AlertCircle, Lock } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { useAuthStore } from '../../src/store/authStore';
+import { useEntitlements } from '../../src/hooks/useEntitlements';
 import { useTransaction, useDeleteTransaction, useUploadReceipt, useDeleteReceipt } from '../../src/api/hooks/useTransactions';
 import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
+import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
 import { formatDate } from '../../src/utils/dates';
+import { resolveMediaUrl } from '../../src/utils/imageUrl';
 
 export default function TransactionDetailModal() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
+  const { hasFeature } = useEntitlements();
+  const canUploadReceipt = hasFeature('receipt_upload');
 
   const [receiptError, setReceiptError] = useState<string | null>(null);
 
@@ -51,6 +57,14 @@ export default function TransactionDetailModal() {
   const handlePickReceipt = async () => {
     if (!id) return;
     setReceiptError(null);
+
+    if (!canUploadReceipt) {
+      const msg = 'Receipt and invoice attachment is a Pro tier feature. Please upgrade your subscription.';
+      setReceiptError(msg);
+      Alert.alert('Pro Feature Required', msg);
+      return;
+    }
+
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
@@ -226,7 +240,7 @@ export default function TransactionDetailModal() {
           {transaction.receipt_url ? (
             <View style={styles.imageWrapper}>
               <Image
-                source={{ uri: transaction.receipt_url }}
+                source={{ uri: resolveMediaUrl(transaction.receipt_url), cache: 'force-cache' }}
                 style={styles.receiptImage}
                 resizeMode="cover"
               />
@@ -241,9 +255,20 @@ export default function TransactionDetailModal() {
                 <ActivityIndicator size="small" color={colors.primary} />
               ) : (
                 <>
-                  <Camera size={24} color={colors.textSecondary} />
-                  <Text style={styles.uploadText}>Attach Photo / Receipt</Text>
-                  <Text style={styles.uploadSubtext}>JPG, PNG up to 10MB</Text>
+                  {!canUploadReceipt ? (
+                    <View style={styles.proBadge}>
+                      <Lock size={12} color={colors.warning} />
+                      <Text style={styles.proBadgeText}>PRO FEATURE</Text>
+                    </View>
+                  ) : (
+                    <Camera size={24} color={colors.textSecondary} />
+                  )}
+                  <Text style={styles.uploadText}>
+                    {!canUploadReceipt ? 'Upgrade to Pro to Attach Receipts' : 'Attach Photo / Receipt'}
+                  </Text>
+                  <Text style={styles.uploadSubtext}>
+                    {!canUploadReceipt ? 'Receipt uploads are available on Pro plan' : 'JPG, PNG up to 10MB'}
+                  </Text>
                 </>
               )}
             </TouchableOpacity>
@@ -428,6 +453,24 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textMuted,
     marginTop: 2,
+  },
+  proBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    borderWidth: 1,
+    borderColor: colors.warning,
+    borderRadius: 2,
+    marginBottom: 4,
+  },
+  proBadgeText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.warning,
+    fontSize: 10,
+    fontWeight: '700',
   },
   deleteBtn: {
     flexDirection: 'row',
