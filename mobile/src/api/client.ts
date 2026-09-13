@@ -394,21 +394,24 @@ export class ZoraFundApiClient {
     return this.request<Schemas['TransactionSingleResponse']>(`/api/v1/transactions/${transactionId}`);
   }
 
-  createTransaction(payload: Schemas['StoreTransactionRequest']) {
+  createTransaction(payload: Schemas['StoreTransactionRequest'] | FormData) {
+    const isFormData = payload instanceof FormData;
     return this.request<Schemas['TransactionSingleResponse']>(
       '/api/v1/transactions',
       {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: isFormData ? payload : JSON.stringify(payload),
       },
       true // Idempotency-Key enabled
     );
   }
 
-  updateTransaction(transactionId: string, payload: Schemas['UpdateTransactionRequest']) {
+  updateTransaction(transactionId: string, payload: Schemas['UpdateTransactionRequest'] | FormData) {
+    const isFormData = payload instanceof FormData;
     return this.request<Schemas['TransactionSingleResponse']>(`/api/v1/transactions/${transactionId}`, {
-      method: 'PUT',
-      body: JSON.stringify(payload),
+      method: isFormData ? 'POST' : 'PUT',
+      headers: isFormData ? { 'X-HTTP-Method-Override': 'PUT' } : undefined,
+      body: isFormData ? payload : JSON.stringify(payload),
     });
   }
 

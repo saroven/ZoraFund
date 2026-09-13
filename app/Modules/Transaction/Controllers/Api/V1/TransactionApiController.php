@@ -59,6 +59,14 @@ class TransactionApiController extends BaseApiController
     {
         $transaction = $this->transactionService->create($request->validated());
 
+        if ($request->hasFile('receipt') && $request->user()->canUseFeature('receipt_uploads_enabled')) {
+            $transaction = $this->transactionService->attachReceipt(
+                $transaction,
+                $request->file('receipt'),
+                $request->user()->id
+            );
+        }
+
         return $this->respondCreated(
             new TransactionResource($transaction->load(['account', 'toAccount', 'category'])),
             'Transaction recorded successfully.'
@@ -85,6 +93,14 @@ class TransactionApiController extends BaseApiController
         Gate::authorize('update', $transaction);
 
         $updated = $this->transactionService->update($transaction, $request->validated());
+
+        if ($request->hasFile('receipt') && $request->user()->canUseFeature('receipt_uploads_enabled')) {
+            $updated = $this->transactionService->attachReceipt(
+                $updated,
+                $request->file('receipt'),
+                $request->user()->id
+            );
+        }
 
         return $this->respondSuccess(
             new TransactionResource($updated->load(['account', 'toAccount', 'category'])),

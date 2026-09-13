@@ -86,7 +86,7 @@ export default function AddTransactionModal() {
   useEffect(() => {
     if (existingTx && isEdit) {
       const tx = existingTx as any;
-      const txType: TransactionKind = tx.type === 'income' ? 'income' : tx.type === 'transfer' ? 'transfer' : 'expense';
+      const txType: TransactionKind = (tx.type === 'credit' || tx.type === 'income') ? 'income' : tx.type === 'transfer' ? 'transfer' : 'expense';
       setType(txType);
       setAmount(String(tx.amount || ''));
       setSelectedAccountId(tx.account_id || '');
@@ -222,7 +222,7 @@ export default function AddTransactionModal() {
     const finalDescription = description.trim() || payee.trim() || defaultTitle;
 
     const payload: any = {
-      type,
+      type: type === 'income' ? 'credit' : type === 'expense' ? 'debit' : 'transfer',
       amount: parsedAmount,
       account_id: accountId,
       transaction_date: transactionDate,
@@ -249,22 +249,51 @@ export default function AddTransactionModal() {
       if (catId) payload.category_id = catId;
     }
 
-    try {
-      let savedTx: any;
-      if (isEdit && params.id) {
-        savedTx = await updateMutation.mutateAsync({ id: params.id, ...payload });
+    let requestPayload: any = payload;
+
+    if (receiptFile) {
+      const formData = new FormData();
+      Object.entries(payload).forEach(([key, val]) => {
+        if (val !== undefined && val !== null) {
+          if (Array.isArray(val)) {
+            val.forEach((item, index) => formData.append(`${key}[${index}]`, String(item)));
+          } else if (typeof val === 'boolean') {
+            formData.append(key, val ? '1' : '0');
+          } else {
+            formData.append(key, String(val));
+          }
+        }
+      });
+
+      if (Platform.OS === 'web') {
+        try {
+          const response = await fetch(receiptFile.uri);
+          const blob = await response.blob();
+          const file = new File([blob], receiptFile.filename, { type: receiptFile.mimeType || blob.type || 'image/jpeg' });
+          formData.append('receipt', file);
+        } catch {
+          formData.append('receipt', {
+            uri: receiptFile.uri,
+            name: receiptFile.filename,
+            type: receiptFile.mimeType,
+          } as any);
+        }
       } else {
-        savedTx = await createMutation.mutateAsync(payload);
+        formData.append('receipt', {
+          uri: receiptFile.uri,
+          name: receiptFile.filename,
+          type: receiptFile.mimeType,
+        } as any);
       }
 
-      const txId = savedTx?.id || params.id;
-      if (txId && receiptFile) {
-        await uploadReceiptMutation.mutateAsync({
-          transactionId: txId,
-          fileUri: receiptFile.uri,
-          filename: receiptFile.filename,
-          mimeType: receiptFile.mimeType,
-        });
+      requestPayload = formData;
+    }
+
+    try {
+      if (isEdit && params.id) {
+        await updateMutation.mutateAsync({ id: params.id, payload: requestPayload });
+      } else {
+        await createMutation.mutateAsync(requestPayload);
       }
 
       router.back();

@@ -41,7 +41,7 @@ export function useCreateTransaction() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (payload: Schemas['StoreTransactionRequest']) => {
+    mutationFn: async (payload: Schemas['StoreTransactionRequest'] | FormData) => {
       const isOnline = useNetworkStore.getState().isConnected;
       if (!isOnline) {
         await useOfflineQueueStore.getState().enqueueMutation({
@@ -52,7 +52,7 @@ export function useCreateTransaction() {
         return {
           data: {
             id: `offline-tx-${Date.now()}`,
-            ...payload,
+            ...(payload instanceof FormData ? {} : payload),
             created_at: new Date().toISOString(),
           } as unknown as Transaction,
         };
@@ -63,14 +63,15 @@ export function useCreateTransaction() {
       await queryClient.cancelQueries({ queryKey: ['transactions'] });
       const previousData = queryClient.getQueryData<{ items: Transaction[]; pagination?: any }>(['transactions']);
 
+      const payloadObj = newPayload instanceof FormData ? {} : (newPayload as any);
       const optimisticTx: Transaction = {
         id: `optimistic-${Date.now()}`,
-        amount: newPayload.amount,
-        type: newPayload.type as any,
-        description: newPayload.description,
-        transaction_date: newPayload.transaction_date || new Date().toISOString(),
-        account_id: newPayload.account_id,
-        category_id: newPayload.category_id,
+        amount: payloadObj.amount || 0,
+        type: (payloadObj.type || 'debit') as any,
+        description: payloadObj.description || '',
+        transaction_date: payloadObj.transaction_date || new Date().toISOString(),
+        account_id: payloadObj.account_id || '',
+        category_id: payloadObj.category_id || '',
         created_at: new Date().toISOString(),
       } as unknown as Transaction;
 
@@ -115,15 +116,15 @@ export function useUpdateTransaction() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, payload }: { id: string; payload: Schemas['UpdateTransactionRequest'] }) => {
+    mutationFn: async ({ id, payload }: { id: string; payload: Schemas['UpdateTransactionRequest'] | FormData }) => {
       const isOnline = useNetworkStore.getState().isConnected;
       if (!isOnline) {
         await useOfflineQueueStore.getState().enqueueMutation({
           entity: 'transaction',
           action: 'update',
-          payload: { id, ...payload } as any,
+          payload: { id, ...(payload instanceof FormData ? {} : payload) } as any,
         });
-        return { data: { id, ...payload } as unknown as Transaction };
+        return { data: { id, ...(payload instanceof FormData ? {} : payload) } as unknown as Transaction };
       }
       return api.updateTransaction(id, payload);
     },
@@ -135,7 +136,7 @@ export function useUpdateTransaction() {
         queryClient.setQueryData(['transactions'], {
           ...previousData,
           items: previousData.items.map((item) =>
-            item.id === id ? ({ ...item, ...payload } as unknown as Transaction) : item
+            item.id === id ? ({ ...item, ...(payload instanceof FormData ? {} : payload) } as unknown as Transaction) : item
           ),
         });
       }
