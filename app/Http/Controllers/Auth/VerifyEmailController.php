@@ -31,11 +31,13 @@ class VerifyEmailController extends Controller
     public function verifyOtp(\Illuminate\Http\Request $request): RedirectResponse
     {
         $request->validate([
-            'code' => ['required', 'string', 'size:6'],
+            'code' => ['required', 'digits:6'],
         ]);
 
+
         $authService = app(\App\Modules\User\Services\AuthService::class);
-        $authService->verifyEmailWithOtp($request->user(), $request->input('code'));
+        $authService->verifyEmailWithOtp($request->user(), (string) $request->input('code'));
+
 
         return redirect()->intended(route('dashboard', absolute: false).'?verified=1');
     }

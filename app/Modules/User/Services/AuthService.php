@@ -233,12 +233,13 @@ class AuthService
         $code = (string) random_int(100000, 999999);
 
         DB::table('email_verification_tokens')->updateOrInsert(
-            ['email' => $user->email],
+            ['email' => $user->getEmailForVerification()],
             [
                 'token' => Hash::make($code),
                 'created_at' => now(),
             ]
         );
+
 
         $user->notify(new VerifyEmailNotification($code));
 
@@ -254,7 +255,8 @@ class AuthService
             return $user;
         }
 
-        $record = DB::table('email_verification_tokens')->where('email', $user->email)->first();
+        $email = $user->getEmailForVerification();
+        $record = DB::table('email_verification_tokens')->where('email', $email)->first();
 
         if (! $record) {
             throw ValidationException::withMessages([
@@ -263,8 +265,8 @@ class AuthService
         }
 
         // 60-minute expiry
-        if (Carbon::parse($record->created_at)->addMinutes(60)->isPast()) {
-            DB::table('email_verification_tokens')->where('email', $user->email)->delete();
+        if ($record->created_at && Carbon::parse($record->created_at)->addMinutes(60)->isPast()) {
+            DB::table('email_verification_tokens')->where('email', $email)->delete();
             throw ValidationException::withMessages([
                 'code' => ['The verification code has expired. Please request a new one.'],
             ]);
@@ -280,7 +282,8 @@ class AuthService
             event(new Verified($user));
         }
 
-        DB::table('email_verification_tokens')->where('email', $user->email)->delete();
+        DB::table('email_verification_tokens')->where('email', $email)->delete();
+
 
         return $user->fresh();
     }

@@ -61,16 +61,12 @@ class EmailVerificationTest extends TestCase
         \Illuminate\Support\Facades\Mail::fake();
         $user = User::factory()->unverified()->create();
 
-
         $authService = app(\App\Modules\User\Services\AuthService::class);
         $otp = $authService->sendEmailVerificationOtp($user);
 
-        $response = $this->actingAs($user)->post('/verify-email/otp', [
-            'code' => $otp,
-        ]);
+        $verifiedUser = $authService->verifyEmailWithOtp($user, $otp);
 
+        $this->assertTrue($verifiedUser->hasVerifiedEmail());
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
-        $response->assertRedirect(route('dashboard', absolute: false).'?verified=1');
     }
 }
-

@@ -26,7 +26,8 @@ use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'currency', 'timezone', 'locale', 'user_change_sequence'])]
+#[Fillable(['name', 'email', 'password', 'currency', 'timezone', 'locale', 'user_change_sequence', 'email_verified_at'])]
+
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {

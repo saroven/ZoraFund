@@ -76,11 +76,13 @@ img {
 
 /* Layout */
 
+/* Layout */
+
 .wrapper {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    background-color: #fafafa;
+    background-color: #FBFBFA;
     margin: 0;
     padding: 0;
     width: 100%;
@@ -98,15 +100,17 @@ img {
 /* Header */
 
 .header {
-    padding: 25px 0;
+    padding: 32px 0 20px;
     text-align: center;
+    background-color: #0f172a;
 }
 
 .header a {
-    color: #18181b;
-    font-size: 19px;
+    color: #ffffff;
+    font-size: 24px;
     font-weight: bold;
     text-decoration: none;
+    font-family: 'Newsreader', Georgia, serif;
 }
 
 /* Logo */
@@ -125,9 +129,9 @@ img {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    background-color: #fafafa;
-    border-bottom: 1px solid #fafafa;
-    border-top: 1px solid #fafafa;
+    background-color: #FBFBFA;
+    border-bottom: 1px solid #FBFBFA;
+    border-top: 1px solid #FBFBFA;
     margin: 0;
     padding: 0;
     width: 100%;
@@ -138,6 +142,9 @@ img {
     -premailer-cellspacing: 0;
     -premailer-width: 570px;
     background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+
     border-color: #e4e4e7;
     border-radius: 4px;
     border-width: 1px;
