@@ -115,11 +115,35 @@ export default function AddTransactionModal() {
       return;
     }
 
+    if (accounts.length === 0) {
+      Alert.alert(
+        'No Account Found',
+        'You need to create at least one account (e.g. Bank, Cash, or Wallet) before recording transactions.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Create Account Now', onPress: () => router.push('/modal/account-form') },
+        ]
+      );
+      return;
+    }
+
     const accountId = selectedAccountId || accounts[0]?.id;
     if (!accountId) {
       setGeneralError('Please select a valid account.');
       return;
     }
+
+
+    const catId = selectedCategoryId || filteredCategories[0]?.id;
+    const selectedCategory = categories.find((c) => c.id === catId);
+    const selectedToAccount = accounts.find((a) => a.id === selectedToAccountId);
+
+    const defaultTitle = type === 'transfer'
+      ? (selectedToAccount ? `Transfer to ${selectedToAccount.name}` : 'Transfer')
+      : (selectedCategory?.name || (type === 'income' ? 'Income' : 'Expense'));
+
+    const finalDescription = description.trim() || payee.trim() || defaultTitle;
+
 
     const payload: any = {
       type,
@@ -127,8 +151,9 @@ export default function AddTransactionModal() {
       account_id: accountId,
       transaction_date: transactionDate,
       payee: payee.trim() || undefined,
-      description: (description.trim() || payee.trim() || (type.toUpperCase() + ' transaction')),
+      description: finalDescription,
       reference: reference.trim() || undefined,
+
       notes: notes.trim() || undefined,
       tags: tags.trim() ? tags.split(',').map((t) => t.trim()).filter(Boolean) : undefined,
       is_recurring: isRecurring,
@@ -146,9 +171,9 @@ export default function AddTransactionModal() {
       }
       payload.to_account_id = selectedToAccountId;
     } else {
-      const catId = selectedCategoryId || filteredCategories[0]?.id;
       if (catId) payload.category_id = catId;
     }
+
 
     try {
       if (isEdit && params.id) {
@@ -266,22 +291,42 @@ export default function AddTransactionModal() {
 
         {/* Account Selector Pills */}
         <Text style={styles.inputLabel}>{type === 'transfer' ? 'From Account' : 'Account'}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
-          {accounts.map((acc) => {
-            const isSelected = (selectedAccountId || accounts[0]?.id) === acc.id;
-            return (
-              <TouchableOpacity
-                key={acc.id}
-                style={[styles.pill, isSelected ? styles.pillActive : null]}
-                onPress={() => setSelectedAccountId(acc.id || '')}
-              >
-                <Text style={[styles.pillText, isSelected ? styles.pillTextActive : null]}>
-                  {(acc.name || '').toUpperCase()}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+        {accounts.length === 0 ? (
+          <View style={styles.noAccountBox}>
+            <View style={styles.noAccountHeader}>
+              <AlertCircle size={15} color={colors.warning} />
+              <Text style={styles.noAccountTitle}>No Financial Accounts Found</Text>
+            </View>
+            <Text style={styles.noAccountSubtext}>
+              You need at least one account (e.g. Bank Account, Cash, Mobile Wallet) to record transactions.
+            </Text>
+            <TouchableOpacity
+              style={styles.createAccountBtn}
+              onPress={() => router.push('/modal/account-form')}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.createAccountBtnText}>+ CREATE YOUR FIRST ACCOUNT</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
+            {accounts.map((acc) => {
+              const isSelected = (selectedAccountId || accounts[0]?.id) === acc.id;
+              return (
+                <TouchableOpacity
+                  key={acc.id}
+                  style={[styles.pill, isSelected ? styles.pillActive : null]}
+                  onPress={() => setSelectedAccountId(acc.id || '')}
+                >
+                  <Text style={[styles.pillText, isSelected ? styles.pillTextActive : null]}>
+                    {(acc.name || '').toUpperCase()}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        )}
+
 
         {/* Destination Account selector for Transfer */}
         {type === 'transfer' && (
@@ -659,4 +704,45 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#090D16',
   },
+  noAccountBox: {
+    backgroundColor: `${colors.warning}15`,
+    borderWidth: 1,
+    borderColor: `${colors.warning}50`,
+    padding: 14,
+    borderRadius: 2,
+    marginBottom: 16,
+  },
+  noAccountHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  noAccountTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.warning,
+    fontWeight: '700',
+  },
+  noAccountSubtext: {
+    ...typography.body.sm,
+    fontSize: 12,
+    color: colors.textMuted,
+    marginBottom: 10,
+    lineHeight: 16,
+  },
+  createAccountBtn: {
+    backgroundColor: colors.primary,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 2,
+    alignItems: 'center',
+  },
+  createAccountBtnText: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: '#090D16',
+    fontWeight: '700',
+  },
 });
+

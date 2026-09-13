@@ -40,8 +40,10 @@ class ApiEmailVerificationTest extends TestCase
 
     public function test_resend_verification_email_returns_otp_in_testing_env(): void
     {
+        \Illuminate\Support\Facades\Mail::fake();
         $user = User::factory()->unverified()->create();
         Sanctum::actingAs($user);
+
 
         $response = $this->postJson('/api/v1/auth/email/resend');
 
