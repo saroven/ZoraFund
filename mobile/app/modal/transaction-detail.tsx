@@ -33,6 +33,7 @@ import {
   Maximize2,
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { useNetworkStore } from '../../src/store/networkStore';
 import { useAuthStore } from '../../src/store/authStore';
 import { useEntitlements } from '../../src/hooks/useEntitlements';
 import {
@@ -110,6 +111,13 @@ export default function TransactionDetailModal() {
   const handlePickReceipt = async () => {
     if (!id) return;
     setReceiptError(null);
+
+    if (!useNetworkStore.getState().isConnected) {
+      const msg = 'Receipt upload requires an active internet connection. You can attach a receipt anytime once reconnected.';
+      setReceiptError(msg);
+      Alert.alert('Offline Mode', msg);
+      return;
+    }
 
     if (!canUploadReceipt) {
       const msg = 'Receipt and invoice attachment is a Pro tier feature. Please upgrade your subscription.';

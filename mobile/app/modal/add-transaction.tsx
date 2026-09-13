@@ -130,6 +130,14 @@ export default function AddTransactionModal() {
   const currency = accounts.find((a) => a.id === (selectedAccountId || accounts[0]?.id))?.currency || 'BDT';
 
   const handlePickReceipt = async () => {
+    if (!useNetworkStore.getState().isConnected) {
+      Alert.alert(
+        'Offline Mode',
+        'Receipt image upload requires an active internet connection. You can attach a receipt anytime once reconnected.'
+      );
+      return;
+    }
+
     if (!canUploadReceipt) {
       Alert.alert('Pro Feature Required', 'Receipt upload is a Pro feature. Please upgrade your subscription to attach receipts.');
       return;
