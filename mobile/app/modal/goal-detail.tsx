@@ -98,8 +98,8 @@ export default function GoalDetailModal() {
     }
   }
 
-  const handleDeposit = (addVal?: number, skipConfirm = false) => {
-    const amountToAdd = addVal ?? Number(depositAmount);
+  const handleDeposit = () => {
+    const amountToAdd = Number(depositAmount);
     if (!amountToAdd || isNaN(amountToAdd) || amountToAdd <= 0) {
       return Alert.alert('Validation Error', 'Please enter a valid deposit amount.');
     }
@@ -107,44 +107,40 @@ export default function GoalDetailModal() {
     const newCurrent = current + amountToAdd;
     const newStatus = newCurrent >= target ? 'completed' : status;
 
-    const executeDeposit = () => {
-      updateMutation.mutate(
+    Alert.alert(
+      'Confirm Savings Deposit',
+      `Are you sure you want to add a deposit of ${formatCurrency(amountToAdd)} to "${title}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
         {
-          id: goal.id!,
-          payload: {
-            current_amount: newCurrent,
-            status: newStatus,
-          } as any,
-        },
-        {
-          onSuccess: () => {
-            setDepositAmount('');
-            Alert.alert(
-              'Savings Logged!',
-              `Successfully added ${formatCurrency(amountToAdd)} to ${title}. ${
-                newCurrent >= target ? '🎉 Goal Achieved!' : ''
-              }`
+          text: 'Confirm Deposit',
+          onPress: () => {
+            updateMutation.mutate(
+              {
+                id: goal.id!,
+                payload: {
+                  current_amount: newCurrent,
+                  status: newStatus,
+                } as any,
+              },
+              {
+                onSuccess: () => {
+                  setDepositAmount('');
+                  Alert.alert(
+                    'Savings Logged!',
+                    `Successfully added ${formatCurrency(amountToAdd)} to ${title}. ${
+                      newCurrent >= target ? '🎉 Goal Achieved!' : ''
+                    }`
+                  );
+                },
+                onError: (e: any) =>
+                  Alert.alert('Error', getErrorMessage(e, 'Failed to update goal deposit.')),
+              }
             );
           },
-          onError: (e: any) =>
-            Alert.alert('Error', getErrorMessage(e, 'Failed to update goal deposit.')),
-        }
-      );
-    };
-
-    if (addVal != null && !skipConfirm) {
-      setDepositAmount(String(addVal));
-      Alert.alert(
-        'Confirm Savings Deposit',
-        `Are you sure you want to add a deposit of ${formatCurrency(amountToAdd)} to "${title}"?`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Confirm Deposit', onPress: executeDeposit },
-        ]
-      );
-    } else {
-      executeDeposit();
-    }
+        },
+      ]
+    );
   };
 
   const handleDelete = () => {
@@ -304,7 +300,10 @@ export default function GoalDetailModal() {
                 <TouchableOpacity
                   key={`preset-${preset}`}
                   style={styles.presetChip}
-                  onPress={() => handleDeposit(preset)}
+                  onPress={() => {
+                    const currentVal = Number(depositAmount) || 0;
+                    setDepositAmount(String(currentVal + preset));
+                  }}
                   disabled={isPending}
                 >
                   <Text style={styles.presetChipText}>+{formatCurrency(preset).replace('.00', '')}</Text>

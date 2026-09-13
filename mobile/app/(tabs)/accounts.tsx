@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Landmark, CreditCard, PiggyBank, Briefcase, Plus, Edit2, Trash2, Wallet } from 'lucide-react-native';
+import { Landmark, CreditCard, PiggyBank, Briefcase, Plus, Edit2, Trash2, Wallet, ArrowLeftRight } from 'lucide-react-native';
 import { useAccounts, useDeleteAccount } from '../../src/api/hooks/useAccounts';
 import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
@@ -35,6 +35,11 @@ export default function AccountsScreen() {
 
   // Total balance sum
   const totalBalance = accounts.reduce((sum, a) => sum + Number(a.balance || 0), 0);
+
+  // Category totals for asset distribution
+  const bankTotal = accounts.filter((a) => a.type === 'bank').reduce((sum, a) => sum + Number(a.balance || 0), 0);
+  const walletTotal = accounts.filter((a) => a.type === 'wallet').reduce((sum, a) => sum + Number(a.balance || 0), 0);
+  const cashTotal = accounts.filter((a) => a.type === 'cash').reduce((sum, a) => sum + Number(a.balance || 0), 0);
 
   const filterTabs = [
     { label: 'ALL', value: 'all' },
@@ -84,16 +89,27 @@ export default function AccountsScreen() {
             <Text style={styles.headerSubtitle}>[ ACCOUNTS PORTFOLIO ]</Text>
             <Text style={styles.title}>Accounts</Text>
           </View>
-          <TouchableOpacity
-            style={styles.addButton}
-            onPress={() => router.push('/modal/account-form')}
-            activeOpacity={0.8}
-            accessibilityLabel="Add new account"
-            accessibilityRole="button"
-          >
-            <Plus size={15} color={colors.textInverse} />
-            <Text style={styles.addButtonText}>ADD ACCOUNT</Text>
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            <TouchableOpacity
+              style={styles.transferButton}
+              onPress={() => router.push('/modal/account-transfer')}
+              activeOpacity={0.8}
+            >
+              <ArrowLeftRight size={13} color={colors.primary} />
+              <Text style={styles.transferButtonText}>TRANSFER</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.addButton}
+              onPress={() => router.push('/modal/account-form')}
+              activeOpacity={0.8}
+              accessibilityLabel="Add new account"
+              accessibilityRole="button"
+            >
+              <Plus size={14} color={colors.textInverse} />
+              <Text style={styles.addButtonText}>ADD</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Filter tabs */}
@@ -169,6 +185,30 @@ export default function AccountsScreen() {
                 <Text style={styles.metricValue}>{accounts.length}</Text>
               </View>
             </View>
+
+            {/* Asset Distribution Bar */}
+            {accounts.length > 0 && (
+              <View style={styles.distributionBox}>
+                <Text style={styles.distributionLabel}>ASSET ALLOCATION DISTRIBUTIONS</Text>
+                <View style={styles.distributionTrack}>
+                  {bankTotal > 0 && <View style={{ flex: Math.max(1, bankTotal), backgroundColor: colors.primary, height: '100%' }} />}
+                  {walletTotal > 0 && <View style={{ flex: Math.max(1, walletTotal), backgroundColor: colors.secondary, height: '100%' }} />}
+                  {cashTotal > 0 && <View style={{ flex: Math.max(1, cashTotal), backgroundColor: colors.textPrimary, height: '100%' }} />}
+                </View>
+
+                <View style={styles.distributionLegend}>
+                  <Text style={styles.legendItem}>
+                    <Text style={{ color: colors.primary }}>■</Text> BANK ({formatCurrency(bankTotal)})
+                  </Text>
+                  <Text style={styles.legendItem}>
+                    <Text style={{ color: colors.secondary }}>■</Text> WALLET ({formatCurrency(walletTotal)})
+                  </Text>
+                  <Text style={styles.legendItem}>
+                    <Text style={{ color: colors.textPrimary }}>■</Text> CASH ({formatCurrency(cashTotal)})
+                  </Text>
+                </View>
+              </View>
+            )}
           </Card>
 
           {/* Ledger-style grouped container — identical to Transactions page ledgerContainer */}
@@ -503,4 +543,54 @@ const styles = StyleSheet.create({
   emptyTitle: { ...typography.heading.md, fontSize: 16, color: colors.textPrimary },
   emptySubtitle: { ...typography.body.sm, color: colors.textMuted, marginTop: 4, textAlign: 'center', marginBottom: 14 },
   emptyButton: { minWidth: 200 },
+
+  transferButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 2,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+  },
+  transferButtonText: {
+    ...typography.monoPrimary.label,
+    fontSize: 9.5,
+    color: colors.primary,
+    fontWeight: '800',
+  },
+  distributionBox: {
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderStrong,
+  },
+  distributionLabel: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
+    color: colors.textMuted,
+    marginBottom: 6,
+  },
+  distributionTrack: {
+    height: 8,
+    backgroundColor: colors.background,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    overflow: 'hidden',
+    flexDirection: 'row',
+    marginBottom: 6,
+  },
+  distributionLegend: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  legendItem: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
+    color: colors.textMuted,
+  },
 });

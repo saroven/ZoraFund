@@ -85,51 +85,47 @@ export default function DebtDetailModal() {
     ? Math.ceil(currentBalance / (minPayment - monthlyInterest))
     : null;
 
-  const handleRepayment = (addVal?: number, skipConfirm = false) => {
-    const amountToPay = addVal ?? Number(paymentAmount);
+  const handleRepayment = () => {
+    const amountToPay = Number(paymentAmount);
     if (!amountToPay || isNaN(amountToPay) || amountToPay <= 0) {
       return Alert.alert('Validation Error', 'Please enter a valid payment amount.');
     }
 
     const newBalance = Math.max(0, currentBalance - amountToPay);
 
-    const executeUpdate = () => {
-      updateMutation.mutate(
+    Alert.alert(
+      'Confirm Repayment',
+      `Are you sure you want to apply a repayment of ${formatCurrency(amountToPay)} to "${debt.name}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
         {
-          id: debt.id!,
-          payload: {
-            current_balance: newBalance,
-          } as any,
-        },
-        {
-          onSuccess: () => {
-            setPaymentAmount('');
-            Alert.alert(
-              'Repayment Logged!',
-              `Successfully applied ${formatCurrency(amountToPay)} to ${debt.name}. ${
-                newBalance <= 0 ? '🎉 Debt Fully Paid Off!' : ''
-              }`
+          text: 'Confirm Repayment',
+          onPress: () => {
+            updateMutation.mutate(
+              {
+                id: debt.id!,
+                payload: {
+                  current_balance: newBalance,
+                } as any,
+              },
+              {
+                onSuccess: () => {
+                  setPaymentAmount('');
+                  Alert.alert(
+                    'Repayment Logged!',
+                    `Successfully applied ${formatCurrency(amountToPay)} to ${debt.name}. ${
+                      newBalance <= 0 ? '🎉 Debt Fully Paid Off!' : ''
+                    }`
+                  );
+                },
+                onError: (e: any) =>
+                  Alert.alert('Error', getErrorMessage(e, 'Failed to log debt payment.')),
+              }
             );
           },
-          onError: (e: any) =>
-            Alert.alert('Error', getErrorMessage(e, 'Failed to log debt payment.')),
-        }
-      );
-    };
-
-    if (addVal != null && !skipConfirm) {
-      setPaymentAmount(String(addVal));
-      Alert.alert(
-        'Confirm Repayment',
-        `Are you sure you want to apply a repayment of ${formatCurrency(amountToPay)} to "${debt.name}"?`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Confirm Repayment', onPress: executeUpdate },
-        ]
-      );
-    } else {
-      executeUpdate();
-    }
+        },
+      ]
+    );
   };
 
   const handleDelete = () => {
@@ -285,7 +281,10 @@ export default function DebtDetailModal() {
                 <TouchableOpacity
                   key={`pay-${preset}`}
                   style={styles.presetChip}
-                  onPress={() => handleRepayment(preset)}
+                  onPress={() => {
+                    const currentVal = Number(paymentAmount) || 0;
+                    setPaymentAmount(String(currentVal + preset));
+                  }}
                   disabled={isPending}
                 >
                   <Text style={styles.presetChipText}>+{formatCurrency(preset).replace('.00', '')}</Text>
@@ -294,7 +293,10 @@ export default function DebtDetailModal() {
               {minPayment && minPayment > 0 ? (
                 <TouchableOpacity
                   style={[styles.presetChip, styles.presetChipMin]}
-                  onPress={() => handleRepayment(minPayment)}
+                  onPress={() => {
+                    const currentVal = Number(paymentAmount) || 0;
+                    setPaymentAmount(String(currentVal + minPayment));
+                  }}
                   disabled={isPending}
                 >
                   <Text style={styles.presetChipMinText}>+MIN ({formatCurrency(minPayment).replace('.00', '')})</Text>
