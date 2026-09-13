@@ -21,6 +21,7 @@ import {
   useTransaction,
 } from '../../src/api/hooks/useTransactions';
 import { Input } from '../../src/components/ui/Input';
+import { DatePicker } from '../../src/components/ui/DatePicker';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
@@ -354,11 +355,11 @@ export default function AddTransactionModal() {
 
         {showMoreDetails && (
           <View style={styles.moreDetailsContainer}>
-            <Input
-              label="Date (YYYY-MM-DD)"
-              placeholder="2026-09-10"
+            <DatePicker
+              label="Date"
               value={transactionDate}
-              onChangeText={setTransactionDate}
+              onChange={setTransactionDate}
+              showPresets
             />
 
             <Input

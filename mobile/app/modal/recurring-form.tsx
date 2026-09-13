@@ -10,6 +10,7 @@ import { useAccounts } from "../../src/api/hooks/useAccounts";
 import { useCategories } from "../../src/api/hooks/useTransactions";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
+import { DatePicker } from "../../src/components/ui/DatePicker";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
@@ -254,18 +255,18 @@ export default function RecurringFormModal() {
           </>
         )}
 
-        <Input
-          label="Next Due Date (YYYY-MM-DD)"
-          placeholder="2026-10-01"
+        <DatePicker
+          label="Next Due Date"
           value={nextDueDate}
-          onChangeText={setNextDueDate}
+          onChange={setNextDueDate}
+          showPresets
         />
 
-        <Input
-          label="End Date (optional, YYYY-MM-DD)"
-          placeholder="2027-12-31"
+        <DatePicker
+          label="End Date (optional)"
           value={endDate}
-          onChangeText={setEndDate}
+          onChange={setEndDate}
+          allowClear
         />
 
         <Input
