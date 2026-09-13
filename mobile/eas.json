@@ -30,7 +30,7 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.zorafund.app"
+        "EXPO_PUBLIC_API_URL": "https://expense.faruqe.app/"
       }
     },
     "production-apk": {
@@ -39,7 +39,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.zorafund.app"
+        "EXPO_PUBLIC_API_URL": "https://expense.faruqe.app/"
       }
     }
   },
