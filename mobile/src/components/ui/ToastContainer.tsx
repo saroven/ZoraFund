@@ -16,12 +16,14 @@ import {
   Trash2,
   HelpCircle,
 } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useToastStore, ToastItem, ConfirmDialogItem } from '../../store/toastStore';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 import { Button } from './Button';
 
 export function ToastContainer() {
+  const insets = useSafeAreaInsets();
   const { toasts, activeConfirm, dismissToast, dismissConfirm } = useToastStore();
 
   const renderToastIcon = (type: ToastItem['type']) => {
@@ -62,7 +64,7 @@ export function ToastContainer() {
           visible={toasts.length > 0}
           onRequestClose={() => {}}
         >
-          <View style={styles.modalToastWrapper} pointerEvents="box-none">
+          <View style={[styles.modalToastWrapper, { paddingTop: Math.max(insets.top + 8, Platform.OS === 'web' ? 18 : 50) }]} pointerEvents="box-none">
             {toasts.map((toast) => {
               const borderColor = getBorderColor(toast.type);
               return (
@@ -77,7 +79,7 @@ export function ToastContainer() {
                       {toast.title}
                     </Text>
                     {Boolean(toast.message) && (
-                      <Text style={styles.toastMessage} numberOfLines={2}>
+                      <Text style={styles.toastMessage} numberOfLines={4}>
                         {toast.message}
                       </Text>
                     )}

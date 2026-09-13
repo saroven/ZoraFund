@@ -41,6 +41,7 @@ import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
+import { formatDateTime } from '../../src/utils/dates';
 
 export default function MoreScreen() {
   const router = useRouter();
@@ -64,9 +65,11 @@ export default function MoreScreen() {
       const res = await api.syncDelta();
       // Refresh all cached data to reflect the synced state
       await queryClient.invalidateQueries();
+      const rawTime = (res as any)?.data?.synced_at || (res as any)?.data?.server_timestamp;
+      const formattedTime = formatDateTime(rawTime);
       Alert.alert(
         'Sync Complete',
-        `Successfully synced latest financial state.\nServer timestamp: ${res.data?.server_timestamp}`
+        `Successfully synced latest financial state.\nServer timestamp: ${formattedTime}`
       );
     } catch (e: any) {
       Alert.alert('Sync Failed', e.message || 'Could not sync with server.');

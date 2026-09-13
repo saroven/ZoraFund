@@ -14,6 +14,26 @@ export function formatDate(dateString: string): string {
   }
 }
 
+export function formatDateTime(dateString?: string | null): string {
+  if (!dateString) return new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  try {
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) {
+      return dateString;
+    }
+    return date.toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+  } catch {
+    return dateString;
+  }
+}
+
 export function formatRelativeTime(dateString: string): string {
   try {
     const date = new Date(dateString);
