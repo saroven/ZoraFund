@@ -79,6 +79,7 @@ class SyncService
 
         return [
             'synced_at' => now()->toIso8601String(),
+            'current_sequence' => (int) ($user->user_change_sequence ?? 0),
             'accounts' => [
                 'upserted' => AccountResource::collection($accounts->whereNull('deleted_at')),
                 'deleted_ids' => $accounts->whereNotNull('deleted_at')->pluck('id')->values(),
@@ -111,17 +112,35 @@ class SyncService
      */
     public function batchUploadTransactions(User $user, array $transactionsData): array
     {
-        return DB::transaction(function () use ($transactionsData) {
+        return DB::transaction(function () use ($user, $transactionsData) {
             $created = [];
+            $results = [];
 
             foreach ($transactionsData as $txData) {
-                $tx = $this->transactionService->create($txData);
-                $created[] = new TransactionResource($tx->load(['account', 'toAccount', 'category']));
+                try {
+                    $tx = $this->transactionService->create($txData);
+                    $resource = new TransactionResource($tx->load(['account', 'toAccount', 'category']));
+                    $created[] = $resource;
+                    $results[] = [
+                        'client_tx_id' => $txData['client_tx_id'] ?? null,
+                        'status' => 'success',
+                    ];
+                } catch (\Throwable $e) {
+                    $results[] = [
+                        'client_tx_id' => $txData['client_tx_id'] ?? null,
+                        'status' => 'failed',
+                        'error' => $e->getMessage(),
+                    ];
+                }
             }
+
+            $user->increment('user_change_sequence');
 
             return [
                 'synced_at' => now()->toIso8601String(),
+                'current_sequence' => (int) $user->fresh()->user_change_sequence,
                 'processed_count' => count($created),
+                'results' => $results,
                 'transactions' => $created,
             ];
         });

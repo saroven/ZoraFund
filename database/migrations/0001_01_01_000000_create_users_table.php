@@ -21,6 +21,7 @@ return new class extends Migration
             $table->string('timezone', 50)->default('Asia/Dhaka');
             $table->string('locale', 10)->default('en');
             $table->boolean('is_suspended')->default(false);
+            $table->unsignedBigInteger('user_change_sequence')->default(0);
             $table->softDeletes();
             $table->rememberToken();
             $table->timestamps();

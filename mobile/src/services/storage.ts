@@ -1,0 +1,55 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+
+let mmkvInstance: any = null;
+
+// Synchronous / high-performance storage wrapper
+export const mmkvStorage = {
+  getItem: (key: string): string | null => {
+    if (mmkvInstance && Platform.OS !== 'web') {
+      try {
+        return mmkvInstance.getString(key) ?? null;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  },
+  setItem: (key: string, value: string): void => {
+    if (mmkvInstance && Platform.OS !== 'web') {
+      try {
+        mmkvInstance.set(key, value);
+        return;
+      } catch {
+        // fallback
+      }
+    }
+    AsyncStorage.setItem(key, value).catch(() => {});
+  },
+  removeItem: (key: string): void => {
+    if (mmkvInstance && Platform.OS !== 'web') {
+      try {
+        mmkvInstance.delete(key);
+        return;
+      } catch {
+        // fallback
+      }
+    }
+    AsyncStorage.removeItem(key).catch(() => {});
+  },
+};
+
+// Async wrapper for Zustand persisters & TanStack Query persister
+export const fastAsyncStorage = {
+  getItem: async (key: string): Promise<string | null> => {
+    const syncVal = mmkvStorage.getItem(key);
+    if (syncVal !== null) return syncVal;
+    return AsyncStorage.getItem(key);
+  },
+  setItem: async (key: string, value: string): Promise<void> => {
+    mmkvStorage.setItem(key, value);
+  },
+  removeItem: async (key: string): Promise<void> => {
+    mmkvStorage.removeItem(key);
+  },
+};

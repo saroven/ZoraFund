@@ -16,6 +16,8 @@ import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
 import { useOfflineQueueStore } from '../src/store/offlineQueueStore';
 import { registerDeviceToken } from '../src/utils/notifications';
 import { restoreQueryCache, setupQueryCachePersister } from '../src/utils/queryPersister';
+import { initDatabase } from '../src/services/database';
+import { initSyncWorker } from '../src/services/syncWorker';
 
 setupAlertPolyfill();
 
@@ -136,9 +138,15 @@ export default function RootLayout() {
     });
     queryClientRef.current = client;
 
+    // Initialize local SQLite tables and outbox queue
+    initDatabase();
+
     // Restore persistent query cache from AsyncStorage and listen to updates
     restoreQueryCache(client).catch(() => {});
     setupQueryCachePersister(client);
+
+    // Initialize resilient network sync worker
+    initSyncWorker(client);
   }
 
   return (
