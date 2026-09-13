@@ -10,7 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Shield, AlertCircle } from 'lucide-react-native';
+import { Shield, AlertCircle, Settings } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useLogin } from '../../src/api/hooks/useAuth';
@@ -148,7 +148,8 @@ export default function LoginScreen() {
                 setPassword('password');
               }}
             >
-              <Text style={styles.devFillText}>⚙ DEV — QUICK FILL demo@pwms.test</Text>
+              <Settings size={12} color={colors.textMuted} />
+              <Text style={styles.devFillText}>DEV — QUICK FILL demo@pwms.test</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -274,7 +275,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderTopWidth: 1,
     borderTopColor: colors.border,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
   devFillText: {
     ...typography.monoPrimary.tiny,

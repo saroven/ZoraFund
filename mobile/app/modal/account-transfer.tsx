@@ -12,7 +12,7 @@ import {
   Modal,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { X, ArrowRightLeft, ArrowDown, Wallet, Calendar, CheckCircle2, ChevronDown, Check } from 'lucide-react-native';
+import { X, ArrowRightLeft, ArrowDown, Wallet, Calendar, CheckCircle2, ChevronDown, Check, AlertTriangle } from 'lucide-react-native';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import { useCreateTransaction } from '../../src/api/hooks/useTransactions';
 import { Card } from '../../src/components/ui/Card';
@@ -277,8 +277,9 @@ export default function AccountTransferModal() {
 
               {isInsufficient && (
                 <View style={styles.warningBox}>
+                  <AlertTriangle size={13} color={colors.danger} />
                   <Text style={styles.warningText}>
-                    ⚠️ Note: Transfer amount exceeds current available balance in {fromAccount.name}.
+                    Note: Transfer amount exceeds current available balance in {fromAccount.name}.
                   </Text>
                 </View>
               )}
@@ -551,8 +552,12 @@ const styles = StyleSheet.create({
     backgroundColor: `${colors.danger}15`,
     borderWidth: 1,
     borderColor: `${colors.danger}40`,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   warningText: {
+    flex: 1,
     ...typography.body.sm,
     fontSize: 10.5,
     color: colors.danger,

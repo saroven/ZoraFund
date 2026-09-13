@@ -13,6 +13,7 @@ import { useHealthDiagnostics } from '../../src/api/hooks/useHealthDiagnostics';
 import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
+import { typography } from '../../src/theme/typography';
 
 export default function HealthDiagnosticsModal() {
   const router = useRouter();
@@ -34,7 +35,10 @@ export default function HealthDiagnosticsModal() {
     <View style={styles.container}>
       <View style={styles.handle} />
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Health Diagnostics</Text>
+        <View>
+          <Text style={styles.headerSubtitle}>[ FINANCIAL HEALTH ]</Text>
+          <Text style={styles.headerTitle}>Health Diagnostics</Text>
+        </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <X size={22} color={colors.textMuted} />
         </TouchableOpacity>
@@ -200,6 +204,12 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: colors.textPrimary,
+  },
+  headerSubtitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.primary,
+    marginBottom: 2,
   },
   scrollContent: {
     padding: 20,

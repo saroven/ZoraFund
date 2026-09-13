@@ -19,6 +19,7 @@ import {
 } from '../../src/api/hooks/useInsights';
 import { Card } from '../../src/components/ui/Card';
 import { colors } from '../../src/theme/colors';
+import { typography } from '../../src/theme/typography';
 import { formatDate } from '../../src/utils/dates';
 
 export default function InsightsModal() {
@@ -100,7 +101,10 @@ export default function InsightsModal() {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Sparkles size={20} color={colors.primary} />
-          <Text style={styles.headerTitle}>AI Insights</Text>
+          <View>
+            <Text style={styles.headerSubtitle}>[ AI ADVISORY ]</Text>
+            <Text style={styles.headerTitle}>AI Insights</Text>
+          </View>
           {unreadCount > 0 && (
             <View style={styles.unreadBadge}>
               <Text style={styles.unreadBadgeText}>{unreadCount} NEW</Text>
@@ -264,6 +268,12 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: colors.textPrimary,
+  },
+  headerSubtitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.primary,
+    marginBottom: 2,
   },
   unreadBadge: {
     backgroundColor: `${colors.primary}25`,

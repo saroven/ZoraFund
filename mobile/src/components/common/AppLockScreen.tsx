@@ -8,7 +8,7 @@ import {
   Alert,
   Platform,
 } from 'react-native';
-import { Shield, Fingerprint, Lock, KeyRound } from 'lucide-react-native';
+import { Shield, Fingerprint, Lock, KeyRound, Settings } from 'lucide-react-native';
 import { useSecurityStore } from '../../store/securityStore';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
@@ -128,7 +128,8 @@ export function AppLockScreen() {
         {/* Dev override for local testing */}
         {__DEV__ && (
           <TouchableOpacity style={styles.devUnlockBtn} onPress={unlockApp}>
-            <Text style={styles.devUnlockText}>⚙ DEV OVERRIDE — UNLOCK APP</Text>
+            <Settings size={12} color={colors.textMuted} />
+            <Text style={styles.devUnlockText}>DEV OVERRIDE — UNLOCK APP</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -273,6 +274,10 @@ const styles = StyleSheet.create({
   devUnlockBtn: {
     marginTop: 20,
     paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
   devUnlockText: {
     ...typography.monoPrimary.tiny,

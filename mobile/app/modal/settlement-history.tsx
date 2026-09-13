@@ -148,7 +148,12 @@ export default function SettlementHistoryModal() {
 
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Recurring Schedule Details</Text>
+        <View style={{ flex: 1, paddingRight: 12 }}>
+          <Text style={styles.headerSubtitle}>[ SETTLEMENT HISTORY ]</Text>
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {schedule?.name || 'Recurring Schedule Details'}
+          </Text>
+        </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <X size={22} color={colors.textMuted} />
         </TouchableOpacity>
@@ -404,6 +409,12 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.borderStrong,
   },
   headerTitle: { ...typography.heading.card, color: colors.textPrimary, fontSize: 18 },
+  headerSubtitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.primary,
+    marginBottom: 2,
+  },
 
   scrollContent: { padding: 16, paddingBottom: 60 },
 
