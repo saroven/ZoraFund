@@ -26,6 +26,7 @@ import {
   useDeleteReceipt,
 } from '../../src/api/hooks/useTransactions';
 import { useEntitlements } from '../../src/hooks/useEntitlements';
+import { useNetworkStore } from '../../src/store/networkStore';
 import { Input } from '../../src/components/ui/Input';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { DatePicker } from '../../src/components/ui/DatePicker';
@@ -250,8 +251,9 @@ export default function AddTransactionModal() {
     }
 
     let requestPayload: any = payload;
+    const isOnline = useNetworkStore.getState().isConnected;
 
-    if (receiptFile) {
+    if (receiptFile && isOnline) {
       const formData = new FormData();
       Object.entries(payload).forEach(([key, val]) => {
         if (val !== undefined && val !== null) {
