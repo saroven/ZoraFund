@@ -23,27 +23,32 @@ export async function getOrCreateDeviceId(): Promise<string> {
 }
 
 /**
- * Registers the current device with the backend API.
- * Safely degrades on Web without throwing errors.
+ * Registers the current device and FCM push token with the backend API.
+ * 
+ * Flow:
+ * 1. Obtains or generates persistent device UUID.
+ * 2. On native mobile (iOS/Android), registers the FCM token so push alerts delivered by
+ *    FcmService automatically appear in the mobile OS notification drawer (tray).
+ * 3. On Web, registers device session info for multi-device management.
  */
 export async function registerDeviceToken(fcmToken?: string): Promise<boolean> {
   try {
     const deviceId = await getOrCreateDeviceId();
     const platform = Platform.OS === 'ios' ? 'ios' : 'android';
-    const deviceName = Platform.OS === 'web' ? 'Web Browser' : `ZoraFund ${Platform.OS.toUpperCase()} Client`;
+    const deviceName = Platform.OS === 'web' ? 'Web Browser' : `ZoraFund ${Platform.OS.toUpperCase()} Device`;
 
     const payload: RegisterDevicePayload = {
       device_id: deviceId,
       device_name: deviceName,
       platform,
-      fcm_token: fcmToken,
+      fcm_token: fcmToken || undefined,
       app_version: '1.0.0',
     };
 
     await api.registerDevice(payload);
     return true;
   } catch (error) {
-    console.warn('[Notifications] Device registration non-critical failure:', error);
+    console.warn('[Notifications] Device registration non-critical notice:', error);
     return false;
   }
 }
