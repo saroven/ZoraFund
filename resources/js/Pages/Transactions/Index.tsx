@@ -164,6 +164,24 @@ export default function Index({ transactions, accounts = [], categories = [], cu
         }
     }, []);
 
+    // 300ms Debounce search filter updates to prevent sending Inertia requests on every keystroke
+    useEffect(() => {
+        const currentFilterSearch = filters.search || '';
+        if (search === currentFilterSearch) return;
+
+        const timer = setTimeout(() => {
+            const nextFilters = { ...filters };
+            delete nextFilters.page;
+            if (search.trim()) {
+                nextFilters.search = search.trim();
+            } else {
+                delete nextFilters.search;
+            }
+            router.get(route('transactions.index'), nextFilters, { preserveState: true, replace: true });
+        }, 300);
+
+        return () => clearTimeout(timer);
+    }, [search]);
 
     const matchCategoryType = (categoryType: string, formType: string) => {
         if (formType === 'credit' || formType === 'income') {
@@ -177,7 +195,6 @@ export default function Index({ transactions, accounts = [], categories = [], cu
 
     const handleSearch = (query: string) => {
         setSearch(query);
-        router.get(route('transactions.index'), { ...filters, search: query }, { preserveState: true });
     };
 
     const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors, transform } = useForm({

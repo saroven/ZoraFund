@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TextInputProps, StyleSheet, ViewStyle } from 'react-native';
+import { View, Text, TextInput, TextInputProps, StyleSheet, ViewStyle, Platform } from 'react-native';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 
@@ -31,9 +31,11 @@ export function Input({ label, error, containerStyle, style, rightAccessory, ...
             rightAccessory ? styles.inputWithRightAccessory : null,
             focused && styles.inputFocused,
             error ? styles.inputError : {},
+            Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as any),
             style,
           ]}
           placeholderTextColor={colors.textMuted}
+          selectionColor={colors.primary}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           {...rest}

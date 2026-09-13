@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -34,10 +34,20 @@ export default function TransactionsScreen() {
 
   const [selectedType, setSelectedType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState<string>('');
+  const [isSearchFocused, setIsSearchFocused] = useState<boolean>(false);
   const [datePreset, setDatePreset] = useState<DatePreset>('all');
   const [showDropdown, setShowDropdown] = useState<boolean>(false);
   const [customFrom, setCustomFrom] = useState<string>('');
   const [customTo, setCustomTo] = useState<string>('');
+
+  // 300ms Debounce search input changes
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   // Calculate date range strings based on preset
   const { dateFrom, dateTo } = useMemo(() => {
@@ -80,21 +90,21 @@ export default function TransactionsScreen() {
     if (selectedType !== 'all') {
       params.type = selectedType === 'income' ? 'credit' : selectedType === 'expense' ? 'debit' : selectedType;
     }
-    if (searchQuery.trim()) {
-      params.search = searchQuery.trim();
+    if (debouncedSearchQuery.trim()) {
+      params.search = debouncedSearchQuery.trim();
     }
     if (dateFrom) params.date_from = dateFrom;
     if (dateTo) params.date_to = dateTo;
     return Object.keys(params).length > 0 ? params : undefined;
-  }, [selectedType, searchQuery, dateFrom, dateTo]);
+  }, [selectedType, debouncedSearchQuery, dateFrom, dateTo]);
 
   const { data, isLoading, refetch, isRefetching } = useTransactions(queryParams);
 
   // Client-side real-time filtering for instant UI responsiveness
   const items = useMemo(() => {
     let list = data?.items || [];
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
+    if (debouncedSearchQuery.trim()) {
+      const q = debouncedSearchQuery.toLowerCase().trim();
       list = list.filter((i) => {
         const desc = (i.description || '').toLowerCase();
         const cat = ((i as any).category_name || (i as any).category?.name || '').toLowerCase();
@@ -104,7 +114,7 @@ export default function TransactionsScreen() {
       });
     }
     return list;
-  }, [data?.items, searchQuery]);
+  }, [data?.items, debouncedSearchQuery]);
 
   const totalIncome = items
     .filter((i) => i.type === 'income' || (i as any).type === 'credit')
@@ -154,20 +164,26 @@ export default function TransactionsScreen() {
 
         {/* Search & Date Dropdown Trigger Bar */}
         <View style={styles.controlRow}>
-          <View style={styles.searchBar}>
-            <Search size={14} color={colors.textMuted} style={styles.searchIcon} />
+          <View style={[styles.searchBar, isSearchFocused ? styles.searchBarFocused : null]}>
+            <Search size={15} color={isSearchFocused ? colors.primary : colors.textMuted} style={styles.searchIcon} />
             <TextInput
-              style={styles.searchInput}
+              style={[
+                styles.searchInput,
+                Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as any),
+              ]}
               placeholder="Search description, category..."
               placeholderTextColor={colors.textMuted}
               value={searchQuery}
               onChangeText={setSearchQuery}
+              onFocus={() => setIsSearchFocused(true)}
+              onBlur={() => setIsSearchFocused(false)}
               autoCapitalize="none"
               autoCorrect={false}
+              selectionColor={colors.primary}
             />
             {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <X size={14} color={colors.textMuted} />
+              <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                <X size={15} color={colors.textMuted} />
               </TouchableOpacity>
             )}
           </View>
@@ -427,30 +443,35 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.borderStrong,
     borderRadius: 2,
-    paddingHorizontal: 10,
-    height: 36,
+    paddingHorizontal: 12,
+    height: 42,
+  },
+  searchBarFocused: {
+    borderColor: colors.primary,
   },
   searchIcon: {
-    marginRight: 6,
+    marginRight: 8,
   },
   searchInput: {
     flex: 1,
+    height: '100%',
     ...typography.monoPrimary.sm,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.textPrimary,
-    paddingVertical: 0,
+    paddingVertical: Platform.OS === 'ios' ? 8 : 4,
+    paddingHorizontal: 4,
   },
   dateTriggerBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    height: 36,
+    gap: 6,
+    paddingHorizontal: 12,
+    height: 42,
     borderRadius: 2,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.borderStrong,
     backgroundColor: colors.surface,
   },
