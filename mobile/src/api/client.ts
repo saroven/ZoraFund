@@ -135,11 +135,20 @@ export class ZoraFundApiClient {
 
     let response: Response;
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+
       response = await fetch(`${this.baseUrl}${endpoint}`, {
         ...options,
         headers,
+        signal: options.signal || controller.signal,
       });
+
+      clearTimeout(timeoutId);
     } catch (networkError: any) {
+      if (networkError?.name === 'AbortError') {
+        throw new Error('Network request timed out. Please check your internet connection.');
+      }
       throw new Error(`Network request failed: ${networkError?.message || 'Check your internet connection.'}`);
     }
 

@@ -23,8 +23,8 @@ const storage = {
   async getItem(key: string): Promise<string | null> {
     if (Platform.OS === 'web') {
       try {
-        return typeof window !== 'undefined' && window.localStorage
-          ? window.localStorage.getItem(key)
+        return typeof window !== 'undefined' && window.sessionStorage
+          ? window.sessionStorage.getItem(key)
           : null;
       } catch {
         return null;
@@ -40,8 +40,8 @@ const storage = {
   async setItem(key: string, value: string): Promise<void> {
     if (Platform.OS === 'web') {
       try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-          window.localStorage.setItem(key, value);
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          window.sessionStorage.setItem(key, value);
         }
       } catch {}
       return;
@@ -56,8 +56,8 @@ const storage = {
   async deleteItem(key: string): Promise<void> {
     if (Platform.OS === 'web') {
       try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-          window.localStorage.removeItem(key);
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          window.sessionStorage.removeItem(key);
         }
       } catch {}
       return;

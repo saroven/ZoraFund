@@ -8,6 +8,7 @@ import {
   RefreshControl,
   ActivityIndicator,
   StyleSheet,
+  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -99,7 +100,9 @@ export default function TransactionsScreen() {
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
-        <ScrollView
+        <FlatList
+          data={items}
+          keyExtractor={(item, idx) => item.id || `tx-${idx}`}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
@@ -109,47 +112,54 @@ export default function TransactionsScreen() {
               colors={[colors.primary]}
             />
           }
-        >
-          {items.length > 0 && (
-            <Card style={styles.summaryCard}>
-              <View style={styles.summaryTopRow}>
-                <View style={styles.summaryTitleGroup}>
-                  <Receipt size={14} color={colors.primary} />
-                  <Text style={styles.summaryTitle}>LEDGER SUMMARY</Text>
+          ListHeaderComponent={
+            items.length > 0 ? (
+              <Card style={styles.summaryCard}>
+                <View style={styles.summaryTopRow}>
+                  <View style={styles.summaryTitleGroup}>
+                    <Receipt size={14} color={colors.primary} />
+                    <Text style={styles.summaryTitle}>LEDGER SUMMARY</Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.summaryBadge,
+                      {
+                        borderColor: netTotal >= 0 ? `${colors.income}60` : `${colors.expense}60`,
+                        backgroundColor: netTotal >= 0 ? `${colors.income}15` : `${colors.expense}15`,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.summaryBadgeText, { color: netTotal >= 0 ? colors.income : colors.expense }]}>
+                      NET {netTotal >= 0 ? '+' : ''}{formatCurrency(netTotal)}
+                    </Text>
+                  </View>
                 </View>
-                <View style={[styles.summaryBadge, { borderColor: netTotal >= 0 ? `${colors.income}60` : `${colors.expense}60`, backgroundColor: netTotal >= 0 ? `${colors.income}15` : `${colors.expense}15` }]}>
-                  <Text style={[styles.summaryBadgeText, { color: netTotal >= 0 ? colors.income : colors.expense }]}>
-                    NET {netTotal >= 0 ? '+' : ''}{formatCurrency(netTotal)}
-                  </Text>
-                </View>
-              </View>
 
-              <View style={styles.summaryMetricsGrid}>
-                <View style={styles.metricCol}>
-                  <Text style={styles.metricLabel}>TOTAL INFLOW</Text>
-                  <Text style={[styles.metricValue, { color: colors.income }]}>+{formatCurrency(totalIncome)}</Text>
+                <View style={styles.summaryMetricsGrid}>
+                  <View style={styles.metricCol}>
+                    <Text style={styles.metricLabel}>TOTAL INFLOW</Text>
+                    <Text style={[styles.metricValue, { color: colors.income }]}>+{formatCurrency(totalIncome)}</Text>
+                  </View>
+                  <View style={styles.metricDivider} />
+                  <View style={styles.metricCol}>
+                    <Text style={styles.metricLabel}>TOTAL OUTFLOW</Text>
+                    <Text style={[styles.metricValue, { color: colors.expense }]}>-{formatCurrency(totalExpense)}</Text>
+                  </View>
+                  <View style={styles.metricDivider} />
+                  <View style={styles.metricCol}>
+                    <Text style={styles.metricLabel}>RECORDS</Text>
+                    <Text style={styles.metricValue}>{items.length}</Text>
+                  </View>
                 </View>
-                <View style={styles.metricDivider} />
-                <View style={styles.metricCol}>
-                  <Text style={styles.metricLabel}>TOTAL OUTFLOW</Text>
-                  <Text style={[styles.metricValue, { color: colors.expense }]}>-{formatCurrency(totalExpense)}</Text>
-                </View>
-                <View style={styles.metricDivider} />
-                <View style={styles.metricCol}>
-                  <Text style={styles.metricLabel}>RECORDS</Text>
-                  <Text style={styles.metricValue}>{items.length}</Text>
-                </View>
-              </View>
-            </Card>
-          )}
-
-          {items.length > 0 ? (
-            <View style={styles.ledgerContainer}>
-              {items.map((item, index) => (
-                <TransactionItem key={item.id ?? `tx-${item.created_at}`} transaction={item} isLast={index === items.length - 1} />
-              ))}
+              </Card>
+            ) : null
+          }
+          renderItem={({ item, index }) => (
+            <View style={index === 0 ? styles.ledgerContainer : styles.ledgerItemWrapper}>
+              <TransactionItem transaction={item} isLast={index === items.length - 1} />
             </View>
-          ) : (
+          )}
+          ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyTitle}>No transactions found</Text>
               <Text style={styles.emptySubtitle}>
@@ -158,8 +168,11 @@ export default function TransactionsScreen() {
                   : `No ${selectedType} transactions logged yet.`}
               </Text>
             </View>
-          )}
-        </ScrollView>
+          }
+          removeClippedSubviews={Platform.OS !== 'web'}
+          maxToRenderPerBatch={15}
+          windowSize={7}
+        />
       )}
     </View>
   );
@@ -240,9 +253,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
-    borderRadius: 2,
+    borderTopLeftRadius: 2,
+    borderTopRightRadius: 2,
     paddingHorizontal: 12,
     overflow: 'hidden',
+  },
+  ledgerItemWrapper: {
+    backgroundColor: colors.surface,
+    borderLeftWidth: 1.5,
+    borderRightWidth: 1.5,
+    borderColor: colors.borderStrong,
+    paddingHorizontal: 12,
   },
   summaryTopRow: {
     flexDirection: 'row',

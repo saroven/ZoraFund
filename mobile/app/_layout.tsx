@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { View, ActivityIndicator, Alert, Linking, StyleSheet } from 'react-native';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import React, { useEffect, useState, useRef, Component } from 'react';
+import { View, Text, ActivityIndicator, Alert, Linking, StyleSheet, TouchableOpacity } from 'react-native';
+import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthStore } from '../src/store/authStore';
@@ -8,13 +8,27 @@ import { useNetworkStore } from '../src/store/networkStore';
 import { api } from '../src/api/client';
 import { OfflineBanner } from '../src/components/common/OfflineBanner';
 import { colors } from '../src/theme/colors';
+import { typography } from '../src/theme/typography';
 import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
 
 setupAlertPolyfill();
 
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <View style={styles.errorContainer}>
+      <Text style={styles.errorTitle}>SYSTEM EXCEPTION</Text>
+      <Text style={styles.errorMessage}>{error.message || 'An unexpected runtime error occurred.'}</Text>
+      <TouchableOpacity style={styles.retryButton} onPress={retry}>
+        <Text style={styles.retryButtonText}>RELOAD APP</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 function RootNavigation() {
   const router = useRouter();
   const segments = useSegments();
+  const rootSegment = segments[0];
   const { isAuthenticated, isLoading, initializeAuth } = useAuthStore();
   const initializeNetworkListener = useNetworkStore((state) => state.initializeNetworkListener);
   const [appReady, setAppReady] = useState(false);
@@ -54,14 +68,14 @@ function RootNavigation() {
   useEffect(() => {
     if (!appReady || isLoading) return;
 
-    const inAuthGroup = segments[0] === '(auth)';
+    const inAuthGroup = rootSegment === '(auth)';
 
     if (!isAuthenticated && !inAuthGroup) {
       router.replace('/(auth)/login');
     } else if (isAuthenticated && inAuthGroup) {
       router.replace('/(tabs)');
     }
-  }, [isAuthenticated, isLoading, appReady, segments]);
+  }, [isAuthenticated, isLoading, appReady, rootSegment]);
 
   if (!appReady || isLoading) {
     return (
@@ -116,5 +130,35 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  errorContainer: {
+    flex: 1,
+    backgroundColor: colors.background,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  errorTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 12,
+    color: colors.danger,
+    marginBottom: 8,
+  },
+  errorMessage: {
+    ...typography.body.md,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  retryButton: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 2,
+  },
+  retryButtonText: {
+    ...typography.monoPrimary.label,
+    color: colors.textInverse,
+    fontSize: 11,
   },
 });
