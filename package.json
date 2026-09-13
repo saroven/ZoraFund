@@ -4,7 +4,11 @@
     "type": "module",
     "scripts": {
         "build": "tsc && vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "mobile": "npm --prefix mobile run start",
+        "mobile:android": "npm --prefix mobile run android",
+        "mobile:ios": "npm --prefix mobile run ios",
+        "mobile:web": "npm --prefix mobile run web"
     },
     "devDependencies": {
         "@headlessui/react": "^2.0.0",

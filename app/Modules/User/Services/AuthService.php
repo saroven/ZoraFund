@@ -4,13 +4,13 @@ namespace App\Modules\User\Services;
 
 use App\Models\User;
 use App\Modules\User\Models\UserDevice;
+use App\Notifications\VerifyEmailNotification;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
-
-use Illuminate\Auth\Events\Verified;
 
 class AuthService
 {
@@ -240,7 +240,7 @@ class AuthService
             ]
         );
 
-        $user->sendEmailVerificationNotification();
+        $user->notify(new VerifyEmailNotification($code));
 
         return $code;
     }

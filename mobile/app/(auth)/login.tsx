@@ -122,28 +122,27 @@ export default function LoginScreen() {
           />
 
           {/* Password Field with Eye Toggle */}
-          <View style={styles.passwordWrapper}>
-            <Input
-              label="Password"
-              placeholder="••••••••"
-              secureTextEntry={!showPassword}
-              autoComplete="password"
-              value={password}
-              onChangeText={setPassword}
-              error={fieldErrors.password}
-            />
-            <TouchableOpacity
-              style={styles.eyeToggle}
-              onPress={() => setShowPassword(!showPassword)}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              {showPassword ? (
-                <EyeOff size={18} color={colors.textMuted} />
-              ) : (
-                <Eye size={18} color={colors.textMuted} />
-              )}
-            </TouchableOpacity>
-          </View>
+          <Input
+            label="Password"
+            placeholder="••••••••"
+            secureTextEntry={!showPassword}
+            autoComplete="password"
+            value={password}
+            onChangeText={setPassword}
+            error={fieldErrors.password}
+            rightAccessory={
+              <TouchableOpacity
+                onPress={() => setShowPassword(!showPassword)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                {showPassword ? (
+                  <EyeOff size={18} color={colors.textMuted} />
+                ) : (
+                  <Eye size={18} color={colors.textMuted} />
+                )}
+              </TouchableOpacity>
+            }
+          />
 
           {/* Forgot Password */}
           <TouchableOpacity

@@ -318,6 +318,53 @@ class OpenApiSpecBuilder
                     ],
                 ],
             ],
+            '/api/v1/auth/email/resend' => [
+                'post' => [
+                    'tags' => ['Authentication'],
+                    'summary' => 'Resend email verification notification',
+                    'description' => 'Dispatches a fresh 6-digit OTP code and verification link to user email.',
+                    'operationId' => 'authResendVerificationEmail',
+                    'security' => [['bearerAuth' => []]],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Verification notification dispatched',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/BaseApiResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                    ],
+                ],
+            ],
+            '/api/v1/auth/email/verify' => [
+                'post' => [
+                    'tags' => ['Authentication'],
+                    'summary' => 'Verify user email with 6-digit OTP code',
+                    'description' => 'Validates the 6-digit verification code and updates email_verified_at timestamp.',
+                    'operationId' => 'authVerifyEmail',
+                    'security' => [['bearerAuth' => []]],
+                    'requestBody' => [
+                        'required' => true,
+                        'content' => [
+                            'application/json' => [
+                                'schema' => [
+                                    'type' => 'object',
+                                    'required' => ['code'],
+                                    'properties' => [
+                                        'code' => ['type' => 'string', 'example' => '123456'],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Email address verified successfully',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/UserProfileResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '422' => ['$ref' => '#/components/responses/ValidationError'],
+                    ],
+                ],
+            ],
             '/api/v1/auth/logout' => [
                 'post' => [
                     'tags' => ['Authentication'],

@@ -5,6 +5,8 @@ import { api } from '../api/client';
 import type { components } from '../api/schema';
 
 export type User = components['schemas']['UserResource'] & {
+  email_verified_at?: string | null;
+  is_email_verified?: boolean;
   permissions?: string[];
   features?: Record<string, boolean>;
   is_pro?: boolean;

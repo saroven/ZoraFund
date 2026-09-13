@@ -7,6 +7,7 @@ interface InputProps extends TextInputProps {
   label?: string;
   error?: string;
   containerStyle?: ViewStyle;
+  rightAccessory?: React.ReactNode;
 }
 
 /**
@@ -15,7 +16,7 @@ interface InputProps extends TextInputProps {
  *   label: `text-xs font-mono font-bold text-slate-500 uppercase tracking-wider`
  *   field: `border border-slate-300 bg-white focus:border-slate-900`
  */
-export function Input({ label, error, containerStyle, style, ...rest }: InputProps) {
+export function Input({ label, error, containerStyle, style, rightAccessory, ...rest }: InputProps) {
   const [focused, setFocused] = useState(false);
 
   return (
@@ -23,18 +24,26 @@ export function Input({ label, error, containerStyle, style, ...rest }: InputPro
       {label && (
         <Text style={styles.label}>{label.toUpperCase()}</Text>
       )}
-      <TextInput
-        style={[
-          styles.input,
-          focused && styles.inputFocused,
-          error ? styles.inputError : {},
-          style,
-        ]}
-        placeholderTextColor={colors.textMuted}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        {...rest}
-      />
+      <View style={styles.inputContainer}>
+        <TextInput
+          style={[
+            styles.input,
+            rightAccessory ? styles.inputWithRightAccessory : null,
+            focused && styles.inputFocused,
+            error ? styles.inputError : {},
+            style,
+          ]}
+          placeholderTextColor={colors.textMuted}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          {...rest}
+        />
+        {rightAccessory && (
+          <View style={styles.rightAccessoryContainer}>
+            {rightAccessory}
+          </View>
+        )}
+      </View>
       {error && <Text style={styles.errorText}>{error}</Text>}
     </View>
   );
@@ -50,6 +59,10 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     letterSpacing: 1.2,
   },
+  inputContainer: {
+    position: 'relative',
+    justifyContent: 'center',
+  },
   input: {
     height: 46,
     borderWidth: 1.5,
@@ -61,6 +74,18 @@ const styles = StyleSheet.create({
     ...typography.body.md,
     fontFamily: typography.mono,
     fontSize: 13,
+  },
+  inputWithRightAccessory: {
+    paddingRight: 42,
+  },
+  rightAccessoryContainer: {
+    position: 'absolute',
+    right: 12,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 10,
   },
   inputFocused: {
     borderColor: colors.primary,

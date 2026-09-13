@@ -195,47 +195,41 @@ export default function ForgotPasswordScreen() {
                 error={fieldErrors.code}
               />
 
-              <View style={styles.passwordWrapper}>
-                <Input
-                  label="New Password"
-                  placeholder="Minimum 8 characters"
-                  secureTextEntry={!showPassword}
-                  value={password}
-                  onChangeText={setPassword}
-                  error={fieldErrors.password}
-                />
-                <TouchableOpacity
-                  style={styles.eyeToggle}
-                  onPress={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? (
-                    <EyeOff size={18} color={colors.textMuted} />
-                  ) : (
-                    <Eye size={18} color={colors.textMuted} />
-                  )}
-                </TouchableOpacity>
-              </View>
+              <Input
+                label="New Password"
+                placeholder="Minimum 8 characters"
+                secureTextEntry={!showPassword}
+                value={password}
+                onChangeText={setPassword}
+                error={fieldErrors.password}
+                rightAccessory={
+                  <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                    {showPassword ? (
+                      <EyeOff size={18} color={colors.textMuted} />
+                    ) : (
+                      <Eye size={18} color={colors.textMuted} />
+                    )}
+                  </TouchableOpacity>
+                }
+              />
 
-              <View style={styles.passwordWrapper}>
-                <Input
-                  label="Confirm New Password"
-                  placeholder="Re-type new password"
-                  secureTextEntry={!showConfirmPassword}
-                  value={passwordConfirmation}
-                  onChangeText={setPasswordConfirmation}
-                  error={fieldErrors.password_confirmation}
-                />
-                <TouchableOpacity
-                  style={styles.eyeToggle}
-                  onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff size={18} color={colors.textMuted} />
-                  ) : (
-                    <Eye size={18} color={colors.textMuted} />
-                  )}
-                </TouchableOpacity>
-              </View>
+              <Input
+                label="Confirm New Password"
+                placeholder="Re-type new password"
+                secureTextEntry={!showConfirmPassword}
+                value={passwordConfirmation}
+                onChangeText={setPasswordConfirmation}
+                error={fieldErrors.password_confirmation}
+                rightAccessory={
+                  <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+                    {showConfirmPassword ? (
+                      <EyeOff size={18} color={colors.textMuted} />
+                    ) : (
+                      <Eye size={18} color={colors.textMuted} />
+                    )}
+                  </TouchableOpacity>
+                }
+              />
 
               <Button
                 title="UPDATE PASSWORD & SIGN IN"
