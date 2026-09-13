@@ -92,11 +92,23 @@ export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSet
           {item.next_due_date != null && (
             <Text style={styles.date}>Next: {formatDate(item.next_due_date)}</Text>
           )}
-          {item.is_active === false && (
+          {item.status === 'paused' || item.is_active === false ? (
             <View style={styles.pillPaused}>
               <Text style={styles.pillTextPaused}>PAUSED</Text>
             </View>
-          )}
+          ) : item.is_overdue ? (
+            <View style={styles.pillOverdue}>
+              <Text style={styles.pillTextOverdue}>OVERDUE</Text>
+            </View>
+          ) : item.days_until_due === 0 ? (
+            <View style={styles.pillDueToday}>
+              <Text style={styles.pillTextDueToday}>DUE TODAY</Text>
+            </View>
+          ) : item.is_due_soon ? (
+            <View style={styles.pillDueSoon}>
+              <Text style={styles.pillTextDueSoon}>DUE SOON</Text>
+            </View>
+          ) : null}
         </View>
       </View>
 
@@ -207,6 +219,45 @@ const styles = StyleSheet.create({
   pillTextPaused: {
     ...typography.monoPrimary.tiny,
     color: colors.warning,
+  },
+  pillOverdue: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderWidth: 1,
+    borderRadius: 2,
+    borderColor: colors.danger,
+    backgroundColor: 'rgba(244,63,94,0.15)',
+  },
+  pillTextOverdue: {
+    ...typography.monoPrimary.tiny,
+    color: colors.danger,
+    fontWeight: '700',
+  },
+  pillDueToday: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderWidth: 1,
+    borderRadius: 2,
+    borderColor: colors.warning,
+    backgroundColor: 'rgba(245,158,11,0.15)',
+  },
+  pillTextDueToday: {
+    ...typography.monoPrimary.tiny,
+    color: colors.warning,
+    fontWeight: '700',
+  },
+  pillDueSoon: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderWidth: 1,
+    borderRadius: 2,
+    borderColor: colors.secondary,
+    backgroundColor: 'rgba(56,189,248,0.15)',
+  },
+  pillTextDueSoon: {
+    ...typography.monoPrimary.tiny,
+    color: colors.secondary,
+    fontWeight: '700',
   },
   date: {
     ...typography.monoPrimary.tiny,

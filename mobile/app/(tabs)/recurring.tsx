@@ -27,13 +27,33 @@ function monthlyAmount(item: Recurring): number {
 export default function RecurringScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [selectedFilter, setSelectedFilter] = React.useState<string>('all');
   const { data: items = [], isLoading, refetch, isRefetching } = useRecurring();
   const deleteMutation = useDeleteRecurring();
   const settleMutation = useSettleRecurring();
 
-  const totalMonthly = items.filter((i) => i.is_active !== false).reduce((s, i) => s + monthlyAmount(i), 0);
-  const activeCount = items.filter((i) => i.is_active !== false).length;
-  const pausedCount = items.filter((i) => i.is_active === false).length;
+  const filterTabs = [
+    { label: 'All', value: 'all' },
+    { label: 'Active', value: 'active' },
+    { label: 'Paused', value: 'paused' },
+    { label: 'Expense', value: 'expense' },
+    { label: 'Income', value: 'income' },
+  ];
+
+  const filteredItems = React.useMemo(() => {
+    return items.filter((item) => {
+      const isActive = item.is_active !== false && item.status !== 'paused';
+      if (selectedFilter === 'active') return isActive;
+      if (selectedFilter === 'paused') return !isActive;
+      if (selectedFilter === 'expense') return item.type === 'expense';
+      if (selectedFilter === 'income') return item.type === 'income';
+      return true;
+    });
+  }, [items, selectedFilter]);
+
+  const totalMonthly = items.filter((i) => i.is_active !== false && i.status !== 'paused').reduce((s, i) => s + monthlyAmount(i), 0);
+  const activeCount = items.filter((i) => i.is_active !== false && i.status !== 'paused').length;
+  const pausedCount = items.filter((i) => i.is_active === false || i.status === 'paused').length;
 
   const handleDelete = (item: Recurring) => {
     Alert.alert("Delete Rule", "Remove " + ((item as any).name ?? item.title ?? "this rule") + "?", [
@@ -99,6 +119,29 @@ export default function RecurringScreen() {
             <Text style={styles.addButtonText}>ADD RULE</Text>
           </TouchableOpacity>
         </View>
+
+        {/* Filter tabs */}
+        <View style={styles.filterRow}>
+          {filterTabs.map((tab) => (
+            <TouchableOpacity
+              key={tab.value}
+              style={[
+                styles.filterPill,
+                selectedFilter === tab.value ? styles.filterPillActive : null,
+              ]}
+              onPress={() => setSelectedFilter(tab.value)}
+            >
+              <Text
+                style={[
+                  styles.filterPillText,
+                  selectedFilter === tab.value ? styles.filterPillTextActive : null,
+                ]}
+              >
+                {tab.label.toUpperCase()}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
 
       {/* Hard bottom rule */}
@@ -146,13 +189,13 @@ export default function RecurringScreen() {
             </Card>
           )}
 
-          {items.length > 0 ? (
+          {filteredItems.length > 0 ? (
             <View style={styles.ledgerContainer}>
-              {items.map((item, index) => (
+              {filteredItems.map((item, index) => (
                 <RecurringItem
                   key={item.id}
                   item={item}
-                  isLast={index === items.length - 1}
+                  isLast={index === filteredItems.length - 1}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
                   onHistory={handleHistory}
@@ -162,15 +205,19 @@ export default function RecurringScreen() {
             </View>
           ) : (
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyTitle}>No recurring rules logged</Text>
+              <Text style={styles.emptyTitle}>No recurring rules found</Text>
               <Text style={styles.emptySubtitle}>
-                Automate subscriptions, rent, salary and other repeating transactions.
+                {selectedFilter === 'all'
+                  ? 'Automate subscriptions, rent, salary and other repeating transactions.'
+                  : `No ${selectedFilter} recurring rules logged yet.`}
               </Text>
-              <Button
-                title="ADD FIRST RULE"
-                onPress={() => router.push("/modal/recurring-form")}
-                style={styles.emptyButton}
-              />
+              {selectedFilter === 'all' && (
+                <Button
+                  title="ADD FIRST RULE"
+                  onPress={() => router.push("/modal/recurring-form")}
+                  style={styles.emptyButton}
+                />
+              )}
             </View>
           )}
         </ScrollView>
@@ -196,6 +243,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
+    marginBottom: 12,
   },
   headerSubtitle: {
     ...typography.monoPrimary.tiny,
@@ -223,6 +271,28 @@ const styles = StyleSheet.create({
     color: colors.textInverse,
     fontSize: 10,
     letterSpacing: 1.2,
+  },
+  filterRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  filterPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
+  },
+  filterPillActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
+  },
+  filterPillText: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.textMuted,
+  },
+  filterPillTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
 
   listContent: { padding: 16, paddingBottom: 110 },

@@ -71,3 +71,14 @@ export function useSettleRecurring() {
     },
   });
 }
+
+export function useToggleRecurring() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.toggleRecurring(id),
+    onSuccess: (_, id) => {
+      qc.invalidateQueries({ queryKey: RECURRING_KEY });
+      qc.invalidateQueries({ queryKey: ['recurring', id, 'history'] });
+    },
+  });
+}

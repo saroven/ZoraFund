@@ -25,7 +25,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
 } from 'lucide-react-native';
-import { useRecurringHistory, useSettleRecurring, useDeleteRecurring } from '../../src/api/hooks/useRecurring';
+import { useRecurringHistory, useSettleRecurring, useDeleteRecurring, useToggleRecurring } from '../../src/api/hooks/useRecurring';
 import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
@@ -42,6 +42,7 @@ export default function SettlementHistoryModal() {
   const { data, isLoading, isError, error, refetch } = useRecurringHistory(recurringId);
   const settleMutation = useSettleRecurring();
   const deleteMutation = useDeleteRecurring();
+  const toggleMutation = useToggleRecurring();
 
   const schedule = data?.schedule;
   const transactions = data?.transactions || [];
@@ -74,6 +75,33 @@ export default function SettlementHistoryModal() {
                 },
               }
             );
+          },
+        },
+      ]
+    );
+  };
+
+  const handleToggleStatus = () => {
+    if (!recurringId || !schedule) return;
+    const isCurrentlyActive = schedule.status === 'active';
+    const actionLabel = isCurrentlyActive ? "Pause Schedule" : "Resume Schedule";
+    Alert.alert(
+      `${actionLabel}?`,
+      `Are you sure you want to ${isCurrentlyActive ? 'pause' : 'resume'} "${schedule.name}"?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: actionLabel,
+          onPress: () => {
+            toggleMutation.mutate(recurringId, {
+              onSuccess: () => {
+                Alert.alert("Success", `Schedule ${isCurrentlyActive ? 'paused' : 'resumed'}.`);
+                refetch();
+              },
+              onError: (e: any) => {
+                Alert.alert("Error", e.message || "Failed to update schedule status.");
+              },
+            });
           },
         },
       ]
@@ -229,6 +257,12 @@ export default function SettlementHistoryModal() {
                 )}
 
                 <View style={styles.secondaryActionRow}>
+                  <Button
+                    title={toggleMutation.isPending ? "SAVING..." : schedule.status === 'active' ? "PAUSE" : "RESUME"}
+                    onPress={handleToggleStatus}
+                    variant="secondary"
+                    style={styles.flexBtn}
+                  />
                   <Button
                     title="EDIT RULE"
                     onPress={handleEdit}

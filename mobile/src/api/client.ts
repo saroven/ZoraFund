@@ -12,6 +12,10 @@ export type Goal = Schemas['GoalResource'];
 export type Recurring = Schemas['RecurringResource'] & {
   name?: string;
   type?: string;
+  status?: string;
+  is_overdue?: boolean;
+  is_due_soon?: boolean;
+  days_until_due?: number;
   description?: string;
   end_date?: string;
   reminder_days?: number;
@@ -549,6 +553,12 @@ export class ZoraFundApiClient {
       method: 'POST',
       body: JSON.stringify(payload || {}),
     }, true);
+  }
+
+  toggleRecurring(recurringId: string) {
+    return this.request<Schemas['RecurringSingleResponse']>(`/api/v1/recurring/${recurringId}/toggle`, {
+      method: 'PATCH',
+    });
   }
 
   // ============================================================================
