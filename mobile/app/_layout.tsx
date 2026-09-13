@@ -12,6 +12,7 @@ import { AppLockScreen } from '../src/components/common/AppLockScreen';
 import { colors } from '../src/theme/colors';
 import { typography } from '../src/theme/typography';
 import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
+import { useOfflineQueueStore } from '../src/store/offlineQueueStore';
 
 setupAlertPolyfill();
 
@@ -39,6 +40,7 @@ function RootNavigation() {
   useEffect(() => {
     const unsubNet = initializeNetworkListener();
     initializeSecurity();
+    useOfflineQueueStore.getState().loadQueue();
     initializeAuth().then(() => setAppReady(true));
 
     // Listen to background-to-foreground app state transitions

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Schemas, type Transaction } from '../client';
 import { useAuthStore } from '../../store/authStore';
+import { useNetworkStore } from '../../store/networkStore';
+import { useOfflineQueueStore } from '../../store/offlineQueueStore';
 
 export function useTransactions(params?: Record<string, string | number>) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -25,7 +27,6 @@ export function useCategories() {
     queryKey: ['categories'],
     queryFn: async () => {
       const response = await api.getCategories();
-      // Backend returns data as a direct array or nested under .categories
       const raw = response.data;
       if (Array.isArray(raw)) return raw;
       const nested = (raw as any)?.categories;
@@ -40,9 +41,54 @@ export function useCreateTransaction() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (payload: Schemas['StoreTransactionRequest']) => api.createTransaction(payload),
-    onSuccess: () => {
-      // Invalidate relevant queries to re-pull fresh calculations
+    mutationFn: async (payload: Schemas['StoreTransactionRequest']) => {
+      const isOnline = useNetworkStore.getState().isConnected;
+      if (!isOnline) {
+        await useOfflineQueueStore.getState().enqueueMutation({
+          entity: 'transaction',
+          action: 'create',
+          payload: payload as any,
+        });
+        return {
+          data: {
+            id: `offline-tx-${Date.now()}`,
+            ...payload,
+            created_at: new Date().toISOString(),
+          } as unknown as Transaction,
+        };
+      }
+      return api.createTransaction(payload);
+    },
+    onMutate: async (newPayload) => {
+      await queryClient.cancelQueries({ queryKey: ['transactions'] });
+      const previousData = queryClient.getQueryData<{ items: Transaction[]; pagination?: any }>(['transactions']);
+
+      const optimisticTx: Transaction = {
+        id: `optimistic-${Date.now()}`,
+        amount: newPayload.amount,
+        type: newPayload.type as any,
+        description: newPayload.description,
+        transaction_date: newPayload.transaction_date || new Date().toISOString(),
+        account_id: newPayload.account_id,
+        category_id: newPayload.category_id,
+        created_at: new Date().toISOString(),
+      } as unknown as Transaction;
+
+      if (previousData) {
+        queryClient.setQueryData(['transactions'], {
+          ...previousData,
+          items: [optimisticTx, ...(previousData.items || [])],
+        });
+      }
+
+      return { previousData };
+    },
+    onError: (_err, _variables, context) => {
+      if (context?.previousData) {
+        queryClient.setQueryData(['transactions'], context.previousData);
+      }
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
@@ -69,9 +115,39 @@ export function useUpdateTransaction() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: Schemas['UpdateTransactionRequest'] }) =>
-      api.updateTransaction(id, payload),
-    onSuccess: (_, variables) => {
+    mutationFn: async ({ id, payload }: { id: string; payload: Schemas['UpdateTransactionRequest'] }) => {
+      const isOnline = useNetworkStore.getState().isConnected;
+      if (!isOnline) {
+        await useOfflineQueueStore.getState().enqueueMutation({
+          entity: 'transaction',
+          action: 'update',
+          payload: { id, ...payload } as any,
+        });
+        return { data: { id, ...payload } as unknown as Transaction };
+      }
+      return api.updateTransaction(id, payload);
+    },
+    onMutate: async ({ id, payload }) => {
+      await queryClient.cancelQueries({ queryKey: ['transactions'] });
+      const previousData = queryClient.getQueryData<{ items: Transaction[]; pagination?: any }>(['transactions']);
+
+      if (previousData) {
+        queryClient.setQueryData(['transactions'], {
+          ...previousData,
+          items: previousData.items.map((item) =>
+            item.id === id ? ({ ...item, ...payload } as unknown as Transaction) : item
+          ),
+        });
+      }
+
+      return { previousData };
+    },
+    onError: (_err, _variables, context) => {
+      if (context?.previousData) {
+        queryClient.setQueryData(['transactions'], context.previousData);
+      }
+    },
+    onSettled: (_, __, variables) => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['transaction', variables.id] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -85,8 +161,37 @@ export function useDeleteTransaction() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (transactionId: string) => api.deleteTransaction(transactionId),
-    onSuccess: () => {
+    mutationFn: async (transactionId: string) => {
+      const isOnline = useNetworkStore.getState().isConnected;
+      if (!isOnline) {
+        await useOfflineQueueStore.getState().enqueueMutation({
+          entity: 'transaction',
+          action: 'delete',
+          payload: { id: transactionId },
+        });
+        return { success: true };
+      }
+      return api.deleteTransaction(transactionId);
+    },
+    onMutate: async (transactionId) => {
+      await queryClient.cancelQueries({ queryKey: ['transactions'] });
+      const previousData = queryClient.getQueryData<{ items: Transaction[]; pagination?: any }>(['transactions']);
+
+      if (previousData) {
+        queryClient.setQueryData(['transactions'], {
+          ...previousData,
+          items: previousData.items.filter((item) => item.id !== transactionId),
+        });
+      }
+
+      return { previousData };
+    },
+    onError: (_err, _variables, context) => {
+      if (context?.previousData) {
+        queryClient.setQueryData(['transactions'], context.previousData);
+      }
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
