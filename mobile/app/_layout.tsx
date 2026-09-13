@@ -14,6 +14,7 @@ import { typography } from '../src/theme/typography';
 import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
 import { useOfflineQueueStore } from '../src/store/offlineQueueStore';
 import { registerDeviceToken } from '../src/utils/notifications';
+import { restoreQueryCache, setupQueryCachePersister } from '../src/utils/queryPersister';
 
 setupAlertPolyfill();
 
@@ -123,7 +124,7 @@ export default function RootLayout() {
   // and avoids the module-scope singleton pitfall during testing/SSR
   const queryClientRef = useRef<QueryClient | null>(null);
   if (!queryClientRef.current) {
-    queryClientRef.current = new QueryClient({
+    const client = new QueryClient({
       defaultOptions: {
         queries: {
           retry: 2,
@@ -131,6 +132,11 @@ export default function RootLayout() {
         },
       },
     });
+    queryClientRef.current = client;
+
+    // Restore persistent query cache from AsyncStorage and listen to updates
+    restoreQueryCache(client).catch(() => {});
+    setupQueryCachePersister(client);
   }
 
   return (
