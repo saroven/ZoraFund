@@ -88,7 +88,7 @@ export function TransactionItem({
   };
 
   const handlePress = () => {
-    if (onPress) {``
+    if (onPress) {
       onPress();
     } else if (transaction.id) {
       router.push({ pathname: '/modal/transaction-detail', params: { id: transaction.id } });
