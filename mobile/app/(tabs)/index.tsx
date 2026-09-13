@@ -16,7 +16,6 @@ import { useAuthStore } from '../../src/store/authStore';
 import { HeroBalanceCard } from '../../src/components/dashboard/HeroBalanceCard';
 import { AnalyticsSegmentHub } from '../../src/components/dashboard/AnalyticsSegmentHub';
 import { UpcomingCommitmentsWidget } from '../../src/components/dashboard/UpcomingCommitmentsWidget';
-import { HealthScoreBadge } from '../../src/components/dashboard/HealthScoreBadge';
 import { TransactionItem } from '../../src/components/transactions/TransactionItem';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
@@ -116,8 +115,13 @@ export default function DashboardScreen() {
             {/* Hard-bordered ledger container — matches web's ledger widget */}
             <View style={styles.ledgerContainer}>
               {dashboard?.recent_transactions && dashboard.recent_transactions.length > 0 ? (
-                dashboard.recent_transactions.map((tx) => (
-                  <TransactionItem key={tx.id ?? `tx-${tx.created_at}`} transaction={tx} />
+                dashboard.recent_transactions.map((tx, index) => (
+                  <TransactionItem
+                    key={tx.id ?? `tx-${tx.created_at}`}
+                    transaction={tx}
+                    isLast={index === dashboard.recent_transactions.length - 1}
+                    showActions={false}
+                  />
                 ))
               ) : (
                 <View style={styles.emptyState}>
@@ -250,11 +254,12 @@ const styles = StyleSheet.create({
 
   // ── Ledger container ─────────────────────────────────────────────
   ledgerContainer: {
-    borderWidth: 2,
-    borderColor: colors.borderHard,
-    borderRadius: 2,
     backgroundColor: colors.surface,
-    paddingHorizontal: 16,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+    paddingHorizontal: 12,
+    overflow: 'hidden',
   },
   emptyState: {
     paddingVertical: 32,

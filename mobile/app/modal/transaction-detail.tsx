@@ -10,11 +10,31 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { X, Trash2, Camera, Paperclip, ArrowDownLeft, ArrowUpRight, Repeat, Calendar, CreditCard, Tag, AlertCircle, Lock } from 'lucide-react-native';
+import {
+  X,
+  Trash2,
+  Edit2,
+  Camera,
+  Paperclip,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Repeat,
+  Calendar,
+  CreditCard,
+  Tag,
+  AlertCircle,
+  Lock,
+  Landmark,
+} from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuthStore } from '../../src/store/authStore';
 import { useEntitlements } from '../../src/hooks/useEntitlements';
-import { useTransaction, useDeleteTransaction, useUploadReceipt, useDeleteReceipt } from '../../src/api/hooks/useTransactions';
+import {
+  useTransaction,
+  useDeleteTransaction,
+  useUploadReceipt,
+  useDeleteReceipt,
+} from '../../src/api/hooks/useTransactions';
 import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
@@ -53,6 +73,11 @@ export default function TransactionDetailModal() {
   const isExpense = transaction.type === 'expense' || (transaction as any).type === 'debit';
   const amountColor = isIncome ? colors.income : isExpense ? colors.expense : colors.transfer;
   const prefix = isIncome ? '+' : isExpense ? '-' : '';
+
+  const handleEdit = () => {
+    if (!id) return;
+    router.replace({ pathname: '/modal/add-transaction', params: { id } });
+  };
 
   const handlePickReceipt = async () => {
     if (!id) return;
@@ -119,8 +144,8 @@ export default function TransactionDetailModal() {
   const handleDeleteTransaction = () => {
     if (!id) return;
     Alert.alert(
-      'Delete Transaction',
-      'Are you sure you want to delete this transaction? Account balances will be recalculated.',
+      'Delete Record',
+      'Remove this transaction record? Account balances will be recalculated.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -140,6 +165,8 @@ export default function TransactionDetailModal() {
   return (
     <View style={styles.container}>
       <View style={styles.handle} />
+
+      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Transaction Details</Text>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -148,7 +175,7 @@ export default function TransactionDetailModal() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Amount & Type Banner */}
+        {/* Amount & Type Banner Card */}
         <Card style={styles.amountCard}>
           <View style={[styles.typeIconBox, { backgroundColor: `${amountColor}15` }]}>
             {isIncome ? (
@@ -159,18 +186,28 @@ export default function TransactionDetailModal() {
               <Repeat size={28} color={colors.transfer} />
             )}
           </View>
+
           <Text style={[styles.amountText, { color: amountColor }]}>
             {prefix}{formatCurrency(transaction.amount || 0, transaction.currency || 'BDT')}
           </Text>
+
           <Text style={styles.descriptionText}>
             {transaction.description || transaction.category?.name || 'Transaction'}
           </Text>
-          <View style={styles.typeBadge}>
-            <Text style={styles.typeBadgeText}>{(transaction.type || 'expense').toUpperCase()}</Text>
+
+          <View style={styles.badgeRow}>
+            <View style={styles.typeBadge}>
+              <Text style={styles.typeBadgeText}>{(transaction.type || 'expense').toUpperCase()}</Text>
+            </View>
+            {transaction.category?.name && (
+              <View style={styles.categoryBadge}>
+                <Text style={styles.categoryBadgeText}>{transaction.category.name.toUpperCase()}</Text>
+              </View>
+            )}
           </View>
         </Card>
 
-        {/* Details Grid */}
+        {/* Details Grid Card */}
         <Card style={styles.detailsCard}>
           <View style={styles.detailRow}>
             <View style={styles.detailLabelRow}>
@@ -184,11 +221,24 @@ export default function TransactionDetailModal() {
 
           <View style={styles.detailRow}>
             <View style={styles.detailLabelRow}>
-              <CreditCard size={16} color={colors.textMuted} />
-              <Text style={styles.detailLabel}>Account</Text>
+              <Landmark size={16} color={colors.textMuted} />
+              <Text style={styles.detailLabel}>{transaction.type === 'transfer' ? 'From Account' : 'Account'}</Text>
             </View>
             <Text style={styles.detailValue}>{transaction.account?.name || 'Unassigned'}</Text>
           </View>
+
+          {transaction.type === 'transfer' && (transaction as any).to_account?.name && (
+            <>
+              <View style={styles.divider} />
+              <View style={styles.detailRow}>
+                <View style={styles.detailLabelRow}>
+                  <Landmark size={16} color={colors.textMuted} />
+                  <Text style={styles.detailLabel}>To Account</Text>
+                </View>
+                <Text style={styles.detailValue}>{(transaction as any).to_account.name}</Text>
+              </View>
+            </>
+          )}
 
           {transaction.category && (
             <>
@@ -203,29 +253,60 @@ export default function TransactionDetailModal() {
             </>
           )}
 
-          {transaction.tags && transaction.tags.length > 0 && (
+          {transaction.payee && (
             <>
               <View style={styles.divider} />
               <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Tags</Text>
-                <Text style={styles.detailValue}>
-                  {transaction.tags.join(', ')}
+                <View style={styles.detailLabelRow}>
+                  <CreditCard size={16} color={colors.textMuted} />
+                  <Text style={styles.detailLabel}>Payee</Text>
+                </View>
+                <Text style={styles.detailValue}>{transaction.payee}</Text>
+              </View>
+            </>
+          )}
+
+          {transaction.reference && (
+            <>
+              <View style={styles.divider} />
+              <View style={styles.detailRow}>
+                <Text style={styles.detailLabel}>Reference</Text>
+                <Text style={styles.detailValueMono} numberOfLines={1} ellipsizeMode="middle">
+                  {transaction.reference}
                 </Text>
               </View>
             </>
           )}
         </Card>
 
+        {/* Action Buttons Section */}
+        <View style={styles.actionsCard}>
+          <View style={styles.actionRow}>
+            <Button
+              title="EDIT RECORD"
+              onPress={handleEdit}
+              variant="secondary"
+              style={styles.flexBtn}
+            />
+            <Button
+              title="DELETE"
+              onPress={handleDeleteTransaction}
+              variant="danger"
+              style={styles.flexBtn}
+            />
+          </View>
+        </View>
+
         {/* Receipt Attachment Section */}
         <Card style={styles.receiptCard}>
           <View style={styles.receiptHeader}>
             <View style={styles.receiptHeaderLeft}>
-              <Paperclip size={18} color={colors.primary} />
-              <Text style={styles.receiptTitle}>Receipt / Invoice</Text>
+              <Paperclip size={16} color={colors.primary} />
+              <Text style={styles.receiptTitle}>RECEIPT / INVOICE</Text>
             </View>
             {transaction.receipt_url && (
               <TouchableOpacity onPress={handleDeleteReceipt} disabled={isPending}>
-                <Text style={styles.removeReceiptText}>Remove</Text>
+                <Text style={styles.removeReceiptText}>REMOVE</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -261,7 +342,7 @@ export default function TransactionDetailModal() {
                       <Text style={styles.proBadgeText}>PRO FEATURE</Text>
                     </View>
                   ) : (
-                    <Camera size={24} color={colors.textSecondary} />
+                    <Camera size={22} color={colors.textMuted} />
                   )}
                   <Text style={styles.uploadText}>
                     {!canUploadReceipt ? 'Upgrade to Pro to Attach Receipts' : 'Attach Photo / Receipt'}
@@ -274,100 +355,99 @@ export default function TransactionDetailModal() {
             </TouchableOpacity>
           )}
         </Card>
-
-        {/* Delete Transaction Action */}
-        <TouchableOpacity
-          style={styles.deleteBtn}
-          onPress={handleDeleteTransaction}
-          disabled={isPending}
-        >
-          <Trash2 size={18} color={colors.danger} />
-          <Text style={styles.deleteBtnText}>Delete Transaction</Text>
-        </TouchableOpacity>
-
-        <Button title="Close" variant="outline" onPress={() => router.back()} />
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.background,
-  },
+  container: { flex: 1, backgroundColor: colors.background },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
   handle: {
-    width: 40,
+    width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.border,
+    backgroundColor: colors.borderStrong,
     alignSelf: 'center',
-    marginTop: 12,
-    marginBottom: 8,
+    marginTop: 8,
+    marginBottom: 4,
   },
   header: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1.5,
+    borderBottomColor: colors.borderStrong,
   },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 60,
-  },
+  headerTitle: { ...typography.heading.card, color: colors.textPrimary, fontSize: 18 },
+
+  scrollContent: { padding: 16, paddingBottom: 60 },
+
+  // Amount & Type Banner Card
   amountCard: {
+    padding: 20,
     alignItems: 'center',
-    paddingVertical: 24,
     marginBottom: 16,
   },
   typeIconBox: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
   },
   amountText: {
-    fontSize: 30,
-    fontWeight: '800',
-    marginBottom: 6,
+    ...typography.display.lg,
+    fontSize: 26,
+    fontWeight: '700',
+    marginBottom: 4,
   },
   descriptionText: {
+    ...typography.heading.card,
     fontSize: 16,
-    fontWeight: '600',
     color: colors.textPrimary,
-    marginBottom: 10,
     textAlign: 'center',
+    marginBottom: 10,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   typeBadge: {
-    backgroundColor: colors.surface,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
   },
   typeBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
+    ...typography.monoPrimary.tiny,
     color: colors.textSecondary,
-    letterSpacing: 0.5,
+    fontSize: 10,
+    fontWeight: '700',
   },
+  categoryBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+  },
+  categoryBadgeText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    fontSize: 10,
+  },
+
+  // Details Grid Card
   detailsCard: {
     padding: 16,
     marginBottom: 16,
@@ -376,7 +456,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: 4,
   },
   detailLabelRow: {
     flexDirection: 'row',
@@ -384,73 +464,95 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   detailLabel: {
-    fontSize: 14,
+    ...typography.body.sm,
     color: colors.textMuted,
   },
   detailValue: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typography.monoPrimary.sm,
     color: colors.textPrimary,
+    fontWeight: '600',
+  },
+  detailValueMono: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textSecondary,
+    fontSize: 11,
+    maxWidth: '60%',
   },
   divider: {
     height: 1,
-    backgroundColor: colors.border,
-    marginVertical: 4,
+    backgroundColor: colors.borderStrong,
+    marginVertical: 10,
   },
+
+  // Action Buttons Section
+  actionsCard: {
+    marginBottom: 16,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  flexBtn: {
+    flex: 1,
+  },
+
+  // Receipt Card
   receiptCard: {
     padding: 16,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   receiptHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   receiptHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   receiptTitle: {
-    fontSize: 15,
-    fontWeight: '700',
+    ...typography.monoPrimary.label,
+    fontSize: 10,
     color: colors.textPrimary,
   },
   removeReceiptText: {
-    fontSize: 13,
-    fontWeight: '600',
+    ...typography.monoPrimary.tiny,
     color: colors.danger,
+    fontWeight: '700',
+    fontSize: 10,
   },
   imageWrapper: {
     width: '100%',
-    height: 220,
-    borderRadius: 8,
+    height: 200,
+    borderRadius: 2,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
   },
   receiptImage: {
     width: '100%',
     height: '100%',
   },
   uploadBox: {
-    paddingVertical: 28,
+    paddingVertical: 24,
     alignItems: 'center',
-    borderRadius: 8,
+    borderRadius: 2,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     backgroundColor: colors.background,
   },
   uploadText: {
-    fontSize: 14,
-    fontWeight: '700',
+    ...typography.heading.sm,
+    fontSize: 13,
     color: colors.textPrimary,
     marginTop: 8,
   },
   uploadSubtext: {
-    fontSize: 12,
+    ...typography.body.sm,
+    fontSize: 11,
     color: colors.textMuted,
     marginTop: 2,
   },
@@ -472,23 +574,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
   },
-  deleteBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: `${colors.danger}40`,
-    backgroundColor: `${colors.danger}10`,
-    marginBottom: 12,
-  },
-  deleteBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.danger,
-  },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -498,14 +583,13 @@ const styles = StyleSheet.create({
     borderColor: `${colors.danger}40`,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 8,
+    borderRadius: 2,
     marginTop: 10,
     marginBottom: 4,
   },
   errorBannerText: {
     flex: 1,
-    fontSize: 13,
+    ...typography.body.sm,
     color: colors.danger,
-    fontWeight: '600',
   },
 });

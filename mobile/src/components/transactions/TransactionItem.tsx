@@ -15,6 +15,7 @@ interface TransactionItemProps {
   onPress?: () => void;
   onEdit?: (transaction: Transaction) => void;
   onDelete?: (transaction: Transaction) => void;
+  showActions?: boolean;
 }
 
 // Transaction type schema is: 'income' | 'expense' | 'transfer'
@@ -28,7 +29,14 @@ function getTransactionKind(type?: string): 'income' | 'expense' | 'transfer' {
  * ZoraFund TransactionItem — aligned with the web's TransactionLedgerWidget row.
  * Style: mono uppercase type pill, mono amount, hard bottom border row, side-by-side actions.
  */
-export function TransactionItem({ transaction, isLast, onPress, onEdit, onDelete }: TransactionItemProps) {
+export function TransactionItem({
+  transaction,
+  isLast,
+  onPress,
+  onEdit,
+  onDelete,
+  showActions = true,
+}: TransactionItemProps) {
   const router = useRouter();
   const deleteMutation = useDeleteTransaction();
   const kind = getTransactionKind(transaction.type);
@@ -80,7 +88,7 @@ export function TransactionItem({ transaction, isLast, onPress, onEdit, onDelete
   };
 
   const handlePress = () => {
-    if (onPress) {
+    if (onPress) {``
       onPress();
     } else if (transaction.id) {
       router.push({ pathname: '/modal/transaction-detail', params: { id: transaction.id } });
@@ -132,22 +140,24 @@ export function TransactionItem({ transaction, isLast, onPress, onEdit, onDelete
           )}
         </View>
 
-        <View style={styles.actions}>
-          <TouchableOpacity
-            style={styles.actionBtn}
-            onPress={handleEditPress}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Edit2 size={13} color={colors.textMuted} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.actionBtn}
-            onPress={handleDeletePress}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Trash2 size={13} color={colors.danger} />
-          </TouchableOpacity>
-        </View>
+        {showActions && (
+          <View style={styles.actions}>
+            <TouchableOpacity
+              style={styles.actionBtn}
+              onPress={handleEditPress}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Edit2 size={13} color={colors.textMuted} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.actionBtn}
+              onPress={handleDeletePress}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Trash2 size={13} color={colors.danger} />
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
     </TouchableOpacity>
   );
