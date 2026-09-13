@@ -11,6 +11,7 @@ import { useCategories } from "../../src/api/hooks/useTransactions";
 import { Account, Category, Recurring } from "../../src/api/client";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
+import { HeaderTag } from "../../src/components/ui/HeaderTag";
 import { DatePicker } from "../../src/components/ui/DatePicker";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
@@ -125,7 +126,7 @@ export default function RecurringFormModal() {
       <View style={styles.handle} />
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSubtitle}>[ {isEdit ? "EDIT COMMITMENT" : "NEW RECURRING COMMITMENT"} ]</Text>
+          <HeaderTag label={isEdit ? "EDIT COMMITMENT" : "RECURRING COMMITMENT"} />
           <Text style={styles.headerTitle}>{isEdit ? "Update Recurring Rule" : "Create Recurring Rule"}</Text>
         </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>

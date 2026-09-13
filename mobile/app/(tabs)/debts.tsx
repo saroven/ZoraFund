@@ -10,6 +10,7 @@ import { useDebts, useDeleteDebt } from "../../src/api/hooks/useDebts";
 import { DebtCard } from "../../src/components/debts/DebtCard";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
 import { Card } from "../../src/components/ui/Card";
+import { HeaderTag } from "../../src/components/ui/HeaderTag";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
@@ -56,7 +57,7 @@ export default function DebtsScreen() {
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerLeft}>
-          <Text style={styles.headerSubtitle}>[ DEBT OBLIGATIONS ]</Text>
+          <HeaderTag label="DEBT OBLIGATIONS" />
           <Text style={styles.title}>Debt Tracker</Text>
         </View>
         <TouchableOpacity

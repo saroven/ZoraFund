@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router';
 import { X, KeyRound, ShieldCheck } from 'lucide-react-native';
 import { useSecurityStore } from '../../src/store/securityStore';
 import { Input } from '../../src/components/ui/Input';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
@@ -78,7 +79,7 @@ export default function SecurityPinModal() {
       <View style={styles.handle} />
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSubtitle}>[ SECURITY & PRIVACY ]</Text>
+          <HeaderTag label="SECURITY & PRIVACY" />
           <Text style={styles.headerTitle}>{userPin ? 'Update Security PIN' : 'Set Security PIN'}</Text>
         </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>

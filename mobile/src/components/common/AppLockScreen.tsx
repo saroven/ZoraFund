@@ -8,7 +8,7 @@ import {
   Alert,
   Platform,
 } from 'react-native';
-import { Shield, Fingerprint, Lock, KeyRound, Settings } from 'lucide-react-native';
+import { Shield, Fingerprint, Lock, KeyRound, Settings, Delete } from 'lucide-react-native';
 import { useSecurityStore } from '../../store/securityStore';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
@@ -109,7 +109,7 @@ export function AppLockScreen() {
                 onPress={handleBackspace}
                 activeOpacity={0.7}
               >
-                <Text style={styles.keypadText}>⌫</Text>
+                <Delete size={20} color={colors.textPrimary} />
               </TouchableOpacity>
             </View>
           </View>

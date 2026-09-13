@@ -18,6 +18,7 @@ import {
   useDeleteInsight,
 } from '../../src/api/hooks/useInsights';
 import { Card } from '../../src/components/ui/Card';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatDate } from '../../src/utils/dates';
@@ -102,7 +103,7 @@ export default function InsightsModal() {
         <View style={styles.headerLeft}>
           <Sparkles size={20} color={colors.primary} />
           <View>
-            <Text style={styles.headerSubtitle}>[ AI ADVISORY ]</Text>
+            <HeaderTag label="AI ADVISORY" />
             <Text style={styles.headerTitle}>AI Insights</Text>
           </View>
           {unreadCount > 0 && (

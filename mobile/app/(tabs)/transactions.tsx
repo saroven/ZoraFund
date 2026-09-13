@@ -19,6 +19,7 @@ import { Plus, Receipt, Search, X, Calendar, ChevronDown, Check } from 'lucide-r
 import { useTransactions } from '../../src/api/hooks/useTransactions';
 import { TransactionItem } from '../../src/components/transactions/TransactionItem';
 import { Card } from '../../src/components/ui/Card';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
@@ -136,7 +137,7 @@ export default function TransactionsScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerTopRow}>
           <View>
-            <Text style={styles.headerSubtitle}>[ TRANSACTION LEDGER ]</Text>
+            <HeaderTag label="TRANSACTION LEDGER" />
             <Text style={styles.title}>Transactions</Text>
           </View>
           <TouchableOpacity

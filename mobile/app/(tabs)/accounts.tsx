@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 import { Landmark, CreditCard, PiggyBank, Briefcase, Plus, Edit2, Trash2, Wallet, ArrowLeftRight } from 'lucide-react-native';
 import { useAccounts, useDeleteAccount } from '../../src/api/hooks/useAccounts';
 import { Card } from '../../src/components/ui/Card';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
@@ -86,7 +87,7 @@ export default function AccountsScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerTopRow}>
           <View>
-            <Text style={styles.headerSubtitle}>[ ACCOUNTS PORTFOLIO ]</Text>
+            <HeaderTag label="ACCOUNTS PORTFOLIO" />
             <Text style={styles.title}>Accounts</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 6 }}>

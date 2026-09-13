@@ -36,6 +36,7 @@ import { useProfile } from '../../src/api/hooks/useProfile';
 import { api } from '../../src/api/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { Card } from '../../src/components/ui/Card';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
@@ -116,7 +117,7 @@ export default function MoreScreen() {
       {/* Header — mono COMMAND LABEL + title + hard bottom rule */}
       <View style={[styles.headerContainer, { paddingTop: insets.top + 14 }]}>
         <View style={styles.headerLeft}>
-          <Text style={styles.commandLabel}>[ SYSTEM & PROFILE ]</Text>
+          <HeaderTag label="SYSTEM & PROFILE" />
           <Text style={styles.title}>Settings & More</Text>
         </View>
       </View>

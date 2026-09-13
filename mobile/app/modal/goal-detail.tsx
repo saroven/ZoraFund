@@ -23,6 +23,7 @@ import {
 import { useGoals, useUpdateGoal, useDeleteGoal } from '../../src/api/hooks/useGoals';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { Card } from '../../src/components/ui/Card';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
@@ -162,7 +163,7 @@ export default function GoalDetailModal() {
       {/* Header */}
       <View style={styles.header}>
         <View style={{ flex: 1, paddingRight: 12 }}>
-          <Text style={styles.headerSubtitle}>[ SAVINGS GOAL TRACKER ]</Text>
+          <HeaderTag label="SAVINGS GOAL TRACKER" />
           <Text style={styles.headerTitle} numberOfLines={1}>
             {title}
           </Text>

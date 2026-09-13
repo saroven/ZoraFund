@@ -8,6 +8,7 @@ import { X, Trash2 } from "lucide-react-native";
 import { useCreateDebt, useUpdateDebt, useDeleteDebt, useDebts } from "../../src/api/hooks/useDebts";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
+import { HeaderTag } from "../../src/components/ui/HeaderTag";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
@@ -117,7 +118,7 @@ export default function DebtFormModal() {
       <View style={styles.handle} />
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSubtitle}>[ {isEdit ? "EDIT DEBT" : "ADD DEBT"} ]</Text>
+          <HeaderTag label={isEdit ? "EDIT DEBT" : "ADD DEBT"} />
           <Text style={styles.headerTitle}>{isEdit ? "Update Debt Account" : "New Debt Account"}</Text>
         </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>

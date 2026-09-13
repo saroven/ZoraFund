@@ -10,6 +10,7 @@ import { useRecurringData, useDeleteRecurring, useSettleRecurring } from "../../
 import { RecurringItem } from "../../src/components/recurring/RecurringItem";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
 import { Card } from "../../src/components/ui/Card";
+import { HeaderTag } from "../../src/components/ui/HeaderTag";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
@@ -108,7 +109,7 @@ export default function RecurringScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerTopRow}>
           <View>
-            <Text style={styles.headerSubtitle}>[ AUTOMATED SCHEDULE ]</Text>
+            <HeaderTag label="AUTOMATED SCHEDULE" />
             <Text style={styles.title}>Recurring Rules</Text>
           </View>
           <TouchableOpacity

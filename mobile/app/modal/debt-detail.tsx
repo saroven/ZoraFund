@@ -25,6 +25,7 @@ import {
 import { useDebts, useUpdateDebt, useDeleteDebt } from '../../src/api/hooks/useDebts';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { Card } from '../../src/components/ui/Card';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
@@ -147,7 +148,7 @@ export default function DebtDetailModal() {
       {/* Header */}
       <View style={styles.header}>
         <View style={{ flex: 1, paddingRight: 12 }}>
-          <Text style={styles.headerSubtitle}>[ DEBT OBLIGATION TRACKER ]</Text>
+          <HeaderTag label="DEBT OBLIGATION TRACKER" />
           <Text style={styles.headerTitle} numberOfLines={1}>
             {debt.name}
           </Text>

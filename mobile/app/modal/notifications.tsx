@@ -18,6 +18,7 @@ import {
   useDeleteNotification,
 } from '../../src/api/hooks/useNotifications';
 import { Card } from '../../src/components/ui/Card';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatDate } from '../../src/utils/dates';
@@ -68,7 +69,7 @@ export default function NotificationsModal() {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <View>
-            <Text style={styles.headerSubtitle}>[ ALERT DRAWER ]</Text>
+            <HeaderTag label="ALERT DRAWER" />
             <Text style={styles.headerTitle}>Notifications</Text>
           </View>
           {unreadCount > 0 && (

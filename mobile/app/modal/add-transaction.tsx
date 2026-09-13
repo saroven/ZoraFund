@@ -21,6 +21,7 @@ import {
   useTransaction,
 } from '../../src/api/hooks/useTransactions';
 import { Input } from '../../src/components/ui/Input';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { DatePicker } from '../../src/components/ui/DatePicker';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
@@ -192,7 +193,7 @@ export default function AddTransactionModal() {
       <View style={styles.handle} />
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSubtitle}>[ {isEdit ? 'EDIT ENTRY' : 'QUICK ENTRY'} ]</Text>
+          <HeaderTag label={isEdit ? 'EDIT ENTRY' : 'QUICK ENTRY'} />
           <Text style={styles.title}>{isEdit ? 'Edit Transaction' : 'New Transaction'}</Text>
         </View>
         <TouchableOpacity style={styles.closeButton} onPress={() => router.back()}>

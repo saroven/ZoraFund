@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router';
 import { AlertCircle, CheckCircle2, Plus, Edit2, PieChart, Wallet } from 'lucide-react-native';
 import { useBudgets } from '../../src/api/hooks/useBudgets';
 import { Card } from '../../src/components/ui/Card';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
@@ -45,7 +46,7 @@ export default function BudgetsScreen() {
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerLeft}>
-          <Text style={styles.headerSubtitle}>[ {currentMonthLabel} BUDGET POOL ]</Text>
+          <HeaderTag label={`${currentMonthLabel} BUDGET POOL`} />
           <Text style={styles.title}>Category Budgets</Text>
         </View>
         <TouchableOpacity

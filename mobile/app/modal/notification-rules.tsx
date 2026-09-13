@@ -18,6 +18,7 @@ import {
 } from '../../src/api/hooks/useNotifications';
 import { NotificationRule } from '../../src/api/client';
 import { Card } from '../../src/components/ui/Card';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
@@ -150,7 +151,7 @@ export default function NotificationRulesModal() {
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <View style={styles.headerSubtitleRow}>
-            <Text style={styles.headerSubtitle}>[ ALERT PREFERENCES ]</Text>
+            <HeaderTag label="ALERT PREFERENCES" />
             {updateMutation.isPending ? (
               <View style={styles.autoSaveBadge}>
                 <ActivityIndicator size="small" color={colors.primary} style={{ transform: [{ scale: 0.65 }] }} />

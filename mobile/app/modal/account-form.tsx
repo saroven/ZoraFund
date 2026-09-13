@@ -15,6 +15,7 @@ import { X, Trash2 } from 'lucide-react-native';
 import { useAccounts, useCreateAccount, useUpdateAccount, useDeleteAccount } from '../../src/api/hooks/useAccounts';
 import { useAuthStore } from '../../src/store/authStore';
 import { Input } from '../../src/components/ui/Input';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
@@ -144,7 +145,7 @@ export default function AccountFormModal() {
       <View style={styles.handle} />
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSubtitle}>[ {isEdit ? 'EDIT ACCOUNT' : 'NEW ACCOUNT'} ]</Text>
+          <HeaderTag label={isEdit ? 'EDIT ACCOUNT' : 'NEW ACCOUNT'} />
           <Text style={styles.headerTitle}>{isEdit ? 'Edit Account' : 'Add New Account'}</Text>
         </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>

@@ -16,6 +16,7 @@ import { X, ArrowRightLeft, ArrowDown, Wallet, Calendar, CheckCircle2, ChevronDo
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import { useCreateTransaction } from '../../src/api/hooks/useTransactions';
 import { Card } from '../../src/components/ui/Card';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { DatePicker } from '../../src/components/ui/DatePicker';
@@ -125,7 +126,7 @@ export default function AccountTransferModal() {
       {/* Header */}
       <View style={styles.header}>
         <View style={{ flex: 1, paddingRight: 12 }}>
-          <Text style={styles.headerSubtitle}>[ INTER-ACCOUNT TRANSFER ]</Text>
+          <HeaderTag label="INTER-ACCOUNT TRANSFER" />
           <Text style={styles.headerTitle}>Move Funds</Text>
         </View>
         <TouchableOpacity

@@ -10,6 +10,7 @@ import { useGoals, useDeleteGoal } from "../../src/api/hooks/useGoals";
 import { GoalCard } from "../../src/components/goals/GoalCard";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
 import { Card } from "../../src/components/ui/Card";
+import { HeaderTag } from "../../src/components/ui/HeaderTag";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
@@ -65,7 +66,7 @@ export default function GoalsScreen() {
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerLeft}>
-          <Text style={styles.headerSubtitle}>[ SAVINGS TARGETS ]</Text>
+          <HeaderTag label="SAVINGS TARGETS" />
           <Text style={styles.title}>Goal Trackers</Text>
         </View>
         <TouchableOpacity

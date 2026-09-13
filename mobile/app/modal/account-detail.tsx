@@ -22,6 +22,7 @@ import {
 } from 'lucide-react-native';
 import { useAccount, useDeleteAccount } from '../../src/api/hooks/useAccounts';
 import { Card } from '../../src/components/ui/Card';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
@@ -96,7 +97,7 @@ export default function AccountDetailModal() {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSubtitle}>[ ACCOUNT OVERVIEW ]</Text>
+          <HeaderTag label="ACCOUNT OVERVIEW" />
           <Text style={styles.headerTitle}>{acc.name}</Text>
         </View>
         <TouchableOpacity

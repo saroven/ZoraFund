@@ -12,6 +12,7 @@ import {
 import { useRouter } from 'expo-router';
 import { ArrowLeft, AlertCircle } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
 import { useRegister } from '../../src/api/hooks/useAuth';
 import { colors } from '../../src/theme/colors';
@@ -91,6 +92,7 @@ export default function RegisterScreen() {
           <ArrowLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
 
+        <HeaderTag label="NEW ACCOUNT" />
         <Text style={styles.title}>Create Account</Text>
         <Text style={styles.subtitle}>Start mastering your personal wealth with ZoraFund</Text>
 

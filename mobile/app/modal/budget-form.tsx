@@ -14,6 +14,7 @@ import { X, Trash2 } from 'lucide-react-native';
 import { useBudgets, useSetBudget, useDeleteBudget } from '../../src/api/hooks/useBudgets';
 import { useCategories } from '../../src/api/hooks/useTransactions';
 import { Input } from '../../src/components/ui/Input';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
@@ -117,7 +118,7 @@ export default function BudgetFormModal() {
       <View style={styles.handle} />
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSubtitle}>[ {isEdit ? 'EDIT BUDGET' : 'NEW BUDGET'} ]</Text>
+          <HeaderTag label={isEdit ? 'EDIT BUDGET' : 'NEW BUDGET'} />
           <Text style={styles.headerTitle}>{isEdit ? 'Edit Budget Limit' : 'Set Category Budget'}</Text>
         </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>

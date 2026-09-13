@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Shield, AlertCircle, Settings } from 'lucide-react-native';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useLogin } from '../../src/api/hooks/useAuth';
@@ -86,7 +87,7 @@ export default function LoginScreen() {
 
         {/* ── Page Header ────────────────────────────────────────────── */}
         <View style={styles.pageHeader}>
-          <Text style={styles.commandLabel}>FINANCIAL COMMAND</Text>
+          <HeaderTag label="FINANCIAL COMMAND" />
           <Text style={styles.pageTitle}>Sign In</Text>
           <Text style={styles.pageSubtitle}>Access your personal wealth command center</Text>
         </View>

@@ -8,6 +8,7 @@ import { X, Trash2 } from "lucide-react-native";
 import { useCreateGoal, useUpdateGoal, useDeleteGoal, useGoals } from "../../src/api/hooks/useGoals";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
+import { HeaderTag } from "../../src/components/ui/HeaderTag";
 import { DatePicker } from "../../src/components/ui/DatePicker";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
@@ -109,7 +110,7 @@ export default function GoalFormModal() {
       <View style={styles.handle} />
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSubtitle}>[ {isEdit ? "EDIT GOAL" : "NEW GOAL"} ]</Text>
+          <HeaderTag label={isEdit ? "EDIT GOAL" : "NEW GOAL"} />
           <Text style={styles.headerTitle}>{isEdit ? "Update Savings Goal" : "New Savings Goal"}</Text>
         </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>

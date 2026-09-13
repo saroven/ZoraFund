@@ -26,6 +26,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react-native';
 import { useRecurringHistory, useSettleRecurring, useDeleteRecurring, useToggleRecurring } from '../../src/api/hooks/useRecurring';
+import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
@@ -149,7 +150,7 @@ export default function SettlementHistoryModal() {
       {/* Header */}
       <View style={styles.header}>
         <View style={{ flex: 1, paddingRight: 12 }}>
-          <Text style={styles.headerSubtitle}>[ SETTLEMENT HISTORY ]</Text>
+          <HeaderTag label="SETTLEMENT HISTORY" />
           <Text style={styles.headerTitle} numberOfLines={1}>
             {schedule?.name || 'Recurring Schedule Details'}
           </Text>
