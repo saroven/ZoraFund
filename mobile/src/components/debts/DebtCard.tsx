@@ -9,11 +9,12 @@ import { formatCurrency } from "../../utils/currency";
 
 interface DebtCardProps {
   debt: Debt;
+  onPress?: (debt: Debt) => void;
   onEdit?: (debt: Debt) => void;
   onDelete?: (debt: Debt) => void;
 }
 
-export function DebtCard({ debt, onEdit, onDelete }: DebtCardProps) {
+export function DebtCard({ debt, onPress, onEdit, onDelete }: DebtCardProps) {
   const balance = Number(debt.current_balance ?? 0);
   const original = Number((debt as any).total_amount ?? debt.original_balance ?? balance);
   const paid = original - balance;
@@ -24,7 +25,12 @@ export function DebtCard({ debt, onEdit, onDelete }: DebtCardProps) {
   const isHighInterest = interestRate >= 15;
 
   return (
-    <Card style={[styles.card, isHighInterest && styles.cardWarning]}>
+    <TouchableOpacity
+      activeOpacity={0.8}
+      onPress={() => onPress?.(debt)}
+      disabled={!onPress}
+    >
+      <Card style={[styles.card, isHighInterest && styles.cardWarning]}>
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Scale size={16} color={isHighInterest ? colors.warning : colors.secondary} />
@@ -77,7 +83,8 @@ export function DebtCard({ debt, onEdit, onDelete }: DebtCardProps) {
           {formatCurrency(paid)} paid of {formatCurrency(original)}
         </Text>
       </View>
-    </Card>
+      </Card>
+    </TouchableOpacity>
   );
 }
 

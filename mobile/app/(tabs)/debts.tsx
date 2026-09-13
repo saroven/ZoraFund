@@ -46,6 +46,10 @@ export default function DebtsScreen() {
     router.push({ pathname: "/modal/debt-form", params: { id: debt.id } });
   };
 
+  const handlePress = (debt: Debt) => {
+    router.push({ pathname: '/modal/debt-detail', params: { id: debt.id } });
+  };
+
   return (
     <View style={styles.container}>
       <OfflineBanner />
@@ -135,7 +139,7 @@ export default function DebtsScreen() {
           </Card>
         ) : (
           debts.map((debt) => (
-            <DebtCard key={debt.id} debt={debt} onEdit={handleEdit} onDelete={handleDelete} />
+            <DebtCard key={debt.id} debt={debt} onPress={handlePress} onEdit={handleEdit} onDelete={handleDelete} />
           ))
         )}
       </ScrollView>

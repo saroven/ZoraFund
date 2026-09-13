@@ -18,7 +18,7 @@ import {
   TrendingUp,
   Trash2,
   CheckCircle2,
-  DollarSign,
+  Wallet,
 } from 'lucide-react-native';
 import { useGoals, useUpdateGoal, useDeleteGoal } from '../../src/api/hooks/useGoals';
 import { getErrorMessage } from '../../src/utils/errorMessage';
@@ -98,7 +98,7 @@ export default function GoalDetailModal() {
     }
   }
 
-  const handleDeposit = (addVal?: number) => {
+  const handleDeposit = (addVal?: number, skipConfirm = false) => {
     const amountToAdd = addVal ?? Number(depositAmount);
     if (!amountToAdd || isNaN(amountToAdd) || amountToAdd <= 0) {
       return Alert.alert('Validation Error', 'Please enter a valid deposit amount.');
@@ -107,28 +107,44 @@ export default function GoalDetailModal() {
     const newCurrent = current + amountToAdd;
     const newStatus = newCurrent >= target ? 'completed' : status;
 
-    updateMutation.mutate(
-      {
-        id: goal.id!,
-        payload: {
-          current_amount: newCurrent,
-          status: newStatus,
-        } as any,
-      },
-      {
-        onSuccess: () => {
-          setDepositAmount('');
-          Alert.alert(
-            'Savings Logged!',
-            `Successfully added ${formatCurrency(amountToAdd)} to ${title}. ${
-              newCurrent >= target ? '🎉 Goal Achieved!' : ''
-            }`
-          );
+    const executeDeposit = () => {
+      updateMutation.mutate(
+        {
+          id: goal.id!,
+          payload: {
+            current_amount: newCurrent,
+            status: newStatus,
+          } as any,
         },
-        onError: (e: any) =>
-          Alert.alert('Error', getErrorMessage(e, 'Failed to update goal deposit.')),
-      }
-    );
+        {
+          onSuccess: () => {
+            setDepositAmount('');
+            Alert.alert(
+              'Savings Logged!',
+              `Successfully added ${formatCurrency(amountToAdd)} to ${title}. ${
+                newCurrent >= target ? '🎉 Goal Achieved!' : ''
+              }`
+            );
+          },
+          onError: (e: any) =>
+            Alert.alert('Error', getErrorMessage(e, 'Failed to update goal deposit.')),
+        }
+      );
+    };
+
+    if (addVal != null && !skipConfirm) {
+      setDepositAmount(String(addVal));
+      Alert.alert(
+        'Confirm Savings Deposit',
+        `Are you sure you want to add a deposit of ${formatCurrency(amountToAdd)} to "${title}"?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Confirm Deposit', onPress: executeDeposit },
+        ]
+      );
+    } else {
+      executeDeposit();
+    }
   };
 
   const handleDelete = () => {
@@ -270,12 +286,12 @@ export default function GoalDetailModal() {
         {!isCompleted && (
           <Card style={styles.depositCard}>
             <View style={styles.cardHeader}>
-              <DollarSign size={14} color={colors.primary} />
+              <Wallet size={14} color={colors.primary} />
               <Text style={styles.cardTitle}>LOG SAVINGS CONTRIBUTION</Text>
             </View>
 
             <Input
-              label="Deposit Amount ($)"
+              label="Deposit Amount"
               placeholder="e.g. 100"
               value={depositAmount}
               onChangeText={setDepositAmount}
@@ -291,7 +307,7 @@ export default function GoalDetailModal() {
                   onPress={() => handleDeposit(preset)}
                   disabled={isPending}
                 >
-                  <Text style={styles.presetChipText}>+${preset}</Text>
+                  <Text style={styles.presetChipText}>+{formatCurrency(preset).replace('.00', '')}</Text>
                 </TouchableOpacity>
               ))}
             </View>
