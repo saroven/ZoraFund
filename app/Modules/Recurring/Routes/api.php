@@ -11,4 +11,5 @@ Route::prefix('v1/recurring')->middleware(['auth:sanctum', 'throttle:api'])->gro
     Route::delete('/{recurring}', [RecurringApiController::class, 'destroy'])->middleware('throttle:api.mutations')->name('api.v1.recurring.destroy');
     Route::patch('/{recurring}/toggle', [RecurringApiController::class, 'toggle'])->middleware('throttle:api.mutations')->name('api.v1.recurring.toggle');
     Route::post('/{recurring}/settle', [RecurringApiController::class, 'settle'])->middleware(['throttle:api.mutations', 'idempotent'])->name('api.v1.recurring.settle');
+    Route::get('/{recurring}/history', [RecurringApiController::class, 'history'])->name('api.v1.recurring.history');
 });

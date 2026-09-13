@@ -17,10 +17,44 @@ export type Recurring = Schemas['RecurringResource'] & {
   reminder_days?: number;
   auto_record?: boolean;
   to_account_id?: string;
+  account?: { id: string; name: string; type: string } | null;
+  cycles_completed?: number;
 };
 export type DashboardData = Schemas['DashboardResponse']['data'];
 export type SyncDelta = Schemas['SyncDeltaResponse']['data'];
 export type AppConfig = Schemas['AppConfigResponse']['data'];
+
+export interface SettlementTransaction {
+  id: string;
+  type: 'credit' | 'debit' | 'transfer';
+  amount: number | string;
+  description: string | null;
+  transaction_date: string;
+  reference: string | null;
+  account?: { id: string; name: string; type: string } | null;
+  to_account?: { id: string; name: string; type: string } | null;
+  category?: { id: string; name: string; color: string | null } | null;
+}
+
+export interface SettlementSchedule {
+  id: string;
+  name: string;
+  type: 'expense' | 'income' | 'transfer';
+  amount: number | string;
+  frequency: string;
+  cycles_completed: number;
+  total_cycles: number | null;
+  last_paid_date: string | null;
+  next_due_date: string | null;
+  status: string;
+}
+
+export interface SettlementHistoryData {
+  schedule: SettlementSchedule;
+  transactions: SettlementTransaction[];
+}
+
+export type SettlementHistoryResponse = Schemas['BaseApiResponse'] & { data?: SettlementHistoryData };
 
 export interface HealthDiagnosticItem {
   key: string;
@@ -501,6 +535,20 @@ export class ZoraFundApiClient {
     return this.request<Schemas['BaseApiResponse']>(`/api/v1/recurring/${recurringId}`, {
       method: 'DELETE',
     });
+  }
+
+  getRecurringHistory(recurringId: string) {
+    return this.request<SettlementHistoryResponse>(`/api/v1/recurring/${recurringId}/history`);
+  }
+
+  settleRecurring(
+    recurringId: string,
+    payload?: { settle_date?: string; account_id?: string; record_transaction?: boolean; amount?: number; notes?: string }
+  ) {
+    return this.request<Schemas['RecurringSingleResponse']>(`/api/v1/recurring/${recurringId}/settle`, {
+      method: 'POST',
+      body: JSON.stringify(payload || {}),
+    }, true);
   }
 
   // ============================================================================

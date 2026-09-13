@@ -1,102 +1,246 @@
-import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
-import { RefreshCw, Trash2, Edit2 } from "lucide-react-native";
-import { colors } from "../../theme/colors";
-import { typography } from "../../theme/typography";
-import type { Recurring } from "../../api/client";
-import { formatCurrency } from "../../utils/currency";
-import { formatDate } from "../../utils/dates";
+import React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { ArrowDownLeft, ArrowUpRight, Repeat, Edit2, Trash2 } from 'lucide-react-native';
+import type { Recurring } from '../../api/client';
+import { colors } from '../../theme/colors';
+import { typography } from '../../theme/typography';
+import { formatCurrency } from '../../utils/currency';
+import { formatDate } from '../../utils/dates';
 
 interface RecurringItemProps {
   item: Recurring;
   isLast?: boolean;
   onEdit?: (item: Recurring) => void;
   onDelete?: (item: Recurring) => void;
+  onHistory?: (item: Recurring) => void;
+  onSettle?: (item: Recurring) => void;
 }
 
 const FREQ_LABELS: Record<string, string> = {
-  daily: "Daily",
-  weekly: "Weekly",
-  biweekly: "Bi-weekly",
-  monthly: "Monthly",
-  quarterly: "Quarterly",
-  yearly: "Yearly",
+  daily: 'daily',
+  weekly: 'weekly',
+  biweekly: 'biweekly',
+  monthly: 'monthly',
+  quarterly: 'quarterly',
+  yearly: 'yearly',
 };
 
-export function RecurringItem({ item, isLast, onEdit, onDelete }: RecurringItemProps) {
+export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSettle }: RecurringItemProps) {
   const amount = Number(item.amount ?? 0);
-  const freq = FREQ_LABELS[item.frequency ?? "monthly"] ?? item.frequency;
+  const type = item.type || 'expense';
+  const kind = type === 'income' || type === 'credit' ? 'income' : type === 'expense' || type === 'debit' ? 'expense' : 'transfer';
+
+  const amountColor =
+    kind === 'income' ? colors.income :
+    kind === 'expense' ? colors.expense :
+    colors.transfer;
+
+  const prefix = kind === 'income' ? '+' : kind === 'expense' ? '-' : '';
+
+  const pillStyle =
+    kind === 'income' ? styles.pillIncome :
+    kind === 'expense' ? styles.pillExpense :
+    styles.pillTransfer;
+
+  const pillTextStyle =
+    kind === 'income' ? styles.pillTextIncome :
+    kind === 'expense' ? styles.pillTextExpense :
+    styles.pillTextTransfer;
+
+  const Icon = kind === 'income' ? ArrowDownLeft : kind === 'expense' ? ArrowUpRight : Repeat;
+
+  const handleRowPress = () => {
+    if (onHistory) {
+      onHistory(item);
+    }
+  };
+
+  const handleEditPress = (e: any) => {
+    e.stopPropagation();
+    if (onEdit) onEdit(item);
+  };
+
+  const handleDeletePress = (e: any) => {
+    e.stopPropagation();
+    if (onDelete) onDelete(item);
+  };
 
   return (
-    <View style={[styles.row, isLast && { borderBottomWidth: 0 }]}>
-      <View style={styles.iconWrap}>
-        <RefreshCw size={14} color={colors.secondary} />
+    <TouchableOpacity
+      style={[styles.row, isLast && { borderBottomWidth: 0 }]}
+      onPress={handleRowPress}
+      activeOpacity={0.75}
+    >
+      {/* Icon mark — identical to TransactionItem */}
+      <View style={[styles.iconMark, { backgroundColor: `${amountColor}18` }]}>
+        <Icon size={14} color={amountColor} />
       </View>
-      <View style={styles.info}>
-        <Text style={styles.title} numberOfLines={1}>{(item as any).name ?? item.title}</Text>
-        <View style={styles.meta}>
-          <View style={styles.freqBadge}>
-            <Text style={styles.freqText}>{freq}</Text>
+
+      {/* Description + meta details */}
+      <View style={styles.details}>
+        <View style={styles.titleRow}>
+          <Text style={styles.description} numberOfLines={1}>
+            {(item as any).name ?? item.title ?? 'Recurring Schedule'}
+          </Text>
+        </View>
+        <View style={styles.metaRow}>
+          <View style={[styles.typePill, pillStyle]}>
+            <Text style={[styles.typePillText, pillTextStyle]}>
+              {FREQ_LABELS[item.frequency ?? 'monthly'] ?? item.frequency}
+            </Text>
           </View>
           {item.next_due_date != null && (
-            <Text style={styles.nextDue}>Next: {formatDate(item.next_due_date)}</Text>
+            <Text style={styles.date}>Next: {formatDate(item.next_due_date)}</Text>
           )}
           {item.is_active === false && (
-            <View style={styles.pausedBadge}>
-              <Text style={styles.pausedText}>PAUSED</Text>
+            <View style={styles.pillPaused}>
+              <Text style={styles.pillTextPaused}>PAUSED</Text>
             </View>
           )}
         </View>
       </View>
+
+      {/* Right Group: Amount + Account/Cycles + Actions */}
       <View style={styles.rightGroup}>
-        <Text style={styles.amount}>{formatCurrency(amount)}</Text>
+        <View style={styles.rightInfo}>
+          <Text style={[styles.amount, { color: amountColor }]}>
+            {prefix}{formatCurrency(amount)}
+          </Text>
+          {item.account?.name ? (
+            <Text style={styles.account} numberOfLines={1}>{item.account.name}</Text>
+          ) : (
+            <Text style={styles.account}>{item.cycles_completed ?? 0} cycles</Text>
+          )}
+        </View>
+
         <View style={styles.actions}>
           {onEdit != null && (
             <TouchableOpacity
               style={styles.actionBtn}
-              onPress={() => onEdit!(item)}
+              onPress={handleEditPress}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityLabel="Edit recurring item"
             >
-              <Edit2 size={13} color={colors.textSecondary} />
+              <Edit2 size={13} color={colors.textMuted} />
             </TouchableOpacity>
           )}
           {onDelete != null && (
             <TouchableOpacity
               style={styles.actionBtn}
-              onPress={() => onDelete!(item)}
+              onPress={handleDeletePress}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityLabel="Delete recurring item"
             >
               <Trash2 size={13} color={colors.danger} />
             </TouchableOpacity>
           )}
         </View>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: colors.borderStrong, gap: 8 },
-  iconWrap: { width: 30, height: 30, borderRadius: 2, backgroundColor: "rgba(56,189,248,0.12)", borderWidth: 1, borderColor: colors.borderStrong, justifyContent: "center", alignItems: "center" },
-  info: { flex: 1, paddingRight: 4 },
-  title: { ...typography.heading.card, color: colors.textPrimary, marginBottom: 2 },
-  meta: { flexDirection: "row", alignItems: "center", gap: 5, flexWrap: "wrap" },
-  freqBadge: { backgroundColor: colors.background, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 2, borderWidth: 1, borderColor: colors.borderStrong },
-  freqText: { ...typography.monoPrimary.tiny, color: colors.textSecondary },
-  nextDue: { ...typography.monoPrimary.tiny, color: colors.textMuted },
-  pausedBadge: { backgroundColor: "rgba(245,158,11,0.15)", paddingHorizontal: 5, paddingVertical: 1, borderRadius: 2, borderWidth: 1, borderColor: colors.warning },
-  pausedText: { ...typography.monoPrimary.tiny, color: colors.warning },
-  rightGroup: { flexDirection: "row", alignItems: "center", gap: 8 },
-  amount: { ...typography.monoPrimary.sm, color: colors.textPrimary, textAlign: "right" },
-  actions: { flexDirection: "row", alignItems: "center", gap: 4 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderStrong,
+    gap: 8,
+  },
+  iconMark: {
+    width: 32,
+    height: 32,
+    borderRadius: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+  },
+  details: {
+    flex: 1,
+    gap: 3,
+    paddingRight: 4,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  description: {
+    flex: 1,
+    ...typography.heading.card,
+    color: colors.textPrimary,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flexWrap: 'wrap',
+  },
+  typePill: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderWidth: 1,
+    borderRadius: 2,
+  },
+  typePillText: {
+    ...typography.monoPrimary.tiny,
+    textTransform: 'uppercase',
+  },
+  pillIncome:      { borderColor: colors.income,    backgroundColor: 'rgba(16,185,129,0.12)' },
+  pillExpense:     { borderColor: colors.expense,   backgroundColor: 'rgba(244,63,94,0.12)' },
+  pillTransfer:    { borderColor: colors.secondary, backgroundColor: 'rgba(56,189,248,0.12)' },
+  pillTextIncome:  { color: colors.income },
+  pillTextExpense: { color: colors.expense },
+  pillTextTransfer:{ color: colors.secondary },
+
+  pillPaused: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderWidth: 1,
+    borderRadius: 2,
+    borderColor: colors.warning,
+    backgroundColor: 'rgba(245,158,11,0.15)',
+  },
+  pillTextPaused: {
+    ...typography.monoPrimary.tiny,
+    color: colors.warning,
+  },
+  date: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+  },
+  rightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  rightInfo: {
+    alignItems: 'flex-end',
+    gap: 2,
+  },
+  amount: {
+    ...typography.monoPrimary.sm,
+  },
+  account: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
   actionBtn: {
-    width: 28,
-    height: 28,
+    width: 25,
+    height: 25,
     borderRadius: 2,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     backgroundColor: colors.background,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

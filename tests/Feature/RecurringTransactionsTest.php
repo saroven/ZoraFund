@@ -605,6 +605,13 @@ class RecurringTransactionsTest extends TestCase
         $this->assertEquals(1, $response->json('schedule.cycles_completed'));
         $this->assertEquals('2026-09-05', $response->json('schedule.last_paid_date'));
         $this->assertEquals(1500, (float) $response->json('transactions.0.amount'));
+
+        // Also test API v1 history endpoint
+        $apiResponse = $this->actingAs($this->user)->getJson(route('api.v1.recurring.history', $recurring->id));
+        $apiResponse->assertStatus(200);
+        $apiResponse->assertJsonPath('success', true);
+        $apiResponse->assertJsonPath('data.schedule.id', $recurring->id);
+        $this->assertCount(1, $apiResponse->json('data.transactions'));
     }
 
     public function test_user_cannot_view_other_users_settlement_history(): void

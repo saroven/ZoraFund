@@ -6,7 +6,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
 import { Plus, RefreshCw, Clock } from "lucide-react-native";
-import { useRecurring, useDeleteRecurring } from "../../src/api/hooks/useRecurring";
+import { useRecurring, useDeleteRecurring, useSettleRecurring } from "../../src/api/hooks/useRecurring";
 import { RecurringItem } from "../../src/components/recurring/RecurringItem";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
 import { Card } from "../../src/components/ui/Card";
@@ -29,6 +29,7 @@ export default function RecurringScreen() {
   const insets = useSafeAreaInsets();
   const { data: items = [], isLoading, refetch, isRefetching } = useRecurring();
   const deleteMutation = useDeleteRecurring();
+  const settleMutation = useSettleRecurring();
 
   const totalMonthly = items.filter((i) => i.is_active !== false).reduce((s, i) => s + monthlyAmount(i), 0);
   const activeCount = items.filter((i) => i.is_active !== false).length;
@@ -50,6 +51,31 @@ export default function RecurringScreen() {
 
   const handleEdit = (item: Recurring) => {
     router.push({ pathname: "/modal/recurring-form", params: { id: item.id } });
+  };
+
+  const handleHistory = (item: Recurring) => {
+    router.push({ pathname: "/modal/settlement-history", params: { id: item.id } });
+  };
+
+  const handleSettle = (item: Recurring) => {
+    Alert.alert(
+      "Settle Schedule",
+      `Record settlement for ${(item as any).name ?? item.title ?? "this schedule"}?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Settle Now",
+          onPress: () =>
+            settleMutation.mutate(
+              { id: item.id!, payload: { record_transaction: true } },
+              {
+                onSuccess: () => Alert.alert("Success", "Settlement recorded successfully."),
+                onError: (e: any) => Alert.alert("Error", e.message || "Failed to settle item."),
+              }
+            ),
+        },
+      ]
+    );
   };
 
   return (
@@ -123,7 +149,15 @@ export default function RecurringScreen() {
           {items.length > 0 ? (
             <View style={styles.ledgerContainer}>
               {items.map((item, index) => (
-                <RecurringItem key={item.id} item={item} isLast={index === items.length - 1} onEdit={handleEdit} onDelete={handleDelete} />
+                <RecurringItem
+                  key={item.id}
+                  item={item}
+                  isLast={index === items.length - 1}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  onHistory={handleHistory}
+                  onSettle={handleSettle}
+                />
               ))}
             </View>
           ) : (
