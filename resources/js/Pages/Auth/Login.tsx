@@ -47,6 +47,45 @@ export default function Login({
                 </div>
             )}
 
+            {/* Quick Demo Login Credentials Card (Dev Only) */}
+            {(import.meta.env.DEV || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname.endsWith('.test')))) && (
+                <div className="p-3 bg-slate-100 border border-slate-300 font-mono text-xs space-y-2 mb-5">
+                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">
+                        DEMO ACCESS CREDENTIALS
+                    </span>
+                    <div className="grid grid-cols-2 gap-2 pt-0.5">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setData({
+                                    email: 'demo@pwms.test',
+                                    password: 'password',
+                                    remember: false,
+                                });
+                            }}
+                            className="px-2.5 py-2 bg-slate-900 text-white font-bold text-[11px] text-left hover:bg-slate-800 transition-colors flex flex-col cursor-pointer"
+                        >
+                            <span>Demo User (Pro)</span>
+                            <span className="text-[9.5px] font-normal opacity-80">demo@pwms.test</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setData({
+                                    email: 'test@example.com',
+                                    password: 'password',
+                                    remember: false,
+                                });
+                            }}
+                            className="px-2.5 py-2 bg-white border border-slate-900 text-slate-900 font-bold text-[11px] text-left hover:bg-slate-50 transition-colors flex flex-col cursor-pointer"
+                        >
+                            <span>Test User (Free)</span>
+                            <span className="text-[9.5px] font-normal text-slate-600">test@example.com</span>
+                        </button>
+                    </div>
+                </div>
+            )}
+
             <form onSubmit={submit} className="space-y-5 font-mono text-xs">
                 <div>
                     <InputLabel htmlFor="email" value="Email Address" />

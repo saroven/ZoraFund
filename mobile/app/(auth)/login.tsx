@@ -160,18 +160,31 @@ export default function LoginScreen() {
             style={styles.submitButton}
           />
 
-          {/* Dev Quick Fill */}
+          {/* Quick Demo Fill Buttons (Dev Only) */}
           {__DEV__ && (
-            <TouchableOpacity
-              style={styles.devFillBtn}
-              onPress={() => {
-                setEmail('demo@pwms.test');
-                setPassword('password');
-              }}
-            >
-              <Zap size={12} color={colors.primary} />
-              <Text style={styles.devFillText}>DEV — QUICK FILL DEMO CREDENTIALS</Text>
-            </TouchableOpacity>
+            <View style={{ marginTop: 12 }}>
+              <TouchableOpacity
+                style={styles.devFillBtn}
+                onPress={() => {
+                  setEmail('demo@pwms.test');
+                  setPassword('password');
+                }}
+              >
+                <Zap size={12} color={colors.primary} />
+                <Text style={styles.devFillText}>FILL DEMO PRO — DEMO@PWMS.TEST</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.devFillBtn, { backgroundColor: `${colors.textMuted}15`, borderColor: `${colors.textMuted}40`, marginTop: 6 }]}
+                onPress={() => {
+                  setEmail('test@example.com');
+                  setPassword('password');
+                }}
+              >
+                <Zap size={12} color={colors.textMuted} />
+                <Text style={[styles.devFillText, { color: colors.textMuted }]}>FILL TEST FREE — TEST@EXAMPLE.COM</Text>
+              </TouchableOpacity>
+            </View>
           )}
         </View>
 
