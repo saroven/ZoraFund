@@ -125,7 +125,7 @@ export default function RecurringFormModal() {
       <View style={styles.handle} />
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSubtitle}>[ {isEdit ? "EDIT RULE" : "NEW RULE"} ]</Text>
+          <Text style={styles.headerSubtitle}>[ {isEdit ? "EDIT COMMITMENT" : "NEW RECURRING COMMITMENT"} ]</Text>
           <Text style={styles.headerTitle}>{isEdit ? "Update Recurring Rule" : "Create Recurring Rule"}</Text>
         </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>

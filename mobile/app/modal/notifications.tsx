@@ -19,6 +19,7 @@ import {
 } from '../../src/api/hooks/useNotifications';
 import { Card } from '../../src/components/ui/Card';
 import { colors } from '../../src/theme/colors';
+import { typography } from '../../src/theme/typography';
 import { formatDate } from '../../src/utils/dates';
 
 export default function NotificationsModal() {
@@ -66,7 +67,10 @@ export default function NotificationsModal() {
       <View style={styles.handle} />
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Text style={styles.headerTitle}>Notifications</Text>
+          <View>
+            <Text style={styles.headerSubtitle}>[ ALERT DRAWER ]</Text>
+            <Text style={styles.headerTitle}>Notifications</Text>
+          </View>
           {unreadCount > 0 && (
             <View style={styles.unreadBadge}>
               <Text style={styles.unreadBadgeText}>{unreadCount} NEW</Text>
@@ -204,6 +208,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  headerSubtitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.primary,
+    marginBottom: 2,
   },
   headerRight: {
     flexDirection: 'row',

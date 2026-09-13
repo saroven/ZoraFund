@@ -96,7 +96,7 @@ export default function AccountDetailModal() {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerSubtitle}>[ ACCOUNT SHOW ]</Text>
+          <Text style={styles.headerSubtitle}>[ ACCOUNT OVERVIEW ]</Text>
           <Text style={styles.headerTitle}>{acc.name}</Text>
         </View>
         <TouchableOpacity
