@@ -9,7 +9,15 @@ export type Category = Schemas['CategoryResource'];
 export type Budget = Schemas['BudgetResource'];
 export type Debt = Schemas['DebtResource'];
 export type Goal = Schemas['GoalResource'];
-export type Recurring = Schemas['RecurringResource'];
+export type Recurring = Schemas['RecurringResource'] & {
+  name?: string;
+  type?: string;
+  description?: string;
+  end_date?: string;
+  reminder_days?: number;
+  auto_record?: boolean;
+  to_account_id?: string;
+};
 export type DashboardData = Schemas['DashboardResponse']['data'];
 export type SyncDelta = Schemas['SyncDeltaResponse']['data'];
 export type AppConfig = Schemas['AppConfigResponse']['data'];

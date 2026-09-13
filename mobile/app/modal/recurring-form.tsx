@@ -8,6 +8,7 @@ import { X, Trash2 } from "lucide-react-native";
 import { useCreateRecurring, useUpdateRecurring, useDeleteRecurring, useRecurring } from "../../src/api/hooks/useRecurring";
 import { useAccounts } from "../../src/api/hooks/useAccounts";
 import { useCategories } from "../../src/api/hooks/useTransactions";
+import { Account, Category, Recurring } from "../../src/api/client";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { DatePicker } from "../../src/components/ui/DatePicker";
@@ -28,24 +29,24 @@ export default function RecurringFormModal() {
   const { data: accountsData } = useAccounts();
   const { data: categories } = useCategories();
 
-  const accounts: any[] = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
-  const categoriesList: any[] = Array.isArray(categories) ? categories : [];
+  const accounts: Account[] = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
+  const categoriesList: Category[] = Array.isArray(categories) ? categories : [];
 
-  const [name, setName] = useState((existing as any)?.name ?? existing?.title ?? "");
-  const [type, setType] = useState<string>((existing as any)?.type ?? "expense");
-  const [description, setDescription] = useState((existing as any)?.description ?? "");
+  const [name, setName] = useState(existing?.name ?? existing?.title ?? "");
+  const [type, setType] = useState<string>(existing?.type ?? "expense");
+  const [description, setDescription] = useState(existing?.description ?? "");
   const [amount, setAmount] = useState(String(existing?.amount ?? ""));
   const [frequency, setFrequency] = useState<string>(existing?.frequency ?? "monthly");
   const [nextDueDate, setNextDueDate] = useState(
     existing?.next_due_date ? existing.next_due_date.split('T')[0] : new Date().toISOString().split('T')[0]
   );
   const [endDate, setEndDate] = useState(
-    (existing as any)?.end_date ? (existing as any).end_date.split('T')[0] : ""
+    existing?.end_date ? existing.end_date.split('T')[0] : ""
   );
-  const [reminderDays, setReminderDays] = useState(String((existing as any)?.reminder_days ?? "3"));
-  const [autoRecord, setAutoRecord] = useState((existing as any)?.auto_record ?? false);
+  const [reminderDays, setReminderDays] = useState(String(existing?.reminder_days ?? "3"));
+  const [autoRecord, setAutoRecord] = useState(existing?.auto_record ?? false);
   const [accountId, setAccountId] = useState(existing?.account_id ?? accounts[0]?.id ?? "");
-  const [toAccountId, setToAccountId] = useState((existing as any)?.to_account_id ?? "");
+  const [toAccountId, setToAccountId] = useState(existing?.to_account_id ?? "");
   const [categoryId, setCategoryId] = useState(existing?.category_id ?? "");
 
   const createMutation = useCreateRecurring();
@@ -53,7 +54,7 @@ export default function RecurringFormModal() {
   const deleteMutation = useDeleteRecurring();
   const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
-  const filteredCategories = categoriesList.filter((c: any) => c.type === type);
+  const filteredCategories = categoriesList.filter((c) => c.type === type);
 
   const handleSubmit = () => {
     if (!name.trim()) return Alert.alert("Validation", "Rule name is required.");
@@ -200,7 +201,7 @@ export default function RecurringFormModal() {
                 onPress={() => setAccountId(acc.id || '')}
               >
                 <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
-                  {acc.name.toUpperCase()}
+                  {(acc.name || '').toUpperCase()}
                 </Text>
               </TouchableOpacity>
             );
@@ -223,7 +224,7 @@ export default function RecurringFormModal() {
                       onPress={() => setToAccountId(acc.id || '')}
                     >
                       <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
-                        {acc.name.toUpperCase()}
+                        {(acc.name || '').toUpperCase()}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -246,7 +247,7 @@ export default function RecurringFormModal() {
                     onPress={() => setCategoryId(cat.id || '')}
                   >
                     <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
-                      {cat.name.toUpperCase()}
+                      {(cat.name || '').toUpperCase()}
                     </Text>
                   </TouchableOpacity>
                 );
