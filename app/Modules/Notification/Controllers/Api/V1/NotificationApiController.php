@@ -120,4 +120,44 @@ class NotificationApiController extends BaseApiController
 
         return $this->respondSuccess(['rules' => $rules], 'Notification rules updated successfully.');
     }
+
+    /**
+     * Send a test push notification to user's registered devices and create in-app drawer notification.
+     */
+    public function testPush(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $fcmService = app(\App\Modules\Notification\Services\FcmService::class);
+
+        $title = 'Test Notification Alert';
+        $message = 'Your device is registered! Active test notification dispatched successfully.';
+
+        // 1. Create in-app database notification entry for the notification drawer
+        $user->notifications()->create([
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'type' => 'App\\Notifications\\TestAlertNotification',
+            'data' => [
+                'title' => $title,
+                'message' => $message,
+                'type' => 'test_alert',
+                'action_url' => '/modal/notification-rules',
+            ],
+        ]);
+
+        // 2. Send push notification to registered FCM tokens
+        $result = $fcmService->sendToUser(
+            $user,
+            $title,
+            $message,
+            ['type' => 'test_push', 'timestamp' => now()->toIso8601String()]
+        );
+
+        $registeredCount = $user->devices()->whereNotNull('fcm_token')->where('fcm_token', '!=', '')->count();
+
+        return $this->respondSuccess([
+            'delivered' => $result['sent'],
+            'failed' => $result['failed'],
+            'registered_devices' => $registeredCount,
+        ], 'Test notification dispatched successfully.');
+    }
 }

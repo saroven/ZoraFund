@@ -627,6 +627,12 @@ export class ZoraFundApiClient {
     });
   }
 
+  sendTestPushNotification() {
+    return this.request<Schemas['BaseApiResponse']>('/api/v1/notifications/test-push', {
+      method: 'POST',
+    });
+  }
+
   getInsights() {
     return this.request<InsightsResponse>('/api/v1/insights');
   }

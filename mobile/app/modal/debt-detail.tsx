@@ -114,7 +114,7 @@ export default function DebtDetailModal() {
                   Alert.alert(
                     'Repayment Logged!',
                     `Successfully applied ${formatCurrency(amountToPay)} to ${debt.name}. ${
-                      newBalance <= 0 ? '🎉 Debt Fully Paid Off!' : ''
+                      newBalance <= 0 ? 'Debt Fully Paid Off!' : ''
                     }`
                   );
                 },

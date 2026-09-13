@@ -10,14 +10,14 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { X, Bell, ShieldCheck, Mail, Smartphone, Check, Calendar } from 'lucide-react-native';
+import { X, Bell, ShieldCheck, Mail, Smartphone, Check, Send } from 'lucide-react-native';
 import {
   useNotificationRules,
   useUpdateNotificationRules,
+  useTestPushNotification,
 } from '../../src/api/hooks/useNotifications';
 import { NotificationRule } from '../../src/api/client';
 import { Card } from '../../src/components/ui/Card';
-import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
@@ -54,8 +54,9 @@ const DEFAULT_RULE_TYPES = [
 
 export default function NotificationRulesModal() {
   const router = useRouter();
-  const { data: serverRules = [], isLoading, isRefetching, refetch } = useNotificationRules();
+  const { data: serverRules = [], isLoading } = useNotificationRules();
   const updateMutation = useUpdateNotificationRules();
+  const testPushMutation = useTestPushNotification();
 
   const [rulesState, setRulesState] = useState<Record<string, NotificationRule>>({});
 
@@ -67,7 +68,6 @@ export default function NotificationRulesModal() {
       });
       setRulesState(stateMap);
     } else {
-      // Seed initial local defaults if empty
       const stateMap: Record<string, NotificationRule> = {};
       DEFAULT_RULE_TYPES.forEach((item) => {
         stateMap[item.type] = {
@@ -82,73 +82,64 @@ export default function NotificationRulesModal() {
     }
   }, [serverRules]);
 
+  const autoSaveRules = (nextState: Record<string, NotificationRule>) => {
+    setRulesState(nextState);
+    const payload = Object.values(nextState);
+    updateMutation.mutate(payload);
+  };
+
   const toggleRuleEnabled = (type: string) => {
-    setRulesState((prev) => {
-      const existing = prev[type] || {
-        type,
-        enabled: true,
-        days_before: [3, 1, 0],
-        channels: ['database', 'mail'],
-        digest: 'daily',
-      };
-      return {
-        ...prev,
-        [type]: {
-          ...existing,
-          enabled: !existing.enabled,
-        },
-      };
-    });
+    const existing = rulesState[type] || {
+      type,
+      enabled: true,
+      days_before: [3, 1, 0],
+      channels: ['database', 'mail'],
+      digest: 'daily',
+    };
+    const nextState = {
+      ...rulesState,
+      [type]: {
+        ...existing,
+        enabled: !existing.enabled,
+      },
+    };
+    autoSaveRules(nextState);
   };
 
   const toggleLeadDay = (type: string, day: number) => {
-    setRulesState((prev) => {
-      const existing = prev[type];
-      if (!existing) return prev;
-      const days = existing.days_before || [];
-      const newDays = days.includes(day)
-        ? days.filter((d) => d !== day)
-        : [...days, day].sort((a, b) => b - a);
+    const existing = rulesState[type];
+    if (!existing) return;
+    const days = existing.days_before || [];
+    const newDays = days.includes(day)
+      ? days.filter((d) => d !== day)
+      : [...days, day].sort((a, b) => b - a);
 
-      return {
-        ...prev,
-        [type]: {
-          ...existing,
-          days_before: newDays,
-        },
-      };
-    });
+    const nextState = {
+      ...rulesState,
+      [type]: {
+        ...existing,
+        days_before: newDays,
+      },
+    };
+    autoSaveRules(nextState);
   };
 
   const toggleChannel = (type: string, channel: string) => {
-    setRulesState((prev) => {
-      const existing = prev[type];
-      if (!existing) return prev;
-      const channels = existing.channels || [];
-      const newChannels = channels.includes(channel)
-        ? channels.filter((c) => c !== channel)
-        : [...channels, channel];
+    const existing = rulesState[type];
+    if (!existing) return;
+    const channels = existing.channels || [];
+    const newChannels = channels.includes(channel)
+      ? channels.filter((c) => c !== channel)
+      : [...channels, channel];
 
-      return {
-        ...prev,
-        [type]: {
-          ...existing,
-          channels: newChannels,
-        },
-      };
-    });
-  };
-
-  const handleSave = () => {
-    const payload = Object.values(rulesState);
-    updateMutation.mutate(payload, {
-      onSuccess: () => {
-        Alert.alert('Preferences Saved', 'Your alert notification rules have been updated successfully.');
+    const nextState = {
+      ...rulesState,
+      [type]: {
+        ...existing,
+        channels: newChannels,
       },
-      onError: (err: any) => {
-        Alert.alert('Error', err.message || 'Could not save notification rules.');
-      },
-    });
+    };
+    autoSaveRules(nextState);
   };
 
   return (
@@ -158,7 +149,20 @@ export default function NotificationRulesModal() {
       {/* Header */}
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.headerSubtitle}>[ ALERT PREFERENCES ]</Text>
+          <View style={styles.headerSubtitleRow}>
+            <Text style={styles.headerSubtitle}>[ ALERT PREFERENCES ]</Text>
+            {updateMutation.isPending ? (
+              <View style={styles.autoSaveBadge}>
+                <ActivityIndicator size="small" color={colors.primary} style={{ transform: [{ scale: 0.65 }] }} />
+                <Text style={styles.autoSaveText}>SAVING...</Text>
+              </View>
+            ) : (
+              <View style={styles.autoSaveBadgeSuccess}>
+                <Check size={11} color={colors.primary} />
+                <Text style={styles.autoSaveTextSuccess}>AUTO-SAVED</Text>
+              </View>
+            )}
+          </View>
           <Text style={styles.headerTitle}>Notification Rules</Text>
         </View>
         <TouchableOpacity
@@ -179,7 +183,7 @@ export default function NotificationRulesModal() {
           <View style={styles.introBox}>
             <ShieldCheck size={16} color={colors.primary} />
             <Text style={styles.introText}>
-              Configure alert lead times and delivery channels for automated financial notifications.
+              Configure alert lead times and delivery channels. Preferences auto-save instantly on every change.
             </Text>
           </View>
 
@@ -275,12 +279,51 @@ export default function NotificationRulesModal() {
             );
           })}
 
-          <Button
-            title="SAVE NOTIFICATION PREFERENCES"
-            onPress={handleSave}
-            loading={updateMutation.isPending}
-            style={{ marginTop: 10 }}
-          />
+          {/* Test Push Diagnostic Card */}
+          <Card style={styles.testCard}>
+            <View style={styles.testHeaderRow}>
+              <View style={styles.testIconBadge}>
+                <Smartphone size={15} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.testCardTitle}>REAL-TIME PUSH DIAGNOSTIC</Text>
+                <Text style={styles.testCardSubtext}>Active Registered Device</Text>
+              </View>
+            </View>
+
+            <Text style={styles.testCardDesc}>
+              Dispatch a test push notification to verify FCM registration and mobile drawer alert delivery.
+            </Text>
+
+            <TouchableOpacity
+              style={styles.testButton}
+              onPress={() => {
+                testPushMutation.mutate(undefined, {
+                  onSuccess: (res: any) => {
+                    const data = res?.data || res;
+                    Alert.alert(
+                      'Push Alert Dispatched',
+                      `Successfully created in-app notification and delivered test to ${data?.delivered ?? 1} device(s).`
+                    );
+                  },
+                  onError: (err: any) => {
+                    Alert.alert('Push Test Failed', err.message || 'Could not dispatch test push notification.');
+                  },
+                });
+              }}
+              disabled={testPushMutation.isPending}
+              activeOpacity={0.8}
+            >
+              {testPushMutation.isPending ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <>
+                  <Send size={13} color={colors.primary} style={{ marginRight: 6 }} />
+                  <Text style={styles.testButtonText}>SEND TEST PUSH ALERT</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </Card>
         </ScrollView>
       )}
     </View>
@@ -307,11 +350,45 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: colors.borderStrong,
   },
+  headerSubtitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 2,
+  },
   headerSubtitle: {
     ...typography.monoPrimary.label,
     fontSize: 10,
     color: colors.primary,
-    marginBottom: 2,
+  },
+  autoSaveBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: `${colors.primary}15`,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 2,
+  },
+  autoSaveText: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
+    color: colors.primary,
+  },
+  autoSaveBadgeSuccess: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: `${colors.primary}15`,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 2,
+  },
+  autoSaveTextSuccess: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
+    color: colors.primary,
+    fontWeight: '700',
   },
   headerTitle: {
     ...typography.heading.lg,
@@ -428,6 +505,65 @@ const styles = StyleSheet.create({
   },
   channelChipTextActive: {
     color: colors.primary,
+    fontWeight: '700',
+  },
+
+  /* Test Push Card & Button Styles */
+  testCard: {
+    padding: 14,
+    marginTop: 4,
+    marginBottom: 16,
+    borderWidth: 1.5,
+    borderColor: `${colors.primary}45`,
+    backgroundColor: `${colors.primary}08`,
+  },
+  testHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 8,
+  },
+  testIconBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 4,
+    backgroundColor: `${colors.primary}20`,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  testCardTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.primary,
+    letterSpacing: 1.1,
+  },
+  testCardSubtext: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9,
+    color: colors.textMuted,
+  },
+  testCardDesc: {
+    ...typography.body.sm,
+    fontSize: 11.5,
+    color: colors.textMuted,
+    lineHeight: 16,
+    marginBottom: 12,
+  },
+  testButton: {
+    height: 44,
+    borderRadius: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: `${colors.primary}18`,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+  },
+  testButtonText: {
+    ...typography.monoPrimary.label,
+    color: colors.primary,
+    fontSize: 11.5,
+    letterSpacing: 1.2,
     fontWeight: '700',
   },
 });

@@ -92,3 +92,15 @@ export function useDeleteNotification() {
     },
   });
 }
+
+export function useTestPushNotification() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => api.sendTestPushNotification(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}

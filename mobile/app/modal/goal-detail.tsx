@@ -129,7 +129,7 @@ export default function GoalDetailModal() {
                   Alert.alert(
                     'Savings Logged!',
                     `Successfully added ${formatCurrency(amountToAdd)} to ${title}. ${
-                      newCurrent >= target ? '🎉 Goal Achieved!' : ''
+                      newCurrent >= target ? 'Goal Achieved!' : ''
                     }`
                   );
                 },
@@ -268,7 +268,7 @@ export default function GoalDetailModal() {
             </Text>
             <Text style={styles.heroFooterText}>
               {isCompleted ? (
-                <Text style={{ color: colors.primary, fontWeight: '700' }}>GOAL REACHED! 🎉</Text>
+                <Text style={{ color: colors.primary, fontWeight: '700' }}>GOAL REACHED!</Text>
               ) : (
                 <Text style={{ color: colors.textMuted }}>
                   Remaining: <Text style={{ color: colors.warning, fontWeight: '700' }}>{formatCurrency(remaining)}</Text>
