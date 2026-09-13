@@ -30,23 +30,15 @@ class VerifyEmailNotification extends Notification
     {
         $verificationUrl = $this->verificationUrl($notifiable);
 
-        $mailMessage = (new MailMessage)
+        return (new MailMessage)
             ->subject('Verify Your Email Address - '.config('app.name', 'ZoraFund'))
-            ->greeting('Hello '.($notifiable->name ?? 'User').'!')
-            ->line('Thank you for joining '.config('app.name', 'ZoraFund').'.');
-
-        if ($this->otp) {
-            $mailMessage
-                ->line('Your 6-digit email verification code is:')
-                ->line('# '.$this->otp)
-                ->line('Enter this 6-digit code in the mobile application to complete verification.');
-        }
-
-        return $mailMessage
-            ->action('Verify Email Address', $verificationUrl)
-            ->line('Alternatively, click the button above to verify directly in your web browser.')
-            ->line('If you did not create an account, no further action is required.');
+            ->view('emails.verify-email', [
+                'user' => $notifiable,
+                'otp' => $this->otp,
+                'verificationUrl' => $verificationUrl,
+            ]);
     }
+
 
     /**
      * Get the verification URL for the given notifiable.

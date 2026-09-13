@@ -55,4 +55,22 @@ class EmailVerificationTest extends TestCase
 
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
     }
+
+    public function test_email_can_be_verified_via_web_otp_code(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $user = User::factory()->unverified()->create();
+
+
+        $authService = app(\App\Modules\User\Services\AuthService::class);
+        $otp = $authService->sendEmailVerificationOtp($user);
+
+        $response = $this->actingAs($user)->post('/verify-email/otp', [
+            'code' => $otp,
+        ]);
+
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+        $response->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+    }
 }
+

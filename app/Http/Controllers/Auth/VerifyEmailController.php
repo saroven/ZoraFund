@@ -24,4 +24,20 @@ class VerifyEmailController extends Controller
 
         return redirect()->intended(route('dashboard', absolute: false).'?verified=1');
     }
+
+    /**
+     * Mark the authenticated user's email address as verified using a 6-digit OTP code.
+     */
+    public function verifyOtp(\Illuminate\Http\Request $request): RedirectResponse
+    {
+        $request->validate([
+            'code' => ['required', 'string', 'size:6'],
+        ]);
+
+        $authService = app(\App\Modules\User\Services\AuthService::class);
+        $authService->verifyEmailWithOtp($request->user(), $request->input('code'));
+
+        return redirect()->intended(route('dashboard', absolute: false).'?verified=1');
+    }
 }
+
