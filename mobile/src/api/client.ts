@@ -157,21 +157,13 @@ export interface InsightsResponse {
  * - iOS Simulator / Web: localhost
  * - Production: EXPO_PUBLIC_API_URL
  */
-function getDefaultBaseUrl(): string {
-  if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL;
-  }
-  if (Platform.OS === 'android') {
-    return 'http://10.0.2.2:8000';
-  }
-  return 'http://localhost:8000';
-}
+import { getApiBaseUrl } from '../config/env';
 
 export class ZoraFundApiClient {
   private baseUrl: string;
 
   constructor(baseUrl?: string) {
-    this.baseUrl = (baseUrl || getDefaultBaseUrl()).replace(/\/+$/, '');
+    this.baseUrl = (baseUrl || getApiBaseUrl()).replace(/\/+$/, '');
   }
 
   setBaseUrl(url: string) {
@@ -433,7 +425,8 @@ export class ZoraFundApiClient {
       try {
         const response = await fetch(fileUri);
         const blob = await response.blob();
-        formData.append('receipt', blob, filename);
+        const file = new File([blob], filename, { type: mimeType || blob.type || 'image/jpeg' });
+        formData.append('receipt', file);
       } catch {
         formData.append('receipt', {
           uri: fileUri,

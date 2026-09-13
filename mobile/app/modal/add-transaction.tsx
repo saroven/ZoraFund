@@ -9,9 +9,12 @@ import {
   StyleSheet,
   Alert,
   Switch,
+  Image,
+  ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Trash2, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Trash2, AlertCircle, ChevronDown, ChevronUp, Paperclip, Camera, Lock, FileText } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import {
   useCategories,
@@ -19,7 +22,10 @@ import {
   useUpdateTransaction,
   useDeleteTransaction,
   useTransaction,
+  useUploadReceipt,
+  useDeleteReceipt,
 } from '../../src/api/hooks/useTransactions';
+import { useEntitlements } from '../../src/hooks/useEntitlements';
 import { Input } from '../../src/components/ui/Input';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { DatePicker } from '../../src/components/ui/DatePicker';
@@ -27,6 +33,7 @@ import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { resolveMediaUrl } from '../../src/utils/imageUrl';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type TransactionKind = 'expense' | 'income' | 'transfer';
@@ -52,6 +59,12 @@ export default function AddTransactionModal() {
   const [generalError, setGeneralError] = useState('');
   const [showMoreDetails, setShowMoreDetails] = useState(false);
 
+  const [receiptFile, setReceiptFile] = useState<{ uri: string; filename: string; mimeType: string } | null>(null);
+  const [existingReceiptUrl, setExistingReceiptUrl] = useState<string | null>(null);
+
+  const { hasFeature } = useEntitlements();
+  const canUploadReceipt = hasFeature('receipt_upload');
+
   const { data: accountsData } = useAccounts();
   const accounts = accountsData?.accounts ?? [];
   const { data: categories = [] } = useCategories();
@@ -60,8 +73,14 @@ export default function AddTransactionModal() {
   const createMutation = useCreateTransaction();
   const updateMutation = useUpdateTransaction();
   const deleteMutation = useDeleteTransaction();
+  const uploadReceiptMutation = useUploadReceipt();
+  const deleteReceiptMutation = useDeleteReceipt();
 
-  const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
+  const isPending =
+    createMutation.isPending ||
+    updateMutation.isPending ||
+    deleteMutation.isPending ||
+    uploadReceiptMutation.isPending;
 
   // Pre-fill existing data in edit mode
   useEffect(() => {
@@ -82,6 +101,9 @@ export default function AddTransactionModal() {
         setTransactionDate(tx.transaction_date.split('T')[0]);
       }
       setIsRecurring(!!tx.is_recurring);
+      if (tx.receipt_url) {
+        setExistingReceiptUrl(tx.receipt_url);
+      }
     }
   }, [existingTx, isEdit]);
 
@@ -105,6 +127,62 @@ export default function AddTransactionModal() {
   }, [filteredCategories, selectedCategoryId]);
 
   const currency = accounts.find((a) => a.id === (selectedAccountId || accounts[0]?.id))?.currency || 'BDT';
+
+  const handlePickReceipt = async () => {
+    if (!canUploadReceipt) {
+      Alert.alert('Pro Feature Required', 'Receipt upload is a Pro feature. Please upgrade your subscription to attach receipts.');
+      return;
+    }
+
+    Alert.alert('Attach Receipt / Invoice', 'Choose an option to attach your receipt:', [
+      {
+        text: 'Take Photo',
+        onPress: async () => {
+          try {
+            const perm = await ImagePicker.requestCameraPermissionsAsync();
+            if (!perm.granted) {
+              Alert.alert('Permission Required', 'Camera permission is required to capture photos.');
+              return;
+            }
+            const res = await ImagePicker.launchCameraAsync({ allowsEditing: true, quality: 0.8 });
+            if (!res.canceled && res.assets?.[0]) {
+              const asset = res.assets[0];
+              setReceiptFile({
+                uri: asset.uri,
+                filename: asset.fileName || 'receipt.jpg',
+                mimeType: asset.mimeType || 'image/jpeg',
+              });
+            }
+          } catch (e: any) {
+            Alert.alert('Error', e.message || 'Could not access camera.');
+          }
+        },
+      },
+      {
+        text: 'Choose from Photo Library',
+        onPress: async () => {
+          try {
+            const res = await ImagePicker.launchImageLibraryAsync({
+              mediaTypes: ['images'],
+              allowsEditing: true,
+              quality: 0.8,
+            });
+            if (!res.canceled && res.assets?.[0]) {
+              const asset = res.assets[0];
+              setReceiptFile({
+                uri: asset.uri,
+                filename: asset.fileName || 'receipt.jpg',
+                mimeType: asset.mimeType || 'image/jpeg',
+              });
+            }
+          } catch (e: any) {
+            Alert.alert('Error', e.message || 'Could not access photo library.');
+          }
+        },
+      },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
 
   const handleSubmit = async () => {
     setGeneralError('');
@@ -133,7 +211,6 @@ export default function AddTransactionModal() {
       return;
     }
 
-
     const catId = selectedCategoryId || filteredCategories[0]?.id;
     const selectedCategory = categories.find((c) => c.id === catId);
     const selectedToAccount = accounts.find((a) => a.id === selectedToAccountId);
@@ -144,7 +221,6 @@ export default function AddTransactionModal() {
 
     const finalDescription = description.trim() || payee.trim() || defaultTitle;
 
-
     const payload: any = {
       type,
       amount: parsedAmount,
@@ -153,7 +229,6 @@ export default function AddTransactionModal() {
       payee: payee.trim() || undefined,
       description: finalDescription,
       reference: reference.trim() || undefined,
-
       notes: notes.trim() || undefined,
       tags: tags.trim() ? tags.split(',').map((t) => t.trim()).filter(Boolean) : undefined,
       is_recurring: isRecurring,
@@ -174,13 +249,24 @@ export default function AddTransactionModal() {
       if (catId) payload.category_id = catId;
     }
 
-
     try {
+      let savedTx: any;
       if (isEdit && params.id) {
-        await updateMutation.mutateAsync({ id: params.id, ...payload });
+        savedTx = await updateMutation.mutateAsync({ id: params.id, ...payload });
       } else {
-        await createMutation.mutateAsync(payload);
+        savedTx = await createMutation.mutateAsync(payload);
       }
+
+      const txId = savedTx?.id || params.id;
+      if (txId && receiptFile) {
+        await uploadReceiptMutation.mutateAsync({
+          transactionId: txId,
+          fileUri: receiptFile.uri,
+          filename: receiptFile.filename,
+          mimeType: receiptFile.mimeType,
+        });
+      }
+
       router.back();
     } catch (err: any) {
       setGeneralError(getErrorMessage(err, 'Failed to save transaction. Please check inputs.'));
@@ -380,11 +466,8 @@ export default function AddTransactionModal() {
         <Input
           label="Description / Merchant"
           placeholder="e.g. Starburst Supermarket, Uber, Rent"
-          value={description || payee}
-          onChangeText={(txt) => {
-            setDescription(txt);
-            if (!payee) setPayee(txt);
-          }}
+          value={description}
+          onChangeText={setDescription}
         />
 
         {/* Expandable Optional Details Toggle */}
@@ -437,6 +520,70 @@ export default function AddTransactionModal() {
               value={tags}
               onChangeText={setTags}
             />
+
+            {/* Receipt Attachment Section */}
+            <View style={styles.receiptSection}>
+              <View style={styles.receiptSectionHeader}>
+                <Paperclip size={14} color={colors.primary} />
+                <Text style={styles.receiptSectionTitle}>ATTACH RECEIPT / INVOICE</Text>
+              </View>
+
+              {receiptFile ? (
+                <View style={styles.receiptPreviewBox}>
+                  <Image source={{ uri: receiptFile.uri }} style={styles.receiptPreviewImage} resizeMode="cover" />
+                  <View style={styles.receiptPreviewInfo}>
+                    <Text style={styles.receiptFileName} numberOfLines={1}>{receiptFile.filename}</Text>
+                    <TouchableOpacity onPress={() => setReceiptFile(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                      <Text style={styles.removeReceiptText}>REMOVE</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : existingReceiptUrl ? (
+                <View style={styles.receiptPreviewBox}>
+                  {existingReceiptUrl.toLowerCase().endsWith('.pdf') ? (
+                    <View style={styles.pdfPreviewIcon}>
+                      <FileText size={20} color={colors.primary} />
+                    </View>
+                  ) : (
+                    <Image source={{ uri: resolveMediaUrl(existingReceiptUrl) }} style={styles.receiptPreviewImage} resizeMode="cover" />
+                  )}
+                  <View style={styles.receiptPreviewInfo}>
+                    <Text style={styles.receiptFileName} numberOfLines={1}>Attached Receipt</Text>
+                    <TouchableOpacity
+                      onPress={() => {
+                        if (params.id) {
+                          deleteReceiptMutation.mutate(params.id);
+                        }
+                        setExistingReceiptUrl(null);
+                      }}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    >
+                      <Text style={styles.removeReceiptText}>REMOVE</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  style={styles.uploadBox}
+                  onPress={handlePickReceipt}
+                >
+                  {!canUploadReceipt ? (
+                    <View style={styles.proBadge}>
+                      <Lock size={12} color={colors.warning} />
+                      <Text style={styles.proBadgeText}>PRO FEATURE</Text>
+                    </View>
+                  ) : (
+                    <Camera size={20} color={colors.textMuted} />
+                  )}
+                  <Text style={styles.uploadText}>
+                    {!canUploadReceipt ? 'Upgrade to Pro to Attach Receipts' : 'Attach Photo / Receipt'}
+                  </Text>
+                  <Text style={styles.uploadSubtext}>
+                    {!canUploadReceipt ? 'Receipt uploads available on Pro plan' : 'JPG, PNG up to 10MB'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
 
             {/* Is Recurring Switch */}
             <View style={styles.switchRow}>
@@ -691,12 +838,45 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 2,
-    marginBottom: 14,
+    marginBottom: 16,
   },
   errorBannerText: {
     flex: 1,
-    fontSize: 13,
+    ...typography.body.sm,
     color: colors.danger,
+  },
+  accountPickerItemActive: {
+    borderColor: colors.primary,
+    backgroundColor: `${colors.primary}15`,
+  },
+  accountPickerText: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.textSecondary,
+  },
+  accountPickerTextActive: {
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  accountPickerSubtext: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  createAccountLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    backgroundColor: colors.primary,
+    borderRadius: 2,
+    marginTop: 8,
+    borderWidth: 1.5,
+    borderColor: colors.primaryDark,
+  },
+  createAccountLinkIcon: {
     fontWeight: '600',
   },
   createAccountLinkText: {
@@ -744,5 +924,100 @@ const styles = StyleSheet.create({
     color: '#090D16',
     fontWeight: '700',
   },
+  receiptSection: {
+    marginBottom: 16,
+  },
+  receiptSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+  },
+  receiptSectionTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.textMuted,
+  },
+  receiptPreviewBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+  },
+  receiptPreviewImage: {
+    width: 48,
+    height: 48,
+    borderRadius: 2,
+    backgroundColor: colors.background,
+  },
+  pdfPreviewIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 2,
+    backgroundColor: `${colors.primary}15`,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  receiptPreviewInfo: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  receiptFileName: {
+    ...typography.monoPrimary.sm,
+    fontSize: 11,
+    color: colors.textPrimary,
+    flex: 1,
+    marginRight: 8,
+  },
+  removeReceiptText: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 10,
+    color: colors.danger,
+    fontWeight: '700',
+  },
+  uploadBox: {
+    paddingVertical: 18,
+    alignItems: 'center',
+    borderRadius: 2,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
+  },
+  uploadText: {
+    ...typography.heading.sm,
+    fontSize: 12,
+    color: colors.textPrimary,
+    marginTop: 6,
+  },
+  uploadSubtext: {
+    ...typography.body.sm,
+    fontSize: 10,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  proBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    borderWidth: 1,
+    borderColor: colors.warning,
+    borderRadius: 2,
+    marginBottom: 4,
+  },
+  proBadgeText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.warning,
+    fontSize: 10,
+    fontWeight: '700',
+  },
 });
-

@@ -1,14 +1,15 @@
 import { Platform } from 'react-native';
+import { getApiBaseUrl } from '../config/env';
 
 /**
  * Resolves media/receipt URLs from backend API payload:
  * - Fixes relative paths (e.g. /storage/receipts/x.jpg) to absolute API URL
- * - Corrects host/port mismatches (e.g. localhost:8000 -> localhost:8001)
+ * - Corrects host/port mismatches dynamically using getApiBaseUrl()
  */
 export function resolveMediaUrl(url?: string | null): string {
   if (!url) return '';
 
-  const apiBase = (process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8001').replace(/\/+$/, '');
+  const apiBase = getApiBaseUrl();
 
   // 1. If relative path, prepend API base URL
   if (url.startsWith('/')) {

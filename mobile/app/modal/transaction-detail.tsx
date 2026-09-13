@@ -8,6 +8,9 @@ import {
   Alert,
   Image,
   ActivityIndicator,
+  Modal,
+  SafeAreaView,
+  Linking,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import {
@@ -25,6 +28,9 @@ import {
   AlertCircle,
   Lock,
   Landmark,
+  FileText,
+  ExternalLink,
+  Maximize2,
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuthStore } from '../../src/store/authStore';
@@ -51,6 +57,7 @@ export default function TransactionDetailModal() {
   const canUploadReceipt = hasFeature('receipt_upload');
 
   const [receiptError, setReceiptError] = useState<string | null>(null);
+  const [previewVisible, setPreviewVisible] = useState<boolean>(false);
 
   const { data: transaction, isLoading } = useTransaction(id);
   const deleteTxMutation = useDeleteTransaction();
@@ -80,6 +87,26 @@ export default function TransactionDetailModal() {
     router.replace({ pathname: '/modal/add-transaction', params: { id } });
   };
 
+  const handleUploadMediaAsset = (asset: ImagePicker.ImagePickerAsset) => {
+    if (!id) return;
+    uploadReceiptMutation.mutate(
+      {
+        transactionId: id,
+        fileUri: asset.uri,
+        filename: asset.fileName || 'receipt.jpg',
+        mimeType: asset.mimeType || 'image/jpeg',
+      },
+      {
+        onSuccess: () => setReceiptError(null),
+        onError: (err: any) => {
+          const msg = err.message || 'Could not upload receipt image.';
+          setReceiptError(msg);
+          Alert.alert('Upload Failed', msg);
+        },
+      }
+    );
+  };
+
   const handlePickReceipt = async () => {
     if (!id) return;
     setReceiptError(null);
@@ -91,39 +118,44 @@ export default function TransactionDetailModal() {
       return;
     }
 
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        quality: 0.8,
-      });
-
-      if (!result.canceled && result.assets && result.assets.length > 0) {
-        const asset = result.assets[0];
-        uploadReceiptMutation.mutate(
-          {
-            transactionId: id,
-            fileUri: asset.uri,
-            filename: asset.fileName || 'receipt.jpg',
-            mimeType: asset.mimeType || 'image/jpeg',
-          },
-          {
-            onSuccess: () => {
-              setReceiptError(null);
-            },
-            onError: (err: any) => {
-              const msg = err.message || 'Could not upload receipt image.';
-              setReceiptError(msg);
-              Alert.alert('Upload Failed', msg);
-            },
+    Alert.alert('Attach Receipt / Invoice', 'Choose how you would like to attach your receipt:', [
+      {
+        text: 'Take Photo',
+        onPress: async () => {
+          try {
+            const perm = await ImagePicker.requestCameraPermissionsAsync();
+            if (!perm.granted) {
+              Alert.alert('Permission Required', 'Camera permission is required to capture photos.');
+              return;
+            }
+            const res = await ImagePicker.launchCameraAsync({ allowsEditing: true, quality: 0.8 });
+            if (!res.canceled && res.assets?.[0]) {
+              handleUploadMediaAsset(res.assets[0]);
+            }
+          } catch (e: any) {
+            Alert.alert('Error', e.message || 'Could not access camera.');
           }
-        );
-      }
-    } catch (e: any) {
-      const msg = e.message || 'Could not access photo library.';
-      setReceiptError(msg);
-      Alert.alert('Error', msg);
-    }
+        },
+      },
+      {
+        text: 'Choose from Photo Library',
+        onPress: async () => {
+          try {
+            const res = await ImagePicker.launchImageLibraryAsync({
+              mediaTypes: ['images'],
+              allowsEditing: true,
+              quality: 0.8,
+            });
+            if (!res.canceled && res.assets?.[0]) {
+              handleUploadMediaAsset(res.assets[0]);
+            }
+          } catch (e: any) {
+            Alert.alert('Error', e.message || 'Could not access photo library.');
+          }
+        },
+      },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
   const handleDeleteReceipt = () => {
@@ -325,13 +357,34 @@ export default function TransactionDetailModal() {
           ) : null}
 
           {transaction.receipt_url ? (
-            <View style={styles.imageWrapper}>
-              <Image
-                source={{ uri: resolveMediaUrl(transaction.receipt_url), cache: 'force-cache' }}
-                style={styles.receiptImage}
-                resizeMode="cover"
-              />
-            </View>
+            transaction.receipt_url.toLowerCase().endsWith('.pdf') ? (
+              <TouchableOpacity
+                style={styles.pdfBox}
+                onPress={() => Linking.openURL(resolveMediaUrl(transaction.receipt_url!))}
+                activeOpacity={0.8}
+              >
+                <FileText size={28} color={colors.primary} />
+                <View style={styles.pdfDetails}>
+                  <Text style={styles.pdfTitle}>PDF DOCUMENT ATTACHED</Text>
+                  <Text style={styles.pdfSubtext}>Tap to view or download full PDF</Text>
+                </View>
+                <ExternalLink size={16} color={colors.textMuted} />
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity onPress={() => setPreviewVisible(true)} activeOpacity={0.9}>
+                <View style={styles.imageWrapper}>
+                  <Image
+                    source={{ uri: resolveMediaUrl(transaction.receipt_url), cache: 'force-cache' }}
+                    style={styles.receiptImage}
+                    resizeMode="cover"
+                  />
+                  <View style={styles.zoomBadge}>
+                    <Maximize2 size={11} color="#FFFFFF" />
+                    <Text style={styles.zoomBadgeText}>TAP TO ENLARGE</Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            )
           ) : (
             <TouchableOpacity
               style={styles.uploadBox}
@@ -362,6 +415,37 @@ export default function TransactionDetailModal() {
           )}
         </Card>
       </ScrollView>
+
+      {/* Full-Screen Receipt Image Modal */}
+      {transaction?.receipt_url && !transaction.receipt_url.toLowerCase().endsWith('.pdf') && (
+        <Modal
+          visible={previewVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setPreviewVisible(false)}
+        >
+          <View style={styles.previewModalOverlay}>
+            <SafeAreaView style={styles.previewModalSafeArea}>
+              <View style={styles.previewModalHeader}>
+                <Text style={styles.previewModalTitle}>ATTACHED RECEIPT</Text>
+                <TouchableOpacity
+                  onPress={() => setPreviewVisible(false)}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                >
+                  <X size={22} color="#FFFFFF" />
+                </TouchableOpacity>
+              </View>
+              <View style={styles.previewImageContainer}>
+                <Image
+                  source={{ uri: resolveMediaUrl(transaction.receipt_url), cache: 'force-cache' }}
+                  style={styles.fullScreenImage}
+                  resizeMode="contain"
+                />
+              </View>
+            </SafeAreaView>
+          </View>
+        </Modal>
+      )}
     </View>
   );
 }
@@ -540,12 +624,57 @@ const styles = StyleSheet.create({
     height: 200,
     borderRadius: 2,
     overflow: 'hidden',
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.borderStrong,
+    position: 'relative',
   },
   receiptImage: {
     width: '100%',
     height: '100%',
+  },
+  zoomBadge: {
+    position: 'absolute',
+    bottom: 8,
+    right: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  zoomBadgeText: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9,
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  pdfBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    backgroundColor: `${colors.primary}10`,
+    borderWidth: 1.5,
+    borderColor: `${colors.primary}40`,
+    borderRadius: 2,
+  },
+  pdfDetails: {
+    flex: 1,
+  },
+  pdfTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.primary,
+  },
+  pdfSubtext: {
+    ...typography.body.sm,
+    fontSize: 11,
+    color: colors.textMuted,
+    marginTop: 2,
   },
   uploadBox: {
     paddingVertical: 24,
@@ -603,5 +732,36 @@ const styles = StyleSheet.create({
     flex: 1,
     ...typography.body.sm,
     color: colors.danger,
+  },
+  previewModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.92)',
+  },
+  previewModalSafeArea: {
+    flex: 1,
+  },
+  previewModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.15)',
+  },
+  previewModalTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 12,
+    color: '#FFFFFF',
+  },
+  previewImageContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 12,
+  },
+  fullScreenImage: {
+    width: '100%',
+    height: '100%',
   },
 });
