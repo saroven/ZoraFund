@@ -141,6 +141,12 @@ export default function BudgetsScreen() {
                 ? colors.warning
                 : colors.primary;
 
+              const statusLabel = isOver
+                ? `OVER (${Math.round(percentage)}%)`
+                : isWarning
+                ? `WARN (${Math.round(percentage)}%)`
+                : `${Math.round(percentage)}%`;
+
               return (
                 <TouchableOpacity
                   key={item.id ?? `budget-${item.category_id}`}
@@ -157,22 +163,30 @@ export default function BudgetsScreen() {
                     })
                   }
                 >
-                  <Card style={styles.budgetCard}>
-                    {/* Single Line Title Row */}
+                  <Card style={[styles.budgetCard, isOver ? styles.budgetCardOver : null]}>
+                    {/* Title & Status Header Row */}
                     <View style={styles.titleRow}>
                       <Text style={styles.categoryName} numberOfLines={1}>
                         {item.category_name || 'Category'}
                       </Text>
 
                       <View style={styles.statusGroup}>
-                        <View style={[styles.statusBadge, { borderColor: `${progressColor}50`, backgroundColor: `${progressColor}12` }]}>
+                        <View
+                          style={[
+                            styles.statusBadge,
+                            {
+                              borderColor: isOver ? colors.danger : isWarning ? colors.warning : `${colors.primary}60`,
+                              backgroundColor: isOver ? `${colors.danger}15` : isWarning ? `${colors.warning}15` : `${colors.primary}12`,
+                            },
+                          ]}
+                        >
                           {isOver ? (
-                            <AlertCircle size={10} color={colors.danger} style={{ marginRight: 2 }} />
+                            <AlertCircle size={10} color={colors.danger} style={{ marginRight: 3 }} />
                           ) : (
-                            <CheckCircle2 size={10} color={progressColor} style={{ marginRight: 2 }} />
+                            <CheckCircle2 size={10} color={progressColor} style={{ marginRight: 3 }} />
                           )}
                           <Text style={[styles.statusText, { color: progressColor }]}>
-                            {isOver ? `OVER (${Math.round(percentage)}%)` : `${Math.round(percentage)}%`}
+                            {statusLabel}
                           </Text>
                         </View>
 
@@ -182,7 +196,7 @@ export default function BudgetsScreen() {
                       </View>
                     </View>
 
-                    {/* Compact Progress Bar */}
+                    {/* Dynamic High-Contrast Progress Bar */}
                     <View style={styles.progressBarBackground}>
                       <View
                         style={[
@@ -195,10 +209,10 @@ export default function BudgetsScreen() {
                       />
                     </View>
 
-                    {/* High-density Single Line Figures */}
+                    {/* Monospaced Figures Row */}
                     <View style={styles.amountsRow}>
                       <Text style={styles.amountText}>
-                        <Text style={{ color: colors.textMuted }}>Spent: </Text>
+                        <Text style={{ color: colors.textMuted }}>SPENT: </Text>
                         <Text style={{ color: isOver ? colors.danger : colors.textPrimary, fontWeight: '700' }}>
                           {formatCurrency(spent)}
                         </Text>
@@ -207,9 +221,9 @@ export default function BudgetsScreen() {
 
                       <Text style={styles.remainingText}>
                         {isOver ? (
-                          <Text style={{ color: colors.danger }}>+ {formatCurrency(spent - limit)}</Text>
+                          <Text style={{ color: colors.danger, fontWeight: '700' }}>+{formatCurrency(spent - limit)} OVER</Text>
                         ) : (
-                          <Text style={{ color: colors.primary }}>{formatCurrency(remaining)} left</Text>
+                          <Text style={{ color: colors.primary, fontWeight: '700' }}>{formatCurrency(remaining)} LEFT</Text>
                         )}
                       </Text>
                     </View>
@@ -381,6 +395,9 @@ const styles = StyleSheet.create({
   budgetCard: {
     marginBottom: 10,
     padding: 12,
+  },
+  budgetCardOver: {
+    borderColor: colors.danger,
   },
   titleRow: {
     flexDirection: 'row',

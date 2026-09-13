@@ -55,6 +55,10 @@ export default function GoalsScreen() {
     router.push({ pathname: "/modal/goal-form", params: { id: goal.id } });
   };
 
+  const handlePress = (goal: Goal) => {
+    router.push({ pathname: '/modal/goal-detail', params: { id: goal.id } });
+  };
+
   return (
     <View style={styles.container}>
       <OfflineBanner />
@@ -147,7 +151,7 @@ export default function GoalsScreen() {
           </Card>
         ) : (
           goals.map((goal) => (
-            <GoalCard key={goal.id} goal={goal} onEdit={handleEdit} onDelete={handleDelete} />
+            <GoalCard key={goal.id} goal={goal} onPress={handlePress} onEdit={handleEdit} onDelete={handleDelete} />
           ))
         )}
       </ScrollView>

@@ -8,6 +8,7 @@ import { X, Trash2 } from "lucide-react-native";
 import { useCreateGoal, useUpdateGoal, useDeleteGoal, useGoals } from "../../src/api/hooks/useGoals";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
+import { DatePicker } from "../../src/components/ui/DatePicker";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
@@ -150,11 +151,12 @@ export default function GoalFormModal() {
           keyboardType="decimal-pad"
         />
 
-        <Input
-          label="Target Date (YYYY-MM-DD)"
-          placeholder="2027-12-31"
+        <DatePicker
+          label="Target Date"
           value={targetDate}
-          onChangeText={setTargetDate}
+          onChange={setTargetDate}
+          allowClear
+          minimumDate={new Date()}
         />
 
         <Text style={styles.label}>Priority Level</Text>

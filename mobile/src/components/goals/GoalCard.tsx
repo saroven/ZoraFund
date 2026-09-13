@@ -10,11 +10,12 @@ import { formatDate } from "../../utils/dates";
 
 interface GoalCardProps {
   goal: Goal;
+  onPress?: (goal: Goal) => void;
   onEdit?: (goal: Goal) => void;
   onDelete?: (goal: Goal) => void;
 }
 
-export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
+export function GoalCard({ goal, onPress, onEdit, onDelete }: GoalCardProps) {
   const current = Number(goal.current_amount ?? 0);
   const target = Number(goal.target_amount ?? 1);
   const remaining = Math.max(0, target - current);
@@ -28,7 +29,12 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
   const pctColor = isComplete ? colors.primary : pct >= 75 ? colors.primary : colors.warning;
 
   return (
-    <Card style={styles.card}>
+    <TouchableOpacity
+      activeOpacity={0.8}
+      onPress={() => onPress?.(goal)}
+      disabled={!onPress}
+    >
+      <Card style={styles.card}>
       {/* Top Header Row */}
       <View style={styles.headerRow}>
         <Text style={styles.title} numberOfLines={1}>
@@ -103,7 +109,8 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
           ) : null}
         </View>
       </View>
-    </Card>
+      </Card>
+    </TouchableOpacity>
   );
 }
 

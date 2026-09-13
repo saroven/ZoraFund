@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
+  TextInput,
   ScrollView,
   FlatList,
   TouchableOpacity,
@@ -9,10 +10,12 @@ import {
   ActivityIndicator,
   StyleSheet,
   Platform,
+  Modal,
+  Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Plus, Receipt, ArrowDownLeft, ArrowUpRight } from 'lucide-react-native';
+import { Plus, Receipt, Search, X, Calendar, ChevronDown, Check } from 'lucide-react-native';
 import { useTransactions } from '../../src/api/hooks/useTransactions';
 import { TransactionItem } from '../../src/components/transactions/TransactionItem';
 import { Card } from '../../src/components/ui/Card';
@@ -20,16 +23,87 @@ import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
 
+import { DatePicker } from '../../src/components/ui/DatePicker';
+
+type DatePreset = 'all' | 'this_month' | 'last_month' | 'last_30_days' | 'custom';
+
 export default function TransactionsScreen() {
   const router = useRouter();
-  const [selectedType, setSelectedType] = useState<string>('all');
   const insets = useSafeAreaInsets();
 
-  const apiType = selectedType === 'income' ? 'credit' : selectedType === 'expense' ? 'debit' : selectedType;
-  const queryParams = selectedType === 'all' ? undefined : { type: apiType };
+  const [selectedType, setSelectedType] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [datePreset, setDatePreset] = useState<DatePreset>('all');
+  const [showDropdown, setShowDropdown] = useState<boolean>(false);
+  const [customFrom, setCustomFrom] = useState<string>('');
+  const [customTo, setCustomTo] = useState<string>('');
+
+  // Calculate date range strings based on preset
+  const { dateFrom, dateTo } = useMemo(() => {
+    const now = new Date();
+    if (datePreset === 'this_month') {
+      const start = new Date(now.getFullYear(), now.getMonth(), 1);
+      return {
+        dateFrom: start.toISOString().split('T')[0],
+        dateTo: now.toISOString().split('T')[0],
+      };
+    }
+    if (datePreset === 'last_month') {
+      const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const end = new Date(now.getFullYear(), now.getMonth(), 0);
+      return {
+        dateFrom: start.toISOString().split('T')[0],
+        dateTo: end.toISOString().split('T')[0],
+      };
+    }
+    if (datePreset === 'last_30_days') {
+      const start = new Date();
+      start.setDate(now.getDate() - 30);
+      return {
+        dateFrom: start.toISOString().split('T')[0],
+        dateTo: now.toISOString().split('T')[0],
+      };
+    }
+    if (datePreset === 'custom') {
+      return {
+        dateFrom: customFrom || undefined,
+        dateTo: customTo || undefined,
+      };
+    }
+    return { dateFrom: undefined, dateTo: undefined };
+  }, [datePreset, customFrom, customTo]);
+
+  // Construct backend query params
+  const queryParams = useMemo(() => {
+    const params: Record<string, string> = {};
+    if (selectedType !== 'all') {
+      params.type = selectedType === 'income' ? 'credit' : selectedType === 'expense' ? 'debit' : selectedType;
+    }
+    if (searchQuery.trim()) {
+      params.search = searchQuery.trim();
+    }
+    if (dateFrom) params.date_from = dateFrom;
+    if (dateTo) params.date_to = dateTo;
+    return Object.keys(params).length > 0 ? params : undefined;
+  }, [selectedType, searchQuery, dateFrom, dateTo]);
+
   const { data, isLoading, refetch, isRefetching } = useTransactions(queryParams);
 
-  const items = data?.items || [];
+  // Client-side real-time filtering for instant UI responsiveness
+  const items = useMemo(() => {
+    let list = data?.items || [];
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      list = list.filter((i) => {
+        const desc = (i.description || '').toLowerCase();
+        const cat = ((i as any).category_name || (i as any).category?.name || '').toLowerCase();
+        const note = ((i as any).notes || '').toLowerCase();
+        const amt = String(i.amount || '');
+        return desc.includes(q) || cat.includes(q) || note.includes(q) || amt.includes(q);
+      });
+    }
+    return list;
+  }, [data?.items, searchQuery]);
 
   const totalIncome = items
     .filter((i) => i.type === 'income' || (i as any).type === 'credit')
@@ -46,6 +120,14 @@ export default function TransactionsScreen() {
     { label: 'Income', value: 'income' },
     { label: 'Expense', value: 'expense' },
     { label: 'Transfer', value: 'transfer' },
+  ];
+
+  const datePresets: { label: string; value: DatePreset }[] = [
+    { label: 'ALL TIME', value: 'all' },
+    { label: 'THIS MONTH', value: 'this_month' },
+    { label: 'LAST MONTH', value: 'last_month' },
+    { label: '30 DAYS', value: 'last_30_days' },
+    { label: 'CUSTOM RANGE', value: 'custom' },
   ];
 
   return (
@@ -69,7 +151,41 @@ export default function TransactionsScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Filter tabs */}
+        {/* Search & Date Dropdown Trigger Bar */}
+        <View style={styles.controlRow}>
+          <View style={styles.searchBar}>
+            <Search size={14} color={colors.textMuted} style={styles.searchIcon} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search description, category..."
+              placeholderTextColor={colors.textMuted}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <X size={14} color={colors.textMuted} />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Clean Dropdown Trigger Button */}
+          <TouchableOpacity
+            style={[styles.dateTriggerBtn, datePreset !== 'all' ? styles.dateTriggerBtnActive : null]}
+            onPress={() => setShowDropdown(true)}
+            activeOpacity={0.8}
+          >
+            <Calendar size={13} color={datePreset !== 'all' ? colors.primary : colors.textMuted} />
+            <Text style={[styles.dateTriggerText, datePreset !== 'all' ? styles.dateTriggerTextActive : null]} numberOfLines={1}>
+              {datePreset === 'custom' ? 'CUSTOM' : datePresets.find((dp) => dp.value === datePreset)?.label || 'ALL TIME'}
+            </Text>
+            <ChevronDown size={12} color={datePreset !== 'all' ? colors.primary : colors.textMuted} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Type Filter Segment Tabs */}
         <View style={styles.filterRow}>
           {filterTabs.map((tab) => (
             <TouchableOpacity
@@ -91,7 +207,72 @@ export default function TransactionsScreen() {
             </TouchableOpacity>
           ))}
         </View>
+
+        {/* Custom Date Range Pickers (when Custom is selected) */}
+        {datePreset === 'custom' && (
+          <View style={styles.customDateRow}>
+            <View style={{ flex: 1 }}>
+              <DatePicker
+                label="FROM DATE"
+                value={customFrom}
+                onChange={setCustomFrom}
+                allowClear
+                containerStyle={{ marginBottom: 0 }}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <DatePicker
+                label="TO DATE"
+                value={customTo}
+                onChange={setCustomTo}
+                allowClear
+                containerStyle={{ marginBottom: 0 }}
+              />
+            </View>
+          </View>
+        )}
       </View>
+      {/* Hard bottom rule */}
+      <View style={styles.headerRule} />
+
+      {/* Date Range Dropdown Modal Menu */}
+      <Modal
+        visible={showDropdown}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDropdown(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setShowDropdown(false)}>
+          <View style={styles.dropdownCard}>
+            <View style={styles.dropdownHeader}>
+              <Text style={styles.dropdownTitle}>FILTER BY DATE RANGE</Text>
+              <TouchableOpacity onPress={() => setShowDropdown(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <X size={16} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            {datePresets.map((dp) => {
+              const isSelected = datePreset === dp.value;
+              return (
+                <TouchableOpacity
+                  key={dp.value}
+                  style={[styles.dropdownItem, isSelected && styles.dropdownItemActive]}
+                  onPress={() => {
+                    setDatePreset(dp.value);
+                    setShowDropdown(false);
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.dropdownItemText, isSelected && styles.dropdownItemTextActive]}>
+                    {dp.label}
+                  </Text>
+                  {isSelected && <Check size={14} color={colors.primary} />}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </Pressable>
+      </Modal>
       {/* Hard bottom rule */}
       <View style={styles.headerRule} />
 
@@ -154,16 +335,28 @@ export default function TransactionsScreen() {
               </Card>
             ) : null
           }
-          renderItem={({ item, index }) => (
-            <View style={index === 0 ? styles.ledgerContainer : styles.ledgerItemWrapper}>
-              <TransactionItem transaction={item} isLast={index === items.length - 1} />
-            </View>
-          )}
+          renderItem={({ item, index }) => {
+            const isFirst = index === 0;
+            const isLast = index === items.length - 1;
+            return (
+              <View
+                style={[
+                  styles.ledgerItemWrapper,
+                  isFirst && styles.ledgerItemFirst,
+                  isLast && styles.ledgerItemLast,
+                ]}
+              >
+                <TransactionItem transaction={item} isLast={isLast} />
+              </View>
+            );
+          }}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyTitle}>No transactions found</Text>
               <Text style={styles.emptySubtitle}>
-                {selectedType === 'all'
+                {searchQuery
+                  ? `No records matching "${searchQuery}"`
+                  : selectedType === 'all'
                   ? 'Get started by tapping ADD RECORD above.'
                   : `No ${selectedType} transactions logged yet.`}
               </Text>
@@ -222,7 +415,139 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 1.2,
   },
-  filterRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  controlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 10,
+  },
+  searchBar: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+    paddingHorizontal: 10,
+    height: 36,
+  },
+  searchIcon: {
+    marginRight: 6,
+  },
+  searchInput: {
+    flex: 1,
+    ...typography.monoPrimary.sm,
+    fontSize: 11,
+    color: colors.textPrimary,
+    paddingVertical: 0,
+  },
+  dateTriggerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    height: 36,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
+  },
+  dateTriggerBtnActive: {
+    borderColor: colors.primary,
+    backgroundColor: `${colors.primary}15`,
+  },
+  dateTriggerText: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9.5,
+    color: colors.textMuted,
+    fontWeight: '700',
+  },
+  dateTriggerTextActive: {
+    color: colors.primary,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  dropdownCard: {
+    width: '100%',
+    maxWidth: 320,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+    padding: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  dropdownHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderStrong,
+  },
+  dropdownTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.primary,
+  },
+  dropdownItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 2,
+    marginBottom: 4,
+  },
+  dropdownItemActive: {
+    backgroundColor: `${colors.primary}15`,
+  },
+  dropdownItemText: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.textSecondary,
+  },
+  dropdownItemTextActive: {
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  customDateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 10,
+  },
+  customDateInput: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+    paddingHorizontal: 8,
+    height: 32,
+    ...typography.monoPrimary.tiny,
+    fontSize: 10,
+    color: colors.textPrimary,
+  },
+  customDateSeparator: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+  },
   filterPill: {
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -249,21 +574,22 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 12,
   },
-  ledgerContainer: {
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderTopLeftRadius: 2,
-    borderTopRightRadius: 2,
-    paddingHorizontal: 12,
-    overflow: 'hidden',
-  },
   ledgerItemWrapper: {
     backgroundColor: colors.surface,
     borderLeftWidth: 1.5,
     borderRightWidth: 1.5,
     borderColor: colors.borderStrong,
     paddingHorizontal: 12,
+  },
+  ledgerItemFirst: {
+    borderTopWidth: 1.5,
+    borderTopLeftRadius: 2,
+    borderTopRightRadius: 2,
+  },
+  ledgerItemLast: {
+    borderBottomWidth: 1.5,
+    borderBottomLeftRadius: 2,
+    borderBottomRightRadius: 2,
   },
   summaryTopRow: {
     flexDirection: 'row',

@@ -119,7 +119,7 @@ export default function DashboardScreen() {
                   <TransactionItem
                     key={tx.id ?? `tx-${tx.created_at}`}
                     transaction={tx}
-                    isLast={index === dashboard.recent_transactions.length - 1}
+                    isLast={index === (dashboard.recent_transactions?.length ?? 0) - 1}
                     showActions={false}
                   />
                 ))

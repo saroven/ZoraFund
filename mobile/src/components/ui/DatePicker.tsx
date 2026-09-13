@@ -23,6 +23,7 @@ interface DatePickerProps {
   maximumDate?: Date;
   disabled?: boolean;
   allowClear?: boolean;
+  containerStyle?: any;
 }
 
 // Timezone-safe YYYY-MM-DD helper functions
@@ -57,6 +58,7 @@ export function DatePicker({
   maximumDate,
   disabled = false,
   allowClear = false,
+  containerStyle,
 }: DatePickerProps) {
   const [showNativePicker, setShowNativePicker] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -109,7 +111,7 @@ export function DatePicker({
   const maxWeb = maximumDate ? toYMD(maximumDate) : undefined;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, containerStyle]}>
       <View style={styles.headerRow}>
         {label ? <Text style={styles.label}>{label}</Text> : null}
         {showPresets && !disabled ? (
@@ -178,19 +180,23 @@ export function DatePicker({
             onClick={openWebPicker}
             style={{
               flex: 1,
+              minWidth: 0,
+              width: '100%',
               backgroundColor: 'transparent',
               border: 'none',
               color: disabled ? colors.textMuted : colors.textPrimary,
               fontFamily: 'monospace',
-              fontSize: 13,
+              fontSize: 12,
               outline: 'none',
               cursor: disabled ? 'not-allowed' : 'pointer',
               colorScheme: 'dark',
+              padding: 0,
+              margin: 0,
             } as any}
           />
           {allowClear && value && !disabled ? (
-            <TouchableOpacity onPress={() => onChange('')} style={styles.clearBtn}>
-              <X size={14} color={colors.textMuted} />
+            <TouchableOpacity onPress={() => onChange('')} style={styles.clearBtn} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+              <X size={13} color={colors.textMuted} />
             </TouchableOpacity>
           ) : null}
         </View>
@@ -343,9 +349,10 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
     borderRadius: 2,
-    paddingHorizontal: 12,
-    height: 44,
-    gap: 8,
+    paddingHorizontal: 8,
+    height: 40,
+    gap: 6,
+    overflow: 'hidden',
   },
   focusedBorder: {
     borderColor: colors.primary,
@@ -381,7 +388,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   clearBtn: {
-    padding: 4,
+    padding: 2,
+    flexShrink: 0,
   },
   errorBorder: {
     borderColor: colors.danger,

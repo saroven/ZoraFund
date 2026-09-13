@@ -1,0 +1,617 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ActivityIndicator,
+} from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import {
+  X,
+  Target,
+  Calendar,
+  TrendingUp,
+  Trash2,
+  CheckCircle2,
+  DollarSign,
+} from 'lucide-react-native';
+import { useGoals, useUpdateGoal, useDeleteGoal } from '../../src/api/hooks/useGoals';
+import { getErrorMessage } from '../../src/utils/errorMessage';
+import { Card } from '../../src/components/ui/Card';
+import { Input } from '../../src/components/ui/Input';
+import { Button } from '../../src/components/ui/Button';
+import { colors } from '../../src/theme/colors';
+import { typography } from '../../src/theme/typography';
+import { formatCurrency } from '../../src/utils/currency';
+import { formatDate } from '../../src/utils/dates';
+
+export default function GoalDetailModal() {
+  const router = useRouter();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const [depositAmount, setDepositAmount] = useState('');
+
+  const { data: goals = [], isLoading } = useGoals();
+  const goal = goals.find((g) => g.id === id);
+
+  const updateMutation = useUpdateGoal();
+  const deleteMutation = useDeleteGoal();
+  const isPending = updateMutation.isPending || deleteMutation.isPending;
+
+  if (isLoading && !goal) {
+    return (
+      <View style={styles.loaderContainer}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (!goal) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.handle} />
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Goal Not Found</Text>
+          <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <X size={22} color={colors.textMuted} />
+          </TouchableOpacity>
+        </View>
+        <View style={styles.notFoundContainer}>
+          <Text style={styles.notFoundText}>The requested goal record could not be loaded.</Text>
+          <Button title="CLOSE" onPress={() => router.back()} style={{ marginTop: 16 }} />
+        </View>
+      </View>
+    );
+  }
+
+  const current = Number(goal.current_amount ?? 0);
+  const target = Number(goal.target_amount ?? 1);
+  const remaining = Math.max(0, target - current);
+  const percentage = Math.min(100, Math.round((current / target) * 100));
+  const isCompleted = percentage >= 100 || (goal as any).status === 'completed';
+
+  const title = (goal as any).name ?? goal.title ?? 'Savings Goal';
+  const description = (goal as any).description;
+  const priority = ((goal as any).priority as string) || 'medium';
+  const status = ((goal as any).status as string) || (isCompleted ? 'completed' : 'active');
+
+  const priorityColor =
+    priority === 'high' ? colors.danger : priority === 'medium' ? colors.warning : colors.primary;
+
+  // Calculate days remaining and required monthly pace
+  let daysRemaining: number | null = null;
+  let monthsRemaining: number | null = null;
+  let monthlyPace: number | null = null;
+
+  if (goal.target_date) {
+    const targetDateObj = new Date(goal.target_date);
+    const today = new Date();
+    const diffTime = targetDateObj.getTime() - today.getTime();
+    daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    if (daysRemaining > 0) {
+      monthsRemaining = Math.max(1, Math.ceil(daysRemaining / 30));
+      monthlyPace = Math.ceil(remaining / monthsRemaining);
+    }
+  }
+
+  const handleDeposit = (addVal?: number) => {
+    const amountToAdd = addVal ?? Number(depositAmount);
+    if (!amountToAdd || isNaN(amountToAdd) || amountToAdd <= 0) {
+      return Alert.alert('Validation Error', 'Please enter a valid deposit amount.');
+    }
+
+    const newCurrent = current + amountToAdd;
+    const newStatus = newCurrent >= target ? 'completed' : status;
+
+    updateMutation.mutate(
+      {
+        id: goal.id!,
+        payload: {
+          current_amount: newCurrent,
+          status: newStatus,
+        } as any,
+      },
+      {
+        onSuccess: () => {
+          setDepositAmount('');
+          Alert.alert(
+            'Savings Logged!',
+            `Successfully added ${formatCurrency(amountToAdd)} to ${title}. ${
+              newCurrent >= target ? '🎉 Goal Achieved!' : ''
+            }`
+          );
+        },
+        onError: (e: any) =>
+          Alert.alert('Error', getErrorMessage(e, 'Failed to update goal deposit.')),
+      }
+    );
+  };
+
+  const handleDelete = () => {
+    Alert.alert(
+      'Delete Goal',
+      `Are you sure you want to remove "${title}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            deleteMutation.mutate(goal.id!, {
+              onSuccess: () => router.back(),
+              onError: (e: any) =>
+                Alert.alert('Error', getErrorMessage(e, 'Failed to delete goal.')),
+            });
+          },
+        },
+      ]
+    );
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <View style={styles.handle} />
+
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={{ flex: 1, paddingRight: 12 }}>
+          <Text style={styles.headerSubtitle}>[ SAVINGS GOAL TRACKER ]</Text>
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {title}
+          </Text>
+        </View>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityLabel="Close tracker"
+        >
+          <X size={22} color={colors.textMuted} />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {/* Status Badges Row */}
+        <View style={styles.badgeRow}>
+          <View
+            style={[
+              styles.statusBadge,
+              {
+                borderColor: isCompleted ? `${colors.primary}60` : `${colors.warning}60`,
+                backgroundColor: isCompleted ? `${colors.primary}15` : `${colors.warning}15`,
+              },
+            ]}
+          >
+            {isCompleted ? (
+              <CheckCircle2 size={11} color={colors.primary} style={{ marginRight: 4 }} />
+            ) : (
+              <Target size={11} color={colors.warning} style={{ marginRight: 4 }} />
+            )}
+            <Text
+              style={[
+                styles.statusBadgeText,
+                { color: isCompleted ? colors.primary : colors.warning },
+              ]}
+            >
+              {status.toUpperCase()}
+            </Text>
+          </View>
+
+          <View style={[styles.priorityBadge, { borderColor: priorityColor }]}>
+            <Text style={[styles.priorityBadgeText, { color: priorityColor }]}>
+              {priority.toUpperCase()} PRIORITY
+            </Text>
+          </View>
+
+          {goal.target_date ? (
+            <View style={styles.dateTag}>
+              <Calendar size={11} color={colors.textMuted} />
+              <Text style={styles.dateText}>{formatDate(goal.target_date)}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Hero Progress Display */}
+        <Card style={styles.heroCard}>
+          <View style={styles.heroTopRow}>
+            <View>
+              <Text style={styles.heroLabel}>CURRENT SAVED</Text>
+              <Text style={styles.heroAmount}>{formatCurrency(current)}</Text>
+            </View>
+            <View
+              style={[
+                styles.percentagePill,
+                {
+                  borderColor: isCompleted ? `${colors.primary}60` : `${colors.primary}60`,
+                  backgroundColor: `${colors.primary}15`,
+                },
+              ]}
+            >
+              <Text style={styles.percentageText}>{percentage}%</Text>
+            </View>
+          </View>
+
+          {/* High-Contrast Progress Bar Track */}
+          <View style={styles.progressTrack}>
+            <View
+              style={[
+                styles.progressFill,
+                {
+                  width: `${percentage}%`,
+                  backgroundColor: isCompleted ? colors.primary : colors.primary,
+                },
+              ]}
+            />
+          </View>
+
+          <View style={styles.heroFooterRow}>
+            <Text style={styles.heroFooterText}>
+              Target: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{formatCurrency(target)}</Text>
+            </Text>
+            <Text style={styles.heroFooterText}>
+              {isCompleted ? (
+                <Text style={{ color: colors.primary, fontWeight: '700' }}>GOAL REACHED! 🎉</Text>
+              ) : (
+                <Text style={{ color: colors.textMuted }}>
+                  Remaining: <Text style={{ color: colors.warning, fontWeight: '700' }}>{formatCurrency(remaining)}</Text>
+                </Text>
+              )}
+            </Text>
+          </View>
+        </Card>
+
+        {/* Quick Deposit Contribution Box */}
+        {!isCompleted && (
+          <Card style={styles.depositCard}>
+            <View style={styles.cardHeader}>
+              <DollarSign size={14} color={colors.primary} />
+              <Text style={styles.cardTitle}>LOG SAVINGS CONTRIBUTION</Text>
+            </View>
+
+            <Input
+              label="Deposit Amount ($)"
+              placeholder="e.g. 100"
+              value={depositAmount}
+              onChangeText={setDepositAmount}
+              keyboardType="decimal-pad"
+            />
+
+            {/* Quick Preset Chips */}
+            <View style={styles.presetRow}>
+              {[50, 100, 250, 500].map((preset) => (
+                <TouchableOpacity
+                  key={`preset-${preset}`}
+                  style={styles.presetChip}
+                  onPress={() => handleDeposit(preset)}
+                  disabled={isPending}
+                >
+                  <Text style={styles.presetChipText}>+${preset}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Button
+              title="ADD TO SAVINGS BALANCE"
+              onPress={() => handleDeposit()}
+              loading={isPending}
+              style={{ marginTop: 6 }}
+            />
+          </Card>
+        )}
+
+        {/* Analytics & Projections Grid */}
+        <Card style={styles.analyticsCard}>
+          <View style={styles.cardHeader}>
+            <TrendingUp size={14} color={colors.primary} />
+            <Text style={styles.cardTitle}>TARGET PROJECTIONS</Text>
+          </View>
+
+          <View style={styles.metricsGrid}>
+            <View style={styles.gridCol}>
+              <Text style={styles.gridLabel}>REMAINING</Text>
+              <Text style={[styles.gridValue, { color: colors.primary }]}>{formatCurrency(remaining)}</Text>
+            </View>
+            <View style={styles.gridDivider} />
+            <View style={styles.gridCol}>
+              <Text style={styles.gridLabel}>DAYS LEFT</Text>
+              <Text style={styles.gridValue}>
+                {daysRemaining !== null ? (daysRemaining > 0 ? `${daysRemaining}d` : 'Target Passed') : 'N/A'}
+              </Text>
+            </View>
+            <View style={styles.gridDivider} />
+            <View style={styles.gridCol}>
+              <Text style={styles.gridLabel}>REQ. PACE</Text>
+              <Text style={[styles.gridValue, { color: colors.warning }]}>
+                {monthlyPace ? `${formatCurrency(monthlyPace)}/mo` : 'N/A'}
+              </Text>
+            </View>
+          </View>
+
+          {description ? (
+            <View style={styles.descriptionBox}>
+              <Text style={styles.descriptionLabel}>NOTE / DESCRIPTION:</Text>
+              <Text style={styles.descriptionText}>{description}</Text>
+            </View>
+          ) : null}
+        </Card>
+
+        {/* Bottom Action Stack */}
+        <View style={styles.actionStack}>
+          <Button
+            title="EDIT GOAL DETAILS"
+            onPress={() => {
+              router.back();
+              router.push({ pathname: '/modal/goal-form', params: { id: goal.id } });
+            }}
+          />
+
+          <TouchableOpacity
+            style={styles.deleteBtn}
+            onPress={handleDelete}
+            disabled={isPending}
+          >
+            <Trash2 size={16} color={colors.danger} />
+            <Text style={styles.deleteBtnText}>DELETE GOAL</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
+  handle: {
+    width: 36,
+    height: 3,
+    backgroundColor: colors.border,
+    alignSelf: 'center',
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 14,
+    borderBottomWidth: 2,
+    borderBottomColor: colors.borderStrong,
+  },
+  headerSubtitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.primary,
+    marginBottom: 2,
+  },
+  headerTitle: {
+    ...typography.heading.lg,
+    color: colors.textPrimary,
+  },
+  notFoundContainer: {
+    padding: 24,
+    alignItems: 'center',
+  },
+  notFoundText: {
+    ...typography.body.md,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
+  content: {
+    padding: 16,
+    paddingBottom: 60,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+    flexWrap: 'wrap',
+  },
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 2,
+    borderWidth: 1,
+  },
+  statusBadgeText: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  priorityBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 2,
+    borderWidth: 1,
+    backgroundColor: colors.surface,
+  },
+  priorityBadgeText: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  dateTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginLeft: 'auto',
+  },
+  dateText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    fontSize: 10,
+  },
+  heroCard: {
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+  },
+  heroLabel: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9,
+    color: colors.textMuted,
+    marginBottom: 2,
+  },
+  heroAmount: {
+    ...typography.display.lg,
+    fontSize: 28,
+    color: colors.primary,
+  },
+  percentagePill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 2,
+    borderWidth: 1,
+  },
+  percentageText: {
+    ...typography.monoPrimary.label,
+    fontSize: 14,
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  progressTrack: {
+    height: 10,
+    backgroundColor: colors.background,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    overflow: 'hidden',
+    marginBottom: 10,
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 1,
+  },
+  heroFooterRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  heroFooterText: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.textMuted,
+  },
+  depositCard: {
+    padding: 14,
+    marginBottom: 12,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 10,
+  },
+  cardTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.textPrimary,
+  },
+  presetRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  presetChip: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 2,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    alignItems: 'center',
+  },
+  presetChipText: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  analyticsCard: {
+    padding: 14,
+    marginBottom: 16,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+  },
+  metricsGrid: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+  },
+  gridCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  gridDivider: {
+    width: 1,
+    height: 24,
+    backgroundColor: colors.borderStrong,
+  },
+  gridLabel: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
+    color: colors.textMuted,
+    marginBottom: 2,
+  },
+  gridValue: {
+    ...typography.monoPrimary.sm,
+    fontSize: 12,
+    color: colors.textPrimary,
+    fontWeight: '700',
+  },
+  descriptionBox: {
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderStrong,
+  },
+  descriptionLabel: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
+    color: colors.textMuted,
+    marginBottom: 4,
+  },
+  descriptionText: {
+    ...typography.body.sm,
+    color: colors.textPrimary,
+  },
+  actionStack: {
+    gap: 10,
+  },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: `${colors.danger}60`,
+    backgroundColor: `${colors.danger}15`,
+  },
+  deleteBtnText: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.danger,
+  },
+});

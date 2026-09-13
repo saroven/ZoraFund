@@ -253,7 +253,7 @@ export default function TransactionDetailModal() {
             </>
           )}
 
-          {transaction.payee && (
+          {(transaction as any).payee && (
             <>
               <View style={styles.divider} />
               <View style={styles.detailRow}>
@@ -261,18 +261,18 @@ export default function TransactionDetailModal() {
                   <CreditCard size={16} color={colors.textMuted} />
                   <Text style={styles.detailLabel}>Payee</Text>
                 </View>
-                <Text style={styles.detailValue}>{transaction.payee}</Text>
+                <Text style={styles.detailValue}>{(transaction as any).payee}</Text>
               </View>
             </>
           )}
 
-          {transaction.reference && (
+          {(transaction as any).reference && (
             <>
               <View style={styles.divider} />
               <View style={styles.detailRow}>
                 <Text style={styles.detailLabel}>Reference</Text>
                 <Text style={styles.detailValueMono} numberOfLines={1} ellipsizeMode="middle">
-                  {transaction.reference}
+                  {(transaction as any).reference}
                 </Text>
               </View>
             </>
