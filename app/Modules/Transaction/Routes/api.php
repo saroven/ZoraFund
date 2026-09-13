@@ -4,7 +4,7 @@ use App\Modules\Transaction\Controllers\Api\V1\CategoryApiController;
 use App\Modules\Transaction\Controllers\Api\V1\TransactionApiController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+Route::prefix('v1')->middleware(['auth:sanctum', 'verified.api', 'throttle:api'])->group(function () {
     // Transactions
     Route::get('/transactions', [TransactionApiController::class, 'index'])->name('api.v1.transactions.index');
     Route::post('/transactions', [TransactionApiController::class, 'store'])->middleware(['throttle:api.mutations', 'idempotent'])->name('api.v1.transactions.store');

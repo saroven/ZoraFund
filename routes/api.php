@@ -24,7 +24,7 @@ Route::get('/ping', function () {
 
 Route::get('/v1/app/config', AppConfigController::class)->middleware('throttle:api')->name('api.v1.app.config');
 
-Route::prefix('v1/sync')->middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+Route::prefix('v1/sync')->middleware(['auth:sanctum', 'verified.api', 'throttle:api'])->group(function () {
     Route::get('/', [SyncApiController::class, 'delta'])->name('api.v1.sync.delta');
     Route::post('/batch', [SyncApiController::class, 'batch'])->middleware(['throttle:api.mutations', 'idempotent'])->name('api.v1.sync.batch');
 });

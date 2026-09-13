@@ -279,6 +279,19 @@ export class ZoraFundApiClient {
     });
   }
 
+  verifyEmail(code: string) {
+    return this.request<Schemas['UserProfileResponse']>('/api/v1/auth/email/verify', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+  }
+
+  resendVerificationEmail() {
+    return this.request<Schemas['BaseApiResponse']>('/api/v1/auth/email/resend', {
+      method: 'POST',
+    });
+  }
+
   forgotPassword(payload: Schemas['ForgotPasswordRequest']) {
     return this.request<Schemas['ForgotPasswordResponse']>('/api/v1/auth/forgot-password', {
       method: 'POST',

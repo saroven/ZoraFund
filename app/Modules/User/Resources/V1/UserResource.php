@@ -18,6 +18,8 @@ class UserResource extends BaseApiResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'email_verified_at' => $this->email_verified_at?->toIso8601String(),
+            'is_email_verified' => ! is_null($this->email_verified_at),
             'currency' => $this->currency ?? 'BDT',
             'timezone' => $this->timezone ?? 'Asia/Dhaka',
             'locale' => $this->locale ?? 'en',

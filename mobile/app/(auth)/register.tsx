@@ -10,12 +10,20 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, AlertCircle } from 'lucide-react-native';
+import { ArrowLeft, AlertCircle, Eye, EyeOff, Check, Shield, Zap, Sparkles } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
-import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
 import { useRegister } from '../../src/api/hooks/useAuth';
 import { colors } from '../../src/theme/colors';
+import { typography } from '../../src/theme/typography';
+
+const CURRENCIES = [
+  { code: 'BDT', name: 'Taka (৳)' },
+  { code: 'USD', name: 'Dollar ($)' },
+  { code: 'EUR', name: 'Euro (€)' },
+  { code: 'GBP', name: 'Pound (£)' },
+  { code: 'INR', name: 'Rupee (₹)' },
+];
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -24,6 +32,9 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [currency, setCurrency] = useState('BDT');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
 
@@ -34,7 +45,7 @@ export default function RegisterScreen() {
     setGeneralError(null);
 
     if (!name.trim()) {
-      setFieldErrors((prev) => ({ ...prev, name: 'Name is required.' }));
+      setFieldErrors((prev) => ({ ...prev, name: 'Full name is required.' }));
       return;
     }
     if (!email.trim()) {
@@ -62,7 +73,10 @@ export default function RegisterScreen() {
       {
         onSuccess: () => {
           setGeneralError(null);
-          router.replace('/(tabs)');
+          router.replace({
+            pathname: '/(auth)/verify-email',
+            params: { email: email.trim() },
+          });
         },
         onError: (error: any) => {
           if (error.errors) {
@@ -85,24 +99,50 @@ export default function RegisterScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+      style={styles.keyboardContainer}
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </TouchableOpacity>
+        {/* Top Back Navigation Bar */}
+        <View style={styles.topNav}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => router.back()}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <ArrowLeft size={20} color={colors.textPrimary} />
+            <Text style={styles.backText}>BACK TO LOGIN</Text>
+          </TouchableOpacity>
+        </View>
 
-        <Text style={styles.title}>Create Account</Text>
-        <Text style={styles.subtitle}>Start mastering your personal wealth with ZoraFund</Text>
+        {/* Brand Meta Header */}
+        <View style={styles.brandHeader}>
+          <View style={styles.logoBadge}>
+            <Text style={styles.logoLetter}>Z</Text>
+          </View>
+          <View>
+            <Text style={styles.appName}>ZoraFund</Text>
+            <Text style={styles.tagText}>// CREATE NEW PROFILE</Text>
+          </View>
+        </View>
 
+        {/* Page Titles */}
+        <View style={styles.pageHeader}>
+          <Text style={styles.pageTitle}>Create Account</Text>
+          <Text style={styles.pageSubtitle}>
+            Start mastering your wealth with real-time analytics & offline ledger
+          </Text>
+        </View>
+
+        {/* Form Card */}
         <View style={styles.formCard}>
           {generalError ? (
             <View style={styles.errorBanner}>
-              <AlertCircle size={16} color={colors.danger} />
+              <AlertCircle size={15} color={colors.danger} />
               <Text style={styles.errorBannerText}>{generalError}</Text>
             </View>
           ) : null}
 
+          {/* Full Name */}
           <Input
             label="Full Name"
             placeholder="John Doe"
@@ -111,6 +151,7 @@ export default function RegisterScreen() {
             error={fieldErrors.name}
           />
 
+          {/* Email Address */}
           <Input
             label="Email Address"
             placeholder="you@example.com"
@@ -121,55 +162,97 @@ export default function RegisterScreen() {
             error={fieldErrors.email}
           />
 
-          <Input
-            label="Password"
-            placeholder="Minimum 8 characters"
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-            error={fieldErrors.password}
-          />
+          {/* Password */}
+          <View style={styles.passwordWrapper}>
+            <Input
+              label="Password"
+              placeholder="Minimum 8 characters"
+              secureTextEntry={!showPassword}
+              value={password}
+              onChangeText={setPassword}
+              error={fieldErrors.password}
+            />
+            <TouchableOpacity
+              style={styles.eyeToggle}
+              onPress={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? (
+                <EyeOff size={18} color={colors.textMuted} />
+              ) : (
+                <Eye size={18} color={colors.textMuted} />
+              )}
+            </TouchableOpacity>
+          </View>
 
-          <Input
-            label="Confirm Password"
-            placeholder="Re-type password"
-            secureTextEntry
-            value={passwordConfirmation}
-            onChangeText={setPasswordConfirmation}
-            error={fieldErrors.password_confirmation}
-          />
+          {/* Confirm Password */}
+          <View style={styles.passwordWrapper}>
+            <Input
+              label="Confirm Password"
+              placeholder="Re-type password"
+              secureTextEntry={!showConfirmPassword}
+              value={passwordConfirmation}
+              onChangeText={setPasswordConfirmation}
+              error={fieldErrors.password_confirmation}
+            />
+            <TouchableOpacity
+              style={styles.eyeToggle}
+              onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+            >
+              {showConfirmPassword ? (
+                <EyeOff size={18} color={colors.textMuted} />
+              ) : (
+                <Eye size={18} color={colors.textMuted} />
+              )}
+            </TouchableOpacity>
+          </View>
 
+          {/* Primary Currency Selector */}
           <View style={styles.currencySection}>
             <Text style={styles.currencyLabel}>Primary Currency</Text>
-            <View style={styles.currencyRow}>
-              {['BDT', 'USD', 'EUR', 'GBP'].map((curr) => (
-                <TouchableOpacity
-                  key={curr}
-                  style={[
-                    styles.currencyPill,
-                    currency === curr ? styles.currencyPillActive : null,
-                  ]}
-                  onPress={() => setCurrency(curr)}
-                >
-                  <Text
+            <View style={styles.currencyGrid}>
+              {CURRENCIES.map((item) => {
+                const isActive = currency === item.code;
+                return (
+                  <TouchableOpacity
+                    key={item.code}
+                    activeOpacity={0.8}
                     style={[
-                      styles.currencyPillText,
-                      currency === curr ? styles.currencyPillTextActive : null,
+                      styles.currencyPill,
+                      isActive && styles.currencyPillActive,
                     ]}
+                    onPress={() => setCurrency(item.code)}
                   >
-                    {curr}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+                    {isActive && <Check size={11} color={colors.primary} style={{ marginRight: 3 }} />}
+                    <Text style={[styles.currencyCode, isActive && styles.currencyCodeActive]}>
+                      {item.code}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           </View>
 
+          {/* Submit Button */}
           <Button
-            title="Create Account"
+            title="CREATE FREE ACCOUNT"
             onPress={handleRegister}
             loading={registerMutation.isPending}
             style={styles.submitButton}
           />
+        </View>
+
+        {/* Sign In Link */}
+        <View style={styles.loginBox}>
+          <Text style={styles.loginPrompt}>Already have an account?</Text>
+          <TouchableOpacity onPress={() => router.push('/(auth)/login')}>
+            <Text style={styles.loginLinkText}>SIGN IN →</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Security Footer */}
+        <View style={styles.trustBar}>
+          <Shield size={11} color={colors.textMuted} />
+          <Text style={styles.trustText}>Bank-Grade 256-bit Encryption • Zero Third-Party Tracking</Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -177,97 +260,216 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  keyboardContainer: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: '#070B12',
   },
   scrollContent: {
-    padding: 24,
-    paddingTop: 60,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
+    flexGrow: 1,
     justifyContent: 'center',
-    alignItems: 'center',
+    padding: 24,
+    paddingTop: 50,
+    paddingBottom: 40,
+  },
+
+  // ── Top Nav ────────────────────────────────────────────────────────
+  topNav: {
     marginBottom: 20,
   },
-  title: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: colors.textPrimary,
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
-  subtitle: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    marginTop: 6,
+  backText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    fontSize: 10,
+    letterSpacing: 1,
+    fontWeight: '700',
+  },
+
+  // ── Brand Header ───────────────────────────────────────────────────
+  brandHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     marginBottom: 24,
   },
+  logoBadge: {
+    width: 42,
+    height: 42,
+    backgroundColor: colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 4,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  logoLetter: {
+    ...typography.display.md,
+    color: '#070B12',
+    fontSize: 22,
+    fontWeight: '900',
+  },
+  appName: {
+    ...typography.display.md,
+    color: colors.textPrimary,
+    fontSize: 22,
+  },
+  tagText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.primary,
+    fontSize: 9.5,
+    letterSpacing: 1,
+    fontWeight: '700',
+  },
+
+  // ── Page Header ────────────────────────────────────────────────────
+  pageHeader: {
+    marginBottom: 22,
+  },
+  pageTitle: {
+    ...typography.display.lg,
+    color: colors.textPrimary,
+    fontSize: 26,
+    marginBottom: 4,
+  },
+  pageSubtitle: {
+    ...typography.body.md,
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+
+  // ── Form Card ──────────────────────────────────────────────────────
   formCard: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 20,
-    padding: 20,
+    backgroundColor: '#0F172A',
+    borderWidth: 1.5,
+    borderColor: '#1E293B',
+    borderRadius: 4,
+    padding: 22,
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    elevation: 10,
   },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: `${colors.danger}15`,
+    gap: 10,
+    backgroundColor: `${colors.danger}18`,
     borderWidth: 1,
-    borderColor: `${colors.danger}40`,
+    borderColor: colors.danger,
+    borderRadius: 2,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 8,
-    marginBottom: 14,
+    marginBottom: 16,
   },
   errorBannerText: {
     flex: 1,
-    fontSize: 13,
+    ...typography.body.sm,
     color: colors.danger,
+    fontSize: 12,
     fontWeight: '600',
-    lineHeight: 18,
   },
+  passwordWrapper: {
+    position: 'relative',
+  },
+  eyeToggle: {
+    position: 'absolute',
+    right: 12,
+    top: 38,
+    zIndex: 10,
+  },
+
+  // ── Currency Section ───────────────────────────────────────────────
   currencySection: {
-    marginVertical: 10,
+    marginTop: 4,
+    marginBottom: 22,
   },
   currencyLabel: {
-    fontSize: 13,
-    fontWeight: '600',
+    ...typography.monoPrimary.label,
     color: colors.textSecondary,
+    fontSize: 11,
     marginBottom: 8,
+    fontWeight: '700',
   },
-  currencyRow: {
+  currencyGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   currencyPill: {
-    flex: 1,
-    height: 38,
-    borderRadius: 8,
-    backgroundColor: colors.background,
-    borderColor: colors.border,
-    borderWidth: 1,
-    justifyContent: 'center',
+    flexDirection: 'row',
     alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: '#090D16',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 3,
   },
   currencyPillActive: {
-    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+    backgroundColor: `${colors.primary}18`,
     borderColor: colors.primary,
   },
-  currencyPillText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  currencyPillTextActive: {
-    color: colors.primary,
+  currencyCode: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    fontSize: 11,
     fontWeight: '700',
   },
+  currencyCodeActive: {
+    color: colors.primary,
+    fontWeight: '900',
+  },
   submitButton: {
-    marginTop: 16,
+    height: 48,
+  },
+
+  // ── Login Switch ────────────────────────────────────────────────────
+  loginBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#0F172A',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 4,
+    paddingVertical: 14,
+    marginBottom: 24,
+  },
+  loginPrompt: {
+    ...typography.body.sm,
+    color: colors.textMuted,
+    fontSize: 13,
+  },
+  loginLinkText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.primary,
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+
+  // ── Trust Footer ───────────────────────────────────────────────────
+  trustBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  trustText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    fontSize: 9.5,
+    letterSpacing: 0.5,
   },
 });

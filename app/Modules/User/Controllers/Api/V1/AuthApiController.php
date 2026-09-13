@@ -210,7 +210,7 @@ class AuthApiController extends BaseApiController
     }
 
     /**
-     * Resend verification email to user.
+     * Resend verification email and OTP to user.
      */
     public function resendVerificationEmail(Request $request): JsonResponse
     {
@@ -218,8 +218,29 @@ class AuthApiController extends BaseApiController
             return $this->respondSuccess(null, 'Email is already verified.');
         }
 
-        $request->user()->sendEmailVerificationNotification();
+        $otp = $this->authService->sendEmailVerificationOtp($request->user());
 
-        return $this->respondSuccess(null, 'Verification link has been sent to your email.');
+        return $this->respondSuccess([
+            'otp_sent' => true,
+            'dev_otp' => app()->environment('local', 'testing') ? $otp : null,
+        ], 'Verification code has been sent to your email.');
+    }
+
+    /**
+     * Verify user email using 6-digit OTP code.
+     */
+    public function verifyEmail(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'size:6'],
+        ]);
+
+        $user = $this->authService->verifyEmailWithOtp($request->user(), $validated['code']);
+
+        return $this->respondSuccess(
+            new UserResource($user),
+            'Email address verified successfully.'
+        );
     }
 }
+

@@ -37,7 +37,7 @@ function RootNavigation() {
   const router = useRouter();
   const segments = useSegments();
   const rootSegment = segments[0];
-  const { isAuthenticated, isLoading, initializeAuth } = useAuthStore();
+  const { isAuthenticated, isLoading, initializeAuth, user } = useAuthStore();
   const initializeNetworkListener = useNetworkStore((state) => state.initializeNetworkListener);
   const { initializeSecurity, lockApp } = useSecurityStore();
   const [appReady, setAppReady] = useState(false);
@@ -88,17 +88,26 @@ function RootNavigation() {
     if (!appReady || isLoading) return;
 
     const inAuthGroup = rootSegment === '(auth)';
+    const isVerified = Boolean(user?.email_verified_at);
+    const currentPath = segments.join('/');
 
     if (!isAuthenticated && !inAuthGroup) {
       router.replace('/(auth)/login');
-    } else if (isAuthenticated && inAuthGroup) {
+    } else if (isAuthenticated && !isVerified) {
+      if (currentPath !== '(auth)/verify-email') {
+        router.replace({
+          pathname: '/(auth)/verify-email',
+          params: { email: user?.email },
+        });
+      }
+    } else if (isAuthenticated && isVerified && inAuthGroup) {
       router.replace('/(tabs)');
     }
 
     if (isAuthenticated) {
       registerDeviceToken().catch(() => {});
     }
-  }, [isAuthenticated, isLoading, appReady, rootSegment]);
+  }, [isAuthenticated, user?.email_verified_at, isLoading, appReady, rootSegment, segments]);
 
   if (!appReady || isLoading) {
     return (

@@ -32,6 +32,27 @@ export function useRegister() {
   });
 }
 
+export function useVerifyEmail() {
+  const queryClient = useQueryClient();
+  const updateUser = useAuthStore((state) => state.updateUser);
+
+  return useMutation({
+    mutationFn: (code: string) => api.verifyEmail(code),
+    onSuccess: (res) => {
+      if (res.data) {
+        updateUser(res.data as any);
+        queryClient.invalidateQueries();
+      }
+    },
+  });
+}
+
+export function useResendVerification() {
+  return useMutation({
+    mutationFn: () => api.resendVerificationEmail(),
+  });
+}
+
 export function useLogout() {
   const queryClient = useQueryClient();
   const logout = useAuthStore((state) => state.logout);

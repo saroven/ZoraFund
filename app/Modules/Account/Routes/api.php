@@ -3,7 +3,7 @@
 use App\Modules\Account\Controllers\Api\V1\AccountApiController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1/accounts')->middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+Route::prefix('v1/accounts')->middleware(['auth:sanctum', 'verified.api', 'throttle:api'])->group(function () {
     Route::get('/', [AccountApiController::class, 'index'])->name('api.v1.accounts.index');
     Route::post('/', [AccountApiController::class, 'store'])->middleware(['throttle:api.mutations', 'idempotent'])->name('api.v1.accounts.store');
     Route::get('/{account}', [AccountApiController::class, 'show'])->name('api.v1.accounts.show');

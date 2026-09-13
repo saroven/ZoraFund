@@ -10,11 +10,12 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, KeyRound, Mail } from 'lucide-react-native';
+import { ArrowLeft, KeyRound, Mail, AlertCircle, Eye, EyeOff, Shield, CheckCircle2 } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useForgotPassword, useResetPassword } from '../../src/api/hooks/useAuth';
 import { colors } from '../../src/theme/colors';
+import { typography } from '../../src/theme/typography';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -23,13 +24,17 @@ export default function ForgotPasswordScreen() {
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [generalError, setGeneralError] = useState<string | null>(null);
 
   const forgotMutation = useForgotPassword();
   const resetMutation = useResetPassword();
 
   const handleRequestOtp = () => {
     setFieldErrors({});
+    setGeneralError(null);
     if (!email.trim()) {
       setFieldErrors({ email: 'Please enter your account email address.' });
       return;
@@ -46,7 +51,11 @@ export default function ForgotPasswordScreen() {
           setStep('reset');
         },
         onError: (err: any) => {
-          Alert.alert('Request Failed', err.message || 'Could not send reset code.');
+          const msg = err.message || 'Could not send reset code.';
+          setGeneralError(msg);
+          if (Platform.OS !== 'web') {
+            Alert.alert('Request Failed', msg);
+          }
         },
       }
     );
@@ -54,6 +63,7 @@ export default function ForgotPasswordScreen() {
 
   const handleResetPassword = () => {
     setFieldErrors({});
+    setGeneralError(null);
 
     if (code.length !== 6) {
       setFieldErrors({ code: 'Please enter the 6-digit OTP code.' });
@@ -78,7 +88,9 @@ export default function ForgotPasswordScreen() {
       },
       {
         onSuccess: () => {
-          Alert.alert('Password Reset', 'Your password has been successfully updated.');
+          Alert.alert('Password Reset Successful', 'Your password has been updated. Please sign in with your new credentials.', [
+            { text: 'Sign In Now', onPress: () => router.replace('/(auth)/login') }
+          ]);
         },
         onError: (err: any) => {
           if (err.errors) {
@@ -87,8 +99,11 @@ export default function ForgotPasswordScreen() {
               mapped[k] = err.errors[k][0];
             }
             setFieldErrors(mapped);
-          } else {
-            Alert.alert('Reset Failed', err.message || 'Invalid code or password.');
+          }
+          const msg = err.message || 'Invalid verification code or password.';
+          setGeneralError(msg);
+          if (Platform.OS !== 'web') {
+            Alert.alert('Reset Failed', msg);
           }
         },
       }
@@ -98,23 +113,57 @@ export default function ForgotPasswordScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+      style={styles.keyboardContainer}
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <ArrowLeft size={22} color={colors.textPrimary} />
-        </TouchableOpacity>
+        {/* Top Back Nav */}
+        <View style={styles.topNav}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => (step === 'reset' ? setStep('request') : router.back())}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <ArrowLeft size={20} color={colors.textPrimary} />
+            <Text style={styles.backText}>
+              {step === 'reset' ? 'BACK TO REQUEST' : 'BACK TO LOGIN'}
+            </Text>
+          </TouchableOpacity>
+        </View>
 
-        <Text style={styles.title}>
-          {step === 'request' ? 'Reset Password' : 'Enter 6-Digit Code'}
-        </Text>
-        <Text style={styles.subtitle}>
-          {step === 'request'
-            ? 'Enter your email address and we will send a 6-digit verification code.'
-            : `Enter the code sent to ${email} along with your new password.`}
-        </Text>
+        {/* Brand Header */}
+        <View style={styles.brandHeader}>
+          <View style={styles.logoBadge}>
+            <KeyRound size={22} color="#070B12" />
+          </View>
+          <View>
+            <Text style={styles.appName}>ZoraFund</Text>
+            <Text style={styles.tagText}>
+              {step === 'request' ? '// ACCOUNT RECOVERY' : '// VERIFY OTP CODE'}
+            </Text>
+          </View>
+        </View>
 
+        {/* Page Intro */}
+        <View style={styles.pageHeader}>
+          <Text style={styles.pageTitle}>
+            {step === 'request' ? 'Reset Password' : 'Enter 6-Digit Code'}
+          </Text>
+          <Text style={styles.pageSubtitle}>
+            {step === 'request'
+              ? 'Enter your registered email address and we will send a 6-digit verification code.'
+              : `Enter the code sent to ${email} along with your new account password.`}
+          </Text>
+        </View>
+
+        {/* Form Card */}
         <View style={styles.formCard}>
+          {generalError ? (
+            <View style={styles.errorBanner}>
+              <AlertCircle size={15} color={colors.danger} />
+              <Text style={styles.errorBannerText}>{generalError}</Text>
+            </View>
+          ) : null}
+
           {step === 'request' ? (
             <>
               <Input
@@ -128,7 +177,7 @@ export default function ForgotPasswordScreen() {
               />
 
               <Button
-                title="Send Verification Code"
+                title="SEND VERIFICATION CODE"
                 onPress={handleRequestOtp}
                 loading={forgotMutation.isPending}
                 style={styles.submitButton}
@@ -146,36 +195,70 @@ export default function ForgotPasswordScreen() {
                 error={fieldErrors.code}
               />
 
-              <Input
-                label="New Password"
-                placeholder="Minimum 8 characters"
-                secureTextEntry
-                value={password}
-                onChangeText={setPassword}
-                error={fieldErrors.password}
-              />
+              <View style={styles.passwordWrapper}>
+                <Input
+                  label="New Password"
+                  placeholder="Minimum 8 characters"
+                  secureTextEntry={!showPassword}
+                  value={password}
+                  onChangeText={setPassword}
+                  error={fieldErrors.password}
+                />
+                <TouchableOpacity
+                  style={styles.eyeToggle}
+                  onPress={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? (
+                    <EyeOff size={18} color={colors.textMuted} />
+                  ) : (
+                    <Eye size={18} color={colors.textMuted} />
+                  )}
+                </TouchableOpacity>
+              </View>
 
-              <Input
-                label="Confirm New Password"
-                placeholder="Re-type new password"
-                secureTextEntry
-                value={passwordConfirmation}
-                onChangeText={setPasswordConfirmation}
-                error={fieldErrors.password_confirmation}
-              />
+              <View style={styles.passwordWrapper}>
+                <Input
+                  label="Confirm New Password"
+                  placeholder="Re-type new password"
+                  secureTextEntry={!showConfirmPassword}
+                  value={passwordConfirmation}
+                  onChangeText={setPasswordConfirmation}
+                  error={fieldErrors.password_confirmation}
+                />
+                <TouchableOpacity
+                  style={styles.eyeToggle}
+                  onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff size={18} color={colors.textMuted} />
+                  ) : (
+                    <Eye size={18} color={colors.textMuted} />
+                  )}
+                </TouchableOpacity>
+              </View>
 
               <Button
-                title="Reset Password & Sign In"
+                title="UPDATE PASSWORD & SIGN IN"
                 onPress={handleResetPassword}
                 loading={resetMutation.isPending}
                 style={styles.submitButton}
               />
-
-              <TouchableOpacity style={styles.resendLink} onPress={() => setStep('request')}>
-                <Text style={styles.resendLinkText}>Resend code to another email</Text>
-              </TouchableOpacity>
             </>
           )}
+        </View>
+
+        {/* Back to Login Link */}
+        <View style={styles.loginBox}>
+          <Text style={styles.loginPrompt}>Remembered your password?</Text>
+          <TouchableOpacity onPress={() => router.replace('/(auth)/login')}>
+            <Text style={styles.loginLinkText}>SIGN IN NOW →</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Security Footer */}
+        <View style={styles.trustBar}>
+          <Shield size={11} color={colors.textMuted} />
+          <Text style={styles.trustText}>Encrypted Verification Engine • Secure Recovery</Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -183,51 +266,169 @@ export default function ForgotPasswordScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  keyboardContainer: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: '#070B12',
   },
   scrollContent: {
-    padding: 24,
-    paddingTop: 60,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
+    flexGrow: 1,
     justifyContent: 'center',
-    alignItems: 'center',
+    padding: 24,
+    paddingTop: 50,
+    paddingBottom: 40,
+  },
+
+  // ── Top Nav ────────────────────────────────────────────────────────
+  topNav: {
     marginBottom: 20,
   },
-  title: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: colors.textPrimary,
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
-  subtitle: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    marginTop: 6,
+  backText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    fontSize: 10,
+    letterSpacing: 1,
+    fontWeight: '700',
+  },
+
+  // ── Brand Header ───────────────────────────────────────────────────
+  brandHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     marginBottom: 24,
   },
+  logoBadge: {
+    width: 42,
+    height: 42,
+    backgroundColor: colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 4,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  appName: {
+    ...typography.display.md,
+    color: colors.textPrimary,
+    fontSize: 22,
+  },
+  tagText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.primary,
+    fontSize: 9.5,
+    letterSpacing: 1,
+    fontWeight: '700',
+  },
+
+  // ── Page Header ────────────────────────────────────────────────────
+  pageHeader: {
+    marginBottom: 22,
+  },
+  pageTitle: {
+    ...typography.display.lg,
+    color: colors.textPrimary,
+    fontSize: 26,
+    marginBottom: 4,
+  },
+  pageSubtitle: {
+    ...typography.body.md,
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+
+  // ── Form Card ──────────────────────────────────────────────────────
   formCard: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
+    backgroundColor: '#0F172A',
+    borderWidth: 1.5,
+    borderColor: '#1E293B',
+    borderRadius: 4,
+    padding: 22,
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: `${colors.danger}18`,
     borderWidth: 1,
-    borderRadius: 20,
-    padding: 20,
+    borderColor: colors.danger,
+    borderRadius: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 16,
+  },
+  errorBannerText: {
+    flex: 1,
+    ...typography.body.sm,
+    color: colors.danger,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  passwordWrapper: {
+    position: 'relative',
+  },
+  eyeToggle: {
+    position: 'absolute',
+    right: 12,
+    top: 38,
+    zIndex: 10,
   },
   submitButton: {
-    marginTop: 14,
+    height: 48,
+    marginTop: 8,
   },
-  resendLink: {
-    marginTop: 14,
+
+  // ── Login Switch ────────────────────────────────────────────────────
+  loginBox: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#0F172A',
+    borderWidth: 1,
+    borderColor: '#1E293B',
+    borderRadius: 4,
+    paddingVertical: 14,
+    marginBottom: 24,
   },
-  resendLinkText: {
-    color: colors.secondary,
+  loginPrompt: {
+    ...typography.body.sm,
+    color: colors.textMuted,
     fontSize: 13,
-    fontWeight: '600',
+  },
+  loginLinkText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.primary,
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+
+  // ── Trust Footer ───────────────────────────────────────────────────
+  trustBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  trustText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    fontSize: 9.5,
+    letterSpacing: 0.5,
   },
 });

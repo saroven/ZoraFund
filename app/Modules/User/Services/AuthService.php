@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
+use Illuminate\Auth\Events\Verified;
+
 class AuthService
 {
     /**
@@ -28,9 +30,12 @@ class AuthService
 
         $token = $user->createToken($deviceName ?? 'Android Device')->plainTextToken;
 
+        $otp = $this->sendEmailVerificationOtp($user);
+
         return [
             'user' => $user,
             'token' => $token,
+            'dev_otp' => app()->environment('local', 'testing') ? $otp : null,
         ];
     }
 
@@ -219,4 +224,65 @@ class AuthService
             ]
         );
     }
+
+    /**
+     * Generate and dispatch a 6-digit email verification OTP for mobile clients.
+     */
+    public function sendEmailVerificationOtp(User $user): string
+    {
+        $code = (string) random_int(100000, 999999);
+
+        DB::table('email_verification_tokens')->updateOrInsert(
+            ['email' => $user->email],
+            [
+                'token' => Hash::make($code),
+                'created_at' => now(),
+            ]
+        );
+
+        $user->sendEmailVerificationNotification();
+
+        return $code;
+    }
+
+    /**
+     * Verify mobile email verification OTP and mark user as verified.
+     */
+    public function verifyEmailWithOtp(User $user, string $code): User
+    {
+        if ($user->hasVerifiedEmail()) {
+            return $user;
+        }
+
+        $record = DB::table('email_verification_tokens')->where('email', $user->email)->first();
+
+        if (! $record) {
+            throw ValidationException::withMessages([
+                'code' => ['Invalid or expired email verification code.'],
+            ]);
+        }
+
+        // 60-minute expiry
+        if (Carbon::parse($record->created_at)->addMinutes(60)->isPast()) {
+            DB::table('email_verification_tokens')->where('email', $user->email)->delete();
+            throw ValidationException::withMessages([
+                'code' => ['The verification code has expired. Please request a new one.'],
+            ]);
+        }
+
+        if (! Hash::check($code, $record->token)) {
+            throw ValidationException::withMessages([
+                'code' => ['The verification code provided is invalid.'],
+            ]);
+        }
+
+        if ($user->markEmailAsVerified()) {
+            event(new Verified($user));
+        }
+
+        DB::table('email_verification_tokens')->where('email', $user->email)->delete();
+
+        return $user->fresh();
+    }
 }
+

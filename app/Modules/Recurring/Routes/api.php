@@ -3,7 +3,7 @@
 use App\Modules\Recurring\Controllers\Api\V1\RecurringApiController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1/recurring')->middleware(['auth:sanctum', 'throttle:api'])->group(function () {
+Route::prefix('v1/recurring')->middleware(['auth:sanctum', 'verified.api', 'throttle:api'])->group(function () {
     Route::get('/', [RecurringApiController::class, 'index'])->name('api.v1.recurring.index');
     Route::post('/', [RecurringApiController::class, 'store'])->middleware(['throttle:api.mutations', 'idempotent'])->name('api.v1.recurring.store');
     Route::get('/{recurring}', [RecurringApiController::class, 'show'])->name('api.v1.recurring.show');
