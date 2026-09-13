@@ -162,27 +162,31 @@ export default function LoginScreen() {
 
           {/* Quick Demo Fill Buttons (Dev Only) */}
           {__DEV__ && (
-            <View style={{ marginTop: 12 }}>
+            <View style={styles.devSection}>
               <TouchableOpacity
-                style={styles.devFillBtn}
+                style={[styles.devFillBtn, styles.devFillBtnPro]}
                 onPress={() => {
                   setEmail('demo@pwms.test');
                   setPassword('password');
                 }}
               >
                 <Zap size={12} color={colors.primary} />
-                <Text style={styles.devFillText}>FILL DEMO PRO — DEMO@PWMS.TEST</Text>
+                <Text style={[styles.devFillText, { color: colors.primary }]}>
+                  FILL DEMO PRO — DEMO@PWMS.TEST
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.devFillBtn, { backgroundColor: `${colors.textMuted}15`, borderColor: `${colors.textMuted}40`, marginTop: 6 }]}
+                style={[styles.devFillBtn, styles.devFillBtnFree]}
                 onPress={() => {
                   setEmail('test@example.com');
                   setPassword('password');
                 }}
               >
                 <Zap size={12} color={colors.textMuted} />
-                <Text style={[styles.devFillText, { color: colors.textMuted }]}>FILL TEST FREE — TEST@EXAMPLE.COM</Text>
+                <Text style={[styles.devFillText, { color: colors.textMuted }]}>
+                  FILL TEST FREE — TEST@EXAMPLE.COM
+                </Text>
               </TouchableOpacity>
             </View>
           )}
@@ -365,19 +369,30 @@ const styles = StyleSheet.create({
   submitButton: {
     height: 48,
   },
+  devSection: {
+    marginTop: 14,
+    gap: 8,
+  },
   devFillBtn: {
-    marginTop: 16,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#1E293B',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 4,
+    borderWidth: 1,
+  },
+  devFillBtnPro: {
+    backgroundColor: `${colors.primary}0D`,
+    borderColor: `${colors.primary}30`,
+  },
+  devFillBtnFree: {
+    backgroundColor: `${colors.textMuted}0D`,
+    borderColor: `${colors.textMuted}30`,
   },
   devFillText: {
     ...typography.monoPrimary.tiny,
-    color: colors.primary,
     fontSize: 10,
     letterSpacing: 0.8,
     fontWeight: '700',
