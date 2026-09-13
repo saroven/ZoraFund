@@ -9,4 +9,5 @@ Route::prefix('v1/notifications')->middleware(['auth:sanctum', 'throttle:api'])-
     Route::post('/read-all', [NotificationApiController::class, 'markAllAsRead'])->name('api.v1.notifications.read-all');
     Route::delete('/{id}', [NotificationApiController::class, 'destroy'])->name('api.v1.notifications.destroy');
     Route::get('/rules', [NotificationApiController::class, 'rules'])->name('api.v1.notifications.rules');
+    Route::put('/rules', [NotificationApiController::class, 'updateRules'])->name('api.v1.notifications.update-rules');
 });

@@ -27,6 +27,7 @@ import {
   Sparkles,
   Fingerprint,
   KeyRound,
+  SlidersHorizontal,
 } from 'lucide-react-native';
 import { useAuthStore } from '../../src/store/authStore';
 import { useSecurityStore } from '../../src/store/securityStore';
@@ -272,7 +273,19 @@ export default function MoreScreen() {
               <View style={styles.iconBox}>
                 <Bell size={16} color={colors.primary} />
               </View>
-              <Text style={styles.menuItemText}>Notifications</Text>
+              <Text style={styles.menuItemText}>Notifications Inbox</Text>
+            </View>
+            <ChevronRight size={16} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
+          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/notification-rules')} activeOpacity={0.7}>
+            <View style={styles.menuItemLeft}>
+              <View style={styles.iconBox}>
+                <SlidersHorizontal size={16} color={colors.primary} />
+              </View>
+              <Text style={styles.menuItemText}>Alert Rules & Preferences</Text>
             </View>
             <ChevronRight size={16} color={colors.textMuted} />
           </TouchableOpacity>

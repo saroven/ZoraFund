@@ -7,6 +7,8 @@ use App\Modules\Notification\Models\ReminderRule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+use App\Modules\Notification\Services\ReminderService;
+
 class NotificationApiController extends BaseApiController
 {
     /**
@@ -70,12 +72,52 @@ class NotificationApiController extends BaseApiController
     }
 
     /**
-     * Get reminder preferences.
+     * Get reminder preferences (auto-seeds defaults if missing).
      */
     public function rules(Request $request): JsonResponse
     {
-        $rules = ReminderRule::where('user_id', $request->user()->id)->get();
+        $user = $request->user();
+        app(ReminderService::class)->ensureDefaultRules($user->id);
+
+        $rules = ReminderRule::where('user_id', $user->id)->get();
 
         return $this->respondSuccess(['rules' => $rules]);
+    }
+
+    /**
+     * Update reminder preferences.
+     */
+    public function updateRules(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $validated = $request->validate([
+            'rules' => ['required', 'array'],
+            'rules.*.type' => ['required', 'string'],
+            'rules.*.enabled' => ['required', 'boolean'],
+            'rules.*.days_before' => ['nullable', 'array'],
+            'rules.*.days_before.*' => ['integer', 'min:0', 'max:365'],
+            'rules.*.channels' => ['nullable', 'array'],
+            'rules.*.channels.*' => ['string'],
+            'rules.*.digest' => ['nullable', 'string', 'in:instant,daily'],
+        ]);
+
+        foreach ($validated['rules'] as $ruleItem) {
+            ReminderRule::withoutGlobalScopes()->updateOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'type' => $ruleItem['type'],
+                ],
+                [
+                    'enabled' => $ruleItem['enabled'],
+                    'days_before' => $ruleItem['days_before'] ?? [3, 1, 0],
+                    'channels' => $ruleItem['channels'] ?? ['database', 'mail'],
+                    'digest' => $ruleItem['digest'] ?? 'daily',
+                ]
+            );
+        }
+
+        $rules = ReminderRule::where('user_id', $user->id)->get();
+
+        return $this->respondSuccess(['rules' => $rules], 'Notification rules updated successfully.');
     }
 }

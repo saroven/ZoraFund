@@ -13,6 +13,7 @@ import { colors } from '../src/theme/colors';
 import { typography } from '../src/theme/typography';
 import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
 import { useOfflineQueueStore } from '../src/store/offlineQueueStore';
+import { registerDeviceToken } from '../src/utils/notifications';
 
 setupAlertPolyfill();
 
@@ -88,6 +89,10 @@ function RootNavigation() {
       router.replace('/(auth)/login');
     } else if (isAuthenticated && inAuthGroup) {
       router.replace('/(tabs)');
+    }
+
+    if (isAuthenticated) {
+      registerDeviceToken().catch(() => {});
     }
   }, [isAuthenticated, isLoading, appReady, rootSegment]);
 

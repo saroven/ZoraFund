@@ -99,6 +99,31 @@ export interface NotificationsResponse {
   };
 }
 
+export interface NotificationRule {
+  id?: string;
+  user_id?: string;
+  type: string;
+  enabled: boolean;
+  days_before?: number[];
+  channels?: string[];
+  digest?: string;
+}
+
+export interface NotificationRulesResponse {
+  success?: boolean;
+  data?: {
+    rules: NotificationRule[];
+  };
+}
+
+export interface RegisterDevicePayload {
+  device_id: string;
+  device_name?: string;
+  platform: 'android' | 'ios';
+  fcm_token?: string;
+  app_version?: string;
+}
+
 export interface FinancialInsight {
   id: string;
   title: string;
@@ -588,6 +613,17 @@ export class ZoraFundApiClient {
   deleteNotification(id: string) {
     return this.request<Schemas['BaseApiResponse']>(`/api/v1/notifications/${id}`, {
       method: 'DELETE',
+    });
+  }
+
+  getNotificationRules() {
+    return this.request<NotificationRulesResponse>('/api/v1/notifications/rules');
+  }
+
+  updateNotificationRules(rules: NotificationRule[]) {
+    return this.request<NotificationRulesResponse>('/api/v1/notifications/rules', {
+      method: 'PUT',
+      body: JSON.stringify({ rules }),
     });
   }
 
