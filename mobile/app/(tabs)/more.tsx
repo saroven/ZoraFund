@@ -7,6 +7,8 @@ import {
   Alert,
   StyleSheet,
   ActivityIndicator,
+  Switch,
+  Modal,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -23,8 +25,11 @@ import {
   Lock,
   RefreshCcw,
   Sparkles,
+  Fingerprint,
+  KeyRound,
 } from 'lucide-react-native';
 import { useAuthStore } from '../../src/store/authStore';
+import { useSecurityStore } from '../../src/store/securityStore';
 import { useLogout, useDeleteAccount } from '../../src/api/hooks/useAuth';
 import { useProfile } from '../../src/api/hooks/useProfile';
 import { api } from '../../src/api/client';
@@ -44,6 +49,8 @@ export default function MoreScreen() {
   const user = liveProfile || userFromStore;
   const logoutMutation = useLogout();
   const deleteAccountMutation = useDeleteAccount();
+
+  const { isBiometricsEnabled, setBiometricsEnabled, isBiometricsSupported, userPin, setUserPin } = useSecurityStore();
 
   const [isSyncing, setIsSyncing] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -214,6 +221,50 @@ export default function MoreScreen() {
         </Card>
 
         {/* Security & Account Actions */}
+        <Text style={styles.sectionLabel}>SECURITY & PRIVACY</Text>
+        <Card style={styles.menuCard}>
+          <View style={styles.menuItem}>
+            <View style={styles.menuItemLeft}>
+              <View style={styles.iconBox}>
+                <Fingerprint size={16} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.menuItemText}>Biometric / Face ID Lock</Text>
+                <Text style={styles.menuItemSubtext}>
+                  {isBiometricsSupported ? 'Prompt authentication on app resume' : 'Biometrics not hardware supported'}
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={isBiometricsEnabled}
+              onValueChange={(val) => setBiometricsEnabled(val)}
+              trackColor={{ false: colors.border, true: colors.primary }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          <View style={styles.menuDivider} />
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => router.push('/modal/security-pin')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.menuItemLeft}>
+              <View style={styles.iconBox}>
+                <KeyRound size={16} color={colors.secondary} />
+              </View>
+              <View>
+                <Text style={styles.menuItemText}>Security PIN Code</Text>
+                <Text style={styles.menuItemSubtext}>
+                  {userPin ? '4-digit PIN configured' : 'Not configured'}
+                </Text>
+              </View>
+            </View>
+            <ChevronRight size={16} color={colors.textMuted} />
+          </TouchableOpacity>
+        </Card>
+
         <Text style={styles.sectionLabel}>ACCOUNT & NOTIFICATIONS</Text>
         <Card style={styles.menuCard}>
           <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/notifications')} activeOpacity={0.7}>
@@ -248,9 +299,10 @@ export default function MoreScreen() {
               <Text style={styles.menuItemText}>Sign Out</Text>
             </View>
           </TouchableOpacity>
+        </Card>
 
-          <View style={styles.menuDivider} />
-
+        <Text style={styles.sectionLabel}>DANGER ZONE</Text>
+        <Card style={styles.menuCard}>
           {/* Google Play Compliance: Account Deletion */}
           <TouchableOpacity
             style={styles.menuItem}
@@ -344,12 +396,12 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 2,
-    backgroundColor: `${colors.primary}18`,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+    backgroundColor: `${colors.primary}20`,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
+    borderWidth: 1,
+    borderColor: colors.primary,
   },
   profileInfo: {
     flex: 1,
@@ -358,10 +410,9 @@ const styles = StyleSheet.create({
     ...typography.heading.card,
     fontSize: 16,
     color: colors.textPrimary,
-    marginBottom: 2,
   },
   profileEmail: {
-    ...typography.monoPrimary.tiny,
+    ...typography.body.sm,
     color: colors.textMuted,
     marginBottom: 4,
   },
@@ -406,13 +457,13 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   menuCard: {
-    padding: 0,
-    overflow: 'hidden',
-    marginBottom: 14,
     backgroundColor: colors.surface,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     borderRadius: 2,
+    marginBottom: 16,
+    padding: 0,
+    overflow: 'hidden',
   },
   menuItem: {
     flexDirection: 'row',
@@ -425,6 +476,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    flex: 1,
   },
   iconBox: {
     width: 30,
@@ -440,6 +492,12 @@ const styles = StyleSheet.create({
     ...typography.heading.card,
     fontSize: 13,
     color: colors.textPrimary,
+  },
+  menuItemSubtext: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9,
+    color: colors.textMuted,
+    marginTop: 1,
   },
   menuDivider: {
     height: 1,
@@ -477,5 +535,42 @@ const styles = StyleSheet.create({
     ...typography.monoPrimary.tiny,
     color: colors.textMuted,
     fontSize: 10,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(9, 13, 22, 0.85)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  pinModalCard: {
+    width: '100%',
+    maxWidth: 400,
+    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderColor: colors.borderHard,
+    borderRadius: 2,
+    padding: 20,
+  },
+  modalTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 12,
+    color: colors.primary,
+    marginBottom: 4,
+  },
+  modalDesc: {
+    ...typography.body.sm,
+    color: colors.textSecondary,
+    marginBottom: 16,
+  },
+  modalErrorText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.danger,
+    marginBottom: 8,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 12,
   },
 });

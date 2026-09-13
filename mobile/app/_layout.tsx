@@ -1,12 +1,14 @@
 import React, { useEffect, useState, useRef, Component } from 'react';
-import { View, Text, ActivityIndicator, Alert, Linking, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, ActivityIndicator, Alert, Linking, StyleSheet, TouchableOpacity, AppState, type AppStateStatus } from 'react-native';
 import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthStore } from '../src/store/authStore';
 import { useNetworkStore } from '../src/store/networkStore';
+import { useSecurityStore } from '../src/store/securityStore';
 import { api } from '../src/api/client';
 import { OfflineBanner } from '../src/components/common/OfflineBanner';
+import { AppLockScreen } from '../src/components/common/AppLockScreen';
 import { colors } from '../src/theme/colors';
 import { typography } from '../src/theme/typography';
 import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
@@ -31,11 +33,20 @@ function RootNavigation() {
   const rootSegment = segments[0];
   const { isAuthenticated, isLoading, initializeAuth } = useAuthStore();
   const initializeNetworkListener = useNetworkStore((state) => state.initializeNetworkListener);
+  const { initializeSecurity, lockApp } = useSecurityStore();
   const [appReady, setAppReady] = useState(false);
 
   useEffect(() => {
     const unsubNet = initializeNetworkListener();
+    initializeSecurity();
     initializeAuth().then(() => setAppReady(true));
+
+    // Listen to background-to-foreground app state transitions
+    const appStateSub = AppState.addEventListener('change', (nextAppState: AppStateStatus) => {
+      if (nextAppState === 'background' || nextAppState === 'inactive') {
+        lockApp();
+      }
+    });
 
     // Bootstrap app config & check force updates
     api.getAppConfig()
@@ -62,6 +73,7 @@ function RootNavigation() {
 
     return () => {
       unsubNet();
+      appStateSub.remove();
     };
   }, []);
 
@@ -89,6 +101,7 @@ function RootNavigation() {
     <View style={styles.container}>
       <StatusBar style="light" />
       <OfflineBanner />
+      <AppLockScreen />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
