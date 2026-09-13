@@ -87,7 +87,7 @@ export default function LoginScreen() {
 
         {/* ── Page Header ────────────────────────────────────────────── */}
         <View style={styles.pageHeader}>
-          <HeaderTag label="FINANCIAL COMMAND" />
+          <Text style={styles.commandLabel}>FINANCIAL COMMAND</Text>
           <Text style={styles.pageTitle}>Sign In</Text>
           <Text style={styles.pageSubtitle}>Access your personal wealth command center</Text>
         </View>

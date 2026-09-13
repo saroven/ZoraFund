@@ -92,7 +92,6 @@ export default function RegisterScreen() {
           <ArrowLeft size={22} color={colors.textPrimary} />
         </TouchableOpacity>
 
-        <HeaderTag label="NEW ACCOUNT" />
         <Text style={styles.title}>Create Account</Text>
         <Text style={styles.subtitle}>Start mastering your personal wealth with ZoraFund</Text>
 
