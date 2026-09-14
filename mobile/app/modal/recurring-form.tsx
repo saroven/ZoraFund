@@ -10,8 +10,10 @@ import { useAccounts } from "../../src/api/hooks/useAccounts";
 import { useCategories } from "../../src/api/hooks/useTransactions";
 import { Account, Category, Recurring } from "../../src/api/client";
 import { getErrorMessage } from "../../src/utils/errorMessage";
+import { formatCurrency } from "../../src/utils/currency";
 import { Input } from "../../src/components/ui/Input";
 import { HeaderTag } from "../../src/components/ui/HeaderTag";
+import { Dropdown } from "../../src/components/ui/Dropdown";
 import { DatePicker } from "../../src/components/ui/DatePicker";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
@@ -58,6 +60,27 @@ export default function RecurringFormModal() {
   const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
   const filteredCategories = categoriesList.filter((c) => c.type === type);
+
+  const accountSubtext = (acc: Account) => {
+    const provider =
+      (acc as any)?.institution_name || (acc as any)?.provider || acc?.type?.toUpperCase() || 'ACCOUNT';
+    const bal = Number((acc as any)?.balance);
+    return Number.isFinite(bal) && (acc as any)?.balance != null
+      ? `${provider} • Balance: ${formatCurrency(bal, acc?.currency || 'BDT')}`
+      : provider;
+  };
+
+  const accountOptions = accounts.map((acc) => ({
+    id: acc.id || '',
+    title: acc.name || 'Unnamed Account',
+    subtitle: accountSubtext(acc),
+  }));
+
+  const categoryOptions = filteredCategories.map((cat) => ({
+    id: cat.id || '',
+    title: cat.name || 'Unnamed Category',
+    subtitle: (cat.type || type).toUpperCase(),
+  }));
 
   const handleSubmit = () => {
     if (!name.trim()) return Alert.alert("Validation", "Rule name is required.");
@@ -194,71 +217,48 @@ export default function RecurringFormModal() {
           ))}
         </View>
 
-        {/* Account Selector Pills */}
-        <Text style={styles.label}>{type === 'transfer' ? 'From Account' : 'Account'}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
-          {accounts.map((acc) => {
-            const isSelected = (accountId || accounts[0]?.id) === acc.id;
-            return (
-              <TouchableOpacity
-                key={acc.id}
-                style={[styles.chip, isSelected && styles.chipActive]}
-                onPress={() => setAccountId(acc.id || '')}
-              >
-                <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
-                  {(acc.name || '').toUpperCase()}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+        {/* Account Dropdown */}
+        <Dropdown
+          label={type === 'transfer' ? 'From Account' : 'Account'}
+          placeholder="Select Account"
+          modalTitle={type === 'transfer' ? 'SELECT SOURCE ACCOUNT' : 'SELECT ACCOUNT'}
+          options={accountOptions}
+          value={accountId || accounts[0]?.id || ''}
+          onSelect={(id) => {
+            setAccountId(id);
+            if (id === toAccountId) {
+              const other = accounts.find((a) => a.id !== id);
+              setToAccountId(other?.id || '');
+            }
+          }}
+          emptyText="No accounts found. Create one first."
+        />
 
-        {/* Destination Account for Transfer */}
+        {/* Destination Account Dropdown for Transfer */}
         {type === 'transfer' && (
-          <>
-            <Text style={styles.label}>To Account (Destination)</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
-              {accounts
-                .filter((acc) => acc.id !== (accountId || accounts[0]?.id))
-                .map((acc) => {
-                  const isSelected = toAccountId === acc.id;
-                  return (
-                    <TouchableOpacity
-                      key={acc.id}
-                      style={[styles.chip, isSelected && styles.chipActive]}
-                      onPress={() => setToAccountId(acc.id || '')}
-                    >
-                      <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
-                        {(acc.name || '').toUpperCase()}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-            </ScrollView>
-          </>
+          <Dropdown
+            label="To Account (Destination)"
+            placeholder="Select Destination Account"
+            modalTitle="SELECT DESTINATION ACCOUNT"
+            options={accountOptions.filter((o) => o.id !== (accountId || accounts[0]?.id))}
+            value={toAccountId}
+            onSelect={setToAccountId}
+            accentColor={colors.secondary}
+            emptyText="No other accounts available."
+          />
         )}
 
-        {/* Category Selector Pills (only for expense/income) */}
+        {/* Category Dropdown (only for expense/income) */}
         {type !== 'transfer' && (
-          <>
-            <Text style={styles.label}>Category</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
-              {filteredCategories.map((cat) => {
-                const isSelected = (categoryId || filteredCategories[0]?.id) === cat.id;
-                return (
-                  <TouchableOpacity
-                    key={cat.id}
-                    style={[styles.chip, isSelected && styles.chipActive]}
-                    onPress={() => setCategoryId(cat.id || '')}
-                  >
-                    <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
-                      {(cat.name || '').toUpperCase()}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </>
+          <Dropdown
+            label="Category"
+            placeholder="Select Category"
+            modalTitle="SELECT CATEGORY"
+            options={categoryOptions}
+            value={categoryId || filteredCategories[0]?.id || ''}
+            onSelect={setCategoryId}
+            emptyText="No categories found."
+          />
         )}
 
         <DatePicker
