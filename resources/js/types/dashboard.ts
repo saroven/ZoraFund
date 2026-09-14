@@ -79,6 +79,16 @@ export interface RecentDebt {
     payoff_percentage?: number | null;
 }
 
+export interface UpcomingDebtItem {
+    id: string;
+    name: string;
+    type?: string | null;
+    minimum_payment?: number | null;
+    next_payment_date?: string | null;
+    is_overdue?: boolean;
+    days_until_due?: number | null;
+}
+
 export interface RecentGoal {
     id: string;
     title?: string | null;
@@ -200,6 +210,7 @@ export interface DashboardPageProps {
     recentGoals?: RecentGoal[];
     unreadInsights?: DashboardInsight[];
     upcomingRecurring?: RecurringItem[];
+    upcomingDebts?: UpcomingDebtItem[];
     recurringSummary?: RecurringSummary;
     accounts?: SettleAccountOption[];
     healthScore?: HealthScoreData;

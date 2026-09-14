@@ -1,27 +1,32 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Clock, AlertTriangle } from 'lucide-react-native';
+import { Clock, AlertTriangle, Scale } from 'lucide-react-native';
 import { useDashboard } from '../../api/hooks/useDashboard';
 import { RecurringItem } from '../recurring/RecurringItem';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
+import { formatCurrency } from '../../utils/currency';
+import { formatDate } from '../../utils/dates';
 import type { Recurring } from '../../api/client';
 
 interface UpcomingCommitmentsWidgetProps {
   items?: Recurring[];
+  debts?: any[];
 }
 
-export function UpcomingCommitmentsWidget({ items }: UpcomingCommitmentsWidgetProps) {
+export function UpcomingCommitmentsWidget({ items, debts }: UpcomingCommitmentsWidgetProps) {
   const router = useRouter();
   const { data: dashboard } = useDashboard();
   const upcomingItems = items ?? (dashboard as any)?.upcoming_recurring ?? [];
+  const upcomingDebts = debts ?? (dashboard as any)?.upcoming_debts ?? [];
 
-  if (!upcomingItems || upcomingItems.length === 0) {
+  if ((!upcomingItems || upcomingItems.length === 0) && (!upcomingDebts || upcomingDebts.length === 0)) {
     return null;
   }
 
   const overdueCount = upcomingItems.filter((i: Recurring) => i.is_overdue).length;
+  const overdueDebts = upcomingDebts.filter((d: any) => d.is_overdue).length;
 
   return (
     <View style={styles.container}>
@@ -62,6 +67,49 @@ export function UpcomingCommitmentsWidget({ items }: UpcomingCommitmentsWidgetPr
           />
         ))}
       </View>
+
+      {upcomingDebts.length > 0 && (
+        <>
+          <View style={styles.debtHeaderRow}>
+            <Scale size={12} color={colors.warning} />
+            <Text style={styles.sectionLabel}>DEBT PAYMENTS DUE</Text>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/debts')} activeOpacity={0.7}>
+              <Text style={styles.seeAllText}>VIEW DEBTS →</Text>
+            </TouchableOpacity>
+          </View>
+          {overdueDebts > 0 && (
+            <View style={styles.overdueBanner}>
+              <AlertTriangle size={14} color={colors.danger} />
+              <Text style={styles.overdueBannerText}>
+                {overdueDebts} debt payment{overdueDebts > 1 ? 's' : ''} overdue
+              </Text>
+            </View>
+          )}
+          <View style={styles.ledgerContainer}>
+            {upcomingDebts.map((debt: any) => (
+              <TouchableOpacity
+                key={debt.id}
+                style={styles.debtRow}
+                activeOpacity={0.75}
+                onPress={() => router.push({ pathname: '/modal/debt-detail', params: { id: debt.id } })}
+              >
+                <View style={styles.debtInfo}>
+                  <Text style={styles.debtName} numberOfLines={1}>
+                    {debt.name}
+                  </Text>
+                  <Text style={styles.debtMeta}>
+                    {debt.next_payment_date ? formatDate(debt.next_payment_date) : 'No date'}
+                    {debt.is_overdue ? ' • OVERDUE' : ''}
+                  </Text>
+                </View>
+                <Text style={[styles.debtAmount, debt.is_overdue && { color: colors.danger }]}>
+                  {formatCurrency(debt.minimum_payment ?? 0)}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </>
+      )}
     </View>
   );
 }

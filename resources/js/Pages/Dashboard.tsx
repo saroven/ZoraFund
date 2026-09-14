@@ -13,6 +13,7 @@ import CategoryBreakdownWidget from '@/Components/Dashboard/CategoryBreakdownWid
 import PriorityInsightsWidget from '@/Components/Dashboard/PriorityInsightsWidget';
 import TransactionLedgerWidget from '@/Components/Dashboard/TransactionLedgerWidget';
 import UpcomingRecurringWidget from '@/Components/Dashboard/UpcomingRecurringWidget';
+import UpcomingDebtsWidget from '@/Components/Dashboard/UpcomingDebtsWidget';
 import QuickActionModal, { QuickActionType } from '@/Components/QuickActionModal';
 import type { DashboardPageProps } from '@/types/dashboard';
 
@@ -30,6 +31,7 @@ export default function Dashboard({
     recentGoals = [],
     unreadInsights = [],
     upcomingRecurring = [],
+    upcomingDebts = [],
     recurringSummary,
     accounts = [],
     healthScore,
@@ -153,6 +155,11 @@ export default function Dashboard({
                                     summary={recurringSummary}
                                     accounts={accounts}
                                 />
+                            </div>
+
+                            {/* Upcoming Debt Payments */}
+                            <div className="lg:col-span-12 flex flex-col">
+                                <UpcomingDebtsWidget upcoming={upcomingDebts} />
                             </div>
 
                             {/* Fourth Row: Cashflow Forecast */}
