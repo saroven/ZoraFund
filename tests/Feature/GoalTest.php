@@ -46,6 +46,8 @@ class GoalTest extends TestCase
             'name' => 'New Car Fund',
             'description' => 'Saving for a hybrid electric car',
             'target_amount' => 500000,
+            // Opening balance is ledger-owned: even if sent, create starts at
+            // zero/active — savings only enter via deposits from an account.
             'current_amount' => 50000,
             'target_date' => now()->addMonths(12)->toDateString(),
             'priority' => 'high',
@@ -58,7 +60,8 @@ class GoalTest extends TestCase
             'user_id' => $this->user->id,
             'name' => 'New Car Fund',
             'target_amount' => 500000,
-            'current_amount' => 50000,
+            'current_amount' => 0,
+            'status' => 'active',
             'priority' => 'high',
         ]);
     }

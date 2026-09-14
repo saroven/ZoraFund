@@ -59,11 +59,16 @@ export default function GoalFormModal() {
       title: name.trim(),
       description: description.trim() || undefined,
       target_amount: Number(targetAmount),
-      current_amount: currentAmount ? Number(currentAmount) : 0,
       target_date: targetDate || undefined,
       priority,
-      status,
     };
+
+    if (isEdit) {
+      // Opening balance is ledger-owned: only deposits move it. Never send
+      // current_amount/status on create (backend forces 0/active).
+      payload.current_amount = currentAmount ? Number(currentAmount) : 0;
+      payload.status = status;
+    }
 
     if (isEdit && id) {
       updateMutation.mutate(
@@ -144,13 +149,15 @@ export default function GoalFormModal() {
           keyboardType="decimal-pad"
         />
 
-        <Input
-          label="Current Saved Amount"
-          placeholder="0"
-          value={currentAmount}
-          onChangeText={setCurrentAmount}
-          keyboardType="decimal-pad"
-        />
+        {isEdit ? (
+          <Input
+            label="Current Saved Amount"
+            placeholder="0"
+            value={currentAmount}
+            onChangeText={setCurrentAmount}
+            keyboardType="decimal-pad"
+          />
+        ) : null}
 
         <DatePicker
           label="Target Date"

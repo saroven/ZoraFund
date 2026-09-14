@@ -36,6 +36,19 @@ class GoalApiController extends BaseApiController
      */
     public function store(StoreGoalRequest $request): JsonResponse
     {
+        // Mirror web plan-limit enforcement: without this, API (mobile)
+        // clients bypass the max_goals subscription entitlement.
+        $user = $request->user();
+        $limit = $user->getEntitlementLimit('max_goals', 3);
+
+        if ($limit !== -1 && $user->goals()->count() >= $limit) {
+            $planName = $user->currentPlan()?->name ?? 'Free';
+
+            return $this->respondForbidden(
+                "Your current plan ({$planName}) is limited to {$limit} savings goals. Please upgrade your subscription for unlimited goals."
+            );
+        }
+
         $goal = $this->goalService->create($request->validated());
 
         return $this->respondCreated(new GoalResource($goal), 'Goal created successfully.');

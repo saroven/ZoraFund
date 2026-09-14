@@ -614,6 +614,7 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                                 <InputError message={errors.target_amount} className="mt-1.5" />
                             </div>
 
+                            {editingGoal ? (
                             <div>
                                 <InputLabel htmlFor="current_amount" value="Current Saved Amount (BDT)" />
                                 <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
@@ -630,6 +631,7 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                                 </div>
                                 <InputError message={errors.current_amount} className="mt-1.5" />
                             </div>
+                            ) : null}
 
                             <div>
                                 <InputLabel htmlFor="target_date" value="Target Completion Date" />
@@ -642,6 +644,7 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                                 <InputError message={errors.target_date} className="mt-1.5" />
                             </div>
 
+                            {editingGoal ? (
                             <div>
                                 <InputLabel htmlFor="status" value="Status" />
                                 <select
@@ -657,6 +660,7 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                                 </select>
                                 <InputError message={errors.status} className="mt-1.5" />
                             </div>
+                            ) : null}
 
                             <div>
                                 <InputLabel htmlFor="priority" value="Priority" />

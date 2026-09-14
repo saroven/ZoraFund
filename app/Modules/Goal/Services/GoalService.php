@@ -23,6 +23,13 @@ class GoalService
 
     public function create(array $data): Goal
     {
+        // Opening saved balance is ledger-owned (deposits only): accepting a
+        // create-time current_amount would conjure savings without debiting
+        // any account, inflating totals. Start at zero; fund via deposits.
+        // Status is likewise always active at birth (never client-set).
+        $data['current_amount'] = 0;
+        $data['status'] = 'active';
+
         return Goal::create($data);
     }
 
