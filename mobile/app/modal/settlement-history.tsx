@@ -64,8 +64,18 @@ export default function SettlementHistoryModal() {
         {
           text: "Settle Now",
           onPress: () => {
-            settleMutation.mutate(
-              { id: recurringId, payload: { record_transaction: true } },
+            const accountId = (schedule as any)?.account_id || (schedule as any)?.account?.id || undefined;
+            const toAccountId =
+              (schedule as any)?.to_account_id || (schedule as any)?.to_account?.id || undefined;
+            return settleMutation.mutate(
+              {
+                id: recurringId,
+                payload: {
+                  record_transaction: true,
+                  ...(accountId ? { account_id: accountId } : {}),
+                  ...(toAccountId ? { to_account_id: toAccountId } : {}),
+                },
+              },
               {
                 onSuccess: () => {
                   Alert.alert("Success", "Settlement recorded successfully.");

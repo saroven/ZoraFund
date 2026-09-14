@@ -381,6 +381,12 @@ export class ZoraFundApiClient {
     });
   }
 
+  restoreAccount(accountId: string) {
+    return this.request<Schemas['AccountSingleResponse']>(`/api/v1/accounts/${accountId}/restore`, {
+      method: 'POST',
+    });
+  }
+
   // ============================================================================
   // Transactions & Categories
   // ============================================================================
@@ -467,6 +473,19 @@ export class ZoraFundApiClient {
     return this.request<Schemas['CategoryListResponse']>('/api/v1/categories');
   }
 
+  createCategory(payload: { name: string; type: string; color?: string; icon?: string }) {
+    return this.request<Schemas['CategoryListResponse']>('/api/v1/categories', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  deleteCategory(categoryId: string) {
+    return this.request<Schemas['BaseApiResponse']>(`/api/v1/categories/${categoryId}`, {
+      method: 'DELETE',
+    });
+  }
+
   // ============================================================================
   // Budgets
   // ============================================================================
@@ -521,6 +540,14 @@ export class ZoraFundApiClient {
     });
   }
 
+  depositGoal(goalId: string, payload: { amount: number; account_id: string }) {
+    return this.request<Schemas['GoalSingleResponse']>(
+      `/api/v1/goals/${goalId}/deposit`,
+      { method: 'POST', body: JSON.stringify(payload) },
+      true
+    );
+  }
+
   // ============================================================================
   // Debts
   // ============================================================================
@@ -548,6 +575,14 @@ export class ZoraFundApiClient {
     return this.request<Schemas['BaseApiResponse']>(`/api/v1/debts/${debtId}`, {
       method: 'DELETE',
     });
+  }
+
+  recordDebtPayment(debtId: string, payload: { amount: number; account_id: string }) {
+    return this.request<Schemas['DebtSingleResponse']>(
+      `/api/v1/debts/${debtId}/payments`,
+      { method: 'POST', body: JSON.stringify(payload) },
+      true
+    );
   }
 
   // ============================================================================
@@ -585,7 +620,7 @@ export class ZoraFundApiClient {
 
   settleRecurring(
     recurringId: string,
-    payload?: { settle_date?: string; account_id?: string; record_transaction?: boolean; amount?: number; notes?: string }
+    payload?: { settle_date?: string; account_id?: string; to_account_id?: string; record_transaction?: boolean }
   ) {
     return this.request<Schemas['RecurringSingleResponse']>(`/api/v1/recurring/${recurringId}/settle`, {
       method: 'POST',

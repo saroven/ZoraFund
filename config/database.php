@@ -44,6 +44,16 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
 
+        // Dedicated in-memory connection for automated tests.
+        // Never points at database/database.sqlite, so RefreshDatabase
+        // can never wipe local dev data even if env overrides leak.
+        'testing-sqlite' => [
+            'driver' => 'sqlite',
+            'database' => ':memory:',
+            'prefix' => '',
+            'foreign_key_constraints' => true,
+        ],
+
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),

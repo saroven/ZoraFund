@@ -54,7 +54,7 @@ class DebtTest extends TestCase
             'current_balance' => 600000,
             'interest_rate' => 9.50,
             'minimum_payment' => 18000,
-            'due_day' => 10,
+            'next_payment_date' => now()->addDays(10)->toDateString(),
         ];
 
         $response = $this->actingAs($this->user)->post(route('debts.store'), $payload);

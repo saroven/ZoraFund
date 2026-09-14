@@ -241,7 +241,6 @@ export default function AddTransactionModal() {
       notes: notes.trim() || undefined,
       tags: tags.trim() ? tags.split(',').map((t) => t.trim()).filter(Boolean) : undefined,
       is_recurring: isRecurring,
-      currency,
     };
 
     if (type === 'transfer') {

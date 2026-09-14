@@ -1165,6 +1165,48 @@ export default function Index({
                                 <InputError message={form.errors.total_cycles} className="mt-1.5" />
                             </div>
 
+                            <div>
+                                <InputLabel htmlFor="billing_day" value="Billing Day (1-31, Optional)" />
+                                <TextInput
+                                    id="billing_day"
+                                    type="number"
+                                    min="1"
+                                    max="31"
+                                    className="w-full mt-1"
+                                    value={form.data.billing_day}
+                                    onChange={(e) => form.setData('billing_day', e.target.value)}
+                                    placeholder="15"
+                                />
+                                <InputError message={form.errors.billing_day} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel value="End Date (Optional)" />
+                                <DatePicker
+                                    value={form.data.end_date}
+                                    onChange={(val) => form.setData('end_date', val)}
+                                    placeholder="Ongoing if blank"
+                                    className="w-full mt-1"
+                                    align="auto"
+                                />
+                                <InputError message={form.errors.end_date} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="reminder_days" value="Reminder Days in Advance" />
+                                <TextInput
+                                    id="reminder_days"
+                                    type="number"
+                                    min="0"
+                                    max="30"
+                                    className="w-full mt-1"
+                                    value={form.data.reminder_days}
+                                    onChange={(e) => form.setData('reminder_days', e.target.value)}
+                                    placeholder="3"
+                                />
+                                <InputError message={form.errors.reminder_days} className="mt-1.5" />
+                            </div>
+
                             {/* Description / Notes */}
                             <div className="md:col-span-2">
                                 <InputLabel

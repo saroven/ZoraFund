@@ -95,7 +95,7 @@ export function useSettleRecurring() {
       payload,
     }: {
       id: string;
-      payload?: { settle_date?: string; account_id?: string; record_transaction?: boolean; amount?: number; notes?: string };
+      payload?: { settle_date?: string; account_id?: string; to_account_id?: string; record_transaction?: boolean };
     }) => api.settleRecurring(id, payload),
     onSuccess: (_, variables) => {
       qc.invalidateQueries({ queryKey: RECURRING_KEY });

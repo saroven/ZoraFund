@@ -19,7 +19,7 @@ class UpdateReminderRuleRequest extends FormRequest
             'days_before' => ['sometimes', 'array', 'max:4'],
             'days_before.*' => ['integer', 'min:0', 'max:30'],
             'channels' => ['sometimes', 'array'],
-            'channels.*' => ['in:database,mail'],
+            'channels.*' => ['in:database,mail,fcm,push'],
             'digest' => ['sometimes', 'in:instant,daily'],
         ];
     }

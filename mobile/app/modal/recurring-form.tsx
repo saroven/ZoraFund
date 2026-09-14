@@ -44,8 +44,10 @@ export default function RecurringFormModal() {
   const [endDate, setEndDate] = useState(
     existing?.end_date ? existing.end_date.split('T')[0] : ""
   );
-  const [reminderDays, setReminderDays] = useState(String(existing?.reminder_days ?? "3"));
-  const [autoRecord, setAutoRecord] = useState(existing?.auto_record ?? false);
+  const [reminderDays, setReminderDays] = useState(String((existing as any)?.reminder_days ?? "3"));
+  const [billingDay, setBillingDay] = useState(String((existing as any)?.billing_day ?? ""));
+  const [totalCycles, setTotalCycles] = useState(String((existing as any)?.total_cycles ?? ""));
+  const [autoRecord, setAutoRecord] = useState((existing as any)?.auto_record ?? false);
   const [accountId, setAccountId] = useState(existing?.account_id ?? accounts[0]?.id ?? "");
   const [toAccountId, setToAccountId] = useState(existing?.to_account_id ?? "");
   const [categoryId, setCategoryId] = useState(existing?.category_id ?? "");
@@ -71,9 +73,11 @@ export default function RecurringFormModal() {
       description: description.trim() || undefined,
       type,
       amount: Number(amount),
-      frequency,
+      frequency: frequency === 'biweekly' ? 'fortnightly' : frequency,
+      billing_day: billingDay ? Number(billingDay) : undefined,
       next_due_date: nextDueDate,
       end_date: endDate.trim() || undefined,
+      total_cycles: totalCycles ? Number(totalCycles) : undefined,
       reminder_days: reminderDays ? Number(reminderDays) : 3,
       auto_record: autoRecord,
       account_id: selectedAccId || undefined,
@@ -276,6 +280,22 @@ export default function RecurringFormModal() {
           placeholder="3"
           value={reminderDays}
           onChangeText={setReminderDays}
+          keyboardType="number-pad"
+        />
+
+        <Input
+          label="Billing Day (1-31, optional)"
+          placeholder="15"
+          value={billingDay}
+          onChangeText={setBillingDay}
+          keyboardType="number-pad"
+        />
+
+        <Input
+          label="Total Cycles (optional)"
+          placeholder="Leave blank for ongoing"
+          value={totalCycles}
+          onChangeText={setTotalCycles}
           keyboardType="number-pad"
         />
 

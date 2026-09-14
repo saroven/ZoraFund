@@ -1711,8 +1711,12 @@ export interface components {
              * @example 2500
              */
             minimum_payment?: number;
-            /** @example 15 */
-            due_day?: number;
+            /** @example 2026-10-15 */
+            next_payment_date?: string;
+            /** @example 2026-01-15 */
+            start_date?: string;
+            /** @example 24 */
+            tenure_months?: number;
             /** @enum {string} */
             status?: "active" | "paid_off";
         };
@@ -1739,8 +1743,12 @@ export interface components {
              * @example 18500
              */
             minimum_payment: number;
-            /** @example 10 */
-            due_day?: number;
+            /** @example 2026-10-10 */
+            next_payment_date?: string;
+            /** @example 2026-01-10 */
+            start_date?: string;
+            /** @example 60 */
+            tenure_months?: number;
         };
         UpdateDebtRequest: {
             name?: string;

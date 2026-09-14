@@ -29,7 +29,12 @@ class DebtResource extends BaseApiResource
             'progress_percentage' => $progress,
             'interest_rate' => (float) ($this->interest_rate ?? 0),
             'minimum_payment' => $this->formatAmount($this->minimum_payment ?? 0),
-            'due_date' => $this->due_date?->format('Y-m-d') ?? $this->formatDate($this->due_date),
+            'next_payment_date' => $this->next_payment_date?->format('Y-m-d') ?? $this->formatDate($this->next_payment_date),
+            'start_date' => $this->start_date?->format('Y-m-d') ?? $this->formatDate($this->start_date),
+            'tenure_months' => $this->tenure_months ? (int) $this->tenure_months : null,
+            'last_paid_at' => $this->last_paid_at?->toIso8601String(),
+            'is_overdue' => (bool) ($this->is_overdue ?? false),
+            'days_until_due' => $this->days_until_due,
             'status' => $this->status ?? 'active',
             'notes' => $this->notes,
             'payments' => $this->whenLoaded('payments', function () {

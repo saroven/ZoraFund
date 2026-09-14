@@ -6,8 +6,10 @@ import {
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { X, Trash2 } from "lucide-react-native";
 import { useCreateDebt, useUpdateDebt, useDeleteDebt, useDebts } from "../../src/api/hooks/useDebts";
+import { useAccounts } from "../../src/api/hooks/useAccounts";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
+import { DatePicker } from "../../src/components/ui/DatePicker";
 import { HeaderTag } from "../../src/components/ui/HeaderTag";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
@@ -25,7 +27,7 @@ const DEBT_TYPES = [
 const DEBT_STATUSES = [
   { label: "ACTIVE", value: "active" },
   { label: "PAID OFF", value: "paid_off" },
-  { label: "ARCHIVED", value: "archived" },
+  { label: "PAUSED", value: "paused" },
 ] as const;
 
 export default function DebtFormModal() {
@@ -43,9 +45,19 @@ export default function DebtFormModal() {
   const [currentBalance, setCurrentBalance] = useState(String((existing as any)?.current_balance ?? existing?.original_balance ?? (existing as any)?.balance ?? ""));
   const [interestRate, setInterestRate] = useState(String(existing?.interest_rate ?? ""));
   const [minimumPayment, setMinimumPayment] = useState(String(existing?.minimum_payment ?? ""));
-  const [dueDay, setDueDay] = useState(String(existing?.due_day ?? ""));
-  const [status, setStatus] = useState<string>(existing?.status ?? "active");
+  const [nextPaymentDate, setNextPaymentDate] = useState(
+    ((existing as any)?.next_payment_date ?? "") as string
+  );
+  const [startDate, setStartDate] = useState(((existing as any)?.start_date ?? "") as string);
+  const [tenureMonths, setTenureMonths] = useState(String((existing as any)?.tenure_months ?? ""));
+  const [status, setStatus] = useState<string>((existing as any)?.status ?? "active");
   const [notes, setNotes] = useState((existing as any)?.notes ?? "");
+  const [accountId, setAccountId] = useState(
+    ((existing as any)?.linked_account_id ?? (existing as any)?.account_id ?? "") as string
+  );
+
+  const { data: accountsData } = useAccounts();
+  const accounts = Array.isArray((accountsData as any)?.accounts) ? (accountsData as any).accounts : [];
 
   const createMutation = useCreateDebt();
   const updateMutation = useUpdateDebt();
@@ -58,34 +70,42 @@ export default function DebtFormModal() {
       return Alert.alert("Validation", "Enter a valid current balance.");
     }
 
-    const payload: any = {
+    const basePayload: any = {
       name: name.trim(),
       type,
       lender_name: lenderName.trim() || undefined,
-      balance: Number(currentBalance),
-      current_balance: Number(currentBalance),
-      original_balance: totalAmount ? Number(totalAmount) : Number(currentBalance),
       total_amount: totalAmount ? Number(totalAmount) : Number(currentBalance),
       interest_rate: interestRate ? Number(interestRate) : 0,
       minimum_payment: minimumPayment ? Number(minimumPayment) : 0,
-      due_day: dueDay ? Number(dueDay) : undefined,
+      next_payment_date: nextPaymentDate || undefined,
+      start_date: startDate || undefined,
+      tenure_months: tenureMonths ? Number(tenureMonths) : undefined,
       status,
       notes: notes.trim() || undefined,
     };
 
     if (isEdit && id) {
+      // current_balance + account_id are create-only / ledger-owned: never send on update
+      // (mirrors web Debts/Index.tsx editPayload stripping + UpdateDebtRequest rules).
       updateMutation.mutate(
-        { id, payload },
+        { id, payload: basePayload },
         {
           onSuccess: () => router.back(),
           onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to update debt.")),
         }
       );
     } else {
-      createMutation.mutate(payload, {
-        onSuccess: () => router.back(),
-        onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to add debt.")),
-      });
+      createMutation.mutate(
+        {
+          ...basePayload,
+          current_balance: Number(currentBalance),
+          account_id: accountId || undefined,
+        },
+        {
+          onSuccess: () => router.back(),
+          onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to add debt.")),
+        }
+      );
     }
   };
 
@@ -158,18 +178,18 @@ export default function DebtFormModal() {
         />
 
         <Input
-          label="Current Balance Owed"
-          placeholder="150000"
-          value={currentBalance}
-          onChangeText={setCurrentBalance}
+          label="Total / Original Principal"
+          placeholder="200000"
+          value={totalAmount}
+          onChangeText={setTotalAmount}
           keyboardType="decimal-pad"
         />
 
         <Input
-          label="Total / Original Principal (optional)"
-          placeholder="200000"
-          value={totalAmount}
-          onChangeText={setTotalAmount}
+          label="Current Balance Owed"
+          placeholder="150000"
+          value={currentBalance}
+          onChangeText={setCurrentBalance}
           keyboardType="decimal-pad"
         />
 
@@ -189,12 +209,11 @@ export default function DebtFormModal() {
           keyboardType="decimal-pad"
         />
 
-        <Input
-          label="Payment Due Day (1-31, optional)"
-          placeholder="15"
-          value={dueDay}
-          onChangeText={setDueDay}
-          keyboardType="number-pad"
+        <DatePicker
+          label="Next Payment Date (optional)"
+          value={nextPaymentDate ? nextPaymentDate.split('T')[0] : ""}
+          onChange={setNextPaymentDate}
+          allowClear
         />
 
         {isEdit && (
@@ -216,6 +235,21 @@ export default function DebtFormModal() {
           </>
         )}
 
+        <DatePicker
+          label="Loan Start Date (optional)"
+          value={startDate ? startDate.split('T')[0] : ""}
+          onChange={setStartDate}
+          allowClear
+        />
+
+        <Input
+          label="Tenure (months, optional)"
+          placeholder="e.g. 24"
+          value={tenureMonths}
+          onChangeText={setTenureMonths}
+          keyboardType="number-pad"
+        />
+
         <Input
           label="Notes / Terms (optional)"
           placeholder="Add terms, account numbers, or notes..."
@@ -224,6 +258,33 @@ export default function DebtFormModal() {
           multiline
           numberOfLines={2}
         />
+
+        {!isEdit && (
+          <>
+            <Text style={styles.label}>Deposit Loan Amount To Account (optional)</Text>
+            <View style={styles.chipRow}>
+              <TouchableOpacity
+                style={[styles.chip, !accountId && styles.chipActive]}
+                onPress={() => setAccountId("")}
+              >
+                <Text style={[styles.chipText, !accountId && styles.chipTextActive]}>
+                  DO NOT CREDIT
+                </Text>
+              </TouchableOpacity>
+              {accounts.map((acc: any) => (
+                <TouchableOpacity
+                  key={acc.id}
+                  style={[styles.chip, accountId === acc.id && styles.chipActive]}
+                  onPress={() => setAccountId(acc.id)}
+                >
+                  <Text style={[styles.chipText, accountId === acc.id && styles.chipTextActive]}>
+                    {(acc.name || '').toUpperCase()}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
+        )}
 
         <View style={styles.buttonStack}>
           <Button

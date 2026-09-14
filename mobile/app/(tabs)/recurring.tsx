@@ -84,19 +84,31 @@ export default function RecurringScreen() {
   const handleSettle = (item: Recurring) => {
     Alert.alert(
       "Settle Schedule",
-      `Record settlement for ${(item as any).name ?? item.title ?? "this schedule"}?`,
+      `Record settlement for ${(item as any).name ?? (item as any).title ?? "this schedule"}?`,
       [
         { text: "Cancel", style: "cancel" },
         {
           text: "Settle Now",
-          onPress: () =>
-            settleMutation.mutate(
-              { id: item.id!, payload: { record_transaction: true } },
+          onPress: () => {
+            const accountId =
+              (item as any).account_id || (item as any).account?.id || undefined;
+            const toAccountId =
+              (item as any).to_account_id || (item as any).to_account?.id || undefined;
+            return settleMutation.mutate(
+              {
+                id: item.id!,
+                payload: {
+                  record_transaction: true,
+                  ...(accountId ? { account_id: accountId } : {}),
+                  ...(toAccountId ? { to_account_id: toAccountId } : {}),
+                },
+              },
               {
                 onSuccess: () => Alert.alert("Success", "Settlement recorded successfully."),
                 onError: (e: any) => Alert.alert("Error", e.message || "Failed to settle item."),
               }
-            ),
+            );
+          },
         },
       ]
     );

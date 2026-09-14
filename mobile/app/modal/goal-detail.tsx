@@ -20,7 +20,8 @@ import {
   CheckCircle2,
   Wallet,
 } from 'lucide-react-native';
-import { useGoals, useUpdateGoal, useDeleteGoal } from '../../src/api/hooks/useGoals';
+import { useGoals, useDeleteGoal, useDepositGoal } from '../../src/api/hooks/useGoals';
+import { useAccounts } from '../../src/api/hooks/useAccounts';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
@@ -35,13 +36,16 @@ export default function GoalDetailModal() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [depositAmount, setDepositAmount] = useState('');
+  const [depositAccountId, setDepositAccountId] = useState('');
 
   const { data: goals = [], isLoading } = useGoals();
   const goal = goals.find((g) => g.id === id);
+  const { data: accountsData } = useAccounts();
+  const accounts = Array.isArray((accountsData as any)?.accounts) ? (accountsData as any).accounts : [];
 
-  const updateMutation = useUpdateGoal();
+  const depositMutation = useDepositGoal();
   const deleteMutation = useDeleteGoal();
-  const isPending = updateMutation.isPending || deleteMutation.isPending;
+  const isPending = depositMutation.isPending || deleteMutation.isPending;
 
   if (isLoading && !goal) {
     return (
@@ -104,26 +108,25 @@ export default function GoalDetailModal() {
     if (!amountToAdd || isNaN(amountToAdd) || amountToAdd <= 0) {
       return Alert.alert('Validation Error', 'Please enter a valid deposit amount.');
     }
+    const accountId = depositAccountId || accounts[0]?.id;
+    if (!accountId) {
+      return Alert.alert('Validation Error', 'Please select a funding account.');
+    }
+    const cappedAmount = Math.min(amountToAdd, remaining || amountToAdd);
 
-    const newCurrent = current + amountToAdd;
-    const newStatus = newCurrent >= target ? 'completed' : status;
-
-    updateMutation.mutate(
+    depositMutation.mutate(
       {
         id: goal.id!,
-        payload: {
-          current_amount: newCurrent,
-          status: newStatus,
-        } as any,
+        payload: { amount: cappedAmount, account_id: accountId },
       },
       {
         onSuccess: () => {
           setDepositAmount('');
           Alert.alert(
             'Savings Logged!',
-            `Successfully added ${formatCurrency(amountToAdd)} to ${title}. ${
-              newCurrent >= target ? 'Goal Achieved!' : ''
-            }`
+            `Successfully added ${formatCurrency(cappedAmount)} to ${title}.${
+              cappedAmount < amountToAdd ? ` Capped at remaining ${formatCurrency(remaining)}.` : ''
+            }${cappedAmount >= remaining ? ' Goal Achieved!' : ''}`
           );
         },
         onError: (e: any) =>
@@ -282,6 +285,24 @@ export default function GoalDetailModal() {
               onChangeText={setDepositAmount}
               keyboardType="decimal-pad"
             />
+
+            <Text style={styles.accountLabel}>Funding Account</Text>
+            <View style={styles.accountRow}>
+              {accounts.map((acc: any) => {
+                const selected = (depositAccountId || accounts[0]?.id) === acc.id;
+                return (
+                  <TouchableOpacity
+                    key={acc.id}
+                    style={[styles.accountChip, selected && styles.accountChipActive]}
+                    onPress={() => setDepositAccountId(acc.id)}
+                  >
+                    <Text style={[styles.accountChipText, selected && styles.accountChipTextActive]}>
+                      {(acc.name || '').toUpperCase()}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
 
             {/* Quick Preset Chips */}
             <View style={styles.presetRow}>
@@ -550,6 +571,25 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontWeight: '700',
   },
+  accountLabel: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginBottom: 8,
+    marginTop: 4,
+  },
+  accountRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  accountChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 2,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  accountChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  accountChipText: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textMuted },
+  accountChipTextActive: { color: '#FFFFFF' },
   analyticsCard: {
     padding: 14,
     marginBottom: 16,

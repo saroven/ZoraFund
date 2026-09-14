@@ -28,6 +28,8 @@ const ACCOUNT_TYPES: Array<{ label: string; value: AccountType }> = [
   { label: 'DIGITAL WALLET', value: 'wallet' },
   { label: 'CASH RESERVE', value: 'cash' },
   { label: 'CREDIT CARD', value: 'credit_card' },
+  { label: 'INVESTMENT', value: 'investment' },
+  { label: 'OTHER', value: 'other' },
 ];
 
 export default function AccountFormModal() {
@@ -53,7 +55,6 @@ export default function AccountFormModal() {
     (existing as any)?.provider ?? (existing as any)?.institution_name ?? ''
   );
   const [accountNumber, setAccountNumber] = useState((existing as any)?.account_number ?? '');
-  const [currency, setCurrency] = useState(existing?.currency ?? user?.currency ?? 'BDT');
   const [includeInNetWorth, setIncludeInNetWorth] = useState((existing as any)?.include_in_net_worth ?? true);
   const [isActive, setIsActive] = useState((existing as any)?.is_active ?? true);
   const [notes, setNotes] = useState((existing as any)?.notes ?? '');
@@ -80,7 +81,7 @@ export default function AccountFormModal() {
           type,
           balance: balanceNum,
           initial_balance: balanceNum,
-          currency: currency.trim() || 'BDT',
+          currency: (existing as any)?.currency ?? user?.currency ?? 'BDT',
           provider: institutionName.trim() || undefined,
           institution_name: institutionName.trim() || undefined,
           account_number: accountNumber.trim() || undefined,
@@ -203,17 +204,6 @@ export default function AccountFormModal() {
           value={accountNumber}
           onChangeText={setAccountNumber}
         />
-
-        {!isEdit && (
-          <Input
-            label="Currency"
-            placeholder="BDT"
-            value={currency}
-            onChangeText={setCurrency}
-            autoCapitalize="characters"
-            maxLength={3}
-          />
-        )}
 
         <Input
           label="Notes (optional)"

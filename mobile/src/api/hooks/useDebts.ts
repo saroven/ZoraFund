@@ -38,3 +38,17 @@ export function useDeleteDebt() {
     onSuccess: () => qc.invalidateQueries({ queryKey: DEBTS_KEY }),
   });
 }
+
+export function useRecordDebtPayment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: { amount: number; account_id: string } }) =>
+      api.recordDebtPayment(id, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: DEBTS_KEY });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
+      qc.invalidateQueries({ queryKey: ['accounts'] });
+      qc.invalidateQueries({ queryKey: ['transactions'] });
+    },
+  });
+}

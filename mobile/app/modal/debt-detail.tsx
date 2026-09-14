@@ -22,7 +22,8 @@ import {
   CreditCard,
   Zap,
 } from 'lucide-react-native';
-import { useDebts, useUpdateDebt, useDeleteDebt } from '../../src/api/hooks/useDebts';
+import { useDebts, useDeleteDebt, useRecordDebtPayment } from '../../src/api/hooks/useDebts';
+import { useAccounts } from '../../src/api/hooks/useAccounts';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
@@ -36,13 +37,16 @@ export default function DebtDetailModal() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [paymentAmount, setPaymentAmount] = useState('');
+  const [paymentAccountId, setPaymentAccountId] = useState('');
 
   const { data: debts = [], isLoading } = useDebts();
   const debt = debts.find((d) => d.id === id);
+  const { data: accountsData } = useAccounts();
+  const accounts = Array.isArray((accountsData as any)?.accounts) ? (accountsData as any).accounts : [];
 
-  const updateMutation = useUpdateDebt();
+  const paymentMutation = useRecordDebtPayment();
   const deleteMutation = useDeleteDebt();
-  const isPending = updateMutation.isPending || deleteMutation.isPending;
+  const isPending = paymentMutation.isPending || deleteMutation.isPending;
 
   if (isLoading && !debt) {
     return (
@@ -91,24 +95,26 @@ export default function DebtDetailModal() {
     if (!amountToPay || isNaN(amountToPay) || amountToPay <= 0) {
       return Alert.alert('Validation Error', 'Please enter a valid payment amount.');
     }
+    const accountId =
+      paymentAccountId || (debt as any).linked_account_id || (debt as any).account_id || accounts[0]?.id;
+    if (!accountId) {
+      return Alert.alert('Validation Error', 'Please select a pay-from account.');
+    }
+    const cappedAmount = Math.min(amountToPay, currentBalance || amountToPay);
 
-    const newBalance = Math.max(0, currentBalance - amountToPay);
-
-    updateMutation.mutate(
+    paymentMutation.mutate(
       {
         id: debt.id!,
-        payload: {
-          current_balance: newBalance,
-        } as any,
+        payload: { amount: cappedAmount, account_id: accountId },
       },
       {
         onSuccess: () => {
           setPaymentAmount('');
           Alert.alert(
             'Repayment Logged!',
-            `Successfully applied ${formatCurrency(amountToPay)} to ${debt.name}. ${
-              newBalance <= 0 ? 'Debt Fully Paid Off!' : ''
-            }`
+            `Successfully applied ${formatCurrency(cappedAmount)} to ${debt.name}.${
+              cappedAmount < amountToPay ? ` Capped at outstanding ${formatCurrency(currentBalance)}.` : ''
+            }${cappedAmount >= currentBalance ? ' Debt Fully Paid Off!' : ''}`
           );
         },
         onError: (e: any) =>
@@ -263,6 +269,25 @@ export default function DebtDetailModal() {
               onChangeText={setPaymentAmount}
               keyboardType="decimal-pad"
             />
+
+            <Text style={styles.accountLabel}>Pay From Account</Text>
+            <View style={styles.accountRow}>
+              {accounts.map((acc: any) => {
+                const fallback = (debt as any).linked_account_id || (debt as any).account_id || accounts[0]?.id;
+                const selected = (paymentAccountId || fallback) === acc.id;
+                return (
+                  <TouchableOpacity
+                    key={acc.id}
+                    style={[styles.accountChip, selected && styles.accountChipActive]}
+                    onPress={() => setPaymentAccountId(acc.id)}
+                  >
+                    <Text style={[styles.accountChipText, selected && styles.accountChipTextActive]}>
+                      {(acc.name || '').toUpperCase()}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
 
             {/* Quick Preset Buttons */}
             <View style={styles.presetRow}>
@@ -562,6 +587,25 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontWeight: '700',
   },
+  accountLabel: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginBottom: 8,
+    marginTop: 4,
+  },
+  accountRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  accountChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 2,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  accountChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  accountChipText: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textMuted },
+  accountChipTextActive: { color: '#FFFFFF' },
   analyticsCard: {
     padding: 14,
     marginBottom: 16,

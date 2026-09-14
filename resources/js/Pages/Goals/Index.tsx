@@ -672,6 +672,19 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                                 </select>
                                 <InputError message={errors.priority} className="mt-1.5" />
                             </div>
+
+                            <div className="md:col-span-2">
+                                <InputLabel htmlFor="description" value="Description (Optional)" />
+                                <TextInput
+                                    id="description"
+                                    type="text"
+                                    className="w-full mt-1"
+                                    value={data.description}
+                                    onChange={(e) => setData('description', e.target.value)}
+                                    placeholder="What are you saving for?"
+                                />
+                                <InputError message={errors.description} className="mt-1.5" />
+                            </div>
                         </div>
 
                         <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">

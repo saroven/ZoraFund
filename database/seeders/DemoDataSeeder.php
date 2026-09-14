@@ -252,7 +252,9 @@ class DemoDataSeeder extends Seeder
                 'current_balance' => 125000,
                 'interest_rate' => 9.50,
                 'minimum_payment' => 18000,
-                'due_day' => 10,
+                'next_payment_date' => now()->addDays(10)->toDateString(),
+                'start_date' => now()->subMonths(6)->toDateString(),
+                'tenure_months' => 60,
                 'status' => 'active',
             ],
             [

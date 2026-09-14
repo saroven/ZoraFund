@@ -236,3 +236,12 @@ export function useDeleteReceipt() {
     },
   });
 }
+
+export function useCreateCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { name: string; type: string; color?: string; icon?: string }) =>
+      api.createCategory(payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
+  });
+}

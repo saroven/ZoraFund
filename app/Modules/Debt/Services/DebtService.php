@@ -19,6 +19,7 @@ class DebtService
         return Debt::where('user_id', auth()->id())
             ->with(['payments.account'])
             ->orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 WHEN 'paid_off' THEN 2 END")
+            ->orderByRaw('next_payment_date IS NULL, next_payment_date ASC')
             ->orderBy('created_at', 'desc')
             ->get();
     }
@@ -106,9 +107,15 @@ class DebtService
             $newBalance = max(0, (float) $debt->current_balance - $paymentAmount);
             $status = $newBalance <= 0 ? 'paid_off' : ($debt->status === 'paid_off' ? 'active' : $debt->status);
 
+            $nextPaymentDate = $debt->next_payment_date
+                ? $debt->next_payment_date->copy()->addMonthNoOverflow()->toDateString()
+                : now()->addMonthNoOverflow()->toDateString();
+
             $debt->update([
                 'current_balance' => $newBalance,
                 'status' => $status,
+                'last_paid_at' => now(),
+                'next_payment_date' => $newBalance <= 0 ? null : $nextPaymentDate,
             ]);
 
             if ($appliedAmount > 0) {

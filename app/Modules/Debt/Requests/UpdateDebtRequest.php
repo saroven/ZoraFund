@@ -35,7 +35,9 @@ class UpdateDebtRequest extends FormRequest
             'total_amount' => ['sometimes', 'numeric', 'min:0.01'],
             'interest_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'minimum_payment' => ['nullable', 'numeric', 'min:0'],
-            'due_day' => ['nullable', 'integer', 'min:1', 'max:31'],
+            'next_payment_date' => ['nullable', 'date'],
+            'start_date' => ['nullable', 'date'],
+            'tenure_months' => ['nullable', 'integer', 'min:1', 'max:360'],
             'status' => ['nullable', 'in:active,paid_off,paused'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];

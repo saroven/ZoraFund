@@ -650,6 +650,18 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                                 />
                                 <InputError message={errors.account_number} className="mt-1.5" />
                             </div>
+                            <div>
+                                <InputLabel htmlFor="notes" value="Notes (Optional)" />
+                                <TextInput
+                                    id="notes"
+                                    type="text"
+                                    className="w-full mt-1"
+                                    value={data.notes}
+                                    onChange={(e) => setData('notes', e.target.value)}
+                                    placeholder="Memo or reference"
+                                />
+                                <InputError message={errors.notes} className="mt-1.5" />
+                            </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                                 <label className="flex items-center gap-2.5 cursor-pointer">

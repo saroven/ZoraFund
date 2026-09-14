@@ -7,6 +7,7 @@ import InputLabel from '@/Components/InputLabel';
 import TextInput from '@/Components/TextInput';
 import InputError from '@/Components/InputError';
 import DataView, { Column } from '@/Components/DataView';
+import DatePicker from '@/Components/DatePicker';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import StatusPill from '@/Components/StatusPill';
@@ -23,7 +24,12 @@ interface Debt {
     current_balance: number;
     interest_rate: number | null;
     minimum_payment: number | null;
-    due_day: number | null;
+    next_payment_date: string | null;
+    start_date: string | null;
+    tenure_months: number | null;
+    last_paid_at: string | null;
+    is_overdue?: boolean;
+    days_until_due?: number | null;
     status: 'active' | 'paid_off' | 'paused';
     color: string | null;
     notes: string | null;
@@ -113,7 +119,9 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
         current_balance: '',
         interest_rate: '',
         minimum_payment: '',
-        due_day: '',
+        next_payment_date: '',
+        start_date: '',
+        tenure_months: '',
         status: 'active',
         notes: '',
         account_id: '',
@@ -136,7 +144,9 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
             current_balance: debt.current_balance ? debt.current_balance.toString() : debt.total_amount.toString(),
             interest_rate: debt.interest_rate !== null ? debt.interest_rate.toString() : '',
             minimum_payment: debt.minimum_payment !== null ? debt.minimum_payment.toString() : '',
-            due_day: debt.due_day !== null ? debt.due_day.toString() : '',
+            next_payment_date: debt.next_payment_date ? debt.next_payment_date.split('T')[0] : '',
+            start_date: debt.start_date ? debt.start_date.split('T')[0] : '',
+            tenure_months: debt.tenure_months !== null ? debt.tenure_months.toString() : '',
             status: debt.status || 'active',
             notes: debt.notes || '',
             account_id: debt.linked_account_id ? debt.linked_account_id.toString() : '',
@@ -676,7 +686,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                            <div>
+                            <div className="md:col-span-2">
                                 <InputLabel htmlFor="name" value="Liability / Card Name" />
                                 <TextInput
                                     id="name"
@@ -805,6 +815,17 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             </div>
 
                             <div>
+                                <InputLabel htmlFor="next_payment_date" value="Next Payment Date (Optional)" />
+                                <DatePicker
+                                    value={data.next_payment_date}
+                                    onChange={(val) => setData('next_payment_date', val)}
+                                    placeholder="Select next due date"
+                                    className="w-full mt-1"
+                                />
+                                <InputError message={errors.next_payment_date} className="mt-1.5" />
+                            </div>
+
+                            <div>
                                 <InputLabel htmlFor="status" value="Status" />
                                 <select
                                     id="status"
@@ -817,6 +838,45 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                     <option value="paused">Paused</option>
                                 </select>
                                 <InputError message={errors.status} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="start_date" value="Loan Start Date (Optional)" />
+                                <DatePicker
+                                    value={data.start_date}
+                                    onChange={(val) => setData('start_date', val)}
+                                    placeholder="Select start date"
+                                    className="w-full mt-1"
+                                />
+                                <InputError message={errors.start_date} className="mt-1.5" />
+                            </div>
+
+                            <div>
+                                <InputLabel htmlFor="tenure_months" value="Tenure (months, Optional)" />
+                                <TextInput
+                                    id="tenure_months"
+                                    type="number"
+                                    min="1"
+                                    max="360"
+                                    className="w-full mt-1"
+                                    value={data.tenure_months}
+                                    onChange={(e) => setData('tenure_months', e.target.value)}
+                                    placeholder="e.g. 24"
+                                />
+                                <InputError message={errors.tenure_months} className="mt-1.5" />
+                            </div>
+
+                            <div className="col-span-2">
+                                <InputLabel htmlFor="notes" value="Notes / Terms (Optional)" />
+                                <TextInput
+                                    id="notes"
+                                    type="text"
+                                    className="w-full mt-1"
+                                    value={data.notes}
+                                    onChange={(e) => setData('notes', e.target.value)}
+                                    placeholder="Terms, account reference, or notes..."
+                                />
+                                <InputError message={errors.notes} className="mt-1.5" />
                             </div>
 
                             {/* Credit Loan To Account — only when creating */}

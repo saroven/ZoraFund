@@ -18,7 +18,10 @@ return new class extends Migration
             $table->decimal('current_balance', 12, 2);
             $table->decimal('interest_rate', 5, 2)->nullable()->comment('Annual Percentage Rate (APR)');
             $table->decimal('minimum_payment', 12, 2)->nullable();
-            $table->unsignedTinyInteger('due_day')->nullable()->comment('Day of the month payment is due (1-31)');
+            $table->date('next_payment_date')->nullable()->comment('Next EMI due date');
+            $table->date('start_date')->nullable();
+            $table->unsignedSmallInteger('tenure_months')->nullable();
+            $table->timestamp('last_paid_at')->nullable();
             $table->enum('status', ['active', 'paid_off', 'paused'])->default('active');
             $table->string('color', 7)->nullable();
             $table->text('notes')->nullable();
@@ -31,6 +34,7 @@ return new class extends Migration
             $table->index('status');
             $table->index('type');
             $table->index('created_at');
+            $table->index(['user_id', 'status', 'next_payment_date']);
         });
 
         // transactions.debt_id column lives in the base transactions migration;

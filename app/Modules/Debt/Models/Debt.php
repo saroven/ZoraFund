@@ -21,7 +21,10 @@ class Debt extends Model
         'current_balance',
         'interest_rate',
         'minimum_payment',
-        'due_day',
+        'next_payment_date',
+        'start_date',
+        'tenure_months',
+        'last_paid_at',
         'status',
         'color',
         'notes',
@@ -33,6 +36,8 @@ class Debt extends Model
         'payoff_percentage',
         'is_paid_off',
         'estimated_monthly_interest',
+        'is_overdue',
+        'days_until_due',
     ];
 
     protected function casts(): array
@@ -42,7 +47,10 @@ class Debt extends Model
             'current_balance' => 'decimal:2',
             'interest_rate' => 'decimal:2',
             'minimum_payment' => 'decimal:2',
-            'due_day' => 'integer',
+            'next_payment_date' => 'date',
+            'start_date' => 'date',
+            'tenure_months' => 'integer',
+            'last_paid_at' => 'datetime',
         ];
     }
 
@@ -71,6 +79,21 @@ class Debt extends Model
     public function scopeOfType($query, string $type)
     {
         return $query->where('type', $type);
+    }
+
+    public function scopeOverdue($query)
+    {
+        return $query->where('status', 'active')
+            ->whereNotNull('next_payment_date')
+            ->whereDate('next_payment_date', '<', now()->toDateString());
+    }
+
+    public function scopeDueSoon($query, int $days = 7)
+    {
+        return $query->where('status', 'active')
+            ->whereNotNull('next_payment_date')
+            ->whereDate('next_payment_date', '>=', now()->toDateString())
+            ->whereDate('next_payment_date', '<=', now()->addDays($days)->toDateString());
     }
 
     // ─── Accessors ─────────────────────────────────────────
@@ -103,5 +126,23 @@ class Debt extends Model
 
         // Monthly interest ~ (current_balance * (APR / 100)) / 12
         return round(((float) $this->current_balance * ((float) $this->interest_rate / 100)) / 12, 2);
+    }
+
+    public function getIsOverdueAttribute(): bool
+    {
+        if ($this->status !== 'active' || ! $this->next_payment_date) {
+            return false;
+        }
+
+        return $this->next_payment_date->copy()->startOfDay()->lt(now()->startOfDay());
+    }
+
+    public function getDaysUntilDueAttribute(): ?int
+    {
+        if (! $this->next_payment_date) {
+            return null;
+        }
+
+        return (int) now()->startOfDay()->diffInDays($this->next_payment_date, false);
     }
 }

@@ -38,3 +38,16 @@ export function useDeleteGoal() {
     onSuccess: () => qc.invalidateQueries({ queryKey: GOALS_KEY }),
   });
 }
+
+export function useDepositGoal() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: { amount: number; account_id: string } }) =>
+      api.depositGoal(id, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: GOALS_KEY });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
+      qc.invalidateQueries({ queryKey: ['accounts'] });
+    },
+  });
+}
