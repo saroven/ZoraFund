@@ -92,8 +92,9 @@ export function setupAlertPolyfill() {
       message: message || undefined,
     });
 
-    if (buttons && buttons[0]?.onPress) {
-      buttons[0].onPress();
-    }
+    // NOTE: single-button handlers are intentionally NOT auto-fired here.
+    // Native Alert.alert runs onPress only after the user taps the button;
+    // auto-firing caused invisible side effects (e.g. navigation running
+    // before the user acknowledged the message).
   };
 }

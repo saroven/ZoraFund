@@ -89,7 +89,8 @@ export default function ForgotPasswordScreen() {
       {
         onSuccess: () => {
           Alert.alert('Password Reset Successful', 'Your password has been updated. Please sign in with your new credentials.', [
-            { text: 'Sign In Now', onPress: () => router.replace('/(auth)/login') }
+            { text: 'Later', style: 'cancel' },
+            { text: 'Sign In Now', onPress: () => router.replace('/(auth)/login') },
           ]);
         },
         onError: (err: any) => {
