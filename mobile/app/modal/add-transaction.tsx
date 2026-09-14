@@ -11,9 +11,10 @@ import {
   Switch,
   Image,
   ActivityIndicator,
+  Modal,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Trash2, AlertCircle, ChevronDown, ChevronUp, Paperclip, Camera, Lock, FileText } from 'lucide-react-native';
+import { X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Trash2, AlertCircle, ChevronDown, ChevronUp, Paperclip, Camera, Lock, FileText, Wallet, Check } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import {
@@ -30,11 +31,13 @@ import { useEntitlements } from '../../src/hooks/useEntitlements';
 import { useNetworkStore } from '../../src/store/networkStore';
 import { Input } from '../../src/components/ui/Input';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
+import { Card } from '../../src/components/ui/Card';
 import { DatePicker } from '../../src/components/ui/DatePicker';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { formatCurrency } from '../../src/utils/currency';
 import { resolveMediaUrl } from '../../src/utils/imageUrl';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -74,6 +77,7 @@ export default function AddTransactionModal() {
 
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
+  const [activePicker, setActivePicker] = useState<'account' | 'toAccount' | 'category' | null>(null);
 
   const createMutation = useCreateTransaction();
   const updateMutation = useUpdateTransaction();
@@ -133,6 +137,18 @@ export default function AddTransactionModal() {
   }, [filteredCategories, selectedCategoryId]);
 
   const currency = accounts.find((a) => a.id === (selectedAccountId || accounts[0]?.id))?.currency || 'BDT';
+
+  const selectedAccount = accounts.find((a) => a.id === (selectedAccountId || accounts[0]?.id));
+  const selectedToAccount = accounts.find((a) => a.id === selectedToAccountId);
+  const selectedCategory = filteredCategories.find((c) => c.id === (selectedCategoryId || filteredCategories[0]?.id));
+
+  const accountSubtext = (acc: any) => {
+    const provider = acc?.institution_name || acc?.provider || acc?.type?.toUpperCase() || 'ACCOUNT';
+    const bal = Number(acc?.balance);
+    return Number.isFinite(bal)
+      ? `${provider} • Balance: ${formatCurrency(bal, acc?.currency || 'BDT')}`
+      : provider;
+  };
 
   const handlePickReceipt = async () => {
     if (!useNetworkStore.getState().isConnected) {
@@ -438,22 +454,26 @@ export default function AddTransactionModal() {
             </TouchableOpacity>
           </View>
         ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
-            {accounts.map((acc) => {
-              const isSelected = (selectedAccountId || accounts[0]?.id) === acc.id;
-              return (
-                <TouchableOpacity
-                  key={acc.id}
-                  style={[styles.pill, isSelected ? styles.pillActive : null]}
-                  onPress={() => setSelectedAccountId(acc.id || '')}
-                >
-                  <Text style={[styles.pillText, isSelected ? styles.pillTextActive : null]}>
-                    {(acc.name || '').toUpperCase()}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
+          <TouchableOpacity
+            style={styles.dropdownTrigger}
+            onPress={() => setActivePicker('account')}
+            activeOpacity={0.8}
+          >
+            <View style={styles.dropdownLeft}>
+              <View style={[styles.dropdownIconBox, { backgroundColor: `${colors.primary}20` }]}>
+                <Wallet size={16} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.dropdownAccountName} numberOfLines={1}>
+                  {selectedAccount?.name || 'Select Account'}
+                </Text>
+                <Text style={styles.dropdownSubtext}>
+                  {selectedAccount ? accountSubtext(selectedAccount) : 'Tap to select account'}
+                </Text>
+              </View>
+            </View>
+            <ChevronDown size={18} color={colors.primary} />
+          </TouchableOpacity>
         )}
 
 
@@ -461,24 +481,26 @@ export default function AddTransactionModal() {
         {type === 'transfer' && (
           <>
             <Text style={styles.inputLabel}>To Account (Destination)</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
-              {accounts
-                .filter((acc) => acc.id !== (selectedAccountId || accounts[0]?.id))
-                .map((acc) => {
-                  const isSelected = selectedToAccountId === acc.id;
-                  return (
-                    <TouchableOpacity
-                      key={acc.id}
-                      style={[styles.pill, isSelected ? styles.pillActive : null]}
-                      onPress={() => setSelectedToAccountId(acc.id || '')}
-                    >
-                      <Text style={[styles.pillText, isSelected ? styles.pillTextActive : null]}>
-                        {(acc.name || '').toUpperCase()}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-            </ScrollView>
+            <TouchableOpacity
+              style={styles.dropdownTrigger}
+              onPress={() => setActivePicker('toAccount')}
+              activeOpacity={0.8}
+            >
+              <View style={styles.dropdownLeft}>
+                <View style={[styles.dropdownIconBox, { backgroundColor: `${colors.secondary}20` }]}>
+                  <Wallet size={16} color={colors.secondary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.dropdownAccountName} numberOfLines={1}>
+                    {selectedToAccount?.name || 'Select Destination Account'}
+                  </Text>
+                  <Text style={styles.dropdownSubtext}>
+                    {selectedToAccount ? accountSubtext(selectedToAccount) : 'Tap to select account'}
+                  </Text>
+                </View>
+              </View>
+              <ChevronDown size={18} color={colors.secondary} />
+            </TouchableOpacity>
           </>
         )}
 
@@ -491,22 +513,26 @@ export default function AddTransactionModal() {
                 <Text style={styles.newCategoryToggle}>+ NEW</Text>
               </TouchableOpacity>
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
-              {filteredCategories.map((cat) => {
-                const isSelected = (selectedCategoryId || filteredCategories[0]?.id) === cat.id;
-                return (
-                  <TouchableOpacity
-                    key={cat.id}
-                    style={[styles.pill, isSelected ? styles.pillActive : null]}
-                    onPress={() => setSelectedCategoryId(cat.id || '')}
-                  >
-                    <Text style={[styles.pillText, isSelected ? styles.pillTextActive : null]}>
-                      {cat.name.toUpperCase()}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+            <TouchableOpacity
+              style={styles.dropdownTrigger}
+              onPress={() => setActivePicker('category')}
+              activeOpacity={0.8}
+            >
+              <View style={styles.dropdownLeft}>
+                <View style={[styles.dropdownIconBox, { backgroundColor: `${colors.primary}20` }]}>
+                  <Wallet size={16} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.dropdownAccountName} numberOfLines={1}>
+                    {selectedCategory?.name || 'Select Category'}
+                  </Text>
+                  <Text style={styles.dropdownSubtext}>
+                    {type === 'expense' ? 'EXPENSE' : 'INCOME'} • Tap to change
+                  </Text>
+                </View>
+              </View>
+              <ChevronDown size={18} color={colors.primary} />
+            </TouchableOpacity>
             {showNewCategory && (
               <View style={styles.newCategoryBox}>
                 <Input
@@ -720,6 +746,109 @@ export default function AddTransactionModal() {
           </TouchableOpacity>
         )}
       </View>
+
+      {/* Shared Picker Modal (same pattern as transfer screen) */}
+      <Modal
+        transparent
+        visible={activePicker !== null}
+        animationType="fade"
+        onRequestClose={() => setActivePicker(null)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setActivePicker(null)}
+        >
+          <Card style={styles.pickerModalCard}>
+            <View style={styles.pickerModalHeader}>
+              <Text style={styles.pickerModalTitle}>
+                {activePicker === 'account'
+                  ? 'SELECT ACCOUNT'
+                  : activePicker === 'toAccount'
+                  ? 'SELECT DESTINATION ACCOUNT'
+                  : 'SELECT CATEGORY'}
+              </Text>
+              <TouchableOpacity onPress={() => setActivePicker(null)}>
+                <X size={20} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ maxHeight: 320 }}>
+              {activePicker === 'category'
+                ? filteredCategories.map((cat) => {
+                    const isSelected = (selectedCategoryId || filteredCategories[0]?.id) === cat.id;
+                    return (
+                      <TouchableOpacity
+                        key={`picker-cat-${cat.id}`}
+                        style={[styles.pickerItem, isSelected && styles.pickerItemSelected]}
+                        onPress={() => {
+                          setSelectedCategoryId(cat.id || '');
+                          setActivePicker(null);
+                        }}
+                      >
+                        <View style={styles.pickerItemLeft}>
+                          <View style={[styles.dropdownIconBox, { backgroundColor: isSelected ? `${colors.primary}30` : `${colors.border}40` }]}>
+                            <Wallet size={16} color={isSelected ? colors.primary : colors.textMuted} />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={[styles.pickerItemName, isSelected && styles.pickerItemNameSelected]}>
+                              {cat.name}
+                            </Text>
+                            <Text style={styles.pickerItemSubtext}>
+                              {(cat.type || type).toUpperCase()}
+                            </Text>
+                          </View>
+                        </View>
+                        {isSelected && <Check size={18} color={colors.primary} />}
+                      </TouchableOpacity>
+                    );
+                  })
+                : (activePicker === 'toAccount'
+                    ? accounts.filter((acc) => acc.id !== (selectedAccountId || accounts[0]?.id))
+                    : accounts
+                  ).map((acc) => {
+                    const isSelected =
+                      activePicker === 'toAccount'
+                        ? acc.id === selectedToAccountId
+                        : (selectedAccountId || accounts[0]?.id) === acc.id;
+                    return (
+                      <TouchableOpacity
+                        key={`picker-acc-${acc.id}`}
+                        style={[styles.pickerItem, isSelected && styles.pickerItemSelected]}
+                        onPress={() => {
+                          if (activePicker === 'toAccount') {
+                            setSelectedToAccountId(acc.id || '');
+                          } else {
+                            setSelectedAccountId(acc.id || '');
+                            if (acc.id === selectedToAccountId) {
+                              const other = accounts.find((a) => a.id !== acc.id);
+                              setSelectedToAccountId(other?.id || '');
+                            }
+                          }
+                          setActivePicker(null);
+                        }}
+                      >
+                        <View style={styles.pickerItemLeft}>
+                          <View style={[styles.dropdownIconBox, { backgroundColor: isSelected ? `${colors.primary}30` : `${colors.border}40` }]}>
+                            <Wallet size={16} color={isSelected ? colors.primary : colors.textMuted} />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={[styles.pickerItemName, isSelected && styles.pickerItemNameSelected]}>
+                              {acc.name}
+                            </Text>
+                            <Text style={styles.pickerItemSubtext}>
+                              {accountSubtext(acc)}
+                            </Text>
+                          </View>
+                        </View>
+                        {isSelected && <Check size={18} color={colors.primary} />}
+                      </TouchableOpacity>
+                    );
+                  })}
+            </ScrollView>
+          </Card>
+        </TouchableOpacity>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -847,6 +976,107 @@ const styles = StyleSheet.create({
   pillTextActive: {
     color: '#090D16',
     fontWeight: '700',
+  },
+  dropdownTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: 2,
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    marginBottom: 16,
+  },
+  dropdownLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  dropdownIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  dropdownAccountName: {
+    ...typography.heading.sm,
+    fontSize: 13,
+    color: colors.textPrimary,
+  },
+  dropdownSubtext: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9.5,
+    color: colors.textMuted,
+    marginTop: 1,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(9, 13, 22, 0.85)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  pickerModalCard: {
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+    padding: 16,
+  },
+  pickerModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+    paddingBottom: 10,
+    borderBottomWidth: 1.5,
+    borderBottomColor: colors.borderStrong,
+  },
+  pickerModalTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.primary,
+  },
+  pickerItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 2,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderStrong,
+  },
+  pickerItemSelected: {
+    backgroundColor: `${colors.primary}12`,
+  },
+  pickerItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  pickerItemName: {
+    ...typography.heading.sm,
+    fontSize: 13,
+    color: colors.textPrimary,
+  },
+  pickerItemNameSelected: {
+    color: colors.primary,
+    fontWeight: '800',
+  },
+  pickerItemSubtext: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9.5,
+    color: colors.textMuted,
+    marginTop: 1,
   },
   categoryHeaderRow: {
     flexDirection: 'row',
