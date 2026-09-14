@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, Component } from 'react';
 import { View, Text, ActivityIndicator, Alert, Linking, StyleSheet, TouchableOpacity, AppState, type AppStateStatus } from 'react-native';
 import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthStore } from '../src/store/authStore';
 import { useNetworkStore } from '../src/store/networkStore';
@@ -159,9 +160,11 @@ export default function RootLayout() {
   }
 
   return (
-    <QueryClientProvider client={queryClientRef.current}>
-      <RootNavigation />
-    </QueryClientProvider>
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClientRef.current}>
+        <RootNavigation />
+      </QueryClientProvider>
+    </SafeAreaProvider>
   );
 }
 
