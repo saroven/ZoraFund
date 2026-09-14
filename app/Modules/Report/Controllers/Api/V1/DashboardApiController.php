@@ -37,6 +37,7 @@ class DashboardApiController extends BaseApiController
         $recentTransactions = $this->transactionService->getRecent(5);
         $activeGoals = $this->goalService->getAll()->where('status', 'active')->take(3);
         $upcomingRecurring = $this->recurringService->getUpcoming(3);
+        $upcomingDebts = $this->debtService->getUpcoming(3);
         $healthScore = $this->healthScoreService->getScore($request->user());
 
         return $this->respondSuccess([
@@ -48,6 +49,7 @@ class DashboardApiController extends BaseApiController
             'active_goals' => GoalResource::collection($activeGoals),
             'debt_summary' => $this->debtService->getSummary(),
             'upcoming_recurring' => RecurringResource::collection($upcomingRecurring),
+            'upcoming_debts' => \App\Modules\Debt\Resources\V1\DebtResource::collection($upcomingDebts),
             'health_score' => [
                 'score' => $healthScore['composite'] ?? 0,
                 'grade' => $healthScore['grade'] ?? 'N/A',

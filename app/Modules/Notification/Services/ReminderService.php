@@ -3,6 +3,7 @@
 namespace App\Modules\Notification\Services;
 
 use App\Models\User;
+use App\Modules\Notification\Adapters\DebtDueAdapter;
 use App\Modules\Notification\Adapters\RecurringDueAdapter;
 use App\Modules\Notification\Channels\FcmChannel;
 use App\Modules\Notification\Models\ReminderRule;
@@ -26,7 +27,8 @@ class ReminderService
     /** @var array<class-string> */
     private array $adapters = [
         RecurringDueAdapter::class,
-        // Future: DebtDueAdapter::class, GoalDueAdapter::class, InvestmentDueAdapter::class
+        DebtDueAdapter::class,
+        // Future: GoalDueAdapter::class, InvestmentDueAdapter::class
     ];
 
     public const DEFAULTS = [

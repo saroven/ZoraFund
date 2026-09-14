@@ -24,6 +24,16 @@ class DebtService
             ->get();
     }
 
+    public function getUpcoming(int $limit = 5): Collection
+    {
+        return Debt::where('user_id', auth()->id())
+            ->where('status', 'active')
+            ->whereNotNull('next_payment_date')
+            ->orderBy('next_payment_date')
+            ->limit($limit)
+            ->get();
+    }
+
     public function create(array $data, ?string $accountId = null): Debt
     {
         return DB::transaction(function () use ($data, $accountId) {
@@ -121,6 +131,15 @@ class DebtService
             if ($appliedAmount > 0) {
                 $account = Account::where('user_id', $debt->user_id)->findOrFail($accountId);
                 $this->ledgerService->recordDebtPayment($account, $debt, $appliedAmount);
+            }
+
+            // Dismiss matching EMI notifications. Money movement wins:
+            // a notification failure degrades to a stale bell item, never a failed payment.
+            try {
+                app(\App\Modules\Notification\Services\ReminderService::class)
+                    ->dismissForPayable($debt->user_id, 'debt', $debt->getKey());
+            } catch (\Throwable $e) {
+                report($e);
             }
 
             return $debt->fresh(['payments.account']);

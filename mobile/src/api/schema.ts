@@ -360,6 +360,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/trashed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List soft-deleted accounts
+         * @description Returns archived accounts available for restore.
+         */
+        get: operations["accountsTrashed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/accounts/{id}/restore": {
         parameters: {
             query?: never;
@@ -840,6 +860,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recurring/{recurring}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get settlement history for a schedule
+         * @description Returns the schedule with its generated settlement transactions.
+         */
+        get: operations["recurringHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard": {
         parameters: {
             query?: never;
@@ -1034,6 +1074,26 @@ export interface paths {
          * @description Sets read_at on all unread notifications.
          */
         post: operations["notificationsReadAll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/test-push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send test push notification
+         * @description Dispatches a test push to registered devices plus an in-app drawer entry.
+         */
+        post: operations["notificationsTestPush"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2740,6 +2800,27 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    accountsTrashed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trashed accounts list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
     accountsRestore: {
         parameters: {
             query?: never;
@@ -3669,6 +3750,30 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    recurringHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recurring: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settlement history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseApiResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     dashboardGet: {
         parameters: {
             query?: never;
@@ -3877,6 +3982,27 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Notifications marked read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseApiResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    notificationsTestPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Test push dispatched */
             200: {
                 headers: {
                     [name: string]: unknown;

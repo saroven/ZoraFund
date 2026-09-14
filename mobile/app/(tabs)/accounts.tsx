@@ -11,8 +11,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Landmark, CreditCard, PiggyBank, Briefcase, Plus, Edit2, Trash2, Wallet, ArrowLeftRight } from 'lucide-react-native';
-import { useAccounts, useDeleteAccount } from '../../src/api/hooks/useAccounts';
+import { Landmark, CreditCard, PiggyBank, Briefcase, Plus, Edit2, Trash2, Wallet, ArrowLeftRight, RotateCcw } from 'lucide-react-native';
+import { useAccounts, useDeleteAccount, useTrashedAccounts, useRestoreAccount } from '../../src/api/hooks/useAccounts';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
@@ -26,11 +26,16 @@ export default function AccountsScreen() {
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
   const { data, isLoading, refetch, isRefetching } = useAccounts();
   const deleteMutation = useDeleteAccount();
+  const restoreMutation = useRestoreAccount();
+  const isTrashedView = selectedFilter === 'trashed';
+  const { data: trashedAccounts = [], isLoading: isTrashedLoading, refetch: refetchTrashed } = useTrashedAccounts(isTrashedView);
 
   const accounts = Array.isArray(data?.accounts) ? data.accounts : [];
 
   // Filter accounts by type if filter active
-  const filteredAccounts = selectedFilter === 'all'
+  const filteredAccounts = isTrashedView
+    ? []
+    : selectedFilter === 'all'
     ? accounts
     : accounts.filter((a) => a.type === selectedFilter);
 
@@ -48,6 +53,7 @@ export default function AccountsScreen() {
     { label: 'WALLET', value: 'wallet' },
     { label: 'CASH', value: 'cash' },
     { label: 'CREDIT CARD', value: 'credit_card' },
+    { label: 'TRASHED', value: 'trashed' },
   ];
 
   const getAccountIcon = (type?: string) => {
@@ -76,6 +82,28 @@ export default function AccountsScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: () => deleteMutation.mutate(id),
+        },
+      ]
+    );
+  };
+
+  const handleRestore = (id?: string, name?: string) => {
+    if (!id) return;
+    Alert.alert(
+      'Restore Account',
+      `Restore "${name || 'this account'}" to your portfolio?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Restore',
+          onPress: () =>
+            restoreMutation.mutate(id, {
+              onSuccess: () => {
+                refetchTrashed();
+                Alert.alert('Restored', `"${name || 'Account'}" is back in your portfolio.`);
+              },
+              onError: (e: any) => Alert.alert('Error', e?.message || 'Failed to restore account.'),
+            }),
         },
       ]
     );
@@ -213,7 +241,60 @@ export default function AccountsScreen() {
           </Card>
 
           {/* Ledger-style grouped container — identical to Transactions page ledgerContainer */}
-          {filteredAccounts.length > 0 ? (
+          {isTrashedView ? (
+            isTrashedLoading ? (
+              <View style={styles.emptyContainer}>
+                <ActivityIndicator size="large" color={colors.primary} />
+              </View>
+            ) : trashedAccounts.length > 0 ? (
+              <View style={styles.ledgerContainer}>
+                {trashedAccounts.map((item: any, index: number) => (
+                  <View
+                    key={item.id ?? `trashed-${item.name}`}
+                    style={[styles.row, index === trashedAccounts.length - 1 && { borderBottomWidth: 0 }]}
+                  >
+                    <View
+                      style={[
+                        styles.iconMark,
+                        { backgroundColor: item.color ? `${item.color}25` : `${colors.primary}20` },
+                      ]}
+                    >
+                      {getAccountIcon(item.type)}
+                    </View>
+
+                    <View style={styles.details}>
+                      <View style={styles.titleRow}>
+                        <Text style={styles.accountName} numberOfLines={1}>
+                          {item.name}
+                        </Text>
+                      </View>
+                      <Text style={styles.institutionName} numberOfLines={1}>
+                        {item.institution_name || (item as any).provider || item.type?.toUpperCase()}
+                      </Text>
+                    </View>
+
+                    <View style={styles.rightGroup}>
+                      <TouchableOpacity
+                        style={styles.restoreButton}
+                        onPress={() => handleRestore(item.id, item.name)}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <RotateCcw size={12} color={colors.primary} />
+                        <Text style={styles.restoreButtonText}>RESTORE</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <View style={styles.emptyContainer}>
+                <Text style={styles.emptyTitle}>Trash is empty</Text>
+                <Text style={styles.emptySubtitle}>
+                  Deleted accounts will appear here for restore.
+                </Text>
+              </View>
+            )
+          ) : filteredAccounts.length > 0 ? (
             <View style={styles.ledgerContainer}>
               {filteredAccounts.map((item, index) => (
                 <TouchableOpacity
@@ -559,6 +640,23 @@ const styles = StyleSheet.create({
   transferButtonText: {
     ...typography.monoPrimary.label,
     fontSize: 9.5,
+    color: colors.primary,
+    fontWeight: '800',
+  },
+  restoreButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: `${colors.primary}15`,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: `${colors.primary}60`,
+  },
+  restoreButtonText: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
     color: colors.primary,
     fontWeight: '800',
   },

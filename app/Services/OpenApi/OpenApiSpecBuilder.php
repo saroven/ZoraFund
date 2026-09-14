@@ -517,6 +517,22 @@ class OpenApiSpecBuilder
                     ],
                 ],
             ],
+            '/api/v1/accounts/trashed' => [
+                'get' => [
+                    'tags' => ['Accounts'],
+                    'summary' => 'List soft-deleted accounts',
+                    'description' => 'Returns archived accounts available for restore.',
+                    'operationId' => 'accountsTrashed',
+                    'security' => [['bearerAuth' => []]],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Trashed accounts list',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/AccountListResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                    ],
+                ],
+            ],
             '/api/v1/accounts/{id}/restore' => [
                 'post' => [
                     'tags' => ['Accounts'],
@@ -1300,6 +1316,26 @@ class OpenApiSpecBuilder
                     ],
                 ],
             ],
+            '/api/v1/recurring/{recurring}/history' => [
+                'get' => [
+                    'tags' => ['Recurring'],
+                    'summary' => 'Get settlement history for a schedule',
+                    'description' => 'Returns the schedule with its generated settlement transactions.',
+                    'operationId' => 'recurringHistory',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'recurring', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Settlement history',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/BaseApiResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -1490,6 +1526,22 @@ class OpenApiSpecBuilder
                     'responses' => [
                         '200' => [
                             'description' => 'Notifications marked read',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/BaseApiResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                    ],
+                ],
+            ],
+            '/api/v1/notifications/test-push' => [
+                'post' => [
+                    'tags' => ['Notifications'],
+                    'summary' => 'Send test push notification',
+                    'description' => 'Dispatches a test push to registered devices plus an in-app drawer entry.',
+                    'operationId' => 'notificationsTestPush',
+                    'security' => [['bearerAuth' => []]],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Test push dispatched',
                             'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/BaseApiResponse']]],
                         ],
                         '401' => ['$ref' => '#/components/responses/Unauthorized'],

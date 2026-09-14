@@ -5,7 +5,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
-import { Plus, Scale, AlertTriangle, TrendingDown } from "lucide-react-native";
+import { Plus, Scale, AlertTriangle, TrendingDown, Calculator } from "lucide-react-native";
 import { useDebts, useDeleteDebt } from "../../src/api/hooks/useDebts";
 import { DebtCard } from "../../src/components/debts/DebtCard";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
@@ -60,17 +60,30 @@ export default function DebtsScreen() {
           <HeaderTag label="DEBT OBLIGATIONS" />
           <Text style={styles.title}>Debt Tracker</Text>
         </View>
-        <TouchableOpacity
-          style={styles.addBtn}
-          onPress={() => router.push("/modal/debt-form")}
-          activeOpacity={0.8}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityLabel="Add new debt"
-          accessibilityRole="button"
-        >
-          <Plus size={14} color="#090D16" strokeWidth={2.5} />
-          <Text style={styles.addBtnText}>ADD DEBT</Text>
-        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <TouchableOpacity
+            style={styles.simBtn}
+            onPress={() => router.push("/modal/debt-simulator")}
+            activeOpacity={0.8}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel="Open payoff simulator"
+            accessibilityRole="button"
+          >
+            <Calculator size={14} color={colors.primary} strokeWidth={2.5} />
+            <Text style={styles.simBtnText}>SIMULATE</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.addBtn}
+            onPress={() => router.push("/modal/debt-form")}
+            activeOpacity={0.8}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel="Add new debt"
+            accessibilityRole="button"
+          >
+            <Plus size={14} color="#090D16" strokeWidth={2.5} />
+            <Text style={styles.addBtnText}>ADD DEBT</Text>
+          </TouchableOpacity>
+        </View>
       </View>
       <View style={styles.headerRule} />
 
@@ -193,6 +206,22 @@ const styles = StyleSheet.create({
     ...typography.monoPrimary.label,
     fontSize: 10,
     color: '#090D16',
+  },
+  simBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: colors.surface,
+    borderRadius: 2,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+  },
+  simBtnText: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.primary,
   },
   content: {
     padding: 16,

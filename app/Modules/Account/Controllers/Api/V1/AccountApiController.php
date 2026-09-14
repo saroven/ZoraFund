@@ -66,6 +66,16 @@ class AccountApiController extends BaseApiController
     }
 
     /**
+     * List soft-deleted accounts for restore.
+     */
+    public function trashed(): JsonResponse
+    {
+        return $this->respondSuccess([
+            'accounts' => AccountResource::collection($this->accountService->getTrashed()),
+        ]);
+    }
+
+    /**
      * Update an account.
      */
     public function update(UpdateAccountRequest $request, Account $account): JsonResponse

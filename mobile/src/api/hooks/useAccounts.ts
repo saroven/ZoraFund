@@ -113,7 +113,23 @@ export function useRestoreAccount() {
     mutationFn: (id: string) => api.restoreAccount(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['trashed-accounts'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
+  });
+}
+
+export function useTrashedAccounts(enabled = false) {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  return useQuery({
+    queryKey: ['trashed-accounts'],
+    queryFn: async () => {
+      const response = await api.getTrashedAccounts();
+      const raw = response.data as any;
+      if (Array.isArray(raw)) return raw;
+      if (Array.isArray(raw?.accounts)) return raw.accounts;
+      return [];
+    },
+    enabled: isAuthenticated && enabled,
   });
 }

@@ -47,6 +47,7 @@ class DashboardController extends Controller
             'recentGoals' => Goal::where('user_id', auth()->id())->active()->latest()->limit(3)->get(),
             'unreadInsights' => Insight::unread()->active()->latest()->limit(5)->get(),
             'upcomingRecurring' => $this->recurringService->getUpcoming(5),
+            'upcomingDebts' => $this->debtService->getUpcoming(5),
             'recurringSummary' => $this->recurringService->getSummary(),
             'accounts' => Account::where('user_id', auth()->id())->where('is_active', true)->orderBy('name')->get(['id', 'name', 'type', 'balance', 'currency']),
             'healthScore' => $this->healthScoreService->getScore(),

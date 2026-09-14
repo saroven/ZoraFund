@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Debt\Models\Debt;
 use App\Modules\Notification\Jobs\CalculateUserRemindersJob;
 use App\Modules\Notification\Jobs\DispatchRemindersFanOutJob;
 use App\Modules\Notification\Jobs\PruneNotificationsJob;
@@ -60,6 +61,36 @@ class RemindersTest extends TestCase
 
         $this->assertCount(1, $due);
         $this->assertSame('Due Soon', $due->first()->title);
+    }
+
+    public function test_debt_due_adapter_surfaces_emi_and_ignores_paid_off(): void
+    {
+        Debt::create([
+            'user_id' => $this->user->id,
+            'name' => 'EMI Due Soon',
+            'type' => 'personal_loan',
+            'total_amount' => 100000,
+            'current_balance' => 60000,
+            'minimum_payment' => 5000,
+            'next_payment_date' => now()->addDay()->toDateString(),
+            'status' => 'active',
+        ]);
+        Debt::create([
+            'user_id' => $this->user->id,
+            'name' => 'Settled Loan',
+            'type' => 'personal_loan',
+            'total_amount' => 50000,
+            'current_balance' => 0,
+            'next_payment_date' => now()->addDay()->toDateString(),
+            'status' => 'paid_off',
+        ]);
+
+        $service = app(ReminderService::class);
+        $due = $service->dueForUser($this->user->id, 14)->where('type', 'debt_emi');
+
+        $this->assertCount(1, $due);
+        $this->assertSame('EMI Due Soon', $due->first()->title);
+        $this->assertSame('/debts', $due->first()->actionUrl);
     }
 
     public function test_build_and_notify_is_idempotent(): void

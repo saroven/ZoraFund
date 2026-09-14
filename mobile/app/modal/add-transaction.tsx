@@ -18,6 +18,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import {
   useCategories,
+  useCreateCategory,
   useCreateTransaction,
   useUpdateTransaction,
   useDeleteTransaction,
@@ -68,14 +69,18 @@ export default function AddTransactionModal() {
 
   const { data: accountsData } = useAccounts();
   const accounts = accountsData?.accounts ?? [];
-  const { data: categories = [] } = useCategories();
+  const { data: categories = [], refetch: refetchCategories } = useCategories();
   const { data: existingTx } = useTransaction(params.id);
+
+  const [showNewCategory, setShowNewCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
 
   const createMutation = useCreateTransaction();
   const updateMutation = useUpdateTransaction();
   const deleteMutation = useDeleteTransaction();
   const uploadReceiptMutation = useUploadReceipt();
   const deleteReceiptMutation = useDeleteReceipt();
+  const createCategoryMutation = useCreateCategory();
 
   const isPending =
     createMutation.isPending ||
@@ -480,7 +485,12 @@ export default function AddTransactionModal() {
         {/* Category Selector Pills (only for expense/income) */}
         {type !== 'transfer' && (
           <>
-            <Text style={styles.inputLabel}>Category</Text>
+            <View style={styles.categoryHeaderRow}>
+              <Text style={styles.inputLabel}>Category</Text>
+              <TouchableOpacity onPress={() => setShowNewCategory((v) => !v)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Text style={styles.newCategoryToggle}>+ NEW</Text>
+              </TouchableOpacity>
+            </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
               {filteredCategories.map((cat) => {
                 const isSelected = (selectedCategoryId || filteredCategories[0]?.id) === cat.id;
@@ -497,6 +507,49 @@ export default function AddTransactionModal() {
                 );
               })}
             </ScrollView>
+            {showNewCategory && (
+              <View style={styles.newCategoryBox}>
+                <Input
+                  label="New Category Name"
+                  placeholder="e.g. Groceries"
+                  value={newCategoryName}
+                  onChangeText={setNewCategoryName}
+                />
+                <View style={styles.newCategoryActions}>
+                  <Button
+                    title="SAVE CATEGORY"
+                    loading={createCategoryMutation.isPending}
+                    onPress={() => {
+                      const trimmed = newCategoryName.trim();
+                      if (!trimmed) {
+                        setGeneralError('Enter a category name first.');
+                        return;
+                      }
+                      setGeneralError('');
+                      createCategoryMutation.mutate(
+                        { name: trimmed, type },
+                        {
+                          onSuccess: async (res: any) => {
+                            const createdId =
+                              (res as any)?.data?.id ?? (res as any)?.data?.category?.id ?? null;
+                            await refetchCategories();
+                            if (createdId) setSelectedCategoryId(createdId);
+                            setNewCategoryName('');
+                            setShowNewCategory(false);
+                          },
+                          onError: (err: any) =>
+                            setGeneralError(getErrorMessage(err, 'Failed to create category.')),
+                        }
+                      );
+                    }}
+                  />
+                  <Button title="CANCEL" variant="outline" onPress={() => {
+                    setShowNewCategory(false);
+                    setNewCategoryName('');
+                  }} />
+                </View>
+              </View>
+            )}
           </>
         )}
 
@@ -794,6 +847,25 @@ const styles = StyleSheet.create({
   pillTextActive: {
     color: '#090D16',
     fontWeight: '700',
+  },
+  categoryHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  newCategoryToggle: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  newCategoryBox: {
+    marginTop: 4,
+    marginBottom: 16,
+    gap: 10,
+  },
+  newCategoryActions: {
+    gap: 10,
   },
   moreDetailsToggle: {
     flexDirection: 'row',

@@ -52,3 +52,11 @@ export function useRecordDebtPayment() {
     },
   });
 }
+
+export function useDebtSimulation(extra = 0) {
+  return useQuery({
+    queryKey: ['debts', 'simulation', extra],
+    queryFn: () => api.getDebtSimulation(extra),
+    staleTime: 1000 * 60 * 5,
+  });
+}

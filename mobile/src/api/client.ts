@@ -387,6 +387,10 @@ export class ZoraFundApiClient {
     });
   }
 
+  getTrashedAccounts() {
+    return this.request<Schemas['AccountListResponse']>('/api/v1/accounts/trashed');
+  }
+
   // ============================================================================
   // Transactions & Categories
   // ============================================================================
@@ -583,6 +587,17 @@ export class ZoraFundApiClient {
       { method: 'POST', body: JSON.stringify(payload) },
       true
     );
+  }
+
+  getDebtSimulation(extra = 0) {
+    const query = extra > 0 ? `?extra=${encodeURIComponent(extra)}` : '';
+    return this.request<{
+      success: boolean;
+      data: {
+        snowball: Schemas['DebtSimulationResponse']['data'];
+        avalanche: Schemas['DebtSimulationResponse']['data'];
+      };
+    }>(`/api/v1/debts/simulation${query}`);
   }
 
   // ============================================================================
