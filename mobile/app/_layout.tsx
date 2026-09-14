@@ -49,9 +49,13 @@ function RootNavigation() {
     useOfflineQueueStore.getState().loadQueue();
     initializeAuth().then(() => setAppReady(true));
 
-    // Listen to background-to-foreground app state transitions
+    // Listen to background-to-foreground app state transitions.
+    // NOTE: lock on 'background' only — 'inactive' also fires transiently
+    // (incoming call, control center, and while the OS biometric dialog
+    // itself is up). Locking on 'inactive' re-locks mid-auth and dismisses
+    // the scanner, so the fingerprint prompt appears to never open.
     const appStateSub = AppState.addEventListener('change', (nextAppState: AppStateStatus) => {
-      if (nextAppState === 'background' || nextAppState === 'inactive') {
+      if (nextAppState === 'background') {
         lockApp();
       }
     });

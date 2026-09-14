@@ -7,12 +7,14 @@ interface SecurityState {
   isBiometricsEnabled: boolean;
   isBiometricsSupported: boolean;
   isAppLocked: boolean;
+  isAuthenticating: boolean;
   userPin: string | null;
   initializeSecurity: () => Promise<void>;
   setBiometricsEnabled: (enabled: boolean) => Promise<void>;
   setUserPin: (pin: string | null) => Promise<void>;
   lockApp: () => void;
   unlockApp: () => void;
+  resetSecurity: () => Promise<void>;
   authenticateWithBiometrics: () => Promise<boolean>;
   verifyPin: (enteredPin: string) => boolean;
 }
@@ -71,6 +73,7 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
   isBiometricsEnabled: false,
   isBiometricsSupported: false,
   isAppLocked: false,
+  isAuthenticating: false,
   userPin: null,
 
   initializeSecurity: async () => {
@@ -88,7 +91,10 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
         isBiometricsSupported: supported,
         isBiometricsEnabled: isEnabled,
         userPin: savedPin,
-        isAppLocked: isEnabled || Boolean(savedPin),
+        // Only lock when an unlock method actually exists — otherwise a
+        // stale biometric flag (e.g. fingerprints removed from OS settings)
+        // with no PIN would brick the app with no way to unlock.
+        isAppLocked: (isEnabled && supported) || Boolean(savedPin),
       });
     } catch (e) {
       console.warn('Failed to initialize security store:', e);
@@ -110,8 +116,8 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
   },
 
   lockApp: () => {
-    const { isBiometricsEnabled, userPin } = get();
-    if (isBiometricsEnabled || userPin) {
+    const { isBiometricsEnabled, isBiometricsSupported, userPin } = get();
+    if ((isBiometricsEnabled && isBiometricsSupported) || userPin) {
       set({ isAppLocked: true });
     }
   },
@@ -120,7 +126,27 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
     set({ isAppLocked: false });
   },
 
+  resetSecurity: async () => {
+    // Called on logout / account switch: the PIN + biometric flag are
+    // device-global keys, so without this the previous account's lock
+    // (old PIN) would still guard — and unlock — the next account.
+    await storage.deleteItem(BIOMETRICS_KEY);
+    await storage.deleteItem(PIN_KEY);
+    set({
+      isBiometricsEnabled: false,
+      isBiometricsSupported: false,
+      isAppLocked: false,
+      isAuthenticating: false,
+      userPin: null,
+    });
+  },
+
   authenticateWithBiometrics: async () => {
+    const { isAuthenticating } = get();
+    // Guard: expo-local-authentication ignores/drops overlapping
+    // authenticateAsync calls — the 2nd call never opens the scanner.
+    if (isAuthenticating) return false;
+
     try {
       if (Platform.OS === 'web') {
         // Web fallback simulation for local testing
@@ -128,6 +154,19 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
         return true;
       }
 
+      // Re-check hardware/enrollment right before prompting: right after
+      // app resume the sensor can be momentarily busy, and calling
+      // authenticateAsync then resolves silently without opening UI.
+      const [hasHardware, isEnrolled] = await Promise.all([
+        LocalAuthentication.hasHardwareAsync(),
+        LocalAuthentication.isEnrolledAsync(),
+      ]);
+      if (!hasHardware || !isEnrolled) {
+        console.warn('Biometric auth skipped: hardware unavailable or nothing enrolled');
+        return false;
+      }
+
+      set({ isAuthenticating: true });
       const result = await LocalAuthentication.authenticateAsync({
         promptMessage: 'Unlock ZoraFund',
         fallbackLabel: 'Enter PIN',
@@ -139,10 +178,18 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
         set({ isAppLocked: false });
         return true;
       }
+      // Known non-success cases: user_cancel, system_cancel (OS dismissed
+      // the dialog, e.g. app went inactive), lockout, not_available.
+      // Leave app locked so the user can retry via the button.
+      if (__DEV__ && 'error' in result && result.error) {
+        console.warn('Biometric auth not completed:', result.error);
+      }
       return false;
     } catch (e) {
       console.warn('Biometric auth failed:', e);
       return false;
+    } finally {
+      set({ isAuthenticating: false });
     }
   },
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   Modal,
   Alert,
   Platform,
+  AppState,
 } from 'react-native';
 import { Shield, Fingerprint, Lock, KeyRound, Settings, Delete } from 'lucide-react-native';
 import { useSecurityStore } from '../../store/securityStore';
@@ -14,14 +15,35 @@ import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 
 export function AppLockScreen() {
-  const { isAppLocked, isBiometricsEnabled, userPin, authenticateWithBiometrics, verifyPin, unlockApp } = useSecurityStore();
+  const { isAppLocked, isBiometricsEnabled, isBiometricsSupported, isAuthenticating, userPin, authenticateWithBiometrics, verifyPin, unlockApp } = useSecurityStore();
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
+  const promptTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (isAppLocked && isBiometricsEnabled && Platform.OS !== 'web') {
-      authenticateWithBiometrics();
-    }
+    if (!isAppLocked || !isBiometricsEnabled || Platform.OS === 'web') return;
+
+    const prompt = () => {
+      // Only prompt when foregrounded: firing authenticateAsync while the
+      // app is still transitioning (background/inactive) resolves silently
+      // and the scanner never opens.
+      if (AppState.currentState !== 'active') return;
+      if (promptTimer.current) clearTimeout(promptTimer.current);
+      // Small delay lets the OS finish the resume transition + sensor init.
+      promptTimer.current = setTimeout(() => {
+        authenticateWithBiometrics().catch(() => {});
+      }, 450);
+    };
+
+    prompt();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') prompt();
+    });
+
+    return () => {
+      if (promptTimer.current) clearTimeout(promptTimer.current);
+      sub.remove();
+    };
   }, [isAppLocked, isBiometricsEnabled]);
 
   if (!isAppLocked) return null;
@@ -115,15 +137,22 @@ export function AppLockScreen() {
           </View>
         ) : null}
 
-        {/* Biometric trigger button */}
-        <TouchableOpacity
-          style={styles.unlockBtn}
-          onPress={authenticateWithBiometrics}
-          activeOpacity={0.8}
-        >
-          <Fingerprint size={20} color={colors.textInverse} />
-          <Text style={styles.unlockBtnText}>UNLOCK WITH BIOMETRICS</Text>
-        </TouchableOpacity>
+        {/* Biometric trigger button — only when the user enabled it */}
+        {isBiometricsEnabled && isBiometricsSupported ? (
+          <TouchableOpacity
+            style={[styles.unlockBtn, isAuthenticating && styles.unlockBtnDisabled]}
+            onPress={() => {
+              authenticateWithBiometrics().catch(() => {});
+            }}
+            activeOpacity={0.8}
+            disabled={isAuthenticating}
+          >
+            <Fingerprint size={20} color={colors.textInverse} />
+            <Text style={styles.unlockBtnText}>
+              {isAuthenticating ? 'WAITING FOR SCANNER…' : 'UNLOCK WITH BIOMETRICS'}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
 
         {/* Dev override for local testing */}
         {__DEV__ && (
@@ -270,6 +299,9 @@ const styles = StyleSheet.create({
     color: colors.textInverse,
     fontSize: 11,
     letterSpacing: 1,
+  },
+  unlockBtnDisabled: {
+    opacity: 0.6,
   },
   devUnlockBtn: {
     marginTop: 20,

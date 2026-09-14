@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import { api } from '../api/client';
 import type { components } from '../api/schema';
+import { useSecurityStore } from './securityStore';
 
 export type User = components['schemas']['UserResource'] & {
   email_verified_at?: string | null;
@@ -130,6 +131,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: async () => {
     await storage.deleteItem(TOKEN_KEY);
     await storage.deleteItem(USER_KEY);
+
+    // Wipe app-lock state: PIN + biometric flag are stored under
+    // device-global keys, otherwise the old account's lock password
+    // would still work after signing into a new account on this device.
+    try {
+      await useSecurityStore.getState().resetSecurity();
+    } catch (e) {
+      console.warn('Failed to reset security state on logout:', e);
+    }
 
     set({
       user: null,
