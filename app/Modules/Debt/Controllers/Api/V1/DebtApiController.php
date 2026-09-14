@@ -96,16 +96,23 @@ class DebtApiController extends BaseApiController
         Gate::authorize('update', $debt);
 
         $validated = $request->validated();
+        $requested = (float) $validated['amount'];
+        // Report the actually applied amount: overpayments are clamped to
+        // the outstanding balance inside recordPayment (web mirrors this).
+        $applied = min($requested, max(0, (float) $debt->current_balance));
+
         $updated = $this->debtService->recordPayment(
             $debt,
-            (float) $validated['amount'],
+            $requested,
             $validated['account_id']
         );
 
         return $this->respondSuccess([
             'debt' => new DebtResource($updated),
-            'amount_paid' => round((float) $validated['amount'], 2),
-        ], 'Payment recorded successfully.');
+            'amount_paid' => round($applied, 2),
+        ], $applied < $requested
+            ? 'Payment capped at the outstanding balance and recorded successfully.'
+            : 'Payment recorded successfully.');
     }
 
     /**
