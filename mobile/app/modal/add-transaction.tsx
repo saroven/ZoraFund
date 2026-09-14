@@ -174,7 +174,10 @@ export default function AddTransactionModal() {
               Alert.alert('Permission Required', 'Camera permission is required to capture photos.');
               return;
             }
-            const res = await ImagePicker.launchCameraAsync({ allowsEditing: true, quality: 0.8 });
+            // NOTE: allowsEditing must stay FALSE for camera on Android —
+            // the system cropper activity freezes on many OEM devices
+            // (photo taken, then stuck, upload never starts).
+            const res = await ImagePicker.launchCameraAsync({ allowsEditing: false, quality: 0.7, exif: false });
             if (!res.canceled && res.assets?.[0]) {
               const asset = res.assets[0];
               setReceiptFile({
@@ -192,6 +195,11 @@ export default function AddTransactionModal() {
         text: 'Choose from Photo Library',
         onPress: async () => {
           try {
+            const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+            if (!perm.granted) {
+              Alert.alert('Permission Required', 'Photo library permission is required to choose a receipt image.');
+              return;
+            }
             const res = await ImagePicker.launchImageLibraryAsync({
               mediaTypes: ['images'],
               allowsEditing: true,

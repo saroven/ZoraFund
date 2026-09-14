@@ -10,6 +10,12 @@ export interface ToastItem {
   duration?: number;
 }
 
+export interface ConfirmOption {
+  text: string;
+  onPress?: () => void;
+  style?: 'default' | 'cancel' | 'destructive';
+}
+
 export interface ConfirmDialogItem {
   id: string;
   title: string;
@@ -19,6 +25,10 @@ export interface ConfirmDialogItem {
   isDestructive?: boolean;
   onConfirm: () => void;
   onCancel?: () => void;
+  // Multi-option dialogs (3+ Alert.alert buttons, e.g. Take Photo /
+  // Gallery / Cancel). When present, the confirm modal renders these
+  // stacked instead of the single confirm button.
+  options?: ConfirmOption[];
 }
 
 interface ToastStoreState {

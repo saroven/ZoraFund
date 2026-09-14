@@ -18,7 +18,30 @@ export function setupAlertPolyfill() {
     // Confirmation dialog flow (2 or more buttons, e.g. Cancel + Delete/Confirm)
     if (buttons && buttons.length >= 2) {
       const cancelBtn = buttons.find((b) => b.style === 'cancel');
-      const actionBtn = buttons.find((b) => b !== cancelBtn) || buttons[buttons.length - 1];
+      const actionBtns = buttons.filter((b) => b !== cancelBtn);
+
+      // 3+ buttons (e.g. Take Photo / Gallery / Cancel): pass every action
+      // through — the confirm modal renders them stacked. Previously only
+      // the first action was shown and the rest were silently dropped.
+      if (actionBtns.length > 1) {
+        useToastStore.getState().showConfirm({
+          title,
+          message,
+          cancelText: cancelBtn?.text || 'CANCEL',
+          onConfirm: () => {},
+          onCancel: () => {
+            if (cancelBtn?.onPress) cancelBtn.onPress();
+          },
+          options: actionBtns.map((b) => ({
+            text: b.text || 'CONFIRM',
+            onPress: b.onPress,
+            style: b.style,
+          })),
+        });
+        return;
+      }
+
+      const actionBtn = actionBtns[0] || buttons[buttons.length - 1];
 
       useToastStore.getState().showConfirm({
         title,

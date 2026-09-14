@@ -146,6 +146,31 @@ export function ToastContainer() {
                 <Text style={styles.confirmMessage}>{activeConfirm.message}</Text>
               )}
 
+              {activeConfirm.options && activeConfirm.options.length > 0 ? (
+                <View style={styles.confirmBtnStack}>
+                  {activeConfirm.options.map((opt) => (
+                    <Button
+                      key={opt.text}
+                      title={opt.text}
+                      variant={opt.style === 'destructive' ? 'danger' : 'primary'}
+                      onPress={() => {
+                        if (opt.onPress) opt.onPress();
+                        dismissConfirm();
+                      }}
+                      style={{ width: '100%' }}
+                    />
+                  ))}
+                  <Button
+                    title={activeConfirm.cancelText || 'CANCEL'}
+                    variant="secondary"
+                    onPress={() => {
+                      if (activeConfirm.onCancel) activeConfirm.onCancel();
+                      dismissConfirm();
+                    }}
+                    style={{ width: '100%' }}
+                  />
+                </View>
+              ) : (
               <View style={styles.confirmBtnRow}>
                 <Button
                   title={activeConfirm.cancelText || 'CANCEL'}
@@ -167,6 +192,7 @@ export function ToastContainer() {
                   style={{ flex: 1 }}
                 />
               </View>
+              )}
             </View>
           </View>
         </Modal>
@@ -267,6 +293,10 @@ const styles = StyleSheet.create({
   },
   confirmBtnRow: {
     flexDirection: 'row',
+    gap: 10,
+  },
+  confirmBtnStack: {
+    flexDirection: 'column',
     gap: 10,
   },
 });
