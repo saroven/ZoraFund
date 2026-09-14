@@ -228,27 +228,31 @@ export default function MoreScreen() {
         {/* Security & Account Actions */}
         <Text style={styles.sectionLabel}>SECURITY & PRIVACY</Text>
         <Card style={styles.menuCard}>
-          <View style={styles.menuItem}>
-            <View style={styles.menuItemLeft}>
-              <View style={styles.iconBox}>
-                <Fingerprint size={16} color={colors.primary} />
+          {isBiometricsSupported ? (
+            <>
+              <View style={styles.menuItem}>
+                <View style={styles.menuItemLeft}>
+                  <View style={styles.iconBox}>
+                    <Fingerprint size={16} color={colors.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.menuItemText}>Biometric / Face ID Lock</Text>
+                    <Text style={styles.menuItemSubtext}>
+                      Prompt authentication on app resume
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  value={isBiometricsEnabled}
+                  onValueChange={(val) => setBiometricsEnabled(val)}
+                  trackColor={{ false: colors.border, true: colors.primary }}
+                  thumbColor="#FFFFFF"
+                />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.menuItemText}>Biometric / Face ID Lock</Text>
-                <Text style={styles.menuItemSubtext}>
-                  {isBiometricsSupported ? 'Prompt authentication on app resume' : 'Biometrics not hardware supported'}
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={isBiometricsEnabled}
-              onValueChange={(val) => setBiometricsEnabled(val)}
-              trackColor={{ false: colors.border, true: colors.primary }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
 
-          <View style={styles.menuDivider} />
+              <View style={styles.menuDivider} />
+            </>
+          ) : null}
 
           <TouchableOpacity
             style={styles.menuItem}

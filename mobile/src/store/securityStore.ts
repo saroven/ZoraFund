@@ -85,7 +85,12 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       const enabledStr = await storage.getItem(BIOMETRICS_KEY);
       const savedPin = await storage.getItem(PIN_KEY);
 
-      const isEnabled = enabledStr === 'true';
+      // A stale ON flag can exist from before (toggle had no hardware guard):
+      // treat as disabled and persist the correction on unsupported devices.
+      const isEnabled = enabledStr === 'true' && supported;
+      if (enabledStr === 'true' && !supported) {
+        await storage.setItem(BIOMETRICS_KEY, 'false');
+      }
 
       set({
         isBiometricsSupported: supported,
