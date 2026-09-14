@@ -4476,9 +4476,19 @@
                         "format": "double",
                         "example": 2500
                     },
-                    "due_day": {
+                    "next_payment_date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-10-15"
+                    },
+                    "start_date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-01-15"
+                    },
+                    "tenure_months": {
                         "type": "integer",
-                        "example": 15
+                        "example": 24
                     },
                     "status": {
                         "type": "string",
@@ -4522,11 +4532,19 @@
                         "format": "double",
                         "example": 18500
                     },
-                    "due_day": {
+                    "next_payment_date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-10-10"
+                    },
+                    "start_date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-01-10"
+                    },
+                    "tenure_months": {
                         "type": "integer",
-                        "minimum": 1,
-                        "maximum": 31,
-                        "example": 10
+                        "example": 60
                     }
                 }
             },

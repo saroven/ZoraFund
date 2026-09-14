@@ -228,6 +228,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/email/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resend verification email
+         * @description Dispatches a new email verification notification.
+         */
+        post: operations["authResendVerificationEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify user email with 6-digit OTP code
+         * @description Validates the 6-digit verification code and updates email_verified_at timestamp.
+         */
+        post: operations["authVerifyEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/logout": {
         parameters: {
             query?: never;
@@ -262,26 +302,6 @@ export interface paths {
          * @description Revokes all active Sanctum tokens for the user.
          */
         post: operations["authLogoutAll"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/auth/email/resend": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Resend verification email
-         * @description Dispatches a new email verification notification.
-         */
-        post: operations["authResendVerificationEmail"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1711,9 +1731,15 @@ export interface components {
              * @example 2500
              */
             minimum_payment?: number;
-            /** @example 2026-10-15 */
+            /**
+             * Format: date
+             * @example 2026-10-15
+             */
             next_payment_date?: string;
-            /** @example 2026-01-15 */
+            /**
+             * Format: date
+             * @example 2026-01-15
+             */
             start_date?: string;
             /** @example 24 */
             tenure_months?: number;
@@ -1743,9 +1769,15 @@ export interface components {
              * @example 18500
              */
             minimum_payment: number;
-            /** @example 2026-10-10 */
+            /**
+             * Format: date
+             * @example 2026-10-10
+             */
             next_payment_date?: string;
-            /** @example 2026-01-10 */
+            /**
+             * Format: date
+             * @example 2026-01-10
+             */
             start_date?: string;
             /** @example 60 */
             tenure_months?: number;
@@ -2490,6 +2522,57 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
         };
     };
+    authResendVerificationEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Verification email dispatched */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseApiResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    authVerifyEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example 123456 */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Email address verified successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProfileResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     authLogout: {
         parameters: {
             query?: never;
@@ -2530,28 +2613,6 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-        };
-    };
-    authResendVerificationEmail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Verification email dispatched */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BaseApiResponse"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            429: components["responses"]["RateLimited"];
         };
     };
     accountsList: {

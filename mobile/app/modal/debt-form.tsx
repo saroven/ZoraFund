@@ -80,7 +80,6 @@ export default function DebtFormModal() {
       next_payment_date: nextPaymentDate || undefined,
       start_date: startDate || undefined,
       tenure_months: tenureMonths ? Number(tenureMonths) : undefined,
-      status,
       notes: notes.trim() || undefined,
     };
 
@@ -88,7 +87,7 @@ export default function DebtFormModal() {
       // current_balance + account_id are create-only / ledger-owned: never send on update
       // (mirrors web Debts/Index.tsx editPayload stripping + UpdateDebtRequest rules).
       updateMutation.mutate(
-        { id, payload: basePayload },
+        { id, payload: { ...basePayload, status } },
         {
           onSuccess: () => router.back(),
           onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to update debt.")),
