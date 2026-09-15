@@ -55,11 +55,21 @@ const DEFAULT_RULE_TYPES = [
 
 export default function NotificationRulesModal() {
   const router = useRouter();
-  const { data: serverRules = [], isLoading } = useNotificationRules();
+  const { data: serverRules = [], isLoading, isError, refetch } = useNotificationRules();
   const updateMutation = useUpdateNotificationRules();
   const testPushMutation = useTestPushNotification();
 
   const [rulesState, setRulesState] = useState<Record<string, NotificationRule>>({});
+  // Safety net: if the rules request hangs (flaky device network, stalled
+  // connection with no timeout), stop showing the spinner and fall back to
+  // local defaults instead of blocking the screen forever.
+  const [loadTimedOut, setLoadTimedOut] = useState(false);
+
+  useEffect(() => {
+    setLoadTimedOut(false);
+    const timer = setTimeout(() => setLoadTimedOut(true), 12000);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (serverRules && serverRules.length > 0) {
@@ -175,12 +185,19 @@ export default function NotificationRulesModal() {
         </TouchableOpacity>
       </View>
 
-      {isLoading && Object.keys(rulesState).length === 0 ? (
+      {isLoading && !loadTimedOut && Object.keys(rulesState).length === 0 ? (
         <View style={styles.loaderContainer}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {isError ? (
+            <TouchableOpacity style={styles.offlineBox} onPress={() => refetch()} activeOpacity={0.8}>
+              <Text style={styles.offlineText}>
+                Couldn't reach the server — showing defaults. Tap to retry.
+              </Text>
+            </TouchableOpacity>
+          ) : null}
           <View style={styles.introBox}>
             <ShieldCheck size={16} color={colors.primary} />
             <Text style={styles.introText}>
@@ -409,6 +426,20 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: `${colors.primary}40`,
     marginBottom: 14,
+  },
+  offlineBox: {
+    padding: 12,
+    borderRadius: 2,
+    backgroundColor: `${colors.danger}12`,
+    borderWidth: 1,
+    borderColor: `${colors.danger}55`,
+    marginBottom: 14,
+  },
+  offlineText: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9,
+    color: colors.danger,
+    letterSpacing: 0.8,
   },
   introText: {
     ...typography.body.sm,
