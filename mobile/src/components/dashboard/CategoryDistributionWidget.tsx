@@ -27,6 +27,21 @@ export function CategoryDistributionWidget({
 
   const defaultColors = [colors.primary, '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4'];
 
+  // Collapse the long tail into a single "Other" bucket so the card
+  // stays scannable no matter how many categories exist.
+  const MAX_SLICES = 7;
+  const sorted = [...items].sort((a, b) => (b.amount || 0) - (a.amount || 0));
+  let displayItems: CategorySpendItem[] = sorted;
+  if (sorted.length > MAX_SLICES) {
+    const top = sorted.slice(0, MAX_SLICES - 1);
+    const rest = sorted.slice(MAX_SLICES - 1);
+    const restTotal = rest.reduce((sum, item) => sum + (item.amount || 0), 0);
+    displayItems = [
+      ...top,
+      { category: `Other (${rest.length} more)`, amount: restTotal, color: colors.textMuted },
+    ];
+  }
+
   return (
     <View style={styles.container}>
       {/* ── Header (same recipe as Trajectory / Cashflow) ──────── */}
@@ -45,7 +60,7 @@ export function CategoryDistributionWidget({
       {/* ── Stacked bar ────────────────────────────────────────── */}
       <View style={styles.vizBlock}>
         <View style={styles.stackedBar}>
-          {items.map((item, idx) => {
+          {displayItems.map((item, idx) => {
             const pct = ((item.amount / totalSpent) * 100).toFixed(1);
             const barColor = item.color || defaultColors[idx % defaultColors.length];
             return (
@@ -62,10 +77,10 @@ export function CategoryDistributionWidget({
         </View>
 
         {/* ── Ledger rows (same geometry as RecurringItem) ─────── */}
-        {items.map((item, idx) => {
+        {displayItems.map((item, idx) => {
           const pct = Math.round((item.amount / totalSpent) * 100);
           const itemColor = item.color || defaultColors[idx % defaultColors.length];
-          const isLast = idx === items.length - 1;
+          const isLast = idx === displayItems.length - 1;
 
           return (
             <View key={idx} style={[styles.row, isLast && { borderBottomWidth: 0 }]}>
