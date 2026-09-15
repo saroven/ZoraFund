@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import Svg, { Rect, Line } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 import { formatCurrency } from '../../utils/currency';
@@ -11,6 +11,11 @@ interface CashflowComparisonChartProps {
   currency?: string;
 }
 
+const SIZE = 168;
+const STROKE = 24;
+const RADIUS = (SIZE - STROKE) / 2;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
 export function CashflowComparisonChart({
   monthlyIncome = 0,
   monthlyExpenses = 0,
@@ -20,9 +25,11 @@ export function CashflowComparisonChart({
     return null;
   }
 
-  const maxVal = Math.max(monthlyIncome, monthlyExpenses) * 1.15 || 1;
-  const incomeHeightPct = Math.round((monthlyIncome / maxVal) * 100);
-  const expenseHeightPct = Math.round((monthlyExpenses / maxVal) * 100);
+  const total = monthlyIncome + monthlyExpenses;
+  const incomeFrac = total > 0 ? monthlyIncome / total : 0;
+  const expenseFrac = total > 0 ? monthlyExpenses / total : 0;
+  const incomeArc = incomeFrac * CIRCUMFERENCE;
+  const expenseArc = expenseFrac * CIRCUMFERENCE;
 
   const net = monthlyIncome - monthlyExpenses;
   const isPositive = net >= 0;
@@ -33,7 +40,6 @@ export function CashflowComparisonChart({
       <View style={styles.header}>
         <View>
           <Text style={styles.monoLabel}>CASHFLOW VELOCITY COMPARISON</Text>
-
           <Text style={styles.title}>Inflow vs Outflow</Text>
         </View>
         <View style={[styles.badge, isPositive ? styles.badgePositive : styles.badgeNegative]}>
@@ -43,28 +49,81 @@ export function CashflowComparisonChart({
         </View>
       </View>
 
-      {/* ── Dual Bar Chart Canvas ────────────────────────────── */}
-      <View style={styles.barsContainer}>
-        {/* Income Bar */}
-        <View style={styles.barColumn}>
-          <Text style={[styles.barAmount, { color: colors.income }]}>
-            {formatCurrency(monthlyIncome, currency)}
-          </Text>
-          <View style={styles.track}>
-            <View style={[styles.barFill, { height: `${incomeHeightPct}%`, backgroundColor: colors.income }]} />
+      {/* ── Donut ────────────────────────────────────────────── */}
+      <View style={styles.donutRow}>
+        <View style={styles.donutWrap}>
+          <Svg width={SIZE} height={SIZE}>
+            {/* Track */}
+            <Circle
+              cx={SIZE / 2}
+              cy={SIZE / 2}
+              r={RADIUS}
+              stroke={colors.background}
+              strokeWidth={STROKE}
+              fill="none"
+            />
+            {/* Inflow arc */}
+            {incomeArc > 0.5 && (
+              <Circle
+                cx={SIZE / 2}
+                cy={SIZE / 2}
+                r={RADIUS}
+                stroke={colors.income}
+                strokeWidth={STROKE}
+                fill="none"
+                strokeDasharray={`${incomeArc} ${CIRCUMFERENCE}`}
+                strokeLinecap="butt"
+                rotation={-90}
+                origin={`${SIZE / 2}, ${SIZE / 2}`}
+              />
+            )}
+            {/* Outflow arc */}
+            {expenseArc > 0.5 && (
+              <Circle
+                cx={SIZE / 2}
+                cy={SIZE / 2}
+                r={RADIUS}
+                stroke={colors.expense}
+                strokeWidth={STROKE}
+                fill="none"
+                strokeDasharray={`${expenseArc} ${CIRCUMFERENCE}`}
+                strokeDashoffset={-incomeArc}
+                strokeLinecap="butt"
+                rotation={-90}
+                origin={`${SIZE / 2}, ${SIZE / 2}`}
+              />
+            )}
+          </Svg>
+          <View style={styles.donutCenter}>
+            <Text style={[styles.netAmount, { color: isPositive ? colors.income : colors.expense }]}>
+              {formatCurrency(Math.abs(net), currency)}
+            </Text>
+            <Text style={styles.netLabel}>NET {isPositive ? 'SURPLUS' : 'DEFICIT'}</Text>
           </View>
-          <Text style={styles.barLabel}>INFLOW</Text>
         </View>
 
-        {/* Expenses Bar */}
-        <View style={styles.barColumn}>
-          <Text style={[styles.barAmount, { color: colors.expense }]}>
-            {formatCurrency(monthlyExpenses, currency)}
-          </Text>
-          <View style={styles.track}>
-            <View style={[styles.barFill, { height: `${expenseHeightPct}%`, backgroundColor: colors.expense }]} />
+        {/* Legend */}
+        <View style={styles.legend}>
+          <View style={styles.legendItem}>
+            <View style={styles.legendDotRow}>
+              <View style={[styles.dot, { backgroundColor: colors.income }]} />
+              <Text style={styles.legendName}>INFLOW</Text>
+            </View>
+            <Text style={[styles.legendAmount, { color: colors.income }]}>
+              {formatCurrency(monthlyIncome, currency)}
+            </Text>
+            <Text style={styles.legendPct}>{Math.round(incomeFrac * 100)}% of flow</Text>
           </View>
-          <Text style={styles.barLabel}>OUTFLOW</Text>
+          <View style={styles.legendItem}>
+            <View style={styles.legendDotRow}>
+              <View style={[styles.dot, { backgroundColor: colors.expense }]} />
+              <Text style={styles.legendName}>OUTFLOW</Text>
+            </View>
+            <Text style={[styles.legendAmount, { color: colors.expense }]}>
+              {formatCurrency(monthlyExpenses, currency)}
+            </Text>
+            <Text style={styles.legendPct}>{Math.round(expenseFrac * 100)}% of flow</Text>
+          </View>
         </View>
       </View>
     </View>
@@ -121,42 +180,66 @@ const styles = StyleSheet.create({
   badgeTextNegative: {
     color: colors.expense,
   },
-  barsContainer: {
+  donutRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'flex-end',
-    height: 140,
-    paddingTop: 20,
+    alignItems: 'center',
+    gap: 16,
     borderTopWidth: 1,
     borderTopColor: colors.border,
+    paddingTop: 16,
   },
-  barColumn: {
+  donutWrap: {
+    width: SIZE,
+    height: SIZE,
     alignItems: 'center',
-    flex: 1,
+    justifyContent: 'center',
   },
-  barAmount: {
+  donutCenter: {
+    position: 'absolute',
+    alignItems: 'center',
+    maxWidth: SIZE - STROKE * 2 - 8,
+  },
+  netAmount: {
     ...typography.monoPrimary.sm,
-    fontSize: 11,
-    marginBottom: 6,
+    fontSize: 13,
+    textAlign: 'center',
   },
-  track: {
-    width: 36,
-    height: 90,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 2,
-    justifyContent: 'flex-end',
-    overflow: 'hidden',
+  netLabel: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8,
+    color: colors.textMuted,
+    marginTop: 2,
+    letterSpacing: 1,
+    textAlign: 'center',
   },
-  barFill: {
-    width: '100%',
+  legend: {
+    flex: 1,
+    gap: 12,
+  },
+  legendItem: {
+    gap: 2,
+  },
+  legendDotRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dot: {
+    width: 8,
+    height: 8,
     borderRadius: 1,
   },
-  barLabel: {
+  legendName: {
     ...typography.monoPrimary.label,
     fontSize: 10,
     color: colors.textMuted,
-    marginTop: 8,
+  },
+  legendAmount: {
+    ...typography.monoPrimary.sm,
+    fontSize: 12,
+  },
+  legendPct: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
   },
 });

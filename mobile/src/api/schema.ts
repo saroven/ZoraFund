@@ -2124,6 +2124,20 @@ export interface components {
                     monthly_minimum_total?: number;
                 };
                 upcoming_recurring?: components["schemas"]["RecurringResource"][];
+                upcoming_debts?: components["schemas"]["DebtResource"][];
+                category_breakdown?: {
+                    /** Format: uuid */
+                    category_id?: string | null;
+                    /** @example Groceries */
+                    category_name?: string;
+                    /** @example #10B981 */
+                    category_color?: string;
+                    /**
+                     * Format: double
+                     * @example 12500
+                     */
+                    total?: number;
+                }[];
                 health_score?: {
                     /** @example 84 */
                     score?: number;

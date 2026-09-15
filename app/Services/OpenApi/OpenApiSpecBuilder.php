@@ -2450,6 +2450,19 @@ class OpenApiSpecBuilder
                                 ],
                             ],
                             'upcoming_recurring' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/RecurringResource']],
+                            'upcoming_debts' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/DebtResource']],
+                            'category_breakdown' => [
+                                'type' => 'array',
+                                'items' => [
+                                    'type' => 'object',
+                                    'properties' => [
+                                        'category_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
+                                        'category_name' => ['type' => 'string', 'example' => 'Groceries'],
+                                        'category_color' => ['type' => 'string', 'example' => '#10B981'],
+                                        'total' => ['type' => 'number', 'format' => 'double', 'example' => 12500.00],
+                                    ],
+                                ],
+                            ],
                             'health_score' => [
                                 'type' => 'object',
                                 'properties' => [

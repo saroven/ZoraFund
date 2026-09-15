@@ -50,6 +50,7 @@ class DashboardApiController extends BaseApiController
             'debt_summary' => $this->debtService->getSummary(),
             'upcoming_recurring' => RecurringResource::collection($upcomingRecurring),
             'upcoming_debts' => \App\Modules\Debt\Resources\V1\DebtResource::collection($upcomingDebts),
+            'category_breakdown' => $this->transactionService->getCategoryBreakdown(null, null, $userId)->values()->all(),
             'health_score' => [
                 'score' => $healthScore['composite'] ?? 0,
                 'grade' => $healthScore['grade'] ?? 'N/A',

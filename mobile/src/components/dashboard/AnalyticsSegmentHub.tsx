@@ -78,8 +78,8 @@ export function AnalyticsSegmentHub({
           <CategoryDistributionWidget
             items={categoryBreakdown.map((c: any) => ({
               category: c.category_name || c.name || 'Category',
-              amount: Number(c.spent || c.amount || 0),
-              color: c.color,
+              amount: Number(c.total ?? c.spent ?? c.amount ?? 0),
+              color: c.category_color || c.color,
             }))}
             currency={currency}
           />

@@ -29,12 +29,16 @@ export function CategoryDistributionWidget({
 
   return (
     <View style={styles.container}>
+      {/* Header: title block left, total block right */}
       <View style={styles.header}>
-        <View>
+        <View style={styles.titleBlock}>
           <Text style={styles.monoLabel}>SPENDING DISTRIBUTION BY CATEGORY</Text>
           <Text style={styles.title}>Category Breakdown</Text>
         </View>
-        <Text style={styles.totalText}>{formatCurrency(totalSpent, currency)}</Text>
+        <View style={styles.totalBlock}>
+          <Text style={styles.totalLabel}>TOTAL SPENT</Text>
+          <Text style={styles.totalText}>{formatCurrency(totalSpent, currency)}</Text>
+        </View>
       </View>
 
       {/* Stacked Progress Bar */}
@@ -55,24 +59,27 @@ export function CategoryDistributionWidget({
         })}
       </View>
 
-      {/* Legend Items Grid */}
-      <View style={styles.legendGrid}>
+      {/* Ledger rows: swatch + name left, amount + share right */}
+      <View style={styles.ledger}>
         {items.map((item, idx) => {
           const pct = Math.round((item.amount / totalSpent) * 100);
           const itemColor = item.color || defaultColors[idx % defaultColors.length];
+          const isLast = idx === items.length - 1;
 
           return (
-            <View key={idx} style={styles.legendItem}>
-              <View style={styles.legendHeader}>
-                <View style={styles.legendDotRow}>
-                  <View style={[styles.dot, { backgroundColor: itemColor }]} />
-                  <Text style={styles.legendName} numberOfLines={1}>
-                    {item.category.toUpperCase()}
-                  </Text>
-                </View>
-                <Text style={styles.legendPct}>{pct}%</Text>
+            <View key={idx} style={[styles.row, isLast && { borderBottomWidth: 0 }]}>
+              <View style={styles.leftGroup}>
+                <View style={[styles.swatch, { backgroundColor: itemColor }]} />
+                <Text style={styles.rowName} numberOfLines={1}>
+                  {item.category.toUpperCase()}
+                </Text>
               </View>
-              <Text style={styles.legendAmount}>{formatCurrency(item.amount, currency)}</Text>
+              <View style={styles.rightGroup}>
+                <Text style={styles.rowAmount}>
+                  {formatCurrency(item.amount, currency)}
+                </Text>
+                <Text style={styles.rowPct}>{pct}% SHARE</Text>
+              </View>
             </View>
           );
         })}
@@ -94,73 +101,96 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    gap: 12,
     marginBottom: 14,
+  },
+  titleBlock: {
+    flex: 1,
   },
   monoLabel: {
     ...typography.monoPrimary.label,
-    fontSize: 10,
+    fontSize: 9,
     color: colors.textMuted,
+    letterSpacing: 1.1,
   },
   title: {
     ...typography.display.md,
     fontSize: 18,
     color: colors.textPrimary,
-    marginTop: 2,
+    marginTop: 3,
+  },
+  totalBlock: {
+    alignItems: 'flex-end',
+    flexShrink: 0,
+  },
+  totalLabel: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8,
+    color: colors.textMuted,
+    letterSpacing: 1.2,
   },
   totalText: {
-    ...typography.monoPrimary.lg,
-    fontSize: 18,
+    ...typography.monoPrimary.sm,
+    fontSize: 14,
     color: colors.textPrimary,
+    marginTop: 3,
   },
   stackedBar: {
     flexDirection: 'row',
-    height: 12,
+    height: 10,
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 2,
     overflow: 'hidden',
-    marginBottom: 16,
+    marginBottom: 8,
   },
-  legendGrid: {
-    gap: 10,
+  ledger: {
+    marginTop: 4,
   },
-  legendItem: {
-    paddingBottom: 8,
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 9,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+    gap: 10,
   },
-  legendHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  legendDotRow: {
+  leftGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 9,
     flex: 1,
   },
-  dot: {
-    width: 8,
-    height: 8,
+  swatch: {
+    width: 10,
+    height: 10,
     borderRadius: 1,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    flexShrink: 0,
   },
-  legendName: {
+  rowName: {
     ...typography.monoPrimary.label,
     fontSize: 11,
     color: colors.textPrimary,
+    flex: 1,
   },
-  legendPct: {
-    ...typography.monoPrimary.sm,
-    fontSize: 11,
-    color: colors.textMuted,
+  rightGroup: {
+    alignItems: 'flex-end',
+    gap: 1,
+    flexShrink: 0,
   },
-  legendAmount: {
+  rowAmount: {
     ...typography.monoPrimary.sm,
     fontSize: 12,
-    color: colors.textSecondary,
-    marginTop: 2,
-    marginLeft: 14,
+    color: colors.textPrimary,
+  },
+  rowPct: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8,
+    color: colors.textMuted,
+    letterSpacing: 1,
   },
 });

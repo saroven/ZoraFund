@@ -298,7 +298,7 @@ class TransactionService
     /**
      * Get spending by category for a given period.
      */
-    public function getCategoryBreakdown(?string $from = null, ?string $to = null): Collection
+    public function getCategoryBreakdown(?string $from = null, ?string $to = null, mixed $userId = null): Collection
     {
         $from = $from ?? now()->startOfMonth()->toDateString();
         $to = $to ?? now()->endOfMonth()->toDateString();
@@ -306,6 +306,7 @@ class TransactionService
         return Transaction::with('category')
             ->select('category_id')
             ->selectRaw('SUM(amount) as total')
+            ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
             ->where('type', 'debit')
             ->whereBetween('transaction_date', [$from, $to])
             ->groupBy('category_id')
