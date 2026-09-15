@@ -90,8 +90,11 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   inputFocused: {
+    // NOTE: borderWidth must stay identical to the base style (1.5).
+    // RN includes borders in layout (no box-sizing), so 1.5 -> 2 shifts
+    // the field and its siblings by a pixel on every focus/blur — the
+    // "blink" seen on auth and form screens. Only the color changes here.
     borderColor: colors.primary,
-    borderWidth: 2,
   },
   inputError: {
     borderColor: colors.danger,
