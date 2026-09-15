@@ -24,6 +24,16 @@
         "EXPO_PUBLIC_API_URL": "https://api-staging.zorafund.app"
       }
     },
+    "preview-local": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk",
+        "gradleCommand": ":app:assembleRelease"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://192.168.160.18:8001"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "android": {
