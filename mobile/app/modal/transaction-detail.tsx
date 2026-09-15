@@ -35,7 +35,6 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
 import { useNetworkStore } from '../../src/store/networkStore';
-import { useAuthStore } from '../../src/store/authStore';
 import { useEntitlements } from '../../src/hooks/useEntitlements';
 import {
   useTransaction,
@@ -71,6 +70,44 @@ export default function TransactionDetailModal() {
     uploadReceiptMutation.isPending ||
     deleteReceiptMutation.isPending;
 
+  const handleUploadMediaAsset = useCallback(
+    (asset: ImagePicker.ImagePickerAsset) => {
+      if (!id) return;
+      uploadReceiptMutation.mutate(
+        {
+          transactionId: id,
+          fileUri: asset.uri,
+          filename: asset.fileName || 'receipt.jpg',
+          mimeType: asset.mimeType || 'image/jpeg',
+        },
+        {
+          onSuccess: () => setReceiptError(null),
+          onError: (err: any) => {
+            const msg = err.message || 'Could not upload receipt image.';
+            setReceiptError(msg);
+            Alert.alert('Upload Failed', msg);
+          },
+        }
+      );
+    },
+    [id, uploadReceiptMutation]
+  );
+
+  // Pick up photos captured in the in-app camera.
+  // NOTE: must stay above any early return to keep hook order stable.
+  useFocusEffect(
+    useCallback(() => {
+      const uri = useReceiptCaptureStore.getState().consumePendingUri();
+      if (uri) {
+        handleUploadMediaAsset({
+          uri,
+          fileName: uri.split('/').pop() || 'receipt.jpg',
+          mimeType: 'image/jpeg',
+        } as ImagePicker.ImagePickerAsset);
+      }
+    }, [handleUploadMediaAsset])
+  );
+
   if (isLoading || !transaction) {
     return (
       <View style={styles.loadingContainer}>
@@ -87,40 +124,6 @@ export default function TransactionDetailModal() {
   const handleEdit = () => {
     if (!id) return;
     router.replace({ pathname: '/modal/add-transaction', params: { id } });
-  };
-
-  // Pick up photos captured in the in-app camera.
-  useFocusEffect(
-    useCallback(() => {
-      const uri = useReceiptCaptureStore.getState().consumePendingUri();
-      if (uri) {
-        handleUploadMediaAsset({
-          uri,
-          fileName: uri.split('/').pop() || 'receipt.jpg',
-          mimeType: 'image/jpeg',
-        } as ImagePicker.ImagePickerAsset);
-      }
-    }, [])
-  );
-
-  const handleUploadMediaAsset = (asset: ImagePicker.ImagePickerAsset) => {
-    if (!id) return;
-    uploadReceiptMutation.mutate(
-      {
-        transactionId: id,
-        fileUri: asset.uri,
-        filename: asset.fileName || 'receipt.jpg',
-        mimeType: asset.mimeType || 'image/jpeg',
-      },
-      {
-        onSuccess: () => setReceiptError(null),
-        onError: (err: any) => {
-          const msg = err.message || 'Could not upload receipt image.';
-          setReceiptError(msg);
-          Alert.alert('Upload Failed', msg);
-        },
-      }
-    );
   };
 
   const handlePickReceipt = async () => {
