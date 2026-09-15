@@ -507,10 +507,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     borderRadius: 2,
     padding: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
+    boxShadow: '0px 4px 8px #00000066',
     elevation: 8,
   },
   dropdownHeader: {

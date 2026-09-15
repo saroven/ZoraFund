@@ -297,10 +297,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 4,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
+    boxShadow: `0px 4px 8px ${colors.primary}59`,
     elevation: 8,
   },
   logoLetter: {
@@ -347,10 +344,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     padding: 22,
     marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
+    boxShadow: '0px 10px 16px #00000066',
     elevation: 10,
   },
   errorBanner: {

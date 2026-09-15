@@ -1,6 +1,24 @@
 import { Platform } from 'react-native';
-import { useAuthStore } from '../store/authStore';
 import type { paths, components } from './schema';
+
+/**
+ * Auth integration without an import cycle.
+ * client.ts must not import the auth store (authStore imports the api
+ * client) — the store registers its accessors here at module load instead.
+ */
+type TokenProvider = () => string | null;
+type UnauthorizedHandler = () => void;
+
+let tokenProvider: TokenProvider = () => null;
+let unauthorizedHandler: UnauthorizedHandler = () => {};
+
+export function setAuthTokenProvider(fn: TokenProvider): void {
+  tokenProvider = fn;
+}
+
+export function setUnauthorizedHandler(fn: UnauthorizedHandler): void {
+  unauthorizedHandler = fn;
+}
 
 export type Schemas = components['schemas'];
 export type Account = Schemas['AccountResource'];
@@ -195,7 +213,7 @@ export class ZoraFundApiClient {
     options: RequestInit = {},
     requireIdempotency = false
   ): Promise<T> {
-    const token = useAuthStore.getState().token;
+    const token = tokenProvider();
 
     const headers: Record<string, string> = {
       Accept: 'application/json',
@@ -239,13 +257,13 @@ export class ZoraFundApiClient {
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
-          ...(useAuthStore.getState().token
-            ? { Authorization: `Bearer ${useAuthStore.getState().token}` }
+          ...(tokenProvider()
+            ? { Authorization: `Bearer ${tokenProvider()}` }
             : {}),
         },
       }).catch(() => {});
       // Clear local session
-      useAuthStore.getState().logout();
+      unauthorizedHandler();
       throw new Error('Your session has expired. Please log in again.');
     }
 

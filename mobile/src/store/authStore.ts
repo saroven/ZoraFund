@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
-import { api } from '../api/client';
+import { api, setAuthTokenProvider, setUnauthorizedHandler } from '../api/client';
 import type { components } from '../api/schema';
 import { useSecurityStore } from './securityStore';
 
@@ -179,3 +179,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     });
   },
 }));
+
+// Break the client <-> store import cycle: the api client calls back into
+// the store through these registered accessors instead of importing it.
+setAuthTokenProvider(() => useAuthStore.getState().token);
+setUnauthorizedHandler(() => {
+  useAuthStore.getState().logout();
+});

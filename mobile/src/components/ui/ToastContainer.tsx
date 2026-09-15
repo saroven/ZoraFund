@@ -220,10 +220,7 @@ const styles = StyleSheet.create({
     padding: 12,
     paddingHorizontal: 14,
     marginBottom: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.45,
-    shadowRadius: 10,
+    boxShadow: '0px 6px 10px #00000073',
     elevation: 12,
   },
   iconBox: {

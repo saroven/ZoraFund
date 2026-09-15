@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,493 +8,534 @@ import {
   Switch,
   Alert,
   ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { X, Bell, ShieldCheck, Mail, Smartphone, Check, Send } from 'lucide-react-native';
+import {
+  X,
+  Bell,
+  Scale,
+  Target,
+  TrendingUp,
+  Mail,
+  Smartphone,
+  Send,
+  RefreshCw,
+} from 'lucide-react-native';
 import {
   useNotificationRules,
   useUpdateNotificationRules,
   useTestPushNotification,
 } from '../../src/api/hooks/useNotifications';
 import { NotificationRule } from '../../src/api/client';
-import { Card } from '../../src/components/ui/Card';
-import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
-const DEFAULT_RULE_TYPES = [
+interface RuleMeta {
+  type: string;
+  label: string;
+  description: string;
+  icon: any;
+  tint: string;
+  defaultDays: number[];
+  defaultChannels: string[];
+}
+
+const RULE_META: RuleMeta[] = [
   {
     type: 'bill_due',
-    label: 'Bill & Subscription Reminders',
-    description: 'Get notified before upcoming recurring bills and utility payments are due.',
+    label: 'Bills & Subscriptions',
+    description: 'Reminders before recurring bills and utility payments are due.',
+    icon: Bell,
+    tint: colors.secondary,
     defaultDays: [3, 1, 0],
     defaultChannels: ['database', 'mail', 'fcm'],
   },
   {
     type: 'debt_emi',
-    label: 'Debt & EMI Paydown Alerts',
-    description: 'Receive alerts prior to debt installment due dates to avoid late fees.',
+    label: 'Debt & EMI Paydown',
+    description: 'Alerts before loan installment dates to avoid late fees.',
+    icon: Scale,
+    tint: colors.warning,
     defaultDays: [3, 1, 0],
     defaultChannels: ['database', 'mail', 'fcm'],
   },
   {
     type: 'goal_deadline',
     label: 'Savings Goal Milestones',
-    description: 'Track target savings dates and progress milestone updates.',
+    description: 'Target-date nudges and progress milestone updates.',
+    icon: Target,
+    tint: colors.income,
     defaultDays: [7, 3, 1],
     defaultChannels: ['database', 'fcm'],
   },
   {
     type: 'investment_maturity',
-    label: 'Investment Maturity Warnings',
-    description: 'Notifications when fixed deposits or investments reach maturity dates.',
+    label: 'Investment Maturity',
+    description: 'Warnings when deposits or investments reach maturity.',
+    icon: TrendingUp,
+    tint: colors.expense,
     defaultDays: [7, 3, 1],
     defaultChannels: ['database', 'mail', 'fcm'],
   },
 ];
 
+const LEAD_OPTIONS = [
+  { day: 7, label: '7D' },
+  { day: 3, label: '3D' },
+  { day: 1, label: '1D' },
+  { day: 0, label: 'DUE DAY' },
+];
+
+const CHANNEL_OPTIONS = [
+  { id: 'database', label: 'IN-APP', icon: Bell },
+  { id: 'mail', label: 'EMAIL', icon: Mail },
+  { id: 'fcm', label: 'PUSH', icon: Smartphone },
+];
+
+function buildDefaults(): Record<string, NotificationRule> {
+  const map: Record<string, NotificationRule> = {};
+  RULE_META.forEach((m) => {
+    map[m.type] = {
+      type: m.type,
+      enabled: true,
+      days_before: [...m.defaultDays],
+      channels: [...m.defaultChannels],
+      digest: 'daily',
+    };
+  });
+  return map;
+}
+
 export default function NotificationRulesModal() {
   const router = useRouter();
-  const { data: serverRules = [], isLoading, isError, refetch } = useNotificationRules();
+  const {
+    data: serverRules = [],
+    isFetching,
+    isError,
+    refetch,
+  } = useNotificationRules();
   const updateMutation = useUpdateNotificationRules();
   const testPushMutation = useTestPushNotification();
 
-  const [rulesState, setRulesState] = useState<Record<string, NotificationRule>>({});
-  // Safety net: if the rules request hangs (flaky device network, stalled
-  // connection with no timeout), stop showing the spinner and fall back to
-  // local defaults instead of blocking the screen forever.
-  const [loadTimedOut, setLoadTimedOut] = useState(false);
-
-  useEffect(() => {
-    setLoadTimedOut(false);
-    const timer = setTimeout(() => setLoadTimedOut(true), 12000);
-    return () => clearTimeout(timer);
-  }, []);
+  // Render instantly from local defaults; server data merges in when it
+  // arrives. There is deliberately no full-screen loader — the screen can
+  // never get stuck spinning on a slow or failed request.
+  const [rulesState, setRulesState] = useState<Record<string, NotificationRule>>(buildDefaults);
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     if (serverRules && serverRules.length > 0) {
-      const stateMap: Record<string, NotificationRule> = {};
+      const merged: Record<string, NotificationRule> = { ...buildDefaults() };
       serverRules.forEach((rule) => {
-        stateMap[rule.type] = { ...rule };
+        merged[rule.type] = { ...rule };
       });
-      setRulesState(stateMap);
-    } else {
-      const stateMap: Record<string, NotificationRule> = {};
-      DEFAULT_RULE_TYPES.forEach((item) => {
-        stateMap[item.type] = {
-          type: item.type,
-          enabled: true,
-          days_before: item.defaultDays,
-          channels: item.defaultChannels,
-          digest: 'daily',
-        };
-      });
-      setRulesState(stateMap);
+      setRulesState(merged);
     }
   }, [serverRules]);
 
-  const autoSaveRules = (nextState: Record<string, NotificationRule>) => {
-    setRulesState(nextState);
-    const payload = Object.values(nextState);
-    updateMutation.mutate(payload);
+  const activeCount = useMemo(
+    () => RULE_META.filter((m) => rulesState[m.type]?.enabled !== false).length,
+    [rulesState]
+  );
+
+  const persist = (next: Record<string, NotificationRule>) => {
+    setRulesState(next);
+    setSyncing(true);
+    updateMutation.mutate(Object.values(next), {
+      onSettled: () => setSyncing(false),
+    });
   };
 
-  const toggleRuleEnabled = (type: string) => {
-    const existing = rulesState[type] || {
-      type,
-      enabled: true,
-      days_before: [3, 1, 0],
-      channels: ['database', 'mail'],
-      digest: 'daily',
-    };
-    const nextState = {
-      ...rulesState,
-      [type]: {
-        ...existing,
-        enabled: !existing.enabled,
-      },
-    };
-    autoSaveRules(nextState);
+  const toggleEnabled = (type: string) => {
+    const existing = rulesState[type] ?? buildDefaults()[type];
+    persist({ ...rulesState, [type]: { ...existing, enabled: !existing.enabled } });
   };
 
-  const toggleLeadDay = (type: string, day: number) => {
+  const toggleDay = (type: string, day: number) => {
     const existing = rulesState[type];
     if (!existing) return;
     const days = existing.days_before || [];
-    const newDays = days.includes(day)
+    const next = days.includes(day)
       ? days.filter((d) => d !== day)
       : [...days, day].sort((a, b) => b - a);
-
-    const nextState = {
-      ...rulesState,
-      [type]: {
-        ...existing,
-        days_before: newDays,
-      },
-    };
-    autoSaveRules(nextState);
+    persist({ ...rulesState, [type]: { ...existing, days_before: next } });
   };
 
   const toggleChannel = (type: string, channel: string) => {
     const existing = rulesState[type];
     if (!existing) return;
     const channels = existing.channels || [];
-    const newChannels = channels.includes(channel)
+    const next = channels.includes(channel)
       ? channels.filter((c) => c !== channel)
       : [...channels, channel];
+    persist({ ...rulesState, [type]: { ...existing, channels: next } });
+  };
 
-    const nextState = {
-      ...rulesState,
-      [type]: {
-        ...existing,
-        channels: newChannels,
+  const sendTestPush = () => {
+    testPushMutation.mutate(undefined, {
+      onSuccess: (res: any) => {
+        const delivered = res?.data?.delivered ?? res?.delivered ?? 1;
+        Alert.alert('Push Alert Dispatched', `Test delivered to ${delivered} device(s).`);
       },
-    };
-    autoSaveRules(nextState);
+      onError: (err: any) => {
+        Alert.alert('Push Test Failed', err.message || 'Could not dispatch test push notification.');
+      },
+    });
   };
 
   return (
     <View style={styles.container}>
-      <View style={styles.handle} />
-
       {/* Header */}
       <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <View style={styles.headerSubtitleRow}>
-            <HeaderTag label="ALERT PREFERENCES" />
-            {updateMutation.isPending ? (
-              <View style={styles.autoSaveBadge}>
-                <ActivityIndicator size="small" color={colors.primary} style={{ transform: [{ scale: 0.65 }] }} />
-                <Text style={styles.autoSaveText}>SAVING...</Text>
-              </View>
-            ) : (
-              <View style={styles.autoSaveBadgeSuccess}>
-                <Check size={11} color={colors.primary} />
-                <Text style={styles.autoSaveTextSuccess}>AUTO-SAVED</Text>
-              </View>
-            )}
+        <View style={styles.headerLeft}>
+          <Text style={styles.eyebrow}>NOTIFICATION COMMAND</Text>
+          <Text style={styles.title}>Alerts & Reminders</Text>
+          <View style={styles.statusRow}>
+            <View
+              style={[
+                styles.statusPill,
+                isError ? styles.statusPillError : styles.statusPillOk,
+              ]}
+            >
+              {isFetching || syncing ? (
+                <ActivityIndicator
+                  size="small"
+                  color={colors.primary}
+                  style={{ transform: [{ scale: 0.6 }] }}
+                />
+              ) : null}
+              <Text
+                style={[
+                  styles.statusText,
+                  isError ? styles.statusTextError : styles.statusTextOk,
+                ]}
+              >
+                {isError ? 'OFFLINE' : isFetching || syncing ? 'SYNCING' : 'SYNCED'}
+              </Text>
+            </View>
+            <Text style={styles.activeCount}>
+              {activeCount} OF {RULE_META.length} ACTIVE
+            </Text>
           </View>
-          <Text style={styles.headerTitle}>Notification Rules</Text>
         </View>
         <TouchableOpacity
           onPress={() => router.back()}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityLabel="Close notification rules"
+          accessibilityLabel="Close notification settings"
         >
           <X size={22} color={colors.textMuted} />
         </TouchableOpacity>
       </View>
 
-      {isLoading && !loadTimedOut && Object.keys(rulesState).length === 0 ? (
-        <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
-      ) : (
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {isError ? (
-            <TouchableOpacity style={styles.offlineBox} onPress={() => refetch()} activeOpacity={0.8}>
-              <Text style={styles.offlineText}>
-                Couldn't reach the server — showing defaults. Tap to retry.
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-          <View style={styles.introBox}>
-            <ShieldCheck size={16} color={colors.primary} />
-            <Text style={styles.introText}>
-              Configure alert lead times and delivery channels. Preferences auto-save instantly on every change.
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={isFetching}
+            onRefresh={refetch}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
+      >
+        {isError ? (
+          <TouchableOpacity
+            style={styles.offlineBox}
+            onPress={() => refetch()}
+            activeOpacity={0.8}
+          >
+            <RefreshCw size={13} color={colors.danger} />
+            <Text style={styles.offlineText}>
+              SERVER UNREACHABLE — SHOWING LAST KNOWN SETTINGS. TAP TO RETRY.
             </Text>
-          </View>
+          </TouchableOpacity>
+        ) : null}
 
-          {DEFAULT_RULE_TYPES.map((item) => {
-            const rule = rulesState[item.type] || {
-              type: item.type,
-              enabled: true,
-              days_before: item.defaultDays,
-              channels: item.defaultChannels,
-            };
+        {RULE_META.map((meta) => {
+          const Icon = meta.icon;
+          const rule = rulesState[meta.type];
+          const isEnabled = rule?.enabled !== false;
+          const days = rule?.days_before || [];
+          const channels = rule?.channels || [];
 
-            const isEnabled = rule.enabled !== false;
-            const daysBefore = rule.days_before || [];
-            const channels = rule.channels || [];
-
-            return (
-              <Card key={`rule-${item.type}`} style={[styles.ruleCard, !isEnabled && styles.ruleCardDisabled]}>
-                <View style={styles.cardTopRow}>
-                  <View style={{ flex: 1, paddingRight: 12 }}>
-                    <Text style={styles.ruleTitle}>{item.label}</Text>
-                    <Text style={styles.ruleDesc}>{item.description}</Text>
-                  </View>
-                  <Switch
-                    value={isEnabled}
-                    onValueChange={() => toggleRuleEnabled(item.type)}
-                    trackColor={{ false: colors.border, true: `${colors.primary}80` }}
-                    thumbColor={isEnabled ? colors.primary : colors.textMuted}
-                  />
-                </View>
-
-                {isEnabled && (
-                  <View style={styles.controlsSection}>
-                    {/* Lead Days Selector */}
-                    <Text style={styles.sectionLabel}>ALERT LEAD TIME:</Text>
-                    <View style={styles.pillRow}>
-                      {[
-                        { day: 7, label: '7 Days Before' },
-                        { day: 3, label: '3 Days Before' },
-                        { day: 1, label: '1 Day Before' },
-                        { day: 0, label: 'Due Day' },
-                      ].map((lead) => {
-                        const active = daysBefore.includes(lead.day);
-                        return (
-                          <TouchableOpacity
-                            key={`lead-${item.type}-${lead.day}`}
-                            style={[styles.leadPill, active && styles.leadPillActive]}
-                            onPress={() => toggleLeadDay(item.type, lead.day)}
-                          >
-                            <Text style={[styles.leadPillText, active && styles.leadPillTextActive]}>
-                              {lead.label}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </View>
-
-                    {/* Delivery Channels Selector */}
-                    <Text style={[styles.sectionLabel, { marginTop: 10 }]}>DELIVERY CHANNELS:</Text>
-                    <View style={styles.channelRow}>
-                      <TouchableOpacity
-                        style={[styles.channelChip, channels.includes('database') && styles.channelChipActive]}
-                        onPress={() => toggleChannel(item.type, 'database')}
-                      >
-                        <Bell size={12} color={channels.includes('database') ? colors.primary : colors.textMuted} />
-                        <Text style={[styles.channelChipText, channels.includes('database') && styles.channelChipTextActive]}>
-                          IN-APP
-                        </Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={[styles.channelChip, channels.includes('mail') && styles.channelChipActive]}
-                        onPress={() => toggleChannel(item.type, 'mail')}
-                      >
-                        <Mail size={12} color={channels.includes('mail') ? colors.primary : colors.textMuted} />
-                        <Text style={[styles.channelChipText, channels.includes('mail') && styles.channelChipTextActive]}>
-                          EMAIL
-                        </Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={[styles.channelChip, channels.includes('fcm') && styles.channelChipActive]}
-                        onPress={() => toggleChannel(item.type, 'fcm')}
-                      >
-                        <Smartphone size={12} color={channels.includes('fcm') ? colors.primary : colors.textMuted} />
-                        <Text style={[styles.channelChipText, channels.includes('fcm') && styles.channelChipTextActive]}>
-                          PUSH
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                )}
-              </Card>
-            );
-          })}
-
-          {/* Test Push Diagnostic Card */}
-          <Card style={styles.testCard}>
-            <View style={styles.testHeaderRow}>
-              <View style={styles.testIconBadge}>
-                <Smartphone size={15} color={colors.primary} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.testCardTitle}>REAL-TIME PUSH DIAGNOSTIC</Text>
-                <Text style={styles.testCardSubtext}>Active Registered Device</Text>
-              </View>
-            </View>
-
-            <Text style={styles.testCardDesc}>
-              Dispatch a test push notification to verify FCM registration and mobile drawer alert delivery.
-            </Text>
-
-            <TouchableOpacity
-              style={styles.testButton}
-              onPress={() => {
-                testPushMutation.mutate(undefined, {
-                  onSuccess: (res: any) => {
-                    const data = res?.data || res;
-                    Alert.alert(
-                      'Push Alert Dispatched',
-                      `Successfully created in-app notification and delivered test to ${data?.delivered ?? 1} device(s).`
-                    );
-                  },
-                  onError: (err: any) => {
-                    Alert.alert('Push Test Failed', err.message || 'Could not dispatch test push notification.');
-                  },
-                });
-              }}
-              disabled={testPushMutation.isPending}
-              activeOpacity={0.8}
+          return (
+            <View
+              key={meta.type}
+              style={[styles.card, !isEnabled && styles.cardDisabled]}
             >
-              {testPushMutation.isPending ? (
-                <ActivityIndicator size="small" color={colors.primary} />
-              ) : (
-                <>
-                  <Send size={13} color={colors.primary} style={{ marginRight: 6 }} />
-                  <Text style={styles.testButtonText}>SEND TEST PUSH ALERT</Text>
-                </>
+              <View style={styles.cardTop}>
+                <View style={[styles.iconMark, { backgroundColor: `${meta.tint}18` }]}>
+                  <Icon size={15} color={meta.tint} />
+                </View>
+                <View style={styles.cardTitles}>
+                  <Text style={styles.cardTitle} numberOfLines={1}>
+                    {meta.label}
+                  </Text>
+                  <Text style={styles.cardDesc} numberOfLines={2}>
+                    {meta.description}
+                  </Text>
+                </View>
+                <Switch
+                  value={isEnabled}
+                  onValueChange={() => toggleEnabled(meta.type)}
+                  trackColor={{ false: colors.border, true: `${colors.primary}80` }}
+                  thumbColor={isEnabled ? colors.primary : colors.textMuted}
+                />
+              </View>
+
+              {isEnabled && (
+                <View style={styles.controls}>
+                  <Text style={styles.controlLabel}>REMIND ME</Text>
+                  <View style={styles.pillRow}>
+                    {LEAD_OPTIONS.map((opt) => {
+                      const active = days.includes(opt.day);
+                      return (
+                        <TouchableOpacity
+                          key={`${meta.type}-${opt.day}`}
+                          style={[styles.leadPill, active && styles.leadPillActive]}
+                          onPress={() => toggleDay(meta.type, opt.day)}
+                          activeOpacity={0.75}
+                        >
+                          <Text
+                            style={[
+                              styles.leadPillText,
+                              active && styles.leadPillTextActive,
+                            ]}
+                          >
+                            {opt.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+
+                  <Text style={[styles.controlLabel, { marginTop: 10 }]}>SEND VIA</Text>
+                  <View style={styles.pillRow}>
+                    {CHANNEL_OPTIONS.map((ch) => {
+                      const ChIcon = ch.icon;
+                      const active = channels.includes(ch.id);
+                      return (
+                        <TouchableOpacity
+                          key={`${meta.type}-${ch.id}`}
+                          style={[styles.chanChip, active && styles.chanChipActive]}
+                          onPress={() => toggleChannel(meta.type, ch.id)}
+                          activeOpacity={0.75}
+                        >
+                          <ChIcon
+                            size={12}
+                            color={active ? colors.primary : colors.textMuted}
+                          />
+                          <Text
+                            style={[
+                              styles.chanChipText,
+                              active && styles.chanChipTextActive,
+                            ]}
+                          >
+                            {ch.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
               )}
-            </TouchableOpacity>
-          </Card>
-        </ScrollView>
-      )}
+            </View>
+          );
+        })}
+
+        {/* Push diagnostic */}
+        <View style={styles.testCard}>
+          <View style={styles.testTop}>
+            <View style={styles.iconMark}>
+              <Smartphone size={15} color={colors.primary} />
+            </View>
+            <View style={styles.cardTitles}>
+              <Text style={styles.cardTitle}>Push Diagnostic</Text>
+              <Text style={styles.cardDesc}>Verify delivery to this device.</Text>
+            </View>
+          </View>
+          <TouchableOpacity
+            style={styles.testButton}
+            onPress={sendTestPush}
+            disabled={testPushMutation.isPending}
+            activeOpacity={0.8}
+          >
+            {testPushMutation.isPending ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <>
+                <Send size={13} color={colors.primary} />
+                <Text style={styles.testButtonText}>SEND TEST PUSH</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  handle: {
-    width: 36,
-    height: 3,
-    backgroundColor: colors.border,
-    alignSelf: 'center',
-    marginTop: 12,
-    marginBottom: 8,
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     paddingHorizontal: 20,
-    paddingBottom: 14,
+    paddingTop: 14,
+    paddingBottom: 12,
     borderBottomWidth: 2,
     borderBottomColor: colors.borderStrong,
   },
-  headerSubtitleRow: {
+  headerLeft: {
+    flex: 1,
+    paddingRight: 12,
+  },
+  eyebrow: {
+    ...typography.monoPrimary.label,
+    fontSize: 9,
+    color: colors.textMuted,
+    letterSpacing: 1.2,
+  },
+  title: {
+    ...typography.display.md,
+    fontSize: 19,
+    color: colors.textPrimary,
+    marginTop: 2,
+  },
+  statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 2,
+    marginTop: 6,
   },
-  headerSubtitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.primary,
-  },
-  autoSaveBadge: {
+  statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: `${colors.primary}15`,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
     borderRadius: 2,
+    borderWidth: 1,
   },
-  autoSaveText: {
+  statusPillOk: {
+    backgroundColor: 'rgba(56,189,248,0.12)',
+    borderColor: 'rgba(56,189,248,0.35)',
+  },
+  statusPillError: {
+    backgroundColor: 'rgba(244,63,94,0.12)',
+    borderColor: 'rgba(244,63,94,0.45)',
+  },
+  statusText: {
     ...typography.monoPrimary.tiny,
-    fontSize: 8.5,
-    color: colors.primary,
+    fontSize: 8,
+    letterSpacing: 1,
   },
-  autoSaveBadgeSuccess: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: `${colors.primary}15`,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 2,
+  statusTextOk: {
+    color: colors.secondary,
   },
-  autoSaveTextSuccess: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8.5,
-    color: colors.primary,
+  statusTextError: {
+    color: colors.danger,
     fontWeight: '700',
   },
-  headerTitle: {
-    ...typography.heading.lg,
-    color: colors.textPrimary,
+  activeCount: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8,
+    color: colors.textMuted,
+    letterSpacing: 1,
   },
   content: {
     padding: 16,
-    paddingBottom: 50,
+    paddingBottom: 48,
   },
-  introBox: {
+  offlineBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    padding: 12,
-    borderRadius: 2,
-    backgroundColor: `${colors.primary}12`,
-    borderWidth: 1,
-    borderColor: `${colors.primary}40`,
-    marginBottom: 14,
-  },
-  offlineBox: {
     padding: 12,
     borderRadius: 2,
     backgroundColor: `${colors.danger}12`,
     borderWidth: 1,
     borderColor: `${colors.danger}55`,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   offlineText: {
     ...typography.monoPrimary.tiny,
+    flex: 1,
     fontSize: 9,
     color: colors.danger,
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
+    lineHeight: 14,
   },
-  introText: {
-    ...typography.body.sm,
-    color: colors.textPrimary,
-    fontSize: 12,
-    flex: 1,
-  },
-  ruleCard: {
-    padding: 14,
-    marginBottom: 12,
+  card: {
+    backgroundColor: colors.surface,
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
+    borderRadius: 2,
+    padding: 14,
+    marginBottom: 12,
   },
-  ruleCardDisabled: {
-    opacity: 0.6,
+  cardDisabled: {
+    opacity: 0.55,
   },
-  cardTopRow: {
+  cardTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 10,
   },
-  ruleTitle: {
-    ...typography.heading.sm,
-    fontSize: 14,
+  iconMark: {
+    width: 34,
+    height: 34,
+    borderRadius: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: `${colors.primary}15`,
+  },
+  cardTitles: {
+    flex: 1,
+    gap: 2,
+    paddingRight: 4,
+  },
+  cardTitle: {
+    ...typography.heading.card,
     color: colors.textPrimary,
-    marginBottom: 2,
   },
-  ruleDesc: {
+  cardDesc: {
     ...typography.body.sm,
-    fontSize: 11.5,
+    fontSize: 11,
     color: colors.textMuted,
-    lineHeight: 16,
+    lineHeight: 15,
   },
-  controlsSection: {
+  controls: {
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: colors.borderStrong,
+    borderTopColor: colors.border,
   },
-  sectionLabel: {
+  controlLabel: {
     ...typography.monoPrimary.tiny,
-    fontSize: 9,
+    fontSize: 8,
     color: colors.textMuted,
-    marginBottom: 6,
+    letterSpacing: 1.2,
+    marginBottom: 7,
   },
   pillRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: 7,
   },
   leadPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
     borderRadius: 2,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
@@ -504,81 +545,49 @@ const styles = StyleSheet.create({
   },
   leadPillText: {
     ...typography.monoPrimary.tiny,
-    fontSize: 9.5,
+    fontSize: 9,
     color: colors.textMuted,
   },
   leadPillTextActive: {
     color: colors.background,
     fontWeight: '800',
   },
-  channelRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  channelChip: {
+  chanChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
     borderRadius: 2,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.borderStrong,
   },
-  channelChipActive: {
+  chanChipActive: {
     borderColor: colors.primary,
     backgroundColor: `${colors.primary}15`,
   },
-  channelChipText: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9.5,
-    color: colors.textMuted,
-  },
-  channelChipTextActive: {
-    color: colors.primary,
-    fontWeight: '700',
-  },
-
-  /* Test Push Card & Button Styles */
-  testCard: {
-    padding: 14,
-    marginTop: 4,
-    marginBottom: 16,
-    borderWidth: 1.5,
-    borderColor: `${colors.primary}45`,
-    backgroundColor: `${colors.primary}08`,
-  },
-  testHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 8,
-  },
-  testIconBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 4,
-    backgroundColor: `${colors.primary}20`,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  testCardTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.primary,
-    letterSpacing: 1.1,
-  },
-  testCardSubtext: {
+  chanChipText: {
     ...typography.monoPrimary.tiny,
     fontSize: 9,
     color: colors.textMuted,
   },
-  testCardDesc: {
-    ...typography.body.sm,
-    fontSize: 11.5,
-    color: colors.textMuted,
-    lineHeight: 16,
+  chanChipTextActive: {
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  testCard: {
+    backgroundColor: colors.surface,
+    borderWidth: 1.5,
+    borderColor: `${colors.primary}45`,
+    borderRadius: 2,
+    padding: 14,
+    marginTop: 2,
+  },
+  testTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
     marginBottom: 12,
   },
   testButton: {
@@ -587,6 +596,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 7,
     backgroundColor: `${colors.primary}18`,
     borderWidth: 1.5,
     borderColor: colors.primary,
@@ -594,7 +604,7 @@ const styles = StyleSheet.create({
   testButtonText: {
     ...typography.monoPrimary.label,
     color: colors.primary,
-    fontSize: 11.5,
+    fontSize: 11,
     letterSpacing: 1.2,
     fontWeight: '700',
   },
