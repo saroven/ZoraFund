@@ -1771,6 +1771,20 @@ export interface components {
             id?: string;
             /** @example City Bank Credit Card */
             name?: string;
+            /** @example credit_card */
+            type?: string;
+            /** @example City Bank */
+            lender?: string | null;
+            /**
+             * Format: double
+             * @example 50000
+             */
+            total_amount?: number;
+            /**
+             * Format: double
+             * @example 50000
+             */
+            original_balance?: number;
             /**
              * Format: double
              * @example 35000
@@ -1778,9 +1792,14 @@ export interface components {
             current_balance?: number;
             /**
              * Format: double
-             * @example 50000
+             * @example 15000
              */
-            original_balance?: number;
+            paid_amount?: number;
+            /**
+             * Format: double
+             * @example 30
+             */
+            progress_percentage?: number;
             /**
              * Format: double
              * @example 18.5
@@ -1802,9 +1821,16 @@ export interface components {
              */
             start_date?: string;
             /** @example 24 */
-            tenure_months?: number;
+            tenure_months?: number | null;
+            /** Format: date-time */
+            last_paid_at?: string | null;
+            /** @example false */
+            is_overdue?: boolean;
+            /** @example 12 */
+            days_until_due?: number | null;
             /** @enum {string} */
             status?: "active" | "paid_off";
+            notes?: string | null;
         };
         StoreDebtRequest: {
             /** @example Auto Loan */
@@ -1873,31 +1899,41 @@ export interface components {
             /** @example true */
             success?: boolean;
             data?: {
-                /** @example avalanche */
-                strategy?: string;
-                /**
-                 * Format: double
-                 * @example 5000
-                 */
-                extra_monthly?: number;
-                /**
-                 * Format: double
-                 * @example 485000
-                 */
-                total_debt?: number;
-                /**
-                 * Format: double
-                 * @example 48200
-                 */
-                total_interest_paid?: number;
-                /** @example 22 */
-                months_to_debt_free?: number;
-                /**
-                 * Format: date
-                 * @example 2028-07-01
-                 */
-                debt_free_date?: string;
+                snowball?: components["schemas"]["DebtSimulationResult"];
+                avalanche?: components["schemas"]["DebtSimulationResult"];
             };
+        };
+        DebtSimulationResult: {
+            /** @example avalanche */
+            strategy?: string;
+            /** @example true */
+            feasible?: boolean;
+            /** @example 22 */
+            months?: number;
+            /** @example Jul 2028 */
+            debt_free_date?: string | null;
+            /**
+             * Format: double
+             * @example 48200
+             */
+            total_interest?: number;
+            /**
+             * Format: double
+             * @example 533200
+             */
+            total_paid?: number;
+            /**
+             * Format: double
+             * @example 485000
+             */
+            starting_total?: number;
+            /**
+             * Format: double
+             * @example 5000
+             */
+            extra_monthly?: number;
+            payoff_order?: Record<string, never>[];
+            series?: Record<string, never>[];
         };
         DebtListResponse: {
             /** @example true */

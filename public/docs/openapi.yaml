@@ -3054,14 +3054,33 @@ components:
         name:
           type: string
           example: 'City Bank Credit Card'
-        current_balance:
+        type:
+          type: string
+          example: credit_card
+        lender:
+          type: string
+          nullable: true
+          example: 'City Bank'
+        total_amount:
           type: number
           format: double
-          example: 35000.0
+          example: 50000.0
         original_balance:
           type: number
           format: double
           example: 50000.0
+        current_balance:
+          type: number
+          format: double
+          example: 35000.0
+        paid_amount:
+          type: number
+          format: double
+          example: 15000.0
+        progress_percentage:
+          type: number
+          format: double
+          example: 30.0
         interest_rate:
           type: number
           format: double
@@ -3080,12 +3099,27 @@ components:
           example: '2026-01-15'
         tenure_months:
           type: integer
+          nullable: true
           example: 24
+        last_paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_overdue:
+          type: boolean
+          example: false
+        days_until_due:
+          type: integer
+          nullable: true
+          example: 12
         status:
           type: string
           enum:
             - active
             - paid_off
+        notes:
+          type: string
+          nullable: true
     StoreDebtRequest:
       type: object
       required:
@@ -3169,28 +3203,50 @@ components:
         data:
           type: object
           properties:
-            strategy:
-              type: string
-              example: avalanche
-            extra_monthly:
-              type: number
-              format: double
-              example: 5000.0
-            total_debt:
-              type: number
-              format: double
-              example: 485000.0
-            total_interest_paid:
-              type: number
-              format: double
-              example: 48200.0
-            months_to_debt_free:
-              type: integer
-              example: 22
-            debt_free_date:
-              type: string
-              format: date
-              example: '2028-07-01'
+            snowball:
+              $ref: '#/components/schemas/DebtSimulationResult'
+            avalanche:
+              $ref: '#/components/schemas/DebtSimulationResult'
+    DebtSimulationResult:
+      type: object
+      properties:
+        strategy:
+          type: string
+          example: avalanche
+        feasible:
+          type: boolean
+          example: true
+        months:
+          type: integer
+          example: 22
+        debt_free_date:
+          type: string
+          nullable: true
+          example: 'Jul 2028'
+        total_interest:
+          type: number
+          format: double
+          example: 48200.0
+        total_paid:
+          type: number
+          format: double
+          example: 533200.0
+        starting_total:
+          type: number
+          format: double
+          example: 485000.0
+        extra_monthly:
+          type: number
+          format: double
+          example: 5000.0
+        payoff_order:
+          type: array
+          items:
+            type: object
+        series:
+          type: array
+          items:
+            type: object
     DebtListResponse:
       type: object
       properties:

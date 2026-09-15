@@ -4560,15 +4560,39 @@
                         "type": "string",
                         "example": "City Bank Credit Card"
                     },
-                    "current_balance": {
+                    "type": {
+                        "type": "string",
+                        "example": "credit_card"
+                    },
+                    "lender": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "City Bank"
+                    },
+                    "total_amount": {
                         "type": "number",
                         "format": "double",
-                        "example": 35000
+                        "example": 50000
                     },
                     "original_balance": {
                         "type": "number",
                         "format": "double",
                         "example": 50000
+                    },
+                    "current_balance": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 35000
+                    },
+                    "paid_amount": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 15000
+                    },
+                    "progress_percentage": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 30
                     },
                     "interest_rate": {
                         "type": "number",
@@ -4592,7 +4616,22 @@
                     },
                     "tenure_months": {
                         "type": "integer",
+                        "nullable": true,
                         "example": 24
+                    },
+                    "last_paid_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "is_overdue": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "days_until_due": {
+                        "type": "integer",
+                        "nullable": true,
+                        "example": 12
                     },
                     "status": {
                         "type": "string",
@@ -4600,6 +4639,10 @@
                             "active",
                             "paid_off"
                         ]
+                    },
+                    "notes": {
+                        "type": "string",
+                        "nullable": true
                     }
                 }
             },
@@ -4711,34 +4754,66 @@
                     "data": {
                         "type": "object",
                         "properties": {
-                            "strategy": {
-                                "type": "string",
-                                "example": "avalanche"
+                            "snowball": {
+                                "$ref": "#/components/schemas/DebtSimulationResult"
                             },
-                            "extra_monthly": {
-                                "type": "number",
-                                "format": "double",
-                                "example": 5000
-                            },
-                            "total_debt": {
-                                "type": "number",
-                                "format": "double",
-                                "example": 485000
-                            },
-                            "total_interest_paid": {
-                                "type": "number",
-                                "format": "double",
-                                "example": 48200
-                            },
-                            "months_to_debt_free": {
-                                "type": "integer",
-                                "example": 22
-                            },
-                            "debt_free_date": {
-                                "type": "string",
-                                "format": "date",
-                                "example": "2028-07-01"
+                            "avalanche": {
+                                "$ref": "#/components/schemas/DebtSimulationResult"
                             }
+                        }
+                    }
+                }
+            },
+            "DebtSimulationResult": {
+                "type": "object",
+                "properties": {
+                    "strategy": {
+                        "type": "string",
+                        "example": "avalanche"
+                    },
+                    "feasible": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "months": {
+                        "type": "integer",
+                        "example": 22
+                    },
+                    "debt_free_date": {
+                        "type": "string",
+                        "nullable": true,
+                        "example": "Jul 2028"
+                    },
+                    "total_interest": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 48200
+                    },
+                    "total_paid": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 533200
+                    },
+                    "starting_total": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 485000
+                    },
+                    "extra_monthly": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 5000
+                    },
+                    "payoff_order": {
+                        "type": "array",
+                        "items": {
+                            "type": "object"
+                        }
+                    },
+                    "series": {
+                        "type": "array",
+                        "items": {
+                            "type": "object"
                         }
                     }
                 }

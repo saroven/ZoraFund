@@ -4,15 +4,14 @@ import { useRouter } from 'expo-router';
 import { Clock, AlertTriangle, Scale } from 'lucide-react-native';
 import { useDashboard } from '../../api/hooks/useDashboard';
 import { RecurringItem } from '../recurring/RecurringItem';
+import { DebtItem } from '../debts/DebtItem';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
-import { formatCurrency } from '../../utils/currency';
-import { formatDate } from '../../utils/dates';
-import type { Recurring } from '../../api/client';
+import type { Recurring, Debt } from '../../api/client';
 
 interface UpcomingCommitmentsWidgetProps {
   items?: Recurring[];
-  debts?: any[];
+  debts?: Debt[];
 }
 
 export function UpcomingCommitmentsWidget({ items, debts }: UpcomingCommitmentsWidgetProps) {
@@ -70,9 +69,11 @@ export function UpcomingCommitmentsWidget({ items, debts }: UpcomingCommitmentsW
 
       {upcomingDebts.length > 0 && (
         <>
-          <View style={styles.debtHeaderRow}>
-            <Scale size={12} color={colors.warning} />
-            <Text style={styles.sectionLabel}>DEBT PAYMENTS DUE</Text>
+          <View style={styles.debtSubHeader}>
+            <View style={styles.labelRow}>
+              <Scale size={12} color={colors.warning} />
+              <Text style={styles.sectionLabel}>DEBT PAYMENTS DUE</Text>
+            </View>
             <TouchableOpacity onPress={() => router.push('/(tabs)/debts')} activeOpacity={0.7}>
               <Text style={styles.seeAllText}>VIEW DEBTS →</Text>
             </TouchableOpacity>
@@ -86,26 +87,13 @@ export function UpcomingCommitmentsWidget({ items, debts }: UpcomingCommitmentsW
             </View>
           )}
           <View style={styles.ledgerContainer}>
-            {upcomingDebts.map((debt: any) => (
-              <TouchableOpacity
+            {upcomingDebts.map((debt: any, index: number) => (
+              <DebtItem
                 key={debt.id}
-                style={styles.debtRow}
-                activeOpacity={0.75}
-                onPress={() => router.push({ pathname: '/modal/debt-detail', params: { id: debt.id } })}
-              >
-                <View style={styles.debtInfo}>
-                  <Text style={styles.debtName} numberOfLines={1}>
-                    {debt.name}
-                  </Text>
-                  <Text style={styles.debtMeta}>
-                    {debt.next_payment_date ? formatDate(debt.next_payment_date) : 'No date'}
-                    {debt.is_overdue ? ' • OVERDUE' : ''}
-                  </Text>
-                </View>
-                <Text style={[styles.debtAmount, debt.is_overdue && { color: colors.danger }]}>
-                  {formatCurrency(debt.minimum_payment ?? 0)}
-                </Text>
-              </TouchableOpacity>
+                item={debt}
+                isLast={index === upcomingDebts.length - 1}
+                onPress={(d) => router.push({ pathname: '/modal/debt-detail', params: { id: d.id } })}
+              />
             ))}
           </View>
         </>
@@ -167,41 +155,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 10,
   },
-  debtHeaderRow: {
+  debtSubHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginTop: 6,
-    marginBottom: 4,
-  },
-  debtRow: {
-    flexDirection: 'row',
     alignItems: 'center',
-    padding: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
-  },
-  debtInfo: {
-    flex: 1,
-    minWidth: 0,
-  },
-  debtName: {
-    ...typography.monoPrimary.sm,
-    fontWeight: '600',
-    marginRight: 6,
-  },
-  debtMeta: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textSecondary,
-    marginLeft: 6,
-    flexWrap: 'wrap',
-  },
-  debtAmount: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textPrimary,
-    fontWeight: '600',
-    textAlign: 'right',
-    minWidth: 56,
+    marginTop: 14,
+    marginBottom: 8,
   },
   ledgerContainer: {
     backgroundColor: colors.surface,
