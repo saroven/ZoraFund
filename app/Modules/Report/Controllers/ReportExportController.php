@@ -191,7 +191,7 @@ class ReportExportController extends Controller
             'accounts' => $accounts,
             'debtSummary' => $debtSummary,
             'recentDebts' => $recentDebts,
-            'monthlyTotals' => $this->transactionService->getMonthlyTotals(),
+            'monthlyTotals' => $this->transactionService->getMonthlyTotals(null, null, auth()->id()),
         ]);
     }
 

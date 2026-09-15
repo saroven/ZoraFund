@@ -3120,6 +3120,18 @@ components:
         notes:
           type: string
           nullable: true
+        payments:
+          type: array
+          items:
+            type: object
+        created_at:
+          type: string
+          format: date-time
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
     StoreDebtRequest:
       type: object
       required:
@@ -3533,6 +3545,15 @@ components:
                   category_name: { type: string, example: Groceries }
                   category_color: { type: string, example: '#10B981' }
                   total: { type: number, format: double, example: 12500.0 }
+            monthly_trend:
+              type: array
+              items:
+                type: object
+                properties:
+                  month: { type: string, example: 2026-04 }
+                  income: { type: number, format: double, example: 95000.0 }
+                  expense: { type: number, format: double, example: 38000.0 }
+                  net: { type: number, format: double, example: 57000.0 }
             health_score:
               type: object
               properties:

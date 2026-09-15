@@ -8,6 +8,7 @@ import { formatCurrency } from '../../utils/currency';
 interface CashflowComparisonChartProps {
   monthlyIncome: number;
   monthlyExpenses: number;
+  periodLabel?: string;
   currency?: string;
 }
 
@@ -19,10 +20,21 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 export function CashflowComparisonChart({
   monthlyIncome = 0,
   monthlyExpenses = 0,
+  periodLabel,
   currency = 'BDT',
 }: CashflowComparisonChartProps) {
   if (monthlyIncome <= 0 && monthlyExpenses <= 0) {
-    return null;
+    return (
+      <View style={styles.container}>
+        <Text style={styles.monoLabel}>
+          CASHFLOW VELOCITY COMPARISON{periodLabel ? ` · ${periodLabel}` : ''}
+        </Text>
+        <Text style={styles.title}>Inflow vs Outflow</Text>
+        <Text style={styles.emptyText}>
+          No cashflow recorded{periodLabel ? ` for ${periodLabel}` : ' yet'}.
+        </Text>
+      </View>
+    );
   }
 
   const total = monthlyIncome + monthlyExpenses;
@@ -39,7 +51,9 @@ export function CashflowComparisonChart({
       {/* ── Header ───────────────────────────────────────────── */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.monoLabel}>CASHFLOW VELOCITY COMPARISON</Text>
+          <Text style={styles.monoLabel}>
+            CASHFLOW VELOCITY COMPARISON{periodLabel ? ` · ${periodLabel}` : ''}
+          </Text>
           <Text style={styles.title}>Inflow vs Outflow</Text>
         </View>
         <View style={[styles.badge, isPositive ? styles.badgePositive : styles.badgeNegative]}>
@@ -241,5 +255,13 @@ const styles = StyleSheet.create({
   legendPct: {
     ...typography.monoPrimary.tiny,
     color: colors.textMuted,
+  },
+  emptyText: {
+    ...typography.body.sm,
+    color: colors.textMuted,
+    marginTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 12,
   },
 });

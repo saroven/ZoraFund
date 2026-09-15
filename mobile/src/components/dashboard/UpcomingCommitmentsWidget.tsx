@@ -7,6 +7,7 @@ import { RecurringItem } from '../recurring/RecurringItem';
 import { DebtItem } from '../debts/DebtItem';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
+import { formatCurrency } from '../../utils/currency';
 import type { Recurring, Debt } from '../../api/client';
 
 interface UpcomingCommitmentsWidgetProps {
@@ -17,8 +18,8 @@ interface UpcomingCommitmentsWidgetProps {
 export function UpcomingCommitmentsWidget({ items, debts }: UpcomingCommitmentsWidgetProps) {
   const router = useRouter();
   const { data: dashboard } = useDashboard();
-  const upcomingItems = items ?? (dashboard as any)?.upcoming_recurring ?? [];
-  const upcomingDebts = debts ?? (dashboard as any)?.upcoming_debts ?? [];
+  const upcomingItems = items ?? dashboard?.upcoming_recurring ?? [];
+  const upcomingDebts = debts ?? dashboard?.upcoming_debts ?? [];
 
   if ((!upcomingItems || upcomingItems.length === 0) && (!upcomingDebts || upcomingDebts.length === 0)) {
     return null;
@@ -26,6 +27,11 @@ export function UpcomingCommitmentsWidget({ items, debts }: UpcomingCommitmentsW
 
   const overdueCount = upcomingItems.filter((i: Recurring) => i.is_overdue).length;
   const overdueDebts = upcomingDebts.filter((d: any) => d.is_overdue).length;
+  const attentionCount = overdueCount + overdueDebts;
+  const debtMinDueTotal = upcomingDebts.reduce(
+    (sum: number, d: any) => sum + Number(d.minimum_payment ?? 0),
+    0
+  );
 
   return (
     <View style={styles.container}>
@@ -47,11 +53,11 @@ export function UpcomingCommitmentsWidget({ items, debts }: UpcomingCommitmentsW
         </TouchableOpacity>
       </View>
 
-      {overdueCount > 0 && (
+      {attentionCount > 0 && (
         <View style={styles.overdueBanner}>
           <AlertTriangle size={14} color={colors.danger} />
           <Text style={styles.overdueBannerText}>
-            {overdueCount} recurring payment{overdueCount > 1 ? 's' : ''} past due date
+            {attentionCount} payment{attentionCount > 1 ? 's' : ''} need{attentionCount > 1 ? '' : 's'} attention
           </Text>
         </View>
       )}
@@ -72,22 +78,19 @@ export function UpcomingCommitmentsWidget({ items, debts }: UpcomingCommitmentsW
       {upcomingDebts.length > 0 && (
         <>
           <View style={styles.debtSubHeader}>
-            <View style={styles.labelRow}>
-              <Scale size={12} color={colors.warning} />
-              <Text style={styles.sectionLabel}>DEBT PAYMENTS DUE</Text>
+            <View>
+              <View style={styles.labelRow}>
+                <Scale size={12} color={colors.warning} />
+                <Text style={styles.sectionLabel}>DEBT PAYMENTS DUE</Text>
+              </View>
+              <Text style={styles.debtSummary}>
+                {upcomingDebts.length} ACTIVE · {formatCurrency(debtMinDueTotal)} MIN DUE
+              </Text>
             </View>
             <TouchableOpacity onPress={() => router.push('/(tabs)/debts')} activeOpacity={0.7}>
               <Text style={styles.seeAllText}>VIEW DEBTS →</Text>
             </TouchableOpacity>
           </View>
-          {overdueDebts > 0 && (
-            <View style={styles.overdueBanner}>
-              <AlertTriangle size={14} color={colors.danger} />
-              <Text style={styles.overdueBannerText}>
-                {overdueDebts} debt payment{overdueDebts > 1 ? 's' : ''} overdue
-              </Text>
-            </View>
-          )}
           <View style={styles.ledgerContainer}>
             {upcomingDebts.map((debt: any, index: number) => (
               <DebtItem
@@ -160,9 +163,16 @@ const styles = StyleSheet.create({
   debtSubHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     marginTop: 14,
     marginBottom: 8,
+  },
+  debtSummary: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8,
+    color: colors.textMuted,
+    letterSpacing: 1,
+    marginTop: 3,
   },
   ledgerContainer: {
     backgroundColor: colors.surface,

@@ -32,7 +32,7 @@ class TransactionApiController extends BaseApiController
         $perPage = (int) $request->query('per_page', 20);
         $perPage = max(1, min(100, $perPage));
 
-        $transactions = $this->transactionService->getPaginated($perPage, $filters);
+        $transactions = $this->transactionService->getPaginated($perPage, $filters, $request->user()->id);
 
         return $this->respondPaginated($transactions, TransactionResource::class);
     }
@@ -48,7 +48,7 @@ class TransactionApiController extends BaseApiController
         ]);
 
         return $this->respondSuccess(
-            $this->transactionService->getTransactionSummary($filters)
+            $this->transactionService->getTransactionSummary($filters, $request->user()->id)
         );
     }
 

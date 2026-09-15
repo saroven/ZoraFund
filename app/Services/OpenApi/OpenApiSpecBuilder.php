@@ -2238,6 +2238,9 @@ class OpenApiSpecBuilder
                     'days_until_due' => ['type' => 'integer', 'nullable' => true, 'example' => 12],
                     'status' => ['type' => 'string', 'enum' => ['active', 'paid_off']],
                     'notes' => ['type' => 'string', 'nullable' => true],
+                    'payments' => ['type' => 'array', 'items' => ['type' => 'object']],
+                    'created_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                    'updated_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                 ],
             ],
             'StoreDebtRequest' => [
@@ -2460,6 +2463,18 @@ class OpenApiSpecBuilder
                                         'category_name' => ['type' => 'string', 'example' => 'Groceries'],
                                         'category_color' => ['type' => 'string', 'example' => '#10B981'],
                                         'total' => ['type' => 'number', 'format' => 'double', 'example' => 12500.00],
+                                    ],
+                                ],
+                            ],
+                            'monthly_trend' => [
+                                'type' => 'array',
+                                'items' => [
+                                    'type' => 'object',
+                                    'properties' => [
+                                        'month' => ['type' => 'string', 'example' => '2026-04'],
+                                        'income' => ['type' => 'number', 'format' => 'double', 'example' => 95000.00],
+                                        'expense' => ['type' => 'number', 'format' => 'double', 'example' => 38000.00],
+                                        'net' => ['type' => 'number', 'format' => 'double', 'example' => 57000.00],
                                     ],
                                 ],
                             ],

@@ -12,18 +12,30 @@ interface CategorySpendItem {
 
 interface CategoryDistributionWidgetProps {
   items?: CategorySpendItem[];
+  periodLabel?: string;
   currency?: string;
 }
 
 export function CategoryDistributionWidget({
   items = [],
+  periodLabel,
   currency = 'BDT',
 }: CategoryDistributionWidgetProps) {
-  if (!items || items.length === 0) {
-    return null;
-  }
+  const totalSpent = (items ?? []).reduce((sum, item) => sum + (item.amount || 0), 0);
 
-  const totalSpent = items.reduce((sum, item) => sum + (item.amount || 0), 0) || 1;
+  if (!items || items.length === 0 || totalSpent <= 0) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.monoLabel}>
+          SPENDING DISTRIBUTION{periodLabel ? ` · ${periodLabel}` : ''}
+        </Text>
+        <Text style={styles.heroAmount}>{formatCurrency(0, currency)}</Text>
+        <Text style={styles.emptyText}>
+          No spending recorded{periodLabel ? ` for ${periodLabel}` : ' yet'}.
+        </Text>
+      </View>
+    );
+  }
 
   const defaultColors = [colors.primary, '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4'];
 
@@ -47,7 +59,9 @@ export function CategoryDistributionWidget({
       {/* ── Header (same recipe as Trajectory / Cashflow) ──────── */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.monoLabel}>SPENDING DISTRIBUTION</Text>
+          <Text style={styles.monoLabel}>
+            SPENDING DISTRIBUTION{periodLabel ? ` · ${periodLabel}` : ''}
+          </Text>
           <Text style={styles.heroAmount}>{formatCurrency(totalSpent, currency)}</Text>
         </View>
         <View style={styles.badge}>
@@ -216,5 +230,13 @@ const styles = StyleSheet.create({
   amount: {
     ...typography.monoPrimary.sm,
     color: colors.textPrimary,
+  },
+  emptyText: {
+    ...typography.body.sm,
+    color: colors.textMuted,
+    marginTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 12,
   },
 });

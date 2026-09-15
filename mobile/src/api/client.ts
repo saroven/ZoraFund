@@ -28,6 +28,19 @@ export type DashboardData = Schemas['DashboardResponse']['data'] & {
   monthly_income?: number;
   monthly_expenses?: number;
   upcoming_recurring?: Recurring[];
+  upcoming_debts?: Debt[];
+  category_breakdown?: Array<{
+    category_id?: string | null;
+    category_name?: string;
+    category_color?: string;
+    total?: number;
+  }>;
+  monthly_trend?: Array<{
+    month: string;
+    income: number;
+    expense: number;
+    net: number;
+  }>;
 };
 export type SyncDelta = Schemas['SyncDeltaResponse']['data'];
 export type AppConfig = Schemas['AppConfigResponse']['data'];

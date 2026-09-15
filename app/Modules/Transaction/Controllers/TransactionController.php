@@ -35,11 +35,11 @@ class TransactionController extends Controller
         ]);
 
         return Inertia::render('Transactions/Index', [
-            'transactions' => $this->transactionService->getPaginated(20, $filters),
+            'transactions' => $this->transactionService->getPaginated(20, $filters, auth()->id()),
             'accounts' => Account::active()->get(['id', 'name', 'type']),
             'categories' => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color', 'is_system']),
             'customCategories' => Category::custom(auth()->id())->get(['id', 'name', 'type', 'color']),
-            'summary' => $this->transactionService->getTransactionSummary($filters),
+            'summary' => $this->transactionService->getTransactionSummary($filters, auth()->id()),
             'filters' => $filters,
             'allTags' => $this->transactionService->getAllTags(),
             'receiptUploadsEnabled' => auth()->user()->canUseFeature('receipt_uploads_enabled'),

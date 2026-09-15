@@ -34,7 +34,7 @@ class DashboardApiController extends BaseApiController
     {
         $userId = $request->user()->id;
 
-        $recentTransactions = $this->transactionService->getRecent(5);
+        $recentTransactions = $this->transactionService->getRecent(5, $userId);
         $activeGoals = $this->goalService->getAll()->where('status', 'active')->take(3);
         $upcomingRecurring = $this->recurringService->getUpcoming(3);
         $upcomingDebts = $this->debtService->getUpcoming(3);
@@ -43,7 +43,7 @@ class DashboardApiController extends BaseApiController
         return $this->respondSuccess([
             'net_worth' => round($this->accountService->getNetWorth(), 2),
             'liquid_assets' => round($this->accountService->getLiquidAssets(), 2),
-            'monthly_totals' => $this->transactionService->getMonthlyTotals(),
+            'monthly_totals' => $this->transactionService->getMonthlyTotals(null, null, $userId),
             'recent_transactions' => TransactionResource::collection($recentTransactions),
             'goals_summary' => $this->goalService->getSummary(),
             'active_goals' => GoalResource::collection($activeGoals),
@@ -51,6 +51,7 @@ class DashboardApiController extends BaseApiController
             'upcoming_recurring' => RecurringResource::collection($upcomingRecurring),
             'upcoming_debts' => \App\Modules\Debt\Resources\V1\DebtResource::collection($upcomingDebts),
             'category_breakdown' => $this->transactionService->getCategoryBreakdown(null, null, $userId)->values()->all(),
+            'monthly_trend' => $this->transactionService->getMonthlyTrend(6, null, null, $userId)->values()->all(),
             'health_score' => [
                 'score' => $healthScore['composite'] ?? 0,
                 'grade' => $healthScore['grade'] ?? 'N/A',

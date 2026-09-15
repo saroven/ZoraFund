@@ -25,9 +25,10 @@ class TransactionService
     /**
      * Get paginated transactions with filters.
      */
-    public function getPaginated(int $perPage = 20, array $filters = []): LengthAwarePaginator
+    public function getPaginated(int $perPage = 20, array $filters = [], mixed $userId = null): LengthAwarePaginator
     {
         $query = Transaction::with(['account', 'toAccount', 'category'])
+            ->when($userId !== null, fn ($q) => $q->where('transactions.user_id', $userId))
             ->orderBy('transaction_date', 'desc')
             ->orderBy('created_at', 'desc');
 
@@ -105,12 +106,13 @@ class TransactionService
     /**
      * Get transaction summary for KPIs and tab counts.
      */
-    public function getTransactionSummary(array $filters = []): array
+    public function getTransactionSummary(array $filters = [], mixed $userId = null): array
     {
         $hasCustomDate = ! empty($filters['date_from']) || ! empty($filters['date_to']);
 
         // Base query for cashflow totals
-        $baseQuery = Transaction::query();
+        $baseQuery = Transaction::query()
+            ->when($userId !== null, fn ($q) => $q->where('transactions.user_id', $userId));
 
         if (isset($filters['account_id']) && ! empty($filters['account_id'])) {
             $baseQuery->forAccount($filters['account_id']);
@@ -141,7 +143,8 @@ class TransactionService
         $net = $inflow - $outflow;
 
         // Base query for tab counts
-        $countQuery = Transaction::query();
+        $countQuery = Transaction::query()
+            ->when($userId !== null, fn ($q) => $q->where('transactions.user_id', $userId));
         if (isset($filters['account_id']) && ! empty($filters['account_id'])) {
             $countQuery->forAccount($filters['account_id']);
         }
@@ -261,9 +264,10 @@ class TransactionService
     /**
      * Get recent transactions.
      */
-    public function getRecent(int $limit = 10): Collection
+    public function getRecent(int $limit = 10, mixed $userId = null): Collection
     {
         return Transaction::with(['account', 'category'])
+            ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
             ->orderBy('transaction_date', 'desc')
             ->orderBy('created_at', 'desc')
             ->limit($limit)
@@ -273,7 +277,7 @@ class TransactionService
     /**
      * Get monthly income and expense totals.
      */
-    public function getMonthlyTotals(?int $year = null, ?int $month = null): array
+    public function getMonthlyTotals(?int $year = null, ?int $month = null, mixed $userId = null): array
     {
         $year = $year ?? now()->year;
         $month = $month ?? now()->month;
@@ -282,6 +286,7 @@ class TransactionService
                 type,
                 SUM(amount) as total
             ')
+            ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
             ->whereYear('transaction_date', $year)
             ->whereMonth('transaction_date', $month)
             ->groupBy('type')
@@ -326,7 +331,7 @@ class TransactionService
      * Get monthly trend data for charts, zero-filled for empty months.
      * Explicit $from/$to (YYYY-MM-DD) win; otherwise last $months calendar months.
      */
-    public function getMonthlyTrend(int $months = 6, ?string $from = null, ?string $to = null): Collection
+    public function getMonthlyTrend(int $months = 6, ?string $from = null, ?string $to = null, mixed $userId = null): Collection
     {
         if ($from && $to) {
             $startDate = Carbon::parse($from)->startOfMonth();
@@ -348,6 +353,7 @@ class TransactionService
                 type,
                 SUM(amount) as total
             ")
+            ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
             ->where('transaction_date', '>=', $startDate)
             ->where('transaction_date', '<=', $endDate)
             ->groupBy('month', 'type')

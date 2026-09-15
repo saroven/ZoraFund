@@ -55,7 +55,7 @@ class AccountController extends Controller
         return Inertia::render('Accounts/Show', [
             'account' => $account,
             // Capped server-side: never load the full ledger into memory.
-            'transactions' => $this->transactionService->getPaginated(20, ['account_id' => $account->id]),
+            'transactions' => $this->transactionService->getPaginated(20, ['account_id' => $account->id], auth()->id()),
         ]);
     }
 

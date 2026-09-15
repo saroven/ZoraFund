@@ -15,8 +15,18 @@ interface NetWorthChartProps {
   netWorth?: number;
   monthlyIncome?: number;
   monthlyExpenses?: number;
+  /** Real monthly flows ({month: 'YYYY-MM', net}) — back-cast into net-worth points. */
+  trend?: Array<{ month: string; net: number }>;
   currency?: string;
   height?: number;
+}
+
+const MONTH_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+function monthLabelFromKey(key: string): string {
+  const m = new Date(`${key}-01T00:00:00`);
+  if (Number.isNaN(m.getTime())) return key.toUpperCase();
+  return MONTH_SHORT[m.getMonth()] ?? key.toUpperCase();
 }
 
 export function NetWorthChart({
@@ -24,34 +34,44 @@ export function NetWorthChart({
   netWorth = 0,
   monthlyIncome = 0,
   monthlyExpenses = 0,
+  trend,
   currency = 'BDT',
   height = 180,
 }: NetWorthChartProps) {
-  // Generate authentic trajectory points if explicit data array is not passed
+  // Prefer caller-supplied points, then real monthly flows back-cast from
+  // current net worth; straight-line estimate is the last resort.
   const chartData: DataPoint[] = React.useMemo(() => {
     if (propData && propData.length >= 2) return propData;
+
+    if (trend && trend.length >= 2) {
+      const nets = trend.map((t) => Number(t.net ?? 0));
+      const after: number[] = new Array(nets.length).fill(0);
+      for (let i = nets.length - 2; i >= 0; i--) {
+        after[i] = after[i + 1] + nets[i + 1];
+      }
+      return trend.map((t, i) => ({
+        label: monthLabelFromKey(t.month),
+        value: Math.round(Math.max(0, netWorth - after[i])),
+      }));
+    }
+
     if (netWorth <= 0 && monthlyIncome <= 0 && monthlyExpenses <= 0) return [];
 
-    const monthNames = ['MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
     const now = new Date();
-    const currentMonthIdx = now.getMonth();
     const netDelta = monthlyIncome - monthlyExpenses;
-
     const points: DataPoint[] = [];
-    const count = 5;
+    const count = 6;
 
     for (let i = count - 1; i >= 0; i--) {
-      const mIdx = (currentMonthIdx - i + 12) % 12;
-      const monthLabel = monthNames[mIdx % monthNames.length] || 'M';
-      // Calculate authentic past estimated net worth using actual monthly cashflow delta
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const estimatedValue = Math.max(0, netWorth - i * (netDelta * 0.85));
       points.push({
-        label: monthLabel,
+        label: MONTH_SHORT[d.getMonth()] ?? 'M',
         value: Math.round(estimatedValue),
       });
     }
     return points;
-  }, [propData, netWorth, monthlyIncome, monthlyExpenses]);
+  }, [propData, trend, netWorth, monthlyIncome, monthlyExpenses]);
 
   const [selectedIndex, setSelectedIndex] = useState<number>(
     chartData.length > 0 ? chartData.length - 1 : 0

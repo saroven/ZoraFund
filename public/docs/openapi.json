@@ -4643,6 +4643,22 @@
                     "notes": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "payments": {
+                        "type": "array",
+                        "items": {
+                            "type": "object"
+                        }
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
                     }
                 }
             },
@@ -5219,6 +5235,33 @@
                                             "type": "number",
                                             "format": "double",
                                             "example": 12500
+                                        }
+                                    }
+                                }
+                            },
+                            "monthly_trend": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "month": {
+                                            "type": "string",
+                                            "example": "2026-04"
+                                        },
+                                        "income": {
+                                            "type": "number",
+                                            "format": "double",
+                                            "example": 95000
+                                        },
+                                        "expense": {
+                                            "type": "number",
+                                            "format": "double",
+                                            "example": 38000
+                                        },
+                                        "net": {
+                                            "type": "number",
+                                            "format": "double",
+                                            "example": 57000
                                         }
                                     }
                                 }

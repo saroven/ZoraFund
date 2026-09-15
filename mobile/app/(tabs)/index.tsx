@@ -20,11 +20,30 @@ import { TransactionItem } from '../../src/components/transactions/TransactionIt
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
+function formatFreshness(updatedAt: number): string {
+  const secs = Math.max(0, Math.floor((Date.now() - updatedAt) / 1000));
+  if (secs < 60) return 'JUST NOW';
+  const mins = Math.floor(secs / 60);
+  if (mins < 60) return `${mins} MIN AGO`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} HR AGO`;
+  return new Date(updatedAt)
+    .toLocaleString('en-US', { month: 'short', day: 'numeric' })
+    .toUpperCase();
+}
+
 export default function DashboardScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const user = useAuthStore((state) => state.user);
-  const { data: dashboard, isLoading, refetch, isRefetching } = useDashboard();
+  const { data: dashboard, isLoading, refetch, isRefetching, dataUpdatedAt } = useDashboard();
+  const periodLabel = React.useMemo(
+    () =>
+      new Date()
+        .toLocaleString('en-US', { month: 'short', year: 'numeric' })
+        .toUpperCase(),
+    []
+  );
 
   return (
     <View style={styles.container}>
@@ -69,6 +88,12 @@ export default function DashboardScreen() {
 
         <View style={styles.headerRule} />
 
+        {dashboard && dataUpdatedAt > 0 ? (
+          <Text style={styles.freshnessText}>
+            SYNCED {formatFreshness(dataUpdatedAt)} · PULL TO REFRESH
+          </Text>
+        ) : null}
+
         {isLoading && !dashboard ? (
           <View style={styles.loaderContainer}>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -91,14 +116,16 @@ export default function DashboardScreen() {
               netWorth={dashboard?.net_worth || 0}
               monthlyIncome={dashboard?.monthly_income || 0}
               monthlyExpenses={dashboard?.monthly_expenses || 0}
-              categoryBreakdown={(dashboard as any)?.category_breakdown || []}
+              categoryBreakdown={dashboard?.category_breakdown || []}
+              monthlyTrend={dashboard?.monthly_trend || []}
+              periodLabel={periodLabel}
               currency={user?.currency || 'BDT'}
             />
 
             {/* ── Upcoming & Due Soon Commitments Widget ────────────── */}
             <UpcomingCommitmentsWidget
-              items={(dashboard as any)?.upcoming_recurring}
-              debts={(dashboard as any)?.upcoming_debts}
+              items={dashboard?.upcoming_recurring}
+              debts={dashboard?.upcoming_debts}
             />
 
             {/* ── Recent Transactions Ledger ───────────────────────── */}
@@ -223,7 +250,14 @@ const styles = StyleSheet.create({
   headerRule: {
     height: 2,
     backgroundColor: colors.borderStrong,
-    marginBottom: 20,
+    marginBottom: 8,
+  },
+  freshnessText: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textMuted,
+    fontSize: 8,
+    letterSpacing: 1.2,
+    marginBottom: 12,
   },
 
   // ── Loader ───────────────────────────────────────────────────────

@@ -33,13 +33,15 @@ class DashboardController extends Controller
 
     public function __invoke(): Response
     {
+        $userId = auth()->id();
+
         return Inertia::render('Dashboard', [
             'netWorth' => $this->accountService->getNetWorth(),
             'accountsSummary' => $this->accountService->getSummaryByType(),
-            'monthlyTotals' => $this->transactionService->getMonthlyTotals(),
-            'categoryBreakdown' => $this->transactionService->getCategoryBreakdown(),
-            'recentTransactions' => $this->transactionService->getRecent(8),
-            'monthlyTrend' => $this->transactionService->getMonthlyTrend(6),
+            'monthlyTotals' => $this->transactionService->getMonthlyTotals(null, null, $userId),
+            'categoryBreakdown' => $this->transactionService->getCategoryBreakdown(null, null, $userId),
+            'recentTransactions' => $this->transactionService->getRecent(8, $userId),
+            'monthlyTrend' => $this->transactionService->getMonthlyTrend(6, null, null, $userId),
             'growthTrend' => $this->snapshotService->getGrowthTrend(6),
             'goalsSummary' => $this->goalService->getSummary(),
             'debtSummary' => $this->debtService->getSummary(),

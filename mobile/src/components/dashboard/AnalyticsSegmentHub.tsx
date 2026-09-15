@@ -12,6 +12,8 @@ interface AnalyticsSegmentHubProps {
   monthlyIncome: number;
   monthlyExpenses: number;
   categoryBreakdown?: any[];
+  monthlyTrend?: Array<{ month: string; income: number; expense: number; net: number }>;
+  periodLabel?: string;
   currency?: string;
 }
 
@@ -22,6 +24,8 @@ export function AnalyticsSegmentHub({
   monthlyIncome = 0,
   monthlyExpenses = 0,
   categoryBreakdown = [],
+  monthlyTrend = [],
+  periodLabel,
   currency = 'BDT',
 }: AnalyticsSegmentHubProps) {
   const [activeTab, setActiveTab] = useState<TabType>('trajectory');
@@ -62,6 +66,7 @@ export function AnalyticsSegmentHub({
             netWorth={netWorth}
             monthlyIncome={monthlyIncome}
             monthlyExpenses={monthlyExpenses}
+            trend={monthlyTrend}
             currency={currency}
           />
         )}
@@ -70,6 +75,7 @@ export function AnalyticsSegmentHub({
           <CashflowComparisonChart
             monthlyIncome={monthlyIncome}
             monthlyExpenses={monthlyExpenses}
+            periodLabel={periodLabel}
             currency={currency}
           />
         )}
@@ -81,6 +87,7 @@ export function AnalyticsSegmentHub({
               amount: Number(c.total ?? c.spent ?? c.amount ?? 0),
               color: c.category_color || c.color,
             }))}
+            periodLabel={periodLabel}
             currency={currency}
           />
         )}

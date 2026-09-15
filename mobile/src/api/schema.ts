@@ -1831,6 +1831,11 @@ export interface components {
             /** @enum {string} */
             status?: "active" | "paid_off";
             notes?: string | null;
+            payments?: Record<string, never>[];
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
         };
         StoreDebtRequest: {
             /** @example Auto Loan */
@@ -2137,6 +2142,25 @@ export interface components {
                      * @example 12500
                      */
                     total?: number;
+                }[];
+                monthly_trend?: {
+                    /** @example 2026-04 */
+                    month?: string;
+                    /**
+                     * Format: double
+                     * @example 95000
+                     */
+                    income?: number;
+                    /**
+                     * Format: double
+                     * @example 38000
+                     */
+                    expense?: number;
+                    /**
+                     * Format: double
+                     * @example 57000
+                     */
+                    net?: number;
                 }[];
                 health_score?: {
                     /** @example 84 */
