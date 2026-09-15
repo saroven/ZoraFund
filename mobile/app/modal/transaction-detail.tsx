@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import {
   SafeAreaView,
   Linking,
 } from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import {
   X,
   Trash2,
@@ -33,6 +33,7 @@ import {
   Maximize2,
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
 import { useNetworkStore } from '../../src/store/networkStore';
 import { useAuthStore } from '../../src/store/authStore';
 import { useEntitlements } from '../../src/hooks/useEntitlements';
@@ -88,6 +89,20 @@ export default function TransactionDetailModal() {
     router.replace({ pathname: '/modal/add-transaction', params: { id } });
   };
 
+  // Pick up photos captured in the in-app camera.
+  useFocusEffect(
+    useCallback(() => {
+      const uri = useReceiptCaptureStore.getState().consumePendingUri();
+      if (uri) {
+        handleUploadMediaAsset({
+          uri,
+          fileName: uri.split('/').pop() || 'receipt.jpg',
+          mimeType: 'image/jpeg',
+        } as ImagePicker.ImagePickerAsset);
+      }
+    }, [])
+  );
+
   const handleUploadMediaAsset = (asset: ImagePicker.ImagePickerAsset) => {
     if (!id) return;
     uploadReceiptMutation.mutate(
@@ -129,23 +144,10 @@ export default function TransactionDetailModal() {
     Alert.alert('Attach Receipt / Invoice', 'Choose how you would like to attach your receipt:', [
       {
         text: 'Take Photo',
-        onPress: async () => {
-          try {
-            const perm = await ImagePicker.requestCameraPermissionsAsync();
-            if (!perm.granted) {
-              Alert.alert('Permission Required', 'Camera permission is required to capture photos.');
-              return;
-            }
-            // NOTE: allowsEditing must stay FALSE for camera on Android —
-            // the system cropper activity freezes on many OEM devices
-            // (photo taken, then stuck, upload never starts).
-            const res = await ImagePicker.launchCameraAsync({ allowsEditing: false, quality: 0.7, exif: false });
-            if (!res.canceled && res.assets?.[0]) {
-              handleUploadMediaAsset(res.assets[0]);
-            }
-          } catch (e: any) {
-            Alert.alert('Error', e.message || 'Could not access camera.');
-          }
+        // In-app camera (see receiptCaptureStore): the system camera intent
+        // freezes on several OEM devices.
+        onPress: () => {
+          router.push('/modal/camera-capture');
         },
       },
       {

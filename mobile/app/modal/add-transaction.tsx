@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import {
   ActivityIndicator,
   Modal,
 } from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Trash2, AlertCircle, ChevronDown, ChevronUp, Paperclip, Camera, Lock, FileText, Wallet, Check } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
@@ -28,6 +28,7 @@ import {
   useDeleteReceipt,
 } from '../../src/api/hooks/useTransactions';
 import { useEntitlements } from '../../src/hooks/useEntitlements';
+import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
 import { useNetworkStore } from '../../src/store/networkStore';
 import { Input } from '../../src/components/ui/Input';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
@@ -66,6 +67,18 @@ export default function AddTransactionModal() {
 
   const [receiptFile, setReceiptFile] = useState<{ uri: string; filename: string; mimeType: string } | null>(null);
   const [existingReceiptUrl, setExistingReceiptUrl] = useState<string | null>(null);
+
+  // Pick up photos captured in the in-app camera (returns via store so the
+  // form state survives the round-trip).
+  useFocusEffect(
+    useCallback(() => {
+      const uri = useReceiptCaptureStore.getState().consumePendingUri();
+      if (uri) {
+        const filename = uri.split('/').pop() || 'receipt.jpg';
+        setReceiptFile({ uri, filename, mimeType: 'image/jpeg' });
+      }
+    }, [])
+  );
 
   const { hasFeature } = useEntitlements();
   const canUploadReceipt = hasFeature('receipt_upload');
@@ -167,28 +180,11 @@ export default function AddTransactionModal() {
     Alert.alert('Attach Receipt / Invoice', 'Choose an option to attach your receipt:', [
       {
         text: 'Take Photo',
-        onPress: async () => {
-          try {
-            const perm = await ImagePicker.requestCameraPermissionsAsync();
-            if (!perm.granted) {
-              Alert.alert('Permission Required', 'Camera permission is required to capture photos.');
-              return;
-            }
-            // NOTE: allowsEditing must stay FALSE for camera on Android —
-            // the system cropper activity freezes on many OEM devices
-            // (photo taken, then stuck, upload never starts).
-            const res = await ImagePicker.launchCameraAsync({ allowsEditing: false, quality: 0.7, exif: false });
-            if (!res.canceled && res.assets?.[0]) {
-              const asset = res.assets[0];
-              setReceiptFile({
-                uri: asset.uri,
-                filename: asset.fileName || 'receipt.jpg',
-                mimeType: asset.mimeType || 'image/jpeg',
-              });
-            }
-          } catch (e: any) {
-            Alert.alert('Error', e.message || 'Could not access camera.');
-          }
+        // In-app camera: the system camera intent freezes on several OEM
+        // devices (photo taken, result never returns). Capture happens in
+        // camera-capture and the URI comes back via the capture store.
+        onPress: () => {
+          router.push('/modal/camera-capture');
         },
       },
       {
