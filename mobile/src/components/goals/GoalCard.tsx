@@ -38,7 +38,7 @@ export function GoalCard({ goal, onPress, onEdit, onDelete }: GoalCardProps) {
       {/* Top Header Row */}
       <View style={styles.headerRow}>
         <Text style={styles.title} numberOfLines={1}>
-          {(goal as any).name ?? goal.title ?? 'Savings Goal'}
+          {(goal as any).name ?? 'Savings Goal'}
         </Text>
 
         <View style={styles.badgeGroup}>

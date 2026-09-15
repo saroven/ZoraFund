@@ -58,6 +58,7 @@ class DashboardApiController extends BaseApiController
                 'status' => $healthScore['status'] ?? 'Calculating',
             ],
             'unread_insights_count' => Insight::where('user_id', $userId)->unread()->active()->count(),
+            'unread_notifications_count' => $request->user()->unreadNotifications()->count(),
         ]);
     }
 }

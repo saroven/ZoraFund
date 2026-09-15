@@ -28,7 +28,7 @@ const FREQ_LABELS: Record<string, string> = {
 export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSettle }: RecurringItemProps) {
   const amount = Number(item.amount ?? 0);
   const type = item.type || 'expense';
-  const kind = type === 'income' || type === 'credit' ? 'income' : type === 'expense' || type === 'debit' ? 'expense' : 'transfer';
+  const kind = type === 'income' ? 'income' : type === 'transfer' ? 'transfer' : 'expense';
 
   const amountColor =
     kind === 'income' ? colors.income :
@@ -80,7 +80,7 @@ export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSet
       <View style={styles.details}>
         <View style={styles.titleRow}>
           <Text style={styles.description} numberOfLines={1}>
-            {(item as any).name ?? item.title ?? 'Recurring Schedule'}
+            {(item as any).name ?? 'Recurring Schedule'}
           </Text>
         </View>
         <View style={styles.metaRow}>
@@ -92,7 +92,7 @@ export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSet
           {item.next_due_date != null && (
             <Text style={styles.date}>Next: {formatDate(item.next_due_date)}</Text>
           )}
-          {item.status === 'paused' || item.is_active === false ? (
+          {item.status === 'paused' ? (
             <View style={styles.pillPaused}>
               <Text style={styles.pillTextPaused}>PAUSED</Text>
             </View>

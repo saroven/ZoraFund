@@ -20,7 +20,7 @@ class DebtResource extends BaseApiResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'type' => $this->type ?? 'loan',
+            'type' => $this->type,
             'lender' => $this->lender_name,
             'total_amount' => $this->formatAmount($total),
             'original_balance' => $this->formatAmount($total),
@@ -41,8 +41,6 @@ class DebtResource extends BaseApiResource
                 return $this->payments->map(fn ($payment) => [
                     'id' => $payment->id,
                     'amount' => $this->formatAmount($payment->amount),
-                    'principal_amount' => $this->formatAmount($payment->principal_amount ?? $payment->amount),
-                    'interest_amount' => $this->formatAmount($payment->interest_amount ?? 0),
                     'payment_date' => $this->formatDate($payment->payment_date),
                     'notes' => $payment->notes,
                 ]);

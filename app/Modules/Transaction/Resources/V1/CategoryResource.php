@@ -17,7 +17,6 @@ class CategoryResource extends BaseApiResource
             'name' => $this->name,
             'type' => $this->type,
             'color' => $this->color ?? '#6B7280',
-            'icon' => $this->icon ?? 'folder',
             'is_system' => (bool) $this->is_system,
             ...$this->timestamps(),
         ];

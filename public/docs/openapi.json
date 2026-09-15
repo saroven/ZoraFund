@@ -1557,16 +1557,8 @@
                         "name": "month",
                         "in": "query",
                         "schema": {
-                            "type": "integer",
-                            "minimum": 1,
-                            "maximum": 12
-                        }
-                    },
-                    {
-                        "name": "year",
-                        "in": "query",
-                        "schema": {
-                            "type": "integer"
+                            "type": "string",
+                            "example": "2026-09"
                         }
                     }
                 ],
@@ -1576,7 +1568,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/BudgetListResponse"
+                                    "$ref": "#/components/schemas/BudgetOverviewResponse"
                                 }
                             }
                         }
@@ -3815,6 +3807,15 @@
                         "format": "email",
                         "example": "john@example.com"
                     },
+                    "email_verified_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "is_email_verified": {
+                        "type": "boolean",
+                        "example": true
+                    },
                     "currency": {
                         "type": "string",
                         "example": "BDT"
@@ -3823,13 +3824,26 @@
                         "type": "string",
                         "example": "Asia/Dhaka"
                     },
-                    "tier": {
+                    "locale": {
                         "type": "string",
-                        "example": "free"
+                        "example": "en"
+                    },
+                    "is_suspended": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "subscription": {
+                        "type": "object"
                     },
                     "created_at": {
                         "type": "string",
-                        "format": "date-time"
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
                     }
                 }
             },
@@ -3934,26 +3948,45 @@
                 "required": [
                     "name",
                     "type",
-                    "currency",
-                    "balance"
+                    "initial_balance"
                 ],
                 "properties": {
                     "name": {
                         "type": "string",
+                        "maxLength": 255,
                         "example": "City Bank Savings"
                     },
                     "type": {
                         "type": "string",
                         "enum": [
-                            "checking",
-                            "savings",
+                            "cash",
+                            "bank",
+                            "wallet",
                             "credit_card",
                             "investment",
-                            "loan",
-                            "cash",
-                            "other"
+                            "other",
+                            "checking",
+                            "savings",
+                            "loan"
                         ],
-                        "example": "savings"
+                        "example": "bank"
+                    },
+                    "provider": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "nullable": true
+                    },
+                    "account_number": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "nullable": true
+                    },
+                    "initial_balance": {
+                        "type": "number",
+                        "format": "double",
+                        "minimum": 0,
+                        "maximum": 9999999999.99,
+                        "example": 25000
                     },
                     "currency": {
                         "type": "string",
@@ -3961,22 +3994,16 @@
                         "maxLength": 3,
                         "example": "BDT"
                     },
-                    "balance": {
-                        "type": "number",
-                        "format": "double",
-                        "example": 25000
+                    "is_active": {
+                        "type": "boolean"
                     },
-                    "color": {
-                        "type": "string",
-                        "example": "#3B82F6"
+                    "include_in_net_worth": {
+                        "type": "boolean"
                     },
-                    "icon": {
+                    "notes": {
                         "type": "string",
-                        "example": "bank"
-                    },
-                    "institution_name": {
-                        "type": "string",
-                        "example": "City Bank PLC"
+                        "maxLength": 1000,
+                        "nullable": true
                     }
                 }
             },
@@ -4022,40 +4049,57 @@
                     },
                     "type": {
                         "type": "string",
-                        "example": "checking"
+                        "example": "bank"
                     },
-                    "currency": {
-                        "type": "string",
-                        "example": "BDT"
+                    "provider": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "account_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "initial_balance": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 50000
                     },
                     "balance": {
                         "type": "number",
                         "format": "double",
                         "example": 45000.5
                     },
-                    "color": {
+                    "currency": {
                         "type": "string",
-                        "example": "#10B981"
-                    },
-                    "icon": {
-                        "type": "string",
-                        "example": "wallet"
-                    },
-                    "institution_name": {
-                        "type": "string",
-                        "example": "Standard Chartered"
+                        "example": "BDT"
                     },
                     "is_active": {
                         "type": "boolean",
                         "example": true
                     },
+                    "include_in_net_worth": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "notes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "created_at": {
                         "type": "string",
-                        "format": "date-time"
+                        "format": "date-time",
+                        "nullable": true
                     },
                     "updated_at": {
                         "type": "string",
-                        "format": "date-time"
+                        "format": "date-time",
+                        "nullable": true
                     }
                 }
             },
@@ -4120,20 +4164,29 @@
                         "type": "string",
                         "example": "#10B981"
                     },
-                    "icon": {
-                        "type": "string",
-                        "example": "shopping-cart"
-                    },
                     "type": {
                         "type": "string",
                         "enum": [
+                            "credit",
+                            "debit",
                             "income",
-                            "expense"
+                            "expense",
+                            "transfer"
                         ]
                     },
                     "is_system": {
                         "type": "boolean",
                         "example": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
                     }
                 }
             },
@@ -4199,33 +4252,19 @@
                         "type": "string",
                         "format": "uuid"
                     },
-                    "account_id": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "category_id": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "uuid"
-                    },
                     "type": {
                         "type": "string",
                         "enum": [
-                            "income",
-                            "expense",
+                            "credit",
+                            "debit",
                             "transfer"
-                        ]
+                        ],
+                        "example": "debit"
                     },
                     "amount": {
                         "type": "number",
                         "format": "double",
                         "example": 1250
-                    },
-                    "currency": {
-                        "type": "string",
-                        "example": "BDT"
                     },
                     "transaction_date": {
                         "type": "string",
@@ -4238,6 +4277,28 @@
                             "null"
                         ],
                         "example": "Weekly supermarket groceries"
+                    },
+                    "notes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "payee": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reference": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "is_recurring": {
+                        "type": "boolean",
+                        "example": false
                     },
                     "tags": {
                         "type": "array",
@@ -4254,26 +4315,73 @@
                             "string",
                             "null"
                         ],
-                        "format": "uri",
-                        "example": "http://localhost:8000/storage/receipts/user-id/grocery.jpg"
+                        "format": "uri"
                     },
                     "has_receipt": {
                         "type": "boolean",
                         "example": true
                     },
                     "account": {
-                        "$ref": "#/components/schemas/AccountResource"
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "type": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "to_account": {
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "type": {
+                                "type": "string"
+                            }
+                        }
                     },
                     "category": {
-                        "$ref": "#/components/schemas/CategoryResource"
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "type": {
+                                "type": "string"
+                            },
+                            "color": {
+                                "type": "string",
+                                "nullable": true
+                            }
+                        }
                     },
                     "created_at": {
                         "type": "string",
-                        "format": "date-time"
+                        "format": "date-time",
+                        "nullable": true
                     },
                     "updated_at": {
                         "type": "string",
-                        "format": "date-time"
+                        "format": "date-time",
+                        "nullable": true
                     }
                 }
             },
@@ -4297,8 +4405,8 @@
                     "type": {
                         "type": "string",
                         "enum": [
-                            "income",
-                            "expense",
+                            "credit",
+                            "debit",
                             "transfer"
                         ]
                     },
@@ -4323,7 +4431,7 @@
                             "type": "string"
                         }
                     },
-                    "destination_account_id": {
+                    "to_account_id": {
                         "type": "string",
                         "format": "uuid",
                         "description": "Required when type is transfer"
@@ -4457,41 +4565,137 @@
                         "type": "string",
                         "format": "uuid"
                     },
-                    "category_name": {
+                    "category": {
+                        "type": "object"
+                    },
+                    "month": {
                         "type": "string",
-                        "example": "Groceries"
+                        "example": "2026-09"
                     },
                     "amount": {
                         "type": "number",
                         "format": "double",
                         "example": 15000
                     },
-                    "spent": {
-                        "type": "number",
-                        "format": "double",
-                        "example": 9200
+                    "notes": {
+                        "type": "string",
+                        "nullable": true
                     },
-                    "remaining": {
-                        "type": "number",
-                        "format": "double",
-                        "example": 5800
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
                     },
-                    "percentage_used": {
-                        "type": "number",
-                        "format": "double",
-                        "example": 61.33
-                    },
-                    "is_over_budget": {
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    }
+                }
+            },
+            "BudgetOverviewResponse": {
+                "type": "object",
+                "properties": {
+                    "success": {
                         "type": "boolean",
-                        "example": false
+                        "example": true
                     },
-                    "month": {
-                        "type": "integer",
-                        "example": 9
-                    },
-                    "year": {
-                        "type": "integer",
-                        "example": 2026
+                    "data": {
+                        "type": "object",
+                        "properties": {
+                            "month": {
+                                "type": "string",
+                                "example": "2026-09"
+                            },
+                            "month_label": {
+                                "type": "string",
+                                "example": "September 2026"
+                            },
+                            "total_budgeted": {
+                                "type": "number",
+                                "format": "double",
+                                "example": 60000
+                            },
+                            "total_spent": {
+                                "type": "number",
+                                "format": "double",
+                                "example": 43289
+                            },
+                            "uncategorized_spent": {
+                                "type": "number",
+                                "format": "double",
+                                "example": 1200
+                            },
+                            "remaining_budget": {
+                                "type": "number",
+                                "format": "double",
+                                "example": 16711
+                            },
+                            "overall_percentage": {
+                                "type": "number",
+                                "format": "double",
+                                "example": 72.1
+                            },
+                            "categories": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "nullable": true
+                                        },
+                                        "category_id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "category_name": {
+                                            "type": "string",
+                                            "example": "Groceries"
+                                        },
+                                        "category_color": {
+                                            "type": "string",
+                                            "example": "#10B981"
+                                        },
+                                        "budget_amount": {
+                                            "type": "number",
+                                            "format": "double",
+                                            "example": 15000
+                                        },
+                                        "spent_amount": {
+                                            "type": "number",
+                                            "format": "double",
+                                            "example": 9200
+                                        },
+                                        "remaining": {
+                                            "type": "number",
+                                            "format": "double",
+                                            "example": 5800
+                                        },
+                                        "percentage": {
+                                            "type": "number",
+                                            "format": "double",
+                                            "example": 61.3
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "enum": [
+                                                "good",
+                                                "warning",
+                                                "exceeded",
+                                                "unbudgeted"
+                                            ],
+                                            "example": "good"
+                                        },
+                                        "notes": {
+                                            "type": "string",
+                                            "nullable": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -4499,7 +4703,8 @@
                 "type": "object",
                 "required": [
                     "category_id",
-                    "amount"
+                    "amount",
+                    "month"
                 ],
                 "properties": {
                     "category_id": {
@@ -4513,12 +4718,14 @@
                         "example": 15000
                     },
                     "month": {
-                        "type": "integer",
-                        "minimum": 1,
-                        "maximum": 12
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}$",
+                        "example": "2026-09"
                     },
-                    "year": {
-                        "type": "integer"
+                    "notes": {
+                        "type": "string",
+                        "maxLength": 500,
+                        "nullable": true
                     }
                 }
             },
@@ -4562,6 +4769,7 @@
                     },
                     "type": {
                         "type": "string",
+                        "nullable": true,
                         "example": "credit_card"
                     },
                     "lender": {
@@ -4637,7 +4845,8 @@
                         "type": "string",
                         "enum": [
                             "active",
-                            "paid_off"
+                            "paid_off",
+                            "paused"
                         ]
                     },
                     "notes": {
@@ -4665,19 +4874,41 @@
             "StoreDebtRequest": {
                 "type": "object",
                 "required": [
-                    "name",
-                    "current_balance",
-                    "interest_rate",
-                    "minimum_payment"
+                    "name"
                 ],
                 "properties": {
                     "name": {
                         "type": "string",
+                        "maxLength": 255,
                         "example": "Auto Loan"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "credit_card",
+                            "personal_loan",
+                            "mortgage",
+                            "car_loan",
+                            "student_loan",
+                            "other"
+                        ],
+                        "description": "Defaults to other when omitted"
+                    },
+                    "lender_name": {
+                        "type": "string",
+                        "maxLength": 255,
+                        "nullable": true
+                    },
+                    "total_amount": {
+                        "type": "number",
+                        "format": "double",
+                        "minimum": 0.01,
+                        "description": "Derived from original_balance/current_balance when omitted"
                     },
                     "current_balance": {
                         "type": "number",
                         "format": "double",
+                        "minimum": 0,
                         "example": 450000
                     },
                     "original_balance": {
@@ -4688,26 +4919,41 @@
                     "interest_rate": {
                         "type": "number",
                         "format": "double",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "nullable": true,
                         "example": 11
                     },
                     "minimum_payment": {
                         "type": "number",
                         "format": "double",
+                        "minimum": 0,
+                        "nullable": true,
                         "example": 18500
                     },
                     "next_payment_date": {
                         "type": "string",
                         "format": "date",
+                        "nullable": true,
                         "example": "2026-10-10"
                     },
                     "start_date": {
                         "type": "string",
                         "format": "date",
+                        "nullable": true,
                         "example": "2026-01-10"
                     },
                     "tenure_months": {
                         "type": "integer",
+                        "minimum": 1,
+                        "maximum": 360,
+                        "nullable": true,
                         "example": 60
+                    },
+                    "notes": {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "nullable": true
                     }
                 }
             },
@@ -4868,7 +5114,7 @@
                         "type": "string",
                         "format": "uuid"
                     },
-                    "title": {
+                    "name": {
                         "type": "string",
                         "example": "Emergency Fund 6 Months"
                     },
@@ -4882,7 +5128,12 @@
                         "format": "double",
                         "example": 180000
                     },
-                    "percentage_completed": {
+                    "remaining_amount": {
+                        "type": "number",
+                        "format": "double",
+                        "example": 120000
+                    },
+                    "progress_percentage": {
                         "type": "number",
                         "format": "double",
                         "example": 60
@@ -4890,29 +5141,45 @@
                     "target_date": {
                         "type": "string",
                         "format": "date",
+                        "nullable": true,
                         "example": "2027-03-31"
                     },
-                    "color": {
+                    "status": {
                         "type": "string",
-                        "example": "#10B981"
+                        "example": "active"
                     },
-                    "icon": {
+                    "notes": {
                         "type": "string",
-                        "example": "shield-check"
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
                     }
                 }
             },
             "StoreGoalRequest": {
                 "type": "object",
                 "required": [
-                    "title",
-                    "target_amount",
-                    "target_date"
+                    "name",
+                    "target_amount"
                 ],
                 "properties": {
-                    "title": {
+                    "name": {
                         "type": "string",
+                        "maxLength": 255,
                         "example": "Japan Vacation"
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "nullable": true
                     },
                     "target_amount": {
                         "type": "number",
@@ -4920,26 +5187,40 @@
                         "minimum": 1,
                         "example": 250000
                     },
+                    "current_amount": {
+                        "type": "number",
+                        "format": "double",
+                        "minimum": 0,
+                        "nullable": true
+                    },
                     "target_date": {
                         "type": "string",
                         "format": "date",
+                        "nullable": true,
                         "example": "2027-06-01"
                     },
-                    "color": {
+                    "priority": {
                         "type": "string",
-                        "example": "#F59E0B"
-                    },
-                    "icon": {
-                        "type": "string",
-                        "example": "plane"
+                        "enum": [
+                            "low",
+                            "medium",
+                            "high"
+                        ],
+                        "nullable": true
                     }
                 }
             },
             "UpdateGoalRequest": {
                 "type": "object",
                 "properties": {
-                    "title": {
-                        "type": "string"
+                    "name": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "nullable": true
                     },
                     "target_amount": {
                         "type": "number",
@@ -4947,10 +5228,8 @@
                     },
                     "target_date": {
                         "type": "string",
-                        "format": "date"
-                    },
-                    "color": {
-                        "type": "string"
+                        "format": "date",
+                        "nullable": true
                     }
                 }
             },
@@ -5007,17 +5286,24 @@
                         "type": "string",
                         "format": "uuid"
                     },
-                    "account_id": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "category_id": {
-                        "type": "string",
-                        "format": "uuid"
-                    },
-                    "title": {
+                    "name": {
                         "type": "string",
                         "example": "Fiber Internet"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "expense",
+                            "income",
+                            "transfer"
+                        ],
+                        "example": "expense"
                     },
                     "amount": {
                         "type": "number",
@@ -5029,21 +5315,89 @@
                         "enum": [
                             "daily",
                             "weekly",
-                            "biweekly",
+                            "fortnightly",
                             "monthly",
                             "quarterly",
                             "yearly"
                         ],
                         "example": "monthly"
                     },
+                    "end_date": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
                     "next_due_date": {
                         "type": "string",
                         "format": "date",
                         "example": "2026-10-01"
                     },
-                    "is_active": {
+                    "last_paid_date": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "active",
+                            "paused",
+                            "completed",
+                            "cancelled"
+                        ],
+                        "example": "active"
+                    },
+                    "auto_record": {
                         "type": "boolean",
-                        "example": true
+                        "example": false
+                    },
+                    "is_overdue": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "is_due_soon": {
+                        "type": "boolean",
+                        "example": false
+                    },
+                    "account": {
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "category": {
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "color": {
+                                "type": "string",
+                                "nullable": true
+                            }
+                        }
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
                     }
                 }
             },
@@ -5051,8 +5405,8 @@
                 "type": "object",
                 "required": [
                     "account_id",
-                    "category_id",
-                    "title",
+                    "name",
+                    "type",
                     "amount",
                     "frequency",
                     "next_due_date"
@@ -5064,11 +5418,22 @@
                     },
                     "category_id": {
                         "type": "string",
-                        "format": "uuid"
+                        "format": "uuid",
+                        "nullable": true
                     },
-                    "title": {
+                    "name": {
                         "type": "string",
+                        "maxLength": 255,
                         "example": "Netflix Subscription"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "expense",
+                            "income",
+                            "transfer"
+                        ],
+                        "example": "expense"
                     },
                     "amount": {
                         "type": "number",
@@ -5081,23 +5446,52 @@
                             "daily",
                             "weekly",
                             "biweekly",
+                            "fortnightly",
                             "monthly",
                             "quarterly",
                             "yearly"
                         ]
                     },
+                    "billing_day": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 31,
+                        "nullable": true
+                    },
                     "next_due_date": {
                         "type": "string",
                         "format": "date",
                         "example": "2026-09-25"
+                    },
+                    "end_date": {
+                        "type": "string",
+                        "format": "date",
+                        "nullable": true
+                    },
+                    "total_cycles": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "nullable": true
+                    },
+                    "reminder_days": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 30,
+                        "nullable": true
+                    },
+                    "to_account_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
                     }
                 }
             },
             "UpdateRecurringRequest": {
                 "type": "object",
                 "properties": {
-                    "title": {
-                        "type": "string"
+                    "name": {
+                        "type": "string",
+                        "maxLength": 255
                     },
                     "amount": {
                         "type": "number",
@@ -5166,20 +5560,62 @@
                                 "format": "double",
                                 "example": 120000
                             },
-                            "monthly_income": {
-                                "type": "number",
-                                "format": "double",
-                                "example": 95000
-                            },
-                            "monthly_expenses": {
-                                "type": "number",
-                                "format": "double",
-                                "example": 38000
+                            "monthly_totals": {
+                                "type": "object",
+                                "properties": {
+                                    "income": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "example": 95000
+                                    },
+                                    "expense": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "example": 38000
+                                    },
+                                    "net": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "example": 57000
+                                    }
+                                }
                             },
                             "recent_transactions": {
                                 "type": "array",
                                 "items": {
                                     "$ref": "#/components/schemas/TransactionResource"
+                                }
+                            },
+                            "goals_summary": {
+                                "type": "object",
+                                "properties": {
+                                    "total": {
+                                        "type": "integer",
+                                        "example": 3
+                                    },
+                                    "active": {
+                                        "type": "integer",
+                                        "example": 2
+                                    },
+                                    "completed": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "total_target": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "example": 300000
+                                    },
+                                    "total_saved": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "example": 180000
+                                    },
+                                    "overall_progress": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "example": 60
+                                    }
                                 }
                             },
                             "active_goals": {
@@ -5192,12 +5628,36 @@
                                 "type": "object",
                                 "properties": {
                                     "total_debts": {
-                                        "type": "number",
-                                        "format": "double"
+                                        "type": "integer",
+                                        "example": 3
                                     },
-                                    "monthly_minimum_total": {
+                                    "active_debts": {
+                                        "type": "integer",
+                                        "example": 2
+                                    },
+                                    "paid_off_debts": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "total_liabilities": {
                                         "type": "number",
-                                        "format": "double"
+                                        "format": "double",
+                                        "example": 485000
+                                    },
+                                    "total_paid_principal": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "example": 15000
+                                    },
+                                    "monthly_minimums": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "example": 23000
+                                    },
+                                    "weighted_apr": {
+                                        "type": "number",
+                                        "format": "double",
+                                        "example": 14.2
                                     }
                                 }
                             },
@@ -5276,12 +5736,20 @@
                                     "grade": {
                                         "type": "string",
                                         "example": "B+"
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "example": "Calculating"
                                     }
                                 }
                             },
-                            "unread_notifications_count": {
+                            "unread_insights_count": {
                                 "type": "integer",
                                 "example": 2
+                            },
+                            "unread_notifications_count": {
+                                "type": "integer",
+                                "example": 1
                             }
                         }
                     }
@@ -5364,13 +5832,25 @@
                     "description": {
                         "type": "string"
                     },
+                    "severity": {
+                        "type": "string",
+                        "example": "info"
+                    },
                     "is_read": {
                         "type": "boolean",
                         "example": false
                     },
+                    "data": {
+                        "type": "object"
+                    },
                     "created_at": {
                         "type": "string",
                         "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
                     }
                 }
             },
@@ -5396,16 +5876,17 @@
                         "type": "string",
                         "format": "uuid"
                     },
-                    "title": {
+                    "type": {
                         "type": "string",
-                        "example": "Bill Due Soon"
+                        "example": "BillDueNotification"
                     },
-                    "message": {
-                        "type": "string"
+                    "data": {
+                        "type": "object"
                     },
-                    "is_read": {
-                        "type": "boolean",
-                        "example": false
+                    "read_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
                     },
                     "created_at": {
                         "type": "string",
@@ -5421,16 +5902,38 @@
                         "example": true
                     },
                     "data": {
-                        "type": "array",
-                        "items": {
-                            "$ref": "#/components/schemas/NotificationResource"
-                        }
-                    },
-                    "meta": {
                         "type": "object",
                         "properties": {
+                            "notifications": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/NotificationResource"
+                                }
+                            },
+                            "unread_count": {
+                                "type": "integer",
+                                "example": 2
+                            },
                             "pagination": {
-                                "$ref": "#/components/schemas/PaginationMeta"
+                                "type": "object",
+                                "properties": {
+                                    "current_page": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "per_page": {
+                                        "type": "integer",
+                                        "example": 20
+                                    },
+                                    "total": {
+                                        "type": "integer",
+                                        "example": 45
+                                    },
+                                    "has_more": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                }
                             }
                         }
                     }
@@ -5444,10 +5947,58 @@
                         "example": true
                     },
                     "data": {
+                        "type": "object",
+                        "properties": {
+                            "rules": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/ReminderRuleResource"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "ReminderRuleResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "type": {
+                        "type": "string",
+                        "example": "bill_due"
+                    },
+                    "enabled": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "days_before": {
                         "type": "array",
                         "items": {
-                            "type": "object"
-                        }
+                            "type": "integer"
+                        },
+                        "example": [
+                            3,
+                            1,
+                            0
+                        ]
+                    },
+                    "channels": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "example": [
+                            "database",
+                            "mail",
+                            "fcm"
+                        ]
+                    },
+                    "digest": {
+                        "type": "string",
+                        "example": "daily"
                     }
                 }
             },

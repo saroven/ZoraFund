@@ -79,8 +79,8 @@ export default function TransactionDetailModal() {
     );
   }
 
-  const isIncome = transaction.type === 'income' || (transaction as any).type === 'credit';
-  const isExpense = transaction.type === 'expense' || (transaction as any).type === 'debit';
+  const isIncome = transaction.type === 'credit';
+  const isExpense = transaction.type === 'debit';
   const amountColor = isIncome ? colors.income : isExpense ? colors.expense : colors.transfer;
   const prefix = isIncome ? '+' : isExpense ? '-' : '';
 
@@ -244,7 +244,7 @@ export default function TransactionDetailModal() {
           </View>
 
           <Text style={[styles.amountText, { color: amountColor }]}>
-            {prefix}{formatCurrency(transaction.amount || 0, transaction.currency || 'BDT')}
+            {prefix}{formatCurrency(transaction.amount || 0, 'BDT')}
           </Text>
 
           <Text style={styles.descriptionText}>
@@ -253,7 +253,7 @@ export default function TransactionDetailModal() {
 
           <View style={styles.badgeRow}>
             <View style={styles.typeBadge}>
-              <Text style={styles.typeBadgeText}>{(transaction.type || 'expense').toUpperCase()}</Text>
+              <Text style={styles.typeBadgeText}>{(transaction.type ?? 'debit').toUpperCase()}</Text>
             </View>
             {transaction.category?.name && (
               <View style={styles.categoryBadge}>

@@ -46,7 +46,7 @@ export default function RecurringScreen() {
 
   const filteredItems = React.useMemo(() => {
     return items.filter((item) => {
-      const isActive = item.is_active !== false && item.status !== 'paused';
+      const isActive = item.status !== 'paused';
       if (selectedFilter === 'active') return isActive;
       if (selectedFilter === 'paused') return !isActive;
       if (selectedFilter === 'expense') return item.type === 'expense';
@@ -55,12 +55,12 @@ export default function RecurringScreen() {
     });
   }, [items, selectedFilter]);
 
-  const totalMonthly = summary?.monthly_outflow ?? summary?.monthly_expense ?? items.filter((i) => i.is_active !== false && i.status !== 'paused').reduce((s, i) => s + monthlyAmount(i), 0);
-  const activeCount = summary?.active_count ?? items.filter((i) => i.is_active !== false && i.status !== 'paused').length;
-  const pausedCount = summary?.paused_count ?? items.filter((i) => i.is_active === false || i.status === 'paused').length;
+  const totalMonthly = summary?.monthly_outflow ?? summary?.monthly_expense ?? items.filter((i) => i.status !== 'paused').reduce((s, i) => s + monthlyAmount(i), 0);
+  const activeCount = summary?.active_count ?? items.filter((i) => i.status !== 'paused').length;
+  const pausedCount = summary?.paused_count ?? items.filter((i) => i.status === 'paused').length;
 
   const handleDelete = (item: Recurring) => {
-    Alert.alert("Delete Rule", "Remove " + ((item as any).name ?? item.title ?? "this rule") + "?", [
+    Alert.alert("Delete Rule", "Remove " + ((item as any).name ?? "this rule") + "?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -84,7 +84,7 @@ export default function RecurringScreen() {
   const handleSettle = (item: Recurring) => {
     Alert.alert(
       "Settle Schedule",
-      `Record settlement for ${(item as any).name ?? (item as any).title ?? "this schedule"}?`,
+      `Record settlement for ${(item as any).name ?? "this schedule"}?`,
       [
         { text: "Cancel", style: "cancel" },
         {

@@ -158,4 +158,19 @@ class AuthApiTest extends TestCase
 
         $this->assertCount(0, $user->tokens);
     }
+
+    public function test_user_can_logout_all_devices(): void
+    {
+        $user = User::factory()->create();
+        $tokenA = $user->createToken('phone')->plainTextToken;
+        $tokenB = $user->createToken('tablet')->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$tokenA)
+            ->postJson('/api/v1/auth/logout-all');
+
+        $response->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $this->assertCount(0, $user->fresh()->tokens);
+    }
 }

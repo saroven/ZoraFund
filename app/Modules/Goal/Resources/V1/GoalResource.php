@@ -20,16 +20,12 @@ class GoalResource extends BaseApiResource
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'title' => $this->name,
             'target_amount' => $this->formatAmount($target),
             'current_amount' => $this->formatAmount($current),
             'remaining_amount' => $this->formatAmount($remaining),
             'progress_percentage' => $percentage,
-            'percentage_completed' => $percentage,
             'target_date' => $this->target_date?->format('Y-m-d') ?? $this->formatDate($this->target_date),
             'status' => $this->status ?? 'active',
-            'color' => $this->color ?? '#3B82F6',
-            'icon' => $this->icon ?? 'flag',
             'notes' => $this->notes,
             ...$this->timestamps(),
         ];

@@ -87,7 +87,7 @@ class GoalService
 
     public function getSummary(): array
     {
-        $goals = Goal::all();
+        $goals = Goal::where('user_id', auth()->id())->get();
         $active = $goals->where('status', 'active');
 
         $totalTarget = (float) $active->sum('target_amount');

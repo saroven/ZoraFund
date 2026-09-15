@@ -3,8 +3,18 @@
 namespace Tests\Feature\Api;
 
 use App\Models\User;
+use App\Modules\Account\Models\Account;
+use App\Modules\Account\Resources\V1\AccountResource;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Debt\Resources\V1\DebtResource;
+use App\Modules\Goal\Models\Goal;
+use App\Modules\Goal\Resources\V1\GoalResource;
+use App\Modules\Recurring\Models\RecurringTransaction;
+use App\Modules\Recurring\Resources\V1\RecurringResource;
+use App\Modules\Transaction\Models\Category;
+use App\Modules\Transaction\Models\Transaction;
+use App\Modules\Transaction\Resources\V1\CategoryResource;
+use App\Modules\Transaction\Resources\V1\TransactionResource;
 use App\Services\OpenApi\OpenApiSpecBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -88,5 +98,113 @@ class OpenApiResourceParityTest extends TestCase
         // Stale keys from the old flat shape must be gone.
         $this->assertNotContains('total_debt', $resultProps);
         $this->assertNotContains('months_to_debt_free', $resultProps);
+    }
+
+    private function assertResourceDocumented(string $schema, array $payload): void
+    {
+        $payload = array_filter(
+            $payload,
+            fn ($v) => ! $v instanceof \Illuminate\Http\Resources\MissingValue
+        );
+        $documented = array_keys($this->schemas()[$schema]['properties'] ?? []);
+        $missing = array_diff(array_keys($payload), $documented);
+        $this->assertSame([], array_values($missing), "{$schema} returns undocumented keys: ".implode(', ', $missing));
+    }
+
+    private function seedUser(): User
+    {
+        $user = User::factory()->create();
+        Account::create([
+            'user_id' => $user->id,
+            'name' => 'Parity Checking',
+            'type' => 'bank',
+            'balance' => 50000,
+            'initial_balance' => 50000,
+            'currency' => 'BDT',
+            'is_active' => true,
+            'include_in_net_worth' => true,
+        ]);
+
+        return $user;
+    }
+
+    public function test_recurring_resource_keys_are_documented(): void
+    {
+        $user = $this->seedUser();
+        $rule = RecurringTransaction::create([
+            'user_id' => $user->id,
+            'name' => 'Fiber Internet',
+            'type' => 'expense',
+            'amount' => 2000,
+            'frequency' => 'monthly',
+            'next_due_date' => '2026-10-01',
+            'status' => 'active',
+        ]);
+
+        $this->assertResourceDocumented(
+            'RecurringResource',
+            (new RecurringResource($rule))->toArray(Request::create('/'))
+        );
+    }
+
+    public function test_transaction_resource_keys_are_documented(): void
+    {
+        $user = $this->seedUser();
+        $tx = Transaction::create([
+            'user_id' => $user->id,
+            'account_id' => $user->accounts()->first()->id,
+            'type' => 'debit',
+            'amount' => 1250,
+            'transaction_date' => '2026-09-09',
+            'description' => 'Parity probe',
+        ]);
+
+        $this->assertResourceDocumented(
+            'TransactionResource',
+            (new TransactionResource($tx))->toArray(Request::create('/'))
+        );
+    }
+
+    public function test_goal_resource_keys_are_documented(): void
+    {
+        $user = $this->seedUser();
+        $goal = Goal::create([
+            'user_id' => $user->id,
+            'name' => 'Emergency Fund',
+            'target_amount' => 300000,
+            'current_amount' => 180000,
+            'status' => 'active',
+        ]);
+
+        $this->assertResourceDocumented(
+            'GoalResource',
+            (new GoalResource($goal))->toArray(Request::create('/'))
+        );
+    }
+
+    public function test_category_resource_keys_are_documented(): void
+    {
+        $user = $this->seedUser();
+        $category = Category::create([
+            'user_id' => $user->id,
+            'name' => 'Groceries',
+            'type' => 'expense',
+            'color' => '#10B981',
+        ]);
+
+        $this->assertResourceDocumented(
+            'CategoryResource',
+            (new CategoryResource($category))->toArray(Request::create('/'))
+        );
+    }
+
+    public function test_account_resource_keys_are_documented(): void
+    {
+        $user = $this->seedUser();
+
+        $this->assertResourceDocumented(
+            'AccountResource',
+            (new AccountResource($user->accounts()->first()))->toArray(Request::create('/'))
+        );
     }
 }

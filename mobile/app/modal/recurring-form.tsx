@@ -35,7 +35,7 @@ export default function RecurringFormModal() {
   const accounts: Account[] = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
   const categoriesList: Category[] = Array.isArray(categories) ? categories : [];
 
-  const [name, setName] = useState(existing?.name ?? existing?.title ?? "");
+  const [name, setName] = useState(existing?.name ?? "");
   const [type, setType] = useState<string>(existing?.type ?? "expense");
   const [description, setDescription] = useState(existing?.description ?? "");
   const [amount, setAmount] = useState(String(existing?.amount ?? ""));
@@ -50,9 +50,9 @@ export default function RecurringFormModal() {
   const [billingDay, setBillingDay] = useState(String((existing as any)?.billing_day ?? ""));
   const [totalCycles, setTotalCycles] = useState(String((existing as any)?.total_cycles ?? ""));
   const [autoRecord, setAutoRecord] = useState((existing as any)?.auto_record ?? false);
-  const [accountId, setAccountId] = useState(existing?.account_id ?? accounts[0]?.id ?? "");
-  const [toAccountId, setToAccountId] = useState(existing?.to_account_id ?? "");
-  const [categoryId, setCategoryId] = useState(existing?.category_id ?? "");
+  const [accountId, setAccountId] = useState((existing as any)?.account_id ?? existing?.account?.id ?? accounts[0]?.id ?? "");
+  const [toAccountId, setToAccountId] = useState((existing as any)?.to_account_id ?? "");
+  const [categoryId, setCategoryId] = useState((existing as any)?.category_id ?? existing?.category?.id ?? "");
 
   const createMutation = useCreateRecurring();
   const updateMutation = useUpdateRecurring();

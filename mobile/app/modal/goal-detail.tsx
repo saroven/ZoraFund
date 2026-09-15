@@ -79,7 +79,7 @@ export default function GoalDetailModal() {
   const percentage = Math.min(100, Math.round((current / target) * 100));
   const isCompleted = percentage >= 100 || (goal as any).status === 'completed';
 
-  const title = (goal as any).name ?? goal.title ?? 'Savings Goal';
+  const title = (goal as any).name ?? 'Savings Goal';
   const description = (goal as any).description;
   const priority = ((goal as any).priority as string) || 'medium';
   const status = ((goal as any).status as string) || (isCompleted ? 'completed' : 'active');

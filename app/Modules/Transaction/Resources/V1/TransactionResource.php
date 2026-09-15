@@ -47,7 +47,6 @@ class TransactionResource extends BaseApiResource
                     'name' => $this->category->name,
                     'type' => $this->category->type,
                     'color' => $this->category->color,
-                    'icon' => $this->category->icon,
                 ] : null;
             }),
             ...$this->timestamps(),

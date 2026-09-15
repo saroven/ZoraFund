@@ -133,7 +133,7 @@ export function TransactionItem({
       <View style={styles.rightGroup}>
         <View style={styles.rightInfo}>
           <Text style={[styles.amount, { color: amountColor }]}>
-            {prefix}{formatCurrency(transaction.amount || 0, transaction.currency || 'BDT')}
+            {prefix}{formatCurrency(transaction.amount || 0, 'BDT')}
           </Text>
           {transaction.account?.name && (
             <Text style={styles.account} numberOfLines={1}>{transaction.account.name}</Text>

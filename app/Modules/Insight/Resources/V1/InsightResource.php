@@ -16,7 +16,6 @@ class InsightResource extends BaseApiResource
             'id' => $this->id,
             'title' => $this->title,
             'description' => $this->description,
-            'message' => $this->description,
             'type' => $this->type,
             'severity' => $this->severity ?? 'info',
             'is_read' => (bool) $this->is_read,

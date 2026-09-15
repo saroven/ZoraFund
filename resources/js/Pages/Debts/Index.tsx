@@ -224,7 +224,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
             if (d.status === 'active') counts.active++;
             if (d.status === 'paid_off') counts.paid_off++;
             if (d.type === 'credit_card') counts.credit_card++;
-            if (d.type.includes('loan') || d.type === 'mortgage') counts.loan++;
+            if ((d.type ?? '').includes('loan') || d.type === 'mortgage') counts.loan++;
         });
         return counts;
     }, [debts]);
@@ -239,7 +239,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
             if (selectedTab === 'active') matchesTab = d.status === 'active';
             else if (selectedTab === 'paid_off') matchesTab = d.status === 'paid_off';
             else if (selectedTab === 'credit_card') matchesTab = d.type === 'credit_card';
-            else if (selectedTab === 'loan') matchesTab = d.type.includes('loan') || d.type === 'mortgage';
+            else if (selectedTab === 'loan') matchesTab = (d.type ?? '').includes('loan') || d.type === 'mortgage';
 
             return matchesSearch && matchesTab;
         });

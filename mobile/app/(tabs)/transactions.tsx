@@ -117,11 +117,11 @@ export default function TransactionsScreen() {
   }, [data?.items, debouncedSearchQuery]);
 
   const totalIncome = items
-    .filter((i) => i.type === 'income' || (i as any).type === 'credit')
+    .filter((i) => i.type === 'credit')
     .reduce((sum, i) => sum + Number(i.amount || 0), 0);
 
   const totalExpense = items
-    .filter((i) => i.type === 'expense' || (i as any).type === 'debit')
+    .filter((i) => i.type === 'debit')
     .reduce((sum, i) => sum + Number(i.amount || 0), 0);
 
   const netTotal = totalIncome - totalExpense;

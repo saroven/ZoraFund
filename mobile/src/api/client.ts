@@ -353,6 +353,12 @@ export class ZoraFundApiClient {
     });
   }
 
+  logoutAll() {
+    return this.request<Schemas['BaseApiResponse']>('/api/v1/auth/logout-all', {
+      method: 'POST',
+    });
+  }
+
   registerDevice(payload: Schemas['RegisterDeviceRequest']) {
     return this.request<Schemas['BaseApiResponse']>('/api/v1/auth/devices', {
       method: 'POST',
@@ -433,6 +439,15 @@ export class ZoraFundApiClient {
 
   getTransaction(transactionId: string) {
     return this.request<Schemas['TransactionSingleResponse']>(`/api/v1/transactions/${transactionId}`);
+  }
+
+  getTransactionSummary(params?: Record<string, string | number>) {
+    const query = params ? `?${new URLSearchParams(params as any).toString()}` : '';
+    return this.request<Schemas['BaseApiResponse']>(`/api/v1/transactions/summary${query}`);
+  }
+
+  getTransactionTags() {
+    return this.request<Schemas['BaseApiResponse']>('/api/v1/transactions/tags');
   }
 
   createTransaction(payload: Schemas['StoreTransactionRequest'] | FormData) {
@@ -554,6 +569,10 @@ export class ZoraFundApiClient {
     return this.request<Schemas['GoalListResponse']>('/api/v1/goals');
   }
 
+  getGoal(goalId: string) {
+    return this.request<Schemas['GoalSingleResponse']>(`/api/v1/goals/${goalId}`);
+  }
+
   createGoal(payload: Schemas['StoreGoalRequest']) {
     return this.request<Schemas['GoalSingleResponse']>(
       '/api/v1/goals',
@@ -589,6 +608,10 @@ export class ZoraFundApiClient {
 
   getDebts() {
     return this.request<Schemas['DebtListResponse']>('/api/v1/debts');
+  }
+
+  getDebt(debtId: string) {
+    return this.request<Schemas['DebtSingleResponse']>(`/api/v1/debts/${debtId}`);
   }
 
   createDebt(payload: Schemas['StoreDebtRequest']) {
@@ -637,6 +660,10 @@ export class ZoraFundApiClient {
 
   getRecurring() {
     return this.request<Schemas['RecurringListResponse']>('/api/v1/recurring');
+  }
+
+  getRecurringItem(recurringId: string) {
+    return this.request<Schemas['RecurringSingleResponse']>(`/api/v1/recurring/${recurringId}`);
   }
 
   createRecurring(payload: Schemas['StoreRecurringRequest']) {

@@ -31,13 +31,13 @@ export default function GoalsScreen() {
   const completed = goals.filter((g) => {
     const cur = Number(g.current_amount ?? 0);
     const tgt = Number(g.target_amount ?? 1);
-    return (cur / tgt) >= 1 || Number((g as any).progress_percentage ?? g.percentage_completed ?? 0) >= 100;
+    return (cur / tgt) >= 1 || Number((g as any).progress_percentage ?? 0) >= 100;
   }).length;
 
   const handleDelete = (goal: Goal) => {
     Alert.alert(
       "Delete Goal",
-      "Are you sure you want to remove " + ((goal as any).name ?? goal.title ?? "this goal") + "?",
+      "Are you sure you want to remove " + ((goal as any).name ?? "this goal") + "?",
       [
         { text: "Cancel", style: "cancel" },
         {

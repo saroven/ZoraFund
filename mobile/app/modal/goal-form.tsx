@@ -35,7 +35,7 @@ export default function GoalFormModal() {
   const { data: goals = [] } = useGoals();
   const existing = goals.find((g) => g.id === id);
 
-  const [name, setName] = useState((existing as any)?.name ?? existing?.title ?? "");
+  const [name, setName] = useState((existing as any)?.name ?? "");
   const [description, setDescription] = useState((existing as any)?.description ?? "");
   const [targetAmount, setTargetAmount] = useState(String(existing?.target_amount ?? ""));
   const [currentAmount, setCurrentAmount] = useState(String(existing?.current_amount ?? "0"));

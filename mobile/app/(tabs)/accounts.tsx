@@ -256,7 +256,7 @@ export default function AccountsScreen() {
                     <View
                       style={[
                         styles.iconMark,
-                        { backgroundColor: item.color ? `${item.color}25` : `${colors.primary}20` },
+                        { backgroundColor: `${colors.primary}20` },
                       ]}
                     >
                       {getAccountIcon(item.type)}
@@ -269,7 +269,7 @@ export default function AccountsScreen() {
                         </Text>
                       </View>
                       <Text style={styles.institutionName} numberOfLines={1}>
-                        {item.institution_name || (item as any).provider || item.type?.toUpperCase()}
+                        {item.provider || item.type?.toUpperCase()}
                       </Text>
                     </View>
 
@@ -311,7 +311,7 @@ export default function AccountsScreen() {
                   <View
                     style={[
                       styles.iconMark,
-                      { backgroundColor: item.color ? `${item.color}25` : `${colors.primary}20` },
+                      { backgroundColor: `${colors.primary}20` },
                     ]}
                   >
                     {getAccountIcon(item.type)}
@@ -329,7 +329,7 @@ export default function AccountsScreen() {
                       )}
                     </View>
                     <Text style={styles.institutionName} numberOfLines={1}>
-                      {item.institution_name || (item as any).provider || item.type?.toUpperCase()}
+                      {item.provider || item.type?.toUpperCase()}
                       {(item as any).account_number ? ` • **** ${(item as any).account_number.slice(-4)}` : ''}
                     </Text>
                   </View>

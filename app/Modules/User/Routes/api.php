@@ -21,7 +21,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/email/resend', [AuthApiController::class, 'resendVerificationEmail'])->middleware('throttle:api.auth')->name('api.v1.auth.email.resend');
         Route::post('/auth/email/verify', [AuthApiController::class, 'verifyEmail'])->middleware('throttle:api.auth')->name('api.v1.auth.email.verify');
         Route::post('/auth/logout', [AuthApiController::class, 'logout'])->name('api.v1.auth.logout');
-        Route::post('/auth/logout-all', [AuthApiController::class, 'logout-all']);
+        Route::post('/auth/logout-all', [AuthApiController::class, 'logoutAll'])->name('api.v1.auth.logout-all');
         Route::post('/auth/devices', [AuthApiController::class, 'registerDevice'])->name('api.v1.auth.devices');
     });
 });

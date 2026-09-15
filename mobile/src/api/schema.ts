@@ -1411,14 +1411,23 @@ export interface components {
              * @example john@example.com
              */
             email?: string;
+            /** Format: date-time */
+            email_verified_at?: string | null;
+            /** @example true */
+            is_email_verified?: boolean;
             /** @example BDT */
             currency?: string;
             /** @example Asia/Dhaka */
             timezone?: string;
-            /** @example free */
-            tier?: string;
+            /** @example en */
+            locale?: string;
+            /** @example false */
+            is_suspended?: boolean;
+            subscription?: Record<string, never>;
             /** Format: date-time */
-            created_at?: string;
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
         };
         PingResponse: {
             /** @example true */
@@ -1468,23 +1477,22 @@ export interface components {
             /** @example City Bank Savings */
             name: string;
             /**
-             * @example savings
+             * @example bank
              * @enum {string}
              */
-            type: "checking" | "savings" | "credit_card" | "investment" | "loan" | "cash" | "other";
-            /** @example BDT */
-            currency: string;
+            type: "cash" | "bank" | "wallet" | "credit_card" | "investment" | "other" | "checking" | "savings" | "loan";
+            provider?: string | null;
+            account_number?: string | null;
             /**
              * Format: double
              * @example 25000
              */
-            balance: number;
-            /** @example #3B82F6 */
-            color?: string;
-            /** @example bank */
-            icon?: string;
-            /** @example City Bank PLC */
-            institution_name?: string;
+            initial_balance: number;
+            /** @example BDT */
+            currency?: string;
+            is_active?: boolean;
+            include_in_net_worth?: boolean;
+            notes?: string | null;
         };
         UpdateAccountRequest: {
             name?: string;
@@ -1499,27 +1507,31 @@ export interface components {
             id?: string;
             /** @example Main Checking */
             name?: string;
-            /** @example checking */
+            /** @example bank */
             type?: string;
-            /** @example BDT */
-            currency?: string;
+            provider?: string | null;
+            account_number?: string | null;
+            /**
+             * Format: double
+             * @example 50000
+             */
+            initial_balance?: number;
             /**
              * Format: double
              * @example 45000.5
              */
             balance?: number;
-            /** @example #10B981 */
-            color?: string;
-            /** @example wallet */
-            icon?: string;
-            /** @example Standard Chartered */
-            institution_name?: string;
+            /** @example BDT */
+            currency?: string;
             /** @example true */
             is_active?: boolean;
+            /** @example true */
+            include_in_net_worth?: boolean;
+            notes?: string | null;
             /** Format: date-time */
-            created_at?: string;
+            created_at?: string | null;
             /** Format: date-time */
-            updated_at?: string;
+            updated_at?: string | null;
         };
         AccountListResponse: {
             /** @example true */
@@ -1552,12 +1564,14 @@ export interface components {
             name?: string;
             /** @example #10B981 */
             color?: string;
-            /** @example shopping-cart */
-            icon?: string;
             /** @enum {string} */
-            type?: "income" | "expense";
+            type?: "credit" | "debit" | "income" | "expense" | "transfer";
             /** @example true */
             is_system?: boolean;
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
         };
         StoreCategoryRequest: {
             /** @example Pet Supplies */
@@ -1582,19 +1596,16 @@ export interface components {
         TransactionResource: {
             /** Format: uuid */
             id?: string;
-            /** Format: uuid */
-            account_id?: string;
-            /** Format: uuid */
-            category_id?: string | null;
-            /** @enum {string} */
-            type?: "income" | "expense" | "transfer";
+            /**
+             * @example debit
+             * @enum {string}
+             */
+            type?: "credit" | "debit" | "transfer";
             /**
              * Format: double
              * @example 1250
              */
             amount?: number;
-            /** @example BDT */
-            currency?: string;
             /**
              * Format: date
              * @example 2026-09-09
@@ -1602,6 +1613,11 @@ export interface components {
             transaction_date?: string;
             /** @example Weekly supermarket groceries */
             description?: string | null;
+            notes?: string | null;
+            payee?: string | null;
+            reference?: string | null;
+            /** @example false */
+            is_recurring?: boolean;
             /**
              * @example [
              *       "food",
@@ -1609,19 +1625,33 @@ export interface components {
              *     ]
              */
             tags?: string[];
-            /**
-             * Format: uri
-             * @example http://localhost:8000/storage/receipts/user-id/grocery.jpg
-             */
+            /** Format: uri */
             receipt_url?: string | null;
             /** @example true */
             has_receipt?: boolean;
-            account?: components["schemas"]["AccountResource"];
-            category?: components["schemas"]["CategoryResource"];
+            account?: {
+                /** Format: uuid */
+                id?: string;
+                name?: string;
+                type?: string;
+            } | null;
+            to_account?: {
+                /** Format: uuid */
+                id?: string;
+                name?: string;
+                type?: string;
+            } | null;
+            category?: {
+                /** Format: uuid */
+                id?: string;
+                name?: string;
+                type?: string;
+                color?: string | null;
+            } | null;
             /** Format: date-time */
-            created_at?: string;
+            created_at?: string | null;
             /** Format: date-time */
-            updated_at?: string;
+            updated_at?: string | null;
         };
         StoreTransactionRequest: {
             /** Format: uuid */
@@ -1629,7 +1659,7 @@ export interface components {
             /** Format: uuid */
             category_id?: string;
             /** @enum {string} */
-            type: "income" | "expense" | "transfer";
+            type: "credit" | "debit" | "transfer";
             /**
              * Format: double
              * @example 750.5
@@ -1647,7 +1677,7 @@ export interface components {
              * Format: uuid
              * @description Required when type is transfer
              */
-            destination_account_id?: string;
+            to_account_id?: string;
         };
         UpdateTransactionRequest: {
             /** Format: double */
@@ -1716,34 +1746,90 @@ export interface components {
             id?: string;
             /** Format: uuid */
             category_id?: string;
-            /** @example Groceries */
-            category_name?: string;
+            category?: Record<string, never>;
+            /** @example 2026-09 */
+            month?: string;
             /**
              * Format: double
              * @example 15000
              */
             amount?: number;
-            /**
-             * Format: double
-             * @example 9200
-             */
-            spent?: number;
-            /**
-             * Format: double
-             * @example 5800
-             */
-            remaining?: number;
-            /**
-             * Format: double
-             * @example 61.33
-             */
-            percentage_used?: number;
-            /** @example false */
-            is_over_budget?: boolean;
-            /** @example 9 */
-            month?: number;
-            /** @example 2026 */
-            year?: number;
+            notes?: string | null;
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        BudgetOverviewResponse: {
+            /** @example true */
+            success?: boolean;
+            data?: {
+                /** @example 2026-09 */
+                month?: string;
+                /** @example September 2026 */
+                month_label?: string;
+                /**
+                 * Format: double
+                 * @example 60000
+                 */
+                total_budgeted?: number;
+                /**
+                 * Format: double
+                 * @example 43289
+                 */
+                total_spent?: number;
+                /**
+                 * Format: double
+                 * @example 1200
+                 */
+                uncategorized_spent?: number;
+                /**
+                 * Format: double
+                 * @example 16711
+                 */
+                remaining_budget?: number;
+                /**
+                 * Format: double
+                 * @example 72.1
+                 */
+                overall_percentage?: number;
+                categories?: {
+                    /** Format: uuid */
+                    id?: string | null;
+                    /** Format: uuid */
+                    category_id?: string;
+                    /** @example Groceries */
+                    category_name?: string;
+                    /** @example #10B981 */
+                    category_color?: string;
+                    /**
+                     * Format: double
+                     * @example 15000
+                     */
+                    budget_amount?: number;
+                    /**
+                     * Format: double
+                     * @example 9200
+                     */
+                    spent_amount?: number;
+                    /**
+                     * Format: double
+                     * @example 5800
+                     */
+                    remaining?: number;
+                    /**
+                     * Format: double
+                     * @example 61.3
+                     */
+                    percentage?: number;
+                    /**
+                     * @example good
+                     * @enum {string}
+                     */
+                    status?: "good" | "warning" | "exceeded" | "unbudgeted";
+                    notes?: string | null;
+                }[];
+            };
         };
         SetBudgetRequest: {
             /** Format: uuid */
@@ -1753,8 +1839,9 @@ export interface components {
              * @example 15000
              */
             amount: number;
-            month?: number;
-            year?: number;
+            /** @example 2026-09 */
+            month: string;
+            notes?: string | null;
         };
         BudgetListResponse: {
             /** @example true */
@@ -1772,7 +1859,7 @@ export interface components {
             /** @example City Bank Credit Card */
             name?: string;
             /** @example credit_card */
-            type?: string;
+            type?: string | null;
             /** @example City Bank */
             lender?: string | null;
             /**
@@ -1829,7 +1916,7 @@ export interface components {
             /** @example 12 */
             days_until_due?: number | null;
             /** @enum {string} */
-            status?: "active" | "paid_off";
+            status?: "active" | "paid_off" | "paused";
             notes?: string | null;
             payments?: Record<string, never>[];
             /** Format: date-time */
@@ -1841,10 +1928,21 @@ export interface components {
             /** @example Auto Loan */
             name: string;
             /**
+             * @description Defaults to other when omitted
+             * @enum {string}
+             */
+            type?: "credit_card" | "personal_loan" | "mortgage" | "car_loan" | "student_loan" | "other";
+            lender_name?: string | null;
+            /**
+             * Format: double
+             * @description Derived from original_balance/current_balance when omitted
+             */
+            total_amount?: number;
+            /**
              * Format: double
              * @example 450000
              */
-            current_balance: number;
+            current_balance?: number;
             /**
              * Format: double
              * @example 600000
@@ -1854,24 +1952,25 @@ export interface components {
              * Format: double
              * @example 11
              */
-            interest_rate: number;
+            interest_rate?: number | null;
             /**
              * Format: double
              * @example 18500
              */
-            minimum_payment: number;
+            minimum_payment?: number | null;
             /**
              * Format: date
              * @example 2026-10-10
              */
-            next_payment_date?: string;
+            next_payment_date?: string | null;
             /**
              * Format: date
              * @example 2026-01-10
              */
-            start_date?: string;
+            start_date?: string | null;
             /** @example 60 */
-            tenure_months?: number;
+            tenure_months?: number | null;
+            notes?: string | null;
         };
         UpdateDebtRequest: {
             name?: string;
@@ -1954,7 +2053,7 @@ export interface components {
             /** Format: uuid */
             id?: string;
             /** @example Emergency Fund 6 Months */
-            title?: string;
+            name?: string;
             /**
              * Format: double
              * @example 300000
@@ -1967,44 +2066,53 @@ export interface components {
             current_amount?: number;
             /**
              * Format: double
+             * @example 120000
+             */
+            remaining_amount?: number;
+            /**
+             * Format: double
              * @example 60
              */
-            percentage_completed?: number;
+            progress_percentage?: number;
             /**
              * Format: date
              * @example 2027-03-31
              */
-            target_date?: string;
-            /** @example #10B981 */
-            color?: string;
-            /** @example shield-check */
-            icon?: string;
+            target_date?: string | null;
+            /** @example active */
+            status?: string;
+            notes?: string | null;
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
         };
         StoreGoalRequest: {
             /** @example Japan Vacation */
-            title: string;
+            name: string;
+            description?: string | null;
             /**
              * Format: double
              * @example 250000
              */
             target_amount: number;
+            /** Format: double */
+            current_amount?: number | null;
             /**
              * Format: date
              * @example 2027-06-01
              */
-            target_date: string;
-            /** @example #F59E0B */
-            color?: string;
-            /** @example plane */
-            icon?: string;
+            target_date?: string | null;
+            /** @enum {string|null} */
+            priority?: "low" | "medium" | "high" | null;
         };
         UpdateGoalRequest: {
-            title?: string;
+            name?: string;
+            description?: string | null;
             /** Format: double */
             target_amount?: number;
             /** Format: date */
-            target_date?: string;
-            color?: string;
+            target_date?: string | null;
         };
         GoalDepositRequest: {
             /** Format: uuid */
@@ -2028,12 +2136,14 @@ export interface components {
         RecurringResource: {
             /** Format: uuid */
             id?: string;
-            /** Format: uuid */
-            account_id?: string;
-            /** Format: uuid */
-            category_id?: string;
             /** @example Fiber Internet */
-            title?: string;
+            name?: string;
+            description?: string | null;
+            /**
+             * @example expense
+             * @enum {string}
+             */
+            type?: "expense" | "income" | "transfer";
             /**
              * Format: double
              * @example 2000
@@ -2043,37 +2153,77 @@ export interface components {
              * @example monthly
              * @enum {string}
              */
-            frequency?: "daily" | "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";
+            frequency?: "daily" | "weekly" | "fortnightly" | "monthly" | "quarterly" | "yearly";
+            /** Format: date */
+            end_date?: string | null;
             /**
              * Format: date
              * @example 2026-10-01
              */
             next_due_date?: string;
-            /** @example true */
-            is_active?: boolean;
+            /** Format: date */
+            last_paid_date?: string | null;
+            /**
+             * @example active
+             * @enum {string}
+             */
+            status?: "active" | "paused" | "completed" | "cancelled";
+            /** @example false */
+            auto_record?: boolean;
+            /** @example false */
+            is_overdue?: boolean;
+            /** @example false */
+            is_due_soon?: boolean;
+            account?: {
+                /** Format: uuid */
+                id?: string;
+                name?: string;
+            } | null;
+            category?: {
+                /** Format: uuid */
+                id?: string;
+                name?: string;
+                color?: string | null;
+            } | null;
+            /** Format: date-time */
+            created_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string | null;
         };
         StoreRecurringRequest: {
             /** Format: uuid */
             account_id: string;
             /** Format: uuid */
-            category_id: string;
+            category_id?: string | null;
             /** @example Netflix Subscription */
-            title: string;
+            name: string;
+            /**
+             * @example expense
+             * @enum {string}
+             */
+            type: "expense" | "income" | "transfer";
             /**
              * Format: double
              * @example 1200
              */
             amount: number;
             /** @enum {string} */
-            frequency: "daily" | "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";
+            frequency: "daily" | "weekly" | "biweekly" | "fortnightly" | "monthly" | "quarterly" | "yearly";
+            billing_day?: number | null;
             /**
              * Format: date
              * @example 2026-09-25
              */
             next_due_date: string;
+            /** Format: date */
+            end_date?: string | null;
+            total_cycles?: number | null;
+            reminder_days?: number | null;
+            /** Format: uuid */
+            to_account_id?: string | null;
         };
         UpdateRecurringRequest: {
-            title?: string;
+            name?: string;
             /** Format: double */
             amount?: number;
             /** Format: date */
@@ -2110,23 +2260,75 @@ export interface components {
                  * @example 120000
                  */
                 liquid_assets?: number;
-                /**
-                 * Format: double
-                 * @example 95000
-                 */
-                monthly_income?: number;
-                /**
-                 * Format: double
-                 * @example 38000
-                 */
-                monthly_expenses?: number;
+                monthly_totals?: {
+                    /**
+                     * Format: double
+                     * @example 95000
+                     */
+                    income?: number;
+                    /**
+                     * Format: double
+                     * @example 38000
+                     */
+                    expense?: number;
+                    /**
+                     * Format: double
+                     * @example 57000
+                     */
+                    net?: number;
+                };
                 recent_transactions?: components["schemas"]["TransactionResource"][];
+                goals_summary?: {
+                    /** @example 3 */
+                    total?: number;
+                    /** @example 2 */
+                    active?: number;
+                    /** @example 1 */
+                    completed?: number;
+                    /**
+                     * Format: double
+                     * @example 300000
+                     */
+                    total_target?: number;
+                    /**
+                     * Format: double
+                     * @example 180000
+                     */
+                    total_saved?: number;
+                    /**
+                     * Format: double
+                     * @example 60
+                     */
+                    overall_progress?: number;
+                };
                 active_goals?: components["schemas"]["GoalResource"][];
                 debt_summary?: {
-                    /** Format: double */
+                    /** @example 3 */
                     total_debts?: number;
-                    /** Format: double */
-                    monthly_minimum_total?: number;
+                    /** @example 2 */
+                    active_debts?: number;
+                    /** @example 1 */
+                    paid_off_debts?: number;
+                    /**
+                     * Format: double
+                     * @example 485000
+                     */
+                    total_liabilities?: number;
+                    /**
+                     * Format: double
+                     * @example 15000
+                     */
+                    total_paid_principal?: number;
+                    /**
+                     * Format: double
+                     * @example 23000
+                     */
+                    monthly_minimums?: number;
+                    /**
+                     * Format: double
+                     * @example 14.2
+                     */
+                    weighted_apr?: number;
                 };
                 upcoming_recurring?: components["schemas"]["RecurringResource"][];
                 upcoming_debts?: components["schemas"]["DebtResource"][];
@@ -2167,8 +2369,12 @@ export interface components {
                     score?: number;
                     /** @example B+ */
                     grade?: string;
+                    /** @example Calculating */
+                    status?: string;
                 };
                 /** @example 2 */
+                unread_insights_count?: number;
+                /** @example 1 */
                 unread_notifications_count?: number;
             };
         };
@@ -2203,10 +2409,15 @@ export interface components {
             /** @example Dining out spending increased 35% */
             title?: string;
             description?: string;
+            /** @example info */
+            severity?: string;
             /** @example false */
             is_read?: boolean;
+            data?: Record<string, never>;
             /** Format: date-time */
             created_at?: string;
+            /** Format: date-time */
+            updated_at?: string | null;
         };
         InsightListResponse: {
             /** @example true */
@@ -2216,26 +2427,65 @@ export interface components {
         NotificationResource: {
             /** Format: uuid */
             id?: string;
-            /** @example Bill Due Soon */
-            title?: string;
-            message?: string;
-            /** @example false */
-            is_read?: boolean;
+            /** @example BillDueNotification */
+            type?: string;
+            data?: Record<string, never>;
+            /** Format: date-time */
+            read_at?: string | null;
             /** Format: date-time */
             created_at?: string;
         };
         NotificationPaginatedResponse: {
             /** @example true */
             success?: boolean;
-            data?: components["schemas"]["NotificationResource"][];
-            meta?: {
-                pagination?: components["schemas"]["PaginationMeta"];
+            data?: {
+                notifications?: components["schemas"]["NotificationResource"][];
+                /** @example 2 */
+                unread_count?: number;
+                pagination?: {
+                    /** @example 1 */
+                    current_page?: number;
+                    /** @example 20 */
+                    per_page?: number;
+                    /** @example 45 */
+                    total?: number;
+                    /** @example true */
+                    has_more?: boolean;
+                };
             };
         };
         NotificationRulesResponse: {
             /** @example true */
             success?: boolean;
-            data?: Record<string, never>[];
+            data?: {
+                rules?: components["schemas"]["ReminderRuleResource"][];
+            };
+        };
+        ReminderRuleResource: {
+            /** Format: uuid */
+            id?: string;
+            /** @example bill_due */
+            type?: string;
+            /** @example true */
+            enabled?: boolean;
+            /**
+             * @example [
+             *       3,
+             *       1,
+             *       0
+             *     ]
+             */
+            days_before?: number[];
+            /**
+             * @example [
+             *       "database",
+             *       "mail",
+             *       "fcm"
+             *     ]
+             */
+            channels?: string[];
+            /** @example daily */
+            digest?: string;
         };
         UpdateNotificationRulesRequest: {
             rules?: Record<string, never>[];
@@ -3237,8 +3487,7 @@ export interface operations {
     budgetsList: {
         parameters: {
             query?: {
-                month?: number;
-                year?: number;
+                month?: string;
             };
             header?: never;
             path?: never;
@@ -3252,7 +3501,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BudgetListResponse"];
+                    "application/json": components["schemas"]["BudgetOverviewResponse"];
                 };
             };
             401: components["responses"]["Unauthorized"];

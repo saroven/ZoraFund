@@ -94,10 +94,10 @@ class NotificationApiController extends BaseApiController
             'rules' => ['required', 'array'],
             'rules.*.type' => ['required', 'string'],
             'rules.*.enabled' => ['required', 'boolean'],
-            'rules.*.days_before' => ['nullable', 'array'],
-            'rules.*.days_before.*' => ['integer', 'min:0', 'max:365'],
+            'rules.*.days_before' => ['nullable', 'array', 'max:4'],
+            'rules.*.days_before.*' => ['integer', 'min:0', 'max:30'],
             'rules.*.channels' => ['nullable', 'array'],
-            'rules.*.channels.*' => ['string'],
+            'rules.*.channels.*' => ['string', 'in:database,mail,fcm,push'],
             'rules.*.digest' => ['nullable', 'string', 'in:instant,daily'],
         ]);
 

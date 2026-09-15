@@ -589,6 +589,7 @@ export default function AddTransactionModal() {
           placeholder="e.g. Starburst Supermarket, Uber, Rent"
           value={description}
           onChangeText={setDescription}
+          maxLength={500}
         />
 
         {/* Expandable Optional Details Toggle */}
@@ -617,6 +618,7 @@ export default function AddTransactionModal() {
               placeholder="e.g. Starburst Supermarket, Uber, Amazon"
               value={payee}
               onChangeText={setPayee}
+              maxLength={255}
             />
 
             <Input
@@ -624,6 +626,7 @@ export default function AddTransactionModal() {
               placeholder="e.g. TXN-984210"
               value={reference}
               onChangeText={setReference}
+              maxLength={255}
             />
 
             <Input
@@ -631,6 +634,7 @@ export default function AddTransactionModal() {
               placeholder="Additional comments or context..."
               value={notes}
               onChangeText={setNotes}
+              maxLength={2000}
               multiline
               numberOfLines={2}
             />

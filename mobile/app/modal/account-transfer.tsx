@@ -165,7 +165,7 @@ export default function AccountTransferModal() {
                   </Text>
                   <Text style={styles.dropdownSubtext}>
                     {fromAccount
-                      ? `${fromAccount.institution_name || (fromAccount.type ? fromAccount.type.toUpperCase() : 'ACCOUNT')} • Balance: ${formatCurrency(fromBalanceNum)}`
+                      ? `${fromAccount.provider || (fromAccount.type ? fromAccount.type.toUpperCase() : 'ACCOUNT')} • Balance: ${formatCurrency(fromBalanceNum)}`
                       : 'Tap to select account'}
                   </Text>
                 </View>
@@ -194,7 +194,7 @@ export default function AccountTransferModal() {
                   </Text>
                   <Text style={styles.dropdownSubtext}>
                     {toAccount
-                      ? `${toAccount.institution_name || (toAccount.type ? toAccount.type.toUpperCase() : 'ACCOUNT')} • Balance: ${formatCurrency(toBalanceNum)}`
+                      ? `${toAccount.provider || (toAccount.type ? toAccount.type.toUpperCase() : 'ACCOUNT')} • Balance: ${formatCurrency(toBalanceNum)}`
                       : 'Tap to select account'}
                   </Text>
                 </View>
@@ -349,7 +349,7 @@ export default function AccountTransferModal() {
                             {acc.name}
                           </Text>
                           <Text style={styles.pickerItemSubtext}>
-                            {acc.institution_name || acc.type?.toUpperCase()} • Balance: {formatCurrency(Number(acc.balance || 0))}
+                            {acc.provider || acc.type?.toUpperCase()} • Balance: {formatCurrency(Number(acc.balance || 0))}
                           </Text>
                         </View>
                       </View>
