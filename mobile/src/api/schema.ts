@@ -2055,6 +2055,11 @@ export interface components {
             /** @example Emergency Fund 6 Months */
             name?: string;
             /**
+             * @example medium
+             * @enum {string}
+             */
+            priority?: "low" | "medium" | "high";
+            /**
              * Format: double
              * @example 300000
              */

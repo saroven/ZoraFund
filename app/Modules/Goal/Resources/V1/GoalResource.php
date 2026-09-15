@@ -20,6 +20,7 @@ class GoalResource extends BaseApiResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'priority' => $this->priority ?? 'medium',
             'target_amount' => $this->formatAmount($target),
             'current_amount' => $this->formatAmount($current),
             'remaining_amount' => $this->formatAmount($remaining),
@@ -29,5 +30,6 @@ class GoalResource extends BaseApiResource
             'notes' => $this->notes,
             ...$this->timestamps(),
         ];
+
     }
 }

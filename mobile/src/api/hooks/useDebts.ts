@@ -8,9 +8,18 @@ export function useDebts() {
     queryKey: DEBTS_KEY,
     queryFn: () => api.getDebts(),
     select: (res): Debt[] => {
-      const raw = res.data as any;
-      return Array.isArray(raw) ? raw : Array.isArray(raw?.debts) ? raw.debts : [];
+      const raw = res.data;
+      return Array.isArray(raw) ? raw : [];
     },
+  });
+}
+
+export function useDebt(id?: string) {
+  return useQuery({
+    queryKey: [...DEBTS_KEY, id],
+    queryFn: () => api.getDebt(id!),
+    enabled: !!id,
+    select: (res): Debt | null => (res.data as Debt) || null,
   });
 }
 

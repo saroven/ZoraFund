@@ -22,7 +22,7 @@ export function GoalCard({ goal, onPress, onEdit, onDelete }: GoalCardProps) {
   const pct = Math.min(100, Math.round((current / target) * 100));
   const isComplete = pct >= 100;
 
-  const priority = ((goal as any).priority as string) || 'medium';
+  const priority = goal.priority ?? 'medium';
   const priorityColor =
     priority === 'high' ? colors.danger : priority === 'medium' ? colors.warning : colors.primary;
 
@@ -38,8 +38,9 @@ export function GoalCard({ goal, onPress, onEdit, onDelete }: GoalCardProps) {
       {/* Top Header Row */}
       <View style={styles.headerRow}>
         <Text style={styles.title} numberOfLines={1}>
-          {(goal as any).name ?? 'Savings Goal'}
+          {goal.name}
         </Text>
+
 
         <View style={styles.badgeGroup}>
           <View style={[styles.pctBadge, { borderColor: `${pctColor}60`, backgroundColor: `${pctColor}15` }]}>

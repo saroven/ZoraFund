@@ -3445,6 +3445,13 @@ components:
         name:
           type: string
           example: 'Emergency Fund 6 Months'
+        priority:
+          type: string
+          enum:
+            - low
+            - medium
+            - high
+          example: medium
         target_amount:
           type: number
           format: double

@@ -8,9 +8,18 @@ export function useGoals() {
     queryKey: GOALS_KEY,
     queryFn: () => api.getGoals(),
     select: (res): Goal[] => {
-      const raw = res.data as any;
-      return Array.isArray(raw) ? raw : Array.isArray(raw?.goals) ? raw.goals : [];
+      const raw = res.data;
+      return Array.isArray(raw) ? raw : [];
     },
+  });
+}
+
+export function useGoal(id?: string) {
+  return useQuery({
+    queryKey: [...GOALS_KEY, id],
+    queryFn: () => api.getGoal(id!),
+    enabled: !!id,
+    select: (res): Goal | null => (res.data as Goal) || null,
   });
 }
 

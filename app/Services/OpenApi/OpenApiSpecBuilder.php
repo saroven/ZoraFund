@@ -2396,6 +2396,7 @@ class OpenApiSpecBuilder
                 'properties' => [
                     'id' => ['type' => 'string', 'format' => 'uuid'],
                     'name' => ['type' => 'string', 'example' => 'Emergency Fund 6 Months'],
+                    'priority' => ['type' => 'string', 'enum' => ['low', 'medium', 'high'], 'example' => 'medium'],
                     'target_amount' => ['type' => 'number', 'format' => 'double', 'example' => 300000.00],
                     'current_amount' => ['type' => 'number', 'format' => 'double', 'example' => 180000.00],
                     'remaining_amount' => ['type' => 'number', 'format' => 'double', 'example' => 120000.00],
@@ -2407,6 +2408,7 @@ class OpenApiSpecBuilder
                     'updated_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                 ],
             ],
+
             'StoreGoalRequest' => [
                 'type' => 'object',
                 'required' => ['name', 'target_amount'],

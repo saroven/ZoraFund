@@ -22,7 +22,7 @@ import {
   CreditCard,
   Zap,
 } from 'lucide-react-native';
-import { useDebts, useDeleteDebt, useRecordDebtPayment } from '../../src/api/hooks/useDebts';
+import { useDebt, useDeleteDebt, useRecordDebtPayment } from '../../src/api/hooks/useDebts';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { Card } from '../../src/components/ui/Card';
@@ -39,10 +39,10 @@ export default function DebtDetailModal() {
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentAccountId, setPaymentAccountId] = useState('');
 
-  const { data: debts = [], isLoading } = useDebts();
-  const debt = debts.find((d) => d.id === id);
+  const { data: debt, isLoading } = useDebt(id);
   const { data: accountsData } = useAccounts();
-  const accounts = Array.isArray((accountsData as any)?.accounts) ? (accountsData as any).accounts : [];
+  const accounts = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
+
 
   const paymentMutation = useRecordDebtPayment();
   const deleteMutation = useDeleteDebt();

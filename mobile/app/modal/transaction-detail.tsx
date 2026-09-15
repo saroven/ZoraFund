@@ -283,7 +283,7 @@ export default function TransactionDetailModal() {
             <Text style={styles.detailValue}>{transaction.account?.name || 'Unassigned'}</Text>
           </View>
 
-          {transaction.type === 'transfer' && (transaction as any).to_account?.name && (
+          {transaction.type === 'transfer' && transaction.to_account?.name && (
             <>
               <View style={styles.divider} />
               <View style={styles.detailRow}>
@@ -291,7 +291,7 @@ export default function TransactionDetailModal() {
                   <Landmark size={16} color={colors.textMuted} />
                   <Text style={styles.detailLabel}>To Account</Text>
                 </View>
-                <Text style={styles.detailValue}>{(transaction as any).to_account.name}</Text>
+                <Text style={styles.detailValue}>{transaction.to_account.name}</Text>
               </View>
             </>
           )}
@@ -309,7 +309,7 @@ export default function TransactionDetailModal() {
             </>
           )}
 
-          {(transaction as any).payee && (
+          {transaction.payee && (
             <>
               <View style={styles.divider} />
               <View style={styles.detailRow}>
@@ -317,18 +317,18 @@ export default function TransactionDetailModal() {
                   <CreditCard size={16} color={colors.textMuted} />
                   <Text style={styles.detailLabel}>Payee</Text>
                 </View>
-                <Text style={styles.detailValue}>{(transaction as any).payee}</Text>
+                <Text style={styles.detailValue}>{transaction.payee}</Text>
               </View>
             </>
           )}
 
-          {(transaction as any).reference && (
+          {transaction.reference && (
             <>
               <View style={styles.divider} />
               <View style={styles.detailRow}>
                 <Text style={styles.detailLabel}>Reference</Text>
                 <Text style={styles.detailValueMono} numberOfLines={1} ellipsizeMode="middle">
-                  {(transaction as any).reference}
+                  {transaction.reference}
                 </Text>
               </View>
             </>

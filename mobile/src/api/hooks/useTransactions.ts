@@ -245,3 +245,32 @@ export function useCreateCategory() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
   });
 }
+
+export function useTransactionSummary(params?: Record<string, string | number>) {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  return useQuery({
+    queryKey: ['transaction-summary', params],
+    queryFn: async () => {
+      const response = await api.getTransactionSummary(params);
+      return response.data || null;
+    },
+    enabled: isAuthenticated,
+  });
+}
+
+export function useTransactionTags() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  return useQuery({
+    queryKey: ['transaction-tags'],
+    queryFn: async () => {
+      const response = await api.getTransactionTags();
+      const raw = response.data;
+      return Array.isArray(raw) ? (raw as string[]) : [];
+    },
+    enabled: isAuthenticated,
+    staleTime: 1000 * 60 * 5,
+  });
+}
+

@@ -20,7 +20,7 @@ import {
   CheckCircle2,
   Wallet,
 } from 'lucide-react-native';
-import { useGoals, useDeleteGoal, useDepositGoal } from '../../src/api/hooks/useGoals';
+import { useGoal, useDeleteGoal, useDepositGoal } from '../../src/api/hooks/useGoals';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { Card } from '../../src/components/ui/Card';
@@ -38,10 +38,10 @@ export default function GoalDetailModal() {
   const [depositAmount, setDepositAmount] = useState('');
   const [depositAccountId, setDepositAccountId] = useState('');
 
-  const { data: goals = [], isLoading } = useGoals();
-  const goal = goals.find((g) => g.id === id);
+  const { data: goal, isLoading } = useGoal(id);
   const { data: accountsData } = useAccounts();
-  const accounts = Array.isArray((accountsData as any)?.accounts) ? (accountsData as any).accounts : [];
+  const accounts = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
+
 
   const depositMutation = useDepositGoal();
   const deleteMutation = useDeleteGoal();

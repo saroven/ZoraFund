@@ -78,11 +78,12 @@ export function UpcomingCommitmentsWidget({ items, debts }: UpcomingCommitmentsW
       {upcomingDebts.length > 0 && (
         <>
           <View style={styles.debtSubHeader}>
-            <View>
+            <View style={styles.headerTitleGroup}>
               <View style={styles.labelRow}>
                 <Scale size={12} color={colors.warning} />
-                <Text style={styles.sectionLabel}>DEBT PAYMENTS DUE</Text>
+                <Text style={styles.sectionLabel}>DEBT PAYMENTS</Text>
               </View>
+              <Text style={styles.sectionTitle}>Debt Payments Due</Text>
               <Text style={styles.debtSummary}>
                 {upcomingDebts.length} ACTIVE · {formatCurrency(debtMinDueTotal)} MIN DUE
               </Text>
@@ -164,15 +165,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    marginTop: 14,
-    marginBottom: 8,
+    marginTop: 20,
+    marginBottom: 10,
   },
   debtSummary: {
     ...typography.monoPrimary.tiny,
-    fontSize: 8,
+    fontSize: 9,
     color: colors.textMuted,
     letterSpacing: 1,
-    marginTop: 3,
+    marginTop: 2,
   },
   ledgerContainer: {
     backgroundColor: colors.surface,

@@ -16,14 +16,13 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Plus, Receipt, Search, X, Calendar, ChevronDown, Check } from 'lucide-react-native';
-import { useTransactions } from '../../src/api/hooks/useTransactions';
+import { useTransactions, useTransactionSummary } from '../../src/api/hooks/useTransactions';
 import { TransactionItem } from '../../src/components/transactions/TransactionItem';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
-
 import { DatePicker } from '../../src/components/ui/DatePicker';
 
 type DatePreset = 'all' | 'this_month' | 'last_month' | 'last_30_days' | 'custom';
@@ -99,6 +98,7 @@ export default function TransactionsScreen() {
   }, [selectedType, debouncedSearchQuery, dateFrom, dateTo]);
 
   const { data, isLoading, refetch, isRefetching } = useTransactions(queryParams);
+  const { data: summaryData } = useTransactionSummary(queryParams);
 
   // Client-side real-time filtering for instant UI responsiveness
   const items = useMemo(() => {
@@ -107,8 +107,8 @@ export default function TransactionsScreen() {
       const q = debouncedSearchQuery.toLowerCase().trim();
       list = list.filter((i) => {
         const desc = (i.description || '').toLowerCase();
-        const cat = ((i as any).category_name || (i as any).category?.name || '').toLowerCase();
-        const note = ((i as any).notes || '').toLowerCase();
+        const cat = (i.category?.name || '').toLowerCase();
+        const note = (i.notes || '').toLowerCase();
         const amt = String(i.amount || '');
         return desc.includes(q) || cat.includes(q) || note.includes(q) || amt.includes(q);
       });
@@ -116,15 +116,18 @@ export default function TransactionsScreen() {
     return list;
   }, [data?.items, debouncedSearchQuery]);
 
-  const totalIncome = items
-    .filter((i) => i.type === 'credit')
-    .reduce((sum, i) => sum + Number(i.amount || 0), 0);
+  const totalIncome = summaryData?.total_income != null
+    ? Number(summaryData.total_income)
+    : items.filter((i) => i.type === 'credit').reduce((sum, i) => sum + Number(i.amount || 0), 0);
 
-  const totalExpense = items
-    .filter((i) => i.type === 'debit')
-    .reduce((sum, i) => sum + Number(i.amount || 0), 0);
+  const totalExpense = summaryData?.total_expenses != null
+    ? Number(summaryData.total_expenses)
+    : items.filter((i) => i.type === 'debit').reduce((sum, i) => sum + Number(i.amount || 0), 0);
 
-  const netTotal = totalIncome - totalExpense;
+  const netTotal = summaryData?.net_savings != null
+    ? Number(summaryData.net_savings)
+    : totalIncome - totalExpense;
+
 
   const filterTabs = [
     { label: 'All', value: 'all' },

@@ -26,7 +26,9 @@ import {
   useTransaction,
   useUploadReceipt,
   useDeleteReceipt,
+  useTransactionTags,
 } from '../../src/api/hooks/useTransactions';
+
 import { useEntitlements } from '../../src/hooks/useEntitlements';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
 import { useNetworkStore } from '../../src/store/networkStore';
@@ -87,6 +89,7 @@ export default function AddTransactionModal() {
   const accounts = accountsData?.accounts ?? [];
   const { data: categories = [], refetch: refetchCategories } = useCategories();
   const { data: existingTx } = useTransaction(params.id);
+  const { data: availableTags = [] } = useTransactionTags();
 
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -645,6 +648,39 @@ export default function AddTransactionModal() {
               value={tags}
               onChangeText={setTags}
             />
+            {availableTags.length > 0 && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: -8, marginBottom: 12 }}>
+                {availableTags.slice(0, 12).map((tag) => {
+                  const currentTags = tags.split(',').map((t) => t.trim()).filter(Boolean);
+                  const isSelected = currentTags.includes(tag);
+                  return (
+                    <TouchableOpacity
+                      key={tag}
+                      onPress={() => {
+                        const current = tags.split(',').map((t) => t.trim()).filter(Boolean);
+                        const next = isSelected
+                          ? current.filter((t) => t !== tag)
+                          : [...current, tag];
+                        setTags(next.join(', '));
+                      }}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 4,
+                        borderRadius: 2,
+                        borderWidth: 1,
+                        borderColor: isSelected ? colors.primary : colors.border,
+                        backgroundColor: isSelected ? `${colors.primary}20` : colors.surface,
+                      }}
+                    >
+                      <Text style={{ fontSize: 11, color: isSelected ? colors.primary : colors.textMuted, fontFamily: 'SpaceMono-Regular' }}>
+                        #{tag}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
+
 
             {/* Receipt Attachment Section */}
             <View style={styles.receiptSection}>

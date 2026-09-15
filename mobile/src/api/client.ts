@@ -34,12 +34,12 @@ export type Recurring = Schemas['RecurringResource'] & {
   is_overdue?: boolean;
   is_due_soon?: boolean;
   days_until_due?: number;
-  description?: string;
-  end_date?: string;
+  description?: string | null;
+  end_date?: string | null;
   reminder_days?: number;
   auto_record?: boolean;
-  to_account_id?: string;
-  account?: { id: string; name: string; type: string } | null;
+  to_account_id?: string | null;
+  account?: { id?: string; name?: string; type?: string } | null;
   cycles_completed?: number;
 };
 export type DashboardData = Schemas['DashboardResponse']['data'] & {
@@ -443,7 +443,7 @@ export class ZoraFundApiClient {
 
   getTransactionSummary(params?: Record<string, string | number>) {
     const query = params ? `?${new URLSearchParams(params as any).toString()}` : '';
-    return this.request<Schemas['BaseApiResponse']>(`/api/v1/transactions/summary${query}`);
+    return this.request<Schemas['TransactionSummaryResponse']>(`/api/v1/transactions/summary${query}`);
   }
 
   getTransactionTags() {

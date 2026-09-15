@@ -79,7 +79,7 @@ export default function MoreScreen() {
   };
 
   const handleLogout = () => {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
+    Alert.alert('Sign Out', 'Are you sure you want to sign out of this device?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Sign Out',
@@ -88,6 +88,23 @@ export default function MoreScreen() {
       },
     ]);
   };
+
+  const handleLogoutAll = () => {
+    Alert.alert('Sign Out All Devices', 'Are you sure you want to revoke sessions across all your devices?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign Out Everywhere',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await api.logoutAll();
+          } catch {}
+          useAuthStore.getState().logout();
+        },
+      },
+    ]);
+  };
+
 
   const handleDeleteAccount = () => {
     if (!deletePassword) {
@@ -320,7 +337,19 @@ export default function MoreScreen() {
               <Text style={styles.menuItemText}>Sign Out</Text>
             </View>
           </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
+          <TouchableOpacity style={styles.menuItem} onPress={handleLogoutAll} activeOpacity={0.7}>
+            <View style={styles.menuItemLeft}>
+              <View style={styles.iconBox}>
+                <LogOut size={16} color={colors.danger} />
+              </View>
+              <Text style={[styles.menuItemText, { color: colors.danger }]}>Sign Out All Devices</Text>
+            </View>
+          </TouchableOpacity>
         </Card>
+
 
         <Text style={styles.sectionLabel}>DANGER ZONE</Text>
         <Card style={styles.menuCard}>

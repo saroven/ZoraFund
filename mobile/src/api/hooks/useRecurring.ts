@@ -40,12 +40,22 @@ export function useRecurring() {
     queryKey: RECURRING_KEY,
     queryFn: () => api.getRecurring(),
     select: (res): Recurring[] => {
-      const data = (res as any)?.data ?? res;
-      return Array.isArray(data) ? data : Array.isArray(data?.recurring) ? data.recurring : [];
+      const data = res.data;
+      return Array.isArray(data) ? data : Array.isArray((data as any)?.recurring) ? (data as any).recurring : [];
     },
   });
   return query;
 }
+
+export function useRecurringItem(id?: string) {
+  return useQuery({
+    queryKey: [...RECURRING_KEY, id],
+    queryFn: () => api.getRecurringItem(id!),
+    enabled: !!id,
+    select: (res): Recurring | null => (res.data as Recurring) || null,
+  });
+}
+
 
 export function useCreateRecurring() {
   const qc = useQueryClient();

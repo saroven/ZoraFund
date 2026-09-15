@@ -80,7 +80,7 @@ export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSet
       <View style={styles.details}>
         <View style={styles.titleRow}>
           <Text style={styles.description} numberOfLines={1}>
-            {(item as any).name ?? 'Recurring Schedule'}
+            {item.name}
           </Text>
         </View>
         <View style={styles.metaRow}>
