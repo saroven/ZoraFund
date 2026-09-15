@@ -29,38 +29,39 @@ export function CategoryDistributionWidget({
 
   return (
     <View style={styles.container}>
-      {/* Header: title block left, total block right */}
+      {/* ── Header (same recipe as Trajectory / Cashflow) ──────── */}
       <View style={styles.header}>
-        <View style={styles.titleBlock}>
-          <Text style={styles.monoLabel}>SPENDING DISTRIBUTION BY CATEGORY</Text>
-          <Text style={styles.title}>Category Breakdown</Text>
+        <View>
+          <Text style={styles.monoLabel}>SPENDING DISTRIBUTION</Text>
+          <Text style={styles.heroAmount}>{formatCurrency(totalSpent, currency)}</Text>
         </View>
-        <View style={styles.totalBlock}>
-          <Text style={styles.totalLabel}>TOTAL SPENT</Text>
-          <Text style={styles.totalText}>{formatCurrency(totalSpent, currency)}</Text>
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>
+            {items.length} CATEGOR{items.length === 1 ? 'Y' : 'IES'}
+          </Text>
         </View>
       </View>
 
-      {/* Stacked Progress Bar */}
-      <View style={styles.stackedBar}>
-        {items.map((item, idx) => {
-          const pct = ((item.amount / totalSpent) * 100).toFixed(1);
-          const barColor = item.color || defaultColors[idx % defaultColors.length];
-          return (
-            <View
-              key={idx}
-              style={{
-                width: `${pct}%` as any,
-                height: '100%',
-                backgroundColor: barColor,
-              }}
-            />
-          );
-        })}
-      </View>
+      {/* ── Stacked bar ────────────────────────────────────────── */}
+      <View style={styles.vizBlock}>
+        <View style={styles.stackedBar}>
+          {items.map((item, idx) => {
+            const pct = ((item.amount / totalSpent) * 100).toFixed(1);
+            const barColor = item.color || defaultColors[idx % defaultColors.length];
+            return (
+              <View
+                key={idx}
+                style={{
+                  width: `${pct}%` as any,
+                  height: '100%',
+                  backgroundColor: barColor,
+                }}
+              />
+            );
+          })}
+        </View>
 
-      {/* Ledger rows: swatch + name left, amount + share right */}
-      <View style={styles.ledger}>
+        {/* ── Ledger rows (same geometry as RecurringItem) ─────── */}
         {items.map((item, idx) => {
           const pct = Math.round((item.amount / totalSpent) * 100);
           const itemColor = item.color || defaultColors[idx % defaultColors.length];
@@ -68,18 +69,22 @@ export function CategoryDistributionWidget({
 
           return (
             <View key={idx} style={[styles.row, isLast && { borderBottomWidth: 0 }]}>
-              <View style={styles.leftGroup}>
-                <View style={[styles.swatch, { backgroundColor: itemColor }]} />
-                <Text style={styles.rowName} numberOfLines={1}>
-                  {item.category.toUpperCase()}
-                </Text>
+              <View style={[styles.iconMark, { backgroundColor: `${itemColor}18` }]}>
+                <View style={[styles.iconDot, { backgroundColor: itemColor }]} />
               </View>
-              <View style={styles.rightGroup}>
-                <Text style={styles.rowAmount}>
-                  {formatCurrency(item.amount, currency)}
+              <View style={styles.details}>
+                <Text style={styles.description} numberOfLines={1}>
+                  {item.category}
                 </Text>
-                <Text style={styles.rowPct}>{pct}% SHARE</Text>
+                <View style={styles.metaRow}>
+                  <View style={styles.sharePill}>
+                    <Text style={styles.sharePillText}>{pct}% OF SPEND</Text>
+                  </View>
+                </View>
               </View>
+              <Text style={styles.amount}>
+                {formatCurrency(item.amount, currency)}
+              </Text>
             </View>
           );
         })}
@@ -101,39 +106,36 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    gap: 12,
-    marginBottom: 14,
-  },
-  titleBlock: {
-    flex: 1,
+    marginBottom: 16,
   },
   monoLabel: {
     ...typography.monoPrimary.label,
-    fontSize: 9,
+    fontSize: 10,
     color: colors.textMuted,
-    letterSpacing: 1.1,
   },
-  title: {
-    ...typography.display.md,
-    fontSize: 18,
+  heroAmount: {
+    ...typography.monoPrimary.lg,
+    fontSize: 22,
     color: colors.textPrimary,
-    marginTop: 3,
+    marginTop: 2,
   },
-  totalBlock: {
-    alignItems: 'flex-end',
-    flexShrink: 0,
+  badge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 2,
+    borderWidth: 1,
+    backgroundColor: 'rgba(56,189,248,0.12)',
+    borderColor: 'rgba(56,189,248,0.35)',
   },
-  totalLabel: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8,
-    color: colors.textMuted,
-    letterSpacing: 1.2,
+  badgeText: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.secondary,
   },
-  totalText: {
-    ...typography.monoPrimary.sm,
-    fontSize: 14,
-    color: colors.textPrimary,
-    marginTop: 3,
+  vizBlock: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 16,
   },
   stackedBar: {
     flexDirection: 'row',
@@ -143,54 +145,61 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 2,
     overflow: 'hidden',
-    marginBottom: 8,
-  },
-  ledger: {
-    marginTop: 4,
+    marginBottom: 6,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 9,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    gap: 10,
+    borderBottomColor: colors.borderStrong,
+    gap: 8,
   },
-  leftGroup: {
-    flexDirection: 'row',
+  iconMark: {
+    width: 32,
+    height: 32,
+    borderRadius: 2,
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: 9,
-    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
   },
-  swatch: {
+  iconDot: {
     width: 10,
     height: 10,
     borderRadius: 1,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    flexShrink: 0,
   },
-  rowName: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.textPrimary,
+  details: {
     flex: 1,
+    gap: 3,
+    paddingRight: 4,
   },
-  rightGroup: {
-    alignItems: 'flex-end',
-    gap: 1,
-    flexShrink: 0,
-  },
-  rowAmount: {
-    ...typography.monoPrimary.sm,
-    fontSize: 12,
+  description: {
+    flex: 1,
+    ...typography.heading.card,
     color: colors.textPrimary,
   },
-  rowPct: {
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flexWrap: 'wrap',
+  },
+  sharePill: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderWidth: 1,
+    borderRadius: 2,
+    borderColor: colors.secondary,
+    backgroundColor: 'rgba(56,189,248,0.12)',
+  },
+  sharePillText: {
     ...typography.monoPrimary.tiny,
-    fontSize: 8,
-    color: colors.textMuted,
-    letterSpacing: 1,
+    textTransform: 'uppercase',
+    color: colors.secondary,
+  },
+  amount: {
+    ...typography.monoPrimary.sm,
+    color: colors.textPrimary,
   },
 });
