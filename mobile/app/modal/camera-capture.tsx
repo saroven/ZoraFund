@@ -70,7 +70,7 @@ export default function CameraCaptureModal() {
             Allow camera access to photograph receipts and documents.
           </Text>
           <TouchableOpacity
-            style={styles.primaryBtn}
+            style={[styles.primaryBtn, styles.deniedBtn]}
             onPress={requestPermission}
             activeOpacity={0.8}
           >
@@ -250,6 +250,14 @@ const styles = StyleSheet.create({
   ghostBtn: {
     alignItems: 'center',
     paddingVertical: 12,
+  },
+  deniedBtn: {
+    // primaryBtn uses flex:1 for the side-by-side review row; in the
+    // vertical denied layout that would stretch it full-height.
+    flex: 0,
+    flexGrow: 0,
+    flexShrink: 0,
+    width: '100%',
   },
   ghostBtnText: {
     ...typography.monoPrimary.label,
