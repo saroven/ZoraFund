@@ -227,12 +227,14 @@ class ReportExportController extends Controller
 
         $totalIncome = Transaction::where('user_id', auth()->id())
             ->credits()
-            ->whereBetween('transaction_date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->where('transaction_date', '>=', $startDate->toDateString())
+            ->where('transaction_date', '<', $endDate->copy()->addDay()->toDateString())
             ->sum('amount');
 
         $totalExpense = Transaction::where('user_id', auth()->id())
             ->debits()
-            ->whereBetween('transaction_date', [$startDate->toDateString(), $endDate->toDateString()])
+            ->where('transaction_date', '>=', $startDate->toDateString())
+            ->where('transaction_date', '<', $endDate->copy()->addDay()->toDateString())
             ->sum('amount');
 
         $liquidAssets = collect($accounts)->sum('balance');

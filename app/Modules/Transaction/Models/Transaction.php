@@ -113,6 +113,21 @@ class Transaction extends Model
 
     // ─── Helpers ───────────────────────────────────────────
 
+    public function setTransactionDateAttribute($value): void
+    {
+        if ($value === null || $value === '') {
+            $this->attributes['transaction_date'] = $value;
+
+            return;
+        }
+
+        try {
+            $this->attributes['transaction_date'] = \Illuminate\Support\Carbon::parse($value)->toDateString();
+        } catch (\Throwable) {
+            $this->attributes['transaction_date'] = $value;
+        }
+    }
+
     public function isCredit(): bool
     {
         return $this->type === 'credit';

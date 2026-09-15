@@ -27,6 +27,14 @@ import { DatePicker } from '../../src/components/ui/DatePicker';
 
 type DatePreset = 'all' | 'this_month' | 'last_month' | 'last_30_days' | 'custom';
 
+// Local-timezone YYYY-MM-DD (avoids UTC off-by-one from toISOString in UTC+6 etc.)
+function toYMDLocal(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export default function TransactionsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -48,30 +56,30 @@ export default function TransactionsScreen() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Calculate date range strings based on preset
+  // Calculate date range strings based on preset (local timezone)
   const { dateFrom, dateTo } = useMemo(() => {
     const now = new Date();
     if (datePreset === 'this_month') {
       const start = new Date(now.getFullYear(), now.getMonth(), 1);
       return {
-        dateFrom: start.toISOString().split('T')[0],
-        dateTo: now.toISOString().split('T')[0],
+        dateFrom: toYMDLocal(start),
+        dateTo: toYMDLocal(now),
       };
     }
     if (datePreset === 'last_month') {
       const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
       const end = new Date(now.getFullYear(), now.getMonth(), 0);
       return {
-        dateFrom: start.toISOString().split('T')[0],
-        dateTo: end.toISOString().split('T')[0],
+        dateFrom: toYMDLocal(start),
+        dateTo: toYMDLocal(end),
       };
     }
     if (datePreset === 'last_30_days') {
-      const start = new Date();
-      start.setDate(now.getDate() - 30);
+      const start = new Date(now);
+      start.setDate(start.getDate() - 30);
       return {
-        dateFrom: start.toISOString().split('T')[0],
-        dateTo: now.toISOString().split('T')[0],
+        dateFrom: toYMDLocal(start),
+        dateTo: toYMDLocal(now),
       };
     }
     if (datePreset === 'custom') {
@@ -116,17 +124,24 @@ export default function TransactionsScreen() {
     return list;
   }, [data?.items, debouncedSearchQuery]);
 
-  const totalIncome = summaryData?.total_income != null
-    ? Number(summaryData.total_income)
+  const summaryAny = summaryData as any;
+  const totalIncome = summaryAny?.total_income ?? summaryAny?.inflow ?? null;
+  const totalExpense = summaryAny?.total_expenses ?? summaryAny?.outflow ?? null;
+  const netTotalVal = summaryAny?.net_savings ?? summaryAny?.net ?? null;
+
+  const totalIncomeNum = totalIncome != null
+    ? Number(totalIncome)
     : items.filter((i) => i.type === 'credit').reduce((sum, i) => sum + Number(i.amount || 0), 0);
 
-  const totalExpense = summaryData?.total_expenses != null
-    ? Number(summaryData.total_expenses)
+  const totalExpenseNum = totalExpense != null
+    ? Number(totalExpense)
     : items.filter((i) => i.type === 'debit').reduce((sum, i) => sum + Number(i.amount || 0), 0);
 
-  const netTotal = summaryData?.net_savings != null
-    ? Number(summaryData.net_savings)
-    : totalIncome - totalExpense;
+  const netTotal = netTotalVal != null
+    ? Number(netTotalVal)
+    : totalIncomeNum - totalExpenseNum;
+
+  const recordCount = typeof summaryAny?.total_count === 'number' ? summaryAny.total_count : items.length;
 
 
   const filterTabs = [
@@ -339,17 +354,17 @@ export default function TransactionsScreen() {
                 <View style={styles.summaryMetricsGrid}>
                   <View style={styles.metricCol}>
                     <Text style={styles.metricLabel}>TOTAL INFLOW</Text>
-                    <Text style={[styles.metricValue, { color: colors.income }]}>+{formatCurrency(totalIncome)}</Text>
+                    <Text style={[styles.metricValue, { color: colors.income }]}>+{formatCurrency(totalIncomeNum)}</Text>
                   </View>
                   <View style={styles.metricDivider} />
                   <View style={styles.metricCol}>
                     <Text style={styles.metricLabel}>TOTAL OUTFLOW</Text>
-                    <Text style={[styles.metricValue, { color: colors.expense }]}>-{formatCurrency(totalExpense)}</Text>
+                    <Text style={[styles.metricValue, { color: colors.expense }]}>-{formatCurrency(totalExpenseNum)}</Text>
                   </View>
                   <View style={styles.metricDivider} />
                   <View style={styles.metricCol}>
                     <Text style={styles.metricLabel}>RECORDS</Text>
-                    <Text style={styles.metricValue}>{items.length}</Text>
+                    <Text style={styles.metricValue}>{recordCount}</Text>
                   </View>
                 </View>
               </Card>

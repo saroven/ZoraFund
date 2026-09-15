@@ -1710,6 +1710,21 @@ export interface components {
                  * Format: double
                  * @example 85000
                  */
+                inflow?: number;
+                /**
+                 * Format: double
+                 * @example 32400
+                 */
+                outflow?: number;
+                /**
+                 * Format: double
+                 * @example 52600
+                 */
+                net?: number;
+                /**
+                 * Format: double
+                 * @example 85000
+                 */
                 total_income?: number;
                 /**
                  * Format: double
@@ -1726,6 +1741,10 @@ export interface components {
                  * @example 61.88
                  */
                 savings_rate?: number;
+                /** @example 42 */
+                total_count?: number;
+                /** @example Sep 2026 */
+                period_label?: string;
             };
         };
         TagsResponse: {

@@ -24,6 +24,11 @@ class TransactionService
 
     /**
      * Get paginated transactions with filters.
+     *
+     * NOTE: dates are stored as datetime strings on SQLite (e.g. "2026-09-27 00:00:00")
+     * even though the column type is `date`. A plain `where('transaction_date', '<=', '2026-09-27')`
+     * is therefore FALSE for same-day rows (string compare). Always use whereDate()
+     * so the upper bound stays inclusive.
      */
     public function getPaginated(int $perPage = 20, array $filters = [], mixed $userId = null): LengthAwarePaginator
     {
@@ -44,13 +49,7 @@ class TransactionService
             $query->forCategory($filters['category_id']);
         }
 
-        if (! empty($filters['date_from'])) {
-            $query->where('transaction_date', '>=', $filters['date_from']);
-        }
-
-        if (! empty($filters['date_to'])) {
-            $query->where('transaction_date', '<=', $filters['date_to']);
-        }
+        $this->applyTransactionDateFilters($query, $filters);
 
         if (isset($filters['search']) && ! empty($filters['search'])) {
             $driver = DB::connection()->getDriverName();
@@ -89,6 +88,38 @@ class TransactionService
     }
 
     /**
+     * Apply inclusive date bounds as a sargable half-open range.
+     *
+     * Dates may be stored with a time component on SQLite (e.g. "2026-09-27 00:00:00")
+     * even though the column type is `date`, so a plain `<= $dateTo` excludes same-day
+     * rows. The half-open form `>= $from AND < ($to + 1 day)` stays correct for both
+     * DATE-only and DATETIME storage, on every driver, while keeping the plain-column
+     * comparison so the (user_id, transaction_date) indexes remain usable.
+     * (whereDate() would fix correctness but wraps the column in date(), defeating the index.)
+     */
+    private function applyTransactionDateFilters($query, array $filters): void
+    {
+        if (! empty($filters['date_from'])) {
+            try {
+                $from = Carbon::parse($filters['date_from'])->toDateString();
+            } catch (\Throwable) {
+                $from = $filters['date_from'];
+            }
+            $query->where('transaction_date', '>=', $from);
+        }
+
+        if (! empty($filters['date_to'])) {
+            try {
+                // Exclusive upper bound: start of the day AFTER date_to.
+                $toExclusive = Carbon::parse($filters['date_to'])->addDay()->toDateString();
+            } catch (\Throwable) {
+                $toExclusive = $filters['date_to'];
+            }
+            $query->where('transaction_date', '<', $toExclusive);
+        }
+    }
+
+    /**
      * Get distinct tags used by the current user, sorted alphabetically.
      */
     public function getAllTags(): array
@@ -120,12 +151,7 @@ class TransactionService
         if (isset($filters['category_id']) && ! empty($filters['category_id'])) {
             $baseQuery->forCategory($filters['category_id']);
         }
-        if (! empty($filters['date_from'])) {
-            $baseQuery->where('transaction_date', '>=', $filters['date_from']);
-        }
-        if (! empty($filters['date_to'])) {
-            $baseQuery->where('transaction_date', '<=', $filters['date_to']);
-        }
+        $this->applyTransactionDateFilters($baseQuery, $filters);
         if (! $hasCustomDate) {
             // Default cashflow metrics to current month if no custom date filter is set
             $baseQuery->whereYear('transaction_date', now()->year)
@@ -151,12 +177,7 @@ class TransactionService
         if (isset($filters['category_id']) && ! empty($filters['category_id'])) {
             $countQuery->forCategory($filters['category_id']);
         }
-        if (! empty($filters['date_from'])) {
-            $countQuery->where('transaction_date', '>=', $filters['date_from']);
-        }
-        if (! empty($filters['date_to'])) {
-            $countQuery->where('transaction_date', '<=', $filters['date_to']);
-        }
+        $this->applyTransactionDateFilters($countQuery, $filters);
 
         $countsByType = (clone $countQuery)
             ->selectRaw('type, COUNT(*) as count')
@@ -174,6 +195,11 @@ class TransactionService
             'inflow' => $inflow,
             'outflow' => $outflow,
             'net' => $net,
+            // BC aliases for mobile clients / OpenAPI docs that expect these keys.
+            'total_income' => $inflow,
+            'total_expenses' => $outflow,
+            'net_savings' => $net,
+            'savings_rate' => $inflow > 0 ? round(($net / $inflow) * 100, 2) : 0.0,
             'total_count' => $totalCount,
             'period_label' => $hasCustomDate ? 'Filtered' : now()->format('M Y'),
             'counts' => [
@@ -313,7 +339,8 @@ class TransactionService
             ->selectRaw('SUM(amount) as total')
             ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
             ->where('type', 'debit')
-            ->whereBetween('transaction_date', [$from, $to])
+            ->where('transaction_date', '>=', Carbon::parse($from)->toDateString())
+            ->where('transaction_date', '<', Carbon::parse($to)->addDay()->toDateString())
             ->groupBy('category_id')
             ->orderByDesc('total')
             ->get()

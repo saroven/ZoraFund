@@ -12,7 +12,7 @@ info:
     url: 'https://zorafund.com/terms'
 servers:
   -
-    url: 'http://localhost'
+    url: 'http://localhost:8000'
     description: 'Current Environment Server'
   -
     url: /
@@ -726,13 +726,13 @@ paths:
               - expense
               - transfer
         -
-          name: start_date
+          name: date_from
           in: query
           schema:
             type: string
             format: date
         -
-          name: end_date
+          name: date_to
           in: query
           schema:
             type: string
@@ -3019,22 +3019,43 @@ components:
         data:
           type: object
           properties:
+            inflow:
+              type: number
+              format: double
+              example: 85000.0
+            outflow:
+              type: number
+              format: double
+              example: 32400.0
+            net:
+              type: number
+              format: double
+              example: 52600.0
             total_income:
               type: number
               format: double
               example: 85000.0
+              description: 'BC alias of inflow.'
             total_expenses:
               type: number
               format: double
               example: 32400.0
+              description: 'BC alias of outflow.'
             net_savings:
               type: number
               format: double
               example: 52600.0
+              description: 'BC alias of net.'
             savings_rate:
               type: number
               format: double
               example: 61.88
+            total_count:
+              type: integer
+              example: 42
+            period_label:
+              type: string
+              example: 'Sep 2026'
     TagsResponse:
       type: object
       properties:

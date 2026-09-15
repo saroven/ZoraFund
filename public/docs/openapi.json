@@ -16,7 +16,7 @@
     },
     "servers": [
         {
-            "url": "http://localhost",
+            "url": "http://localhost:8000",
             "description": "Current Environment Server"
         },
         {
@@ -1112,7 +1112,7 @@
                         }
                     },
                     {
-                        "name": "start_date",
+                        "name": "date_from",
                         "in": "query",
                         "schema": {
                             "type": "string",
@@ -1120,7 +1120,7 @@
                         }
                     },
                     {
-                        "name": "end_date",
+                        "name": "date_to",
                         "in": "query",
                         "schema": {
                             "type": "string",
@@ -4509,25 +4509,51 @@
                     "data": {
                         "type": "object",
                         "properties": {
-                            "total_income": {
+                            "inflow": {
                                 "type": "number",
                                 "format": "double",
                                 "example": 85000
                             },
-                            "total_expenses": {
+                            "outflow": {
                                 "type": "number",
                                 "format": "double",
                                 "example": 32400
                             },
-                            "net_savings": {
+                            "net": {
                                 "type": "number",
                                 "format": "double",
                                 "example": 52600
+                            },
+                            "total_income": {
+                                "type": "number",
+                                "format": "double",
+                                "example": 85000,
+                                "description": "BC alias of inflow."
+                            },
+                            "total_expenses": {
+                                "type": "number",
+                                "format": "double",
+                                "example": 32400,
+                                "description": "BC alias of outflow."
+                            },
+                            "net_savings": {
+                                "type": "number",
+                                "format": "double",
+                                "example": 52600,
+                                "description": "BC alias of net."
                             },
                             "savings_rate": {
                                 "type": "number",
                                 "format": "double",
                                 "example": 61.88
+                            },
+                            "total_count": {
+                                "type": "integer",
+                                "example": 42
+                            },
+                            "period_label": {
+                                "type": "string",
+                                "example": "Sep 2026"
                             }
                         }
                     }
