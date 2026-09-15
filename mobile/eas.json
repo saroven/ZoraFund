@@ -31,7 +31,7 @@
         "gradleCommand": ":app:assembleRelease"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.160.18:8001"
+        "EXPO_PUBLIC_API_URL": "https://expense.faruqe.app/"
       }
     },
     "production": {
