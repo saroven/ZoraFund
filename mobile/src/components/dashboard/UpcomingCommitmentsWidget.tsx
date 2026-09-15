@@ -167,6 +167,42 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 10,
   },
+  debtHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginTop: 6,
+    marginBottom: 4,
+  },
+  debtRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderStrong,
+  },
+  debtInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+  debtName: {
+    ...typography.monoPrimary.sm,
+    fontWeight: '600',
+    marginRight: 6,
+  },
+  debtMeta: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textSecondary,
+    marginLeft: 6,
+    flexWrap: 'wrap',
+  },
+  debtAmount: {
+    ...typography.monoPrimary.tiny,
+    color: colors.textPrimary,
+    fontWeight: '600',
+    textAlign: 'right',
+    minWidth: 56,
+  },
   ledgerContainer: {
     backgroundColor: colors.surface,
     borderWidth: 1.5,
