@@ -95,9 +95,9 @@ const styles = StyleSheet.create({
   },
   segmentTabBar: {
     flexDirection: 'row',
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.surface,
     borderWidth: 1.5,
-    borderColor: '#334155',
+    borderColor: colors.borderStrong,
     borderRadius: 6,
     padding: 3,
     gap: 4,

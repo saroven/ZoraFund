@@ -56,16 +56,18 @@ export function UpcomingCommitmentsWidget({ items, debts }: UpcomingCommitmentsW
         </View>
       )}
 
-      <View style={styles.ledgerContainer}>
-        {upcomingItems.map((item: Recurring, index: number) => (
-          <RecurringItem
-            key={item.id}
-            item={item}
-            isLast={index === upcomingItems.length - 1}
-            onHistory={() => router.push({ pathname: '/modal/settlement-history', params: { id: item.id } })}
-          />
-        ))}
-      </View>
+      {upcomingItems.length > 0 && (
+        <View style={styles.ledgerContainer}>
+          {upcomingItems.map((item: Recurring, index: number) => (
+            <RecurringItem
+              key={item.id}
+              item={item}
+              isLast={index === upcomingItems.length - 1}
+              onHistory={() => router.push({ pathname: '/modal/settlement-history', params: { id: item.id } })}
+            />
+          ))}
+        </View>
+      )}
 
       {upcomingDebts.length > 0 && (
         <>

@@ -75,7 +75,12 @@ export function HeroBalanceCard({
 
       {/* Main Net Worth Amount Display */}
       <View style={styles.balanceContainer}>
-        <Text style={styles.netWorthText}>
+        <Text
+          style={styles.netWorthText}
+          numberOfLines={1}
+          adjustsFontSizeToFit={true}
+          minimumFontScale={0.6}
+        >
           {hideBalance ? '৳ ••••••••' : formatCurrency(netWorth, currency)}
         </Text>
         {!hideBalance && isPositiveCashflow && (
@@ -90,7 +95,7 @@ export function HeroBalanceCard({
       <View style={styles.cashflowBar}>
         <View style={styles.cashflowItem}>
           <Text style={styles.cashflowLabel}>INFLOW</Text>
-          <Text style={[styles.cashflowValue, { color: colors.income }]}>
+          <Text style={[styles.cashflowValue, { color: colors.income }]} numberOfLines={1}>
             {hideBalance ? '••••' : formatCurrency(monthlyIncome, currency)}
           </Text>
         </View>
@@ -99,7 +104,7 @@ export function HeroBalanceCard({
 
         <View style={styles.cashflowItem}>
           <Text style={styles.cashflowLabel}>OUTFLOW</Text>
-          <Text style={[styles.cashflowValue, { color: colors.expense }]}>
+          <Text style={[styles.cashflowValue, { color: colors.expense }]} numberOfLines={1}>
             {hideBalance ? '••••' : formatCurrency(monthlyExpenses, currency)}
           </Text>
         </View>
@@ -108,7 +113,7 @@ export function HeroBalanceCard({
 
         <View style={styles.cashflowItem}>
           <Text style={styles.cashflowLabel}>LIQUID</Text>
-          <Text style={styles.cashflowValue}>
+          <Text style={styles.cashflowValue} numberOfLines={1}>
             {hideBalance ? '••••' : formatCurrency(liquidAssets, currency)}
           </Text>
         </View>
@@ -140,9 +145,9 @@ export function HeroBalanceCard({
 
 const styles = StyleSheet.create({
   cardContainer: {
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.surface,
     borderWidth: 1.5,
-    borderColor: '#334155',
+    borderColor: colors.borderStrong,
     borderRadius: 8,
     padding: 18,
     position: 'relative',
@@ -208,9 +213,9 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   balanceContainer: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 10,
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 8,
     marginBottom: 16,
   },
   netWorthText: {
@@ -218,6 +223,7 @@ const styles = StyleSheet.create({
     fontSize: 32,
     color: colors.textPrimary,
     fontWeight: '800',
+    width: '100%',
   },
   trendPill: {
     flexDirection: 'row',
@@ -239,12 +245,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: colors.border,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    borderRadius: 4,
+    borderRadius: 2,
     marginBottom: 16,
   },
   cashflowItem: {

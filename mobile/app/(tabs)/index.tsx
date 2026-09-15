@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Bell } from 'lucide-react-native';
+import { Bell, Activity } from 'lucide-react-native';
 import { useDashboard } from '../../src/api/hooks/useDashboard';
 import { useAuthStore } from '../../src/store/authStore';
 import { HeroBalanceCard } from '../../src/components/dashboard/HeroBalanceCard';
@@ -96,12 +96,18 @@ export default function DashboardScreen() {
             />
 
             {/* ── Upcoming & Due Soon Commitments Widget ────────────── */}
-            <UpcomingCommitmentsWidget items={(dashboard as any)?.upcoming_recurring} />
+            <UpcomingCommitmentsWidget
+              items={(dashboard as any)?.upcoming_recurring}
+              debts={(dashboard as any)?.upcoming_debts}
+            />
 
             {/* ── Recent Transactions Ledger ───────────────────────── */}
             <View style={styles.sectionHeader}>
               <View>
-                <Text style={styles.sectionLabel}>ACTIVITY LEDGER</Text>
+                <View style={styles.labelRow}>
+                  <Activity size={12} color={colors.primary} />
+                  <Text style={styles.sectionLabel}>ACTIVITY LEDGER</Text>
+                </View>
                 <Text style={styles.sectionTitle}>Recent Transactions</Text>
               </View>
               <TouchableOpacity
@@ -235,10 +241,16 @@ const styles = StyleSheet.create({
     marginTop: 24,
     marginBottom: 10,
   },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
   sectionLabel: {
     ...typography.monoPrimary.tiny,
     color: colors.textMuted,
-    marginBottom: 2,
+    fontSize: 9,
+    letterSpacing: 1.2,
   },
   sectionTitle: {
     ...typography.display.md,
