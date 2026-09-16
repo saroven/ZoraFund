@@ -74,6 +74,11 @@ export function DatePicker({
   const handleDateChange = (event: any, selectedDate?: Date) => {
     if (Platform.OS === 'android') {
       setShowNativePicker(false);
+      setIsFocused(false);
+      if (event?.type === 'set' && selectedDate) {
+        onChange(toYMD(selectedDate));
+      }
+      return;
     }
     if (selectedDate) {
       onChange(toYMD(selectedDate));

@@ -94,7 +94,12 @@ export default function CameraCaptureModal() {
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.topBar}>
           <Text style={styles.topBarTitle}>REVIEW RECEIPT</Text>
-          <TouchableOpacity onPress={() => router.back()} hitSlop={12}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            accessibilityRole="button"
+            accessibilityLabel="Close receipt review"
+          >
             <X size={22} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
@@ -122,7 +127,12 @@ export default function CameraCaptureModal() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.topBar}>
         <Text style={styles.topBarTitle}>CAPTURE RECEIPT</Text>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={12}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          accessibilityRole="button"
+          accessibilityLabel="Close camera"
+        >
           <X size={22} color={colors.textMuted} />
         </TouchableOpacity>
       </View>

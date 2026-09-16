@@ -263,9 +263,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 4,
-    boxShadow: `0px 4px 8px ${colors.primary}59`,
-    elevation: 8,
+    borderRadius: 2,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
   },
   logoLetter: {
     ...typography.display.md,
@@ -312,14 +312,12 @@ const styles = StyleSheet.create({
 
   // ── Form Card ───────────────────────────────────────────────────────
   formCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.surface,
     borderWidth: 1.5,
-    borderColor: '#1E293B',
-    borderRadius: 4,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
     padding: 22,
     marginBottom: 20,
-    boxShadow: '0px 10px 16px #00000066',
-    elevation: 10,
   },
   errorBanner: {
     flexDirection: 'row',

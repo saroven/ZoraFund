@@ -88,7 +88,12 @@ export function Dropdown({
           <Card style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{modalTitle || label}</Text>
-              <TouchableOpacity onPress={() => setVisible(false)}>
+              <TouchableOpacity
+                onPress={() => setVisible(false)}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                accessibilityRole="button"
+                accessibilityLabel="Close options modal"
+              >
                 <X size={20} color={colors.textMuted} />
               </TouchableOpacity>
             </View>

@@ -677,7 +677,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 2,
     borderWidth: 1.5,
-    borderStyle: 'dashed',
     borderColor: colors.borderStrong,
     backgroundColor: colors.background,
   },
