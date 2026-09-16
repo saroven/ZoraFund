@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, type Schemas, type Recurring, type SettlementSchedule, type SettlementTransaction } from '../client';
+import { api, type Schemas, type Recurring, type SettlementSchedule, type SettlementTransaction, type RecurringAuditData } from '../client';
 
 export const RECURRING_KEY = ['recurring'] as const;
 
@@ -128,3 +128,12 @@ export function useUpcomingRecurring() {
     select: (res): Recurring[] => res.data?.upcoming ?? [],
   });
 }
+
+export function useRecurringAudit() {
+  return useQuery({
+    queryKey: ['recurring', 'audit'],
+    queryFn: () => api.getRecurringAudit(),
+    select: (res) => (res.data ?? null) as RecurringAuditData | null,
+  });
+}
+

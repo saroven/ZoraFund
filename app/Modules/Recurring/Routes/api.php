@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1/recurring')->middleware(['auth:sanctum', 'verified.api', 'throttle:api'])->group(function () {
     Route::get('/', [RecurringApiController::class, 'index'])->name('api.v1.recurring.index');
+    Route::get('/audit', [RecurringApiController::class, 'audit'])->name('api.v1.recurring.audit');
     Route::post('/', [RecurringApiController::class, 'store'])->middleware(['throttle:api.mutations', 'idempotent'])->name('api.v1.recurring.store');
     Route::get('/{recurring}', [RecurringApiController::class, 'show'])->name('api.v1.recurring.show');
     Route::put('/{recurring}', [RecurringApiController::class, 'update'])->middleware(['throttle:api.mutations', 'idempotent'])->name('api.v1.recurring.update');

@@ -77,6 +77,7 @@ class RecurringTransactionsTest extends TestCase
             ->component('Recurring/Index')
             ->has('recurringTransactions', 1)
             ->has('summary')
+            ->has('audit')
             ->has('accounts')
             ->has('categories')
         );
@@ -710,5 +711,201 @@ class RecurringTransactionsTest extends TestCase
         $this->assertDatabaseHas('transactions', [
             'reference' => $expectedRef,
         ]);
+    }
+
+    public function test_audit_calculates_annual_and_monthly_burn_for_active_expenses(): void
+    {
+        // Monthly expense: 1,000 -> 12,000/yr
+        $this->createRecurring([
+            'type' => 'expense',
+            'name' => 'Monthly SaaS',
+            'amount' => 1000,
+            'frequency' => 'monthly',
+            'status' => 'active',
+        ]);
+
+        // Yearly expense: 6,000 -> 500/mo, 6,000/yr
+        $this->createRecurring([
+            'type' => 'expense',
+            'name' => 'Annual Domain',
+            'amount' => 6000,
+            'frequency' => 'yearly',
+            'status' => 'active',
+        ]);
+
+        // Income should be ignored by audit
+        $this->createRecurring([
+            'type' => 'income',
+            'name' => 'Client Retainer',
+            'amount' => 25000,
+            'frequency' => 'monthly',
+            'status' => 'active',
+        ]);
+
+        // Paused expense should be ignored by audit
+        $this->createRecurring([
+            'type' => 'expense',
+            'name' => 'Paused Gym',
+            'amount' => 2000,
+            'frequency' => 'monthly',
+            'status' => 'paused',
+        ]);
+
+        $service = app(RecurringTransactionService::class);
+        $this->actingAs($this->user);
+        $audit = $service->getAudit();
+
+        $this->assertSame(2, $audit['subscription_count']);
+        $this->assertEquals(1500.00, $audit['monthly_burn']);
+        $this->assertEquals(18000.00, $audit['annual_burn']);
+        $this->assertSame(0, $audit['stale_count']);
+    }
+
+    public function test_audit_flags_stale_subscriptions_past_inactivity_threshold(): void
+    {
+        // 1. Fresh subscription created today, no payment -> NOT stale (within 60d grace period)
+        $this->createRecurring([
+            'type' => 'expense',
+            'name' => 'Brand New Sub',
+            'amount' => 500,
+            'frequency' => 'monthly',
+            'last_paid_date' => null,
+            'status' => 'active',
+        ]);
+
+        // 2. Old subscription (>60 days old) with NO payments ever -> STALE
+        $oldUnpaid = $this->createRecurring([
+            'type' => 'expense',
+            'name' => 'Forgotten Sub',
+            'amount' => 300,
+            'frequency' => 'monthly',
+            'last_paid_date' => null,
+            'status' => 'active',
+        ]);
+        $oldUnpaid->created_at = now()->subDays(75);
+        $oldUnpaid->saveQuietly();
+
+        // 3. Subscription paid 100 days ago (>90d ago) -> STALE
+        $this->createRecurring([
+            'type' => 'expense',
+            'name' => 'Dormant Sub',
+            'amount' => 800,
+            'frequency' => 'monthly',
+            'last_paid_date' => now()->subDays(100)->toDateString(),
+            'status' => 'active',
+        ]);
+
+        // 4. Subscription paid 20 days ago -> ACTIVE / NOT STALE
+        $this->createRecurring([
+            'type' => 'expense',
+            'name' => 'Active Sub',
+            'amount' => 1200,
+            'frequency' => 'monthly',
+            'last_paid_date' => now()->subDays(20)->toDateString(),
+            'status' => 'active',
+        ]);
+
+        $service = app(RecurringTransactionService::class);
+        $this->actingAs($this->user);
+        $audit = $service->getAudit();
+
+        $this->assertSame(4, $audit['subscription_count']);
+        $this->assertSame(2, $audit['stale_count']);
+
+        $subs = collect($audit['subscriptions'])->keyBy('name');
+        $this->assertFalse($subs['Brand New Sub']['stale']);
+        $this->assertTrue($subs['Forgotten Sub']['stale']);
+        $this->assertTrue($subs['Dormant Sub']['stale']);
+        $this->assertFalse($subs['Active Sub']['stale']);
+    }
+
+    public function test_audit_flags_top_three_spenders_and_orders_descending(): void
+    {
+        $this->createRecurring(['name' => 'Cheap Sub', 'amount' => 100, 'frequency' => 'monthly']); // 1,200/yr
+        $this->createRecurring(['name' => 'Big Sub 1', 'amount' => 5000, 'frequency' => 'monthly']); // 60,000/yr
+        $this->createRecurring(['name' => 'Big Sub 2', 'amount' => 3000, 'frequency' => 'monthly']); // 36,000/yr
+        $this->createRecurring(['name' => 'Big Sub 3', 'amount' => 2000, 'frequency' => 'monthly']); // 24,000/yr
+        $this->createRecurring(['name' => 'Mid Sub', 'amount' => 500, 'frequency' => 'monthly']); // 6,000/yr
+
+        $service = app(RecurringTransactionService::class);
+        $this->actingAs($this->user);
+        $audit = $service->getAudit();
+
+        $subs = $audit['subscriptions'];
+        $this->assertCount(5, $subs);
+
+        // Assert sorted descending by yearly amount
+        $this->assertSame('Big Sub 1', $subs[0]['name']);
+        $this->assertSame('Big Sub 2', $subs[1]['name']);
+        $this->assertSame('Big Sub 3', $subs[2]['name']);
+        $this->assertSame('Mid Sub', $subs[3]['name']);
+        $this->assertSame('Cheap Sub', $subs[4]['name']);
+
+        // Assert top 3 are flagged
+        $this->assertTrue($subs[0]['top_spend']);
+        $this->assertTrue($subs[1]['top_spend']);
+        $this->assertTrue($subs[2]['top_spend']);
+        $this->assertFalse($subs[3]['top_spend']);
+        $this->assertFalse($subs[4]['top_spend']);
+    }
+
+    public function test_audit_aggregates_recent_90d_settlement_transactions(): void
+    {
+        $account = Account::create([
+            'user_id' => $this->user->id,
+            'name' => 'Checking',
+            'type' => 'bank',
+            'balance' => 10000,
+        ]);
+
+        $sub = $this->createRecurring([
+            'account_id' => $account->id,
+            'name' => 'Hosting Service',
+            'amount' => 2000,
+            'frequency' => 'monthly',
+        ]);
+
+        // Recent transaction linked via reference
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $account->id,
+            'type' => 'debit',
+            'amount' => 2000,
+            'transaction_date' => now()->subDays(15)->toDateString(),
+            'reference' => "REC-{$sub->id}-2026-09-01",
+            'description' => 'Hosting bill',
+        ]);
+
+        // Recent transaction linked via metadata
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $account->id,
+            'type' => 'debit',
+            'amount' => 2000,
+            'transaction_date' => now()->subDays(45)->toDateString(),
+            'reference' => 'MANUAL-REF-99',
+            'metadata' => ['recurring_transaction_id' => $sub->id],
+            'description' => 'Hosting bill manual',
+        ]);
+
+        // Older transaction (>90 days ago) - should not count in 90d totals
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $account->id,
+            'type' => 'debit',
+            'amount' => 2000,
+            'transaction_date' => now()->subDays(110)->toDateString(),
+            'reference' => "REC-{$sub->id}-2026-05-01",
+            'description' => 'Old hosting bill',
+        ]);
+
+        $service = app(RecurringTransactionService::class);
+        $this->actingAs($this->user);
+        $audit = $service->getAudit();
+
+        $this->assertEquals(4000.00, $audit['paid_last_90d']);
+        $subItem = $audit['subscriptions'][0];
+        $this->assertSame(2, $subItem['settlements_90d']);
+        $this->assertEquals(4000.00, $subItem['paid_90d']);
     }
 }

@@ -5,8 +5,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
-import { Plus, RefreshCw, Clock } from "lucide-react-native";
-import { useRecurringData, useDeleteRecurring, useSettleRecurring } from "../../src/api/hooks/useRecurring";
+import { Plus, RefreshCw, Clock, Flame, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react-native";
+import { useRecurringData, useDeleteRecurring, useSettleRecurring, useRecurringAudit } from "../../src/api/hooks/useRecurring";
 import { RecurringItem } from "../../src/components/recurring/RecurringItem";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
 import { Card } from "../../src/components/ui/Card";
@@ -30,17 +30,25 @@ export default function RecurringScreen() {
   const insets = useSafeAreaInsets();
   const [selectedFilter, setSelectedFilter] = React.useState<string>('all');
   const { data: recurringData, isLoading, refetch, isRefetching } = useRecurringData();
+  const { data: audit, refetch: refetchAudit, isRefetching: isRefetchingAudit } = useRecurringAudit();
+  const [isAuditExpanded, setIsAuditExpanded] = React.useState(false);
   const items = recurringData?.recurring || [];
   const summary = recurringData?.summary;
 
   const deleteMutation = useDeleteRecurring();
   const settleMutation = useSettleRecurring();
 
+  const staleSubIds = React.useMemo(
+    () => new Set(audit?.subscriptions?.filter((s) => s.stale).map((s) => s.id) ?? []),
+    [audit]
+  );
+
   const filterTabs = [
     { label: 'All', value: 'all' },
     { label: 'Active', value: 'active' },
-    { label: 'Paused', value: 'paused' },
     { label: 'Expense', value: 'expense' },
+    ...(audit?.stale_count ? [{ label: `Stale (${audit.stale_count})`, value: 'stale' }] : []),
+    { label: 'Paused', value: 'paused' },
     { label: 'Income', value: 'income' },
   ];
 
@@ -51,9 +59,10 @@ export default function RecurringScreen() {
       if (selectedFilter === 'paused') return !isActive;
       if (selectedFilter === 'expense') return item.type === 'expense';
       if (selectedFilter === 'income') return item.type === 'income';
+      if (selectedFilter === 'stale') return Boolean(item.id && staleSubIds.has(item.id));
       return true;
     });
-  }, [items, selectedFilter]);
+  }, [items, selectedFilter, staleSubIds]);
 
   const totalMonthly = summary?.monthly_outflow ?? items.filter((i) => i.status !== 'paused').reduce((s, i) => s + monthlyAmount(i), 0);
   const activeCount = summary?.active_count ?? items.filter((i) => i.status !== 'paused').length;
@@ -163,7 +172,17 @@ export default function RecurringScreen() {
       ) : (
         <ScrollView
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} colors={[colors.primary]} />}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching || isRefetchingAudit}
+              onRefresh={() => {
+                refetch();
+                refetchAudit();
+              }}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
         >
           {items.length > 0 && (
             <Card style={styles.summaryCard}>
@@ -195,6 +214,111 @@ export default function RecurringScreen() {
                   <Text style={[styles.metricValue, { color: pausedCount > 0 ? colors.warning : colors.textPrimary }]}>{pausedCount}</Text>
                 </View>
               </View>
+            </Card>
+          )}
+
+          {/* Subscription Audit Card */}
+          {audit && audit.subscription_count > 0 && (
+            <Card style={styles.auditCard}>
+              <View style={styles.summaryTopRow}>
+                <View style={styles.summaryTitleGroup}>
+                  <Flame size={14} color={colors.warning} />
+                  <Text style={styles.summaryTitle}>SUBSCRIPTION AUDIT</Text>
+                  {audit.stale_count > 0 && (
+                    <View style={styles.staleIndicatorBadge}>
+                      <AlertTriangle size={10} color={colors.warning} />
+                      <Text style={styles.staleIndicatorText}>{audit.stale_count} STALE</Text>
+                    </View>
+                  )}
+                </View>
+                <TouchableOpacity
+                  onPress={() => setIsAuditExpanded(!isAuditExpanded)}
+                  style={styles.expandAuditButton}
+                  activeOpacity={0.7}
+                  accessibilityLabel={isAuditExpanded ? "Collapse audit details" : "Expand audit details"}
+                >
+                  <Text style={styles.expandAuditText}>
+                    {isAuditExpanded ? 'LESS' : 'DETAILS'}
+                  </Text>
+                  {isAuditExpanded ? (
+                    <ChevronUp size={12} color={colors.textSecondary} />
+                  ) : (
+                    <ChevronDown size={12} color={colors.textSecondary} />
+                  )}
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.summaryMetricsGrid}>
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>EST. ANNUAL BURN</Text>
+                  <Text style={[styles.metricValue, { color: colors.expense }]}>
+                    {formatCurrency(audit.annual_burn)}
+                  </Text>
+                </View>
+                <View style={styles.metricDivider} />
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>PAID (90D)</Text>
+                  <Text style={[styles.metricValue, { color: colors.income }]}>
+                    {formatCurrency(audit.paid_last_90d)}
+                  </Text>
+                </View>
+                <View style={styles.metricDivider} />
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>STALE RULES</Text>
+                  <Text style={[styles.metricValue, { color: audit.stale_count > 0 ? colors.warning : colors.primary }]}>
+                    {audit.stale_count}
+                  </Text>
+                </View>
+              </View>
+
+              {audit.stale_count > 0 && (
+                <TouchableOpacity
+                  style={styles.auditStaleAlert}
+                  onPress={() => setSelectedFilter('stale')}
+                  activeOpacity={0.8}
+                >
+                  <AlertTriangle size={12} color={colors.warning} />
+                  <Text style={styles.auditStaleAlertText}>
+                    {audit.stale_count} rule(s) without payment in 90d. Tap to view.
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              {isAuditExpanded && (
+                <View style={styles.auditExpandedContent}>
+                  <Text style={styles.auditExpandedHeader}>TOP ANNUAL COMMITMENTS</Text>
+                  {audit.subscriptions.slice(0, 3).map((sub) => (
+                    <View key={sub.id} style={styles.auditSubRow}>
+                      <View style={styles.auditSubInfo}>
+                        <View style={styles.auditSubNameRow}>
+                          <Text style={styles.auditSubName} numberOfLines={1}>{sub.name}</Text>
+                          {sub.top_spend && (
+                            <View style={styles.topSpendBadge}>
+                              <Text style={styles.topSpendBadgeText}>TOP</Text>
+                            </View>
+                          )}
+                          {sub.stale && (
+                            <View style={styles.staleBadge}>
+                              <Text style={styles.staleBadgeText}>STALE</Text>
+                            </View>
+                          )}
+                        </View>
+                        <Text style={styles.auditSubMeta}>
+                          {formatCurrency(sub.amount)} / {sub.frequency}
+                        </Text>
+                      </View>
+                      <View style={styles.auditSubAmountCol}>
+                        <Text style={styles.auditSubBurn}>
+                          {formatCurrency(sub.yearly_amount)}/yr
+                        </Text>
+                        <Text style={styles.auditSubPaid}>
+                          {formatCurrency(sub.paid_90d)} (90d)
+                        </Text>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
             </Card>
           )}
 
@@ -381,4 +505,150 @@ const styles = StyleSheet.create({
   emptyTitle: { ...typography.heading.md, fontSize: 16, color: colors.textPrimary },
   emptySubtitle: { ...typography.body.sm, color: colors.textMuted, marginTop: 4, textAlign: 'center', marginBottom: 14 },
   emptyButton: { minWidth: 200 },
+
+  // ── Audit Card Styles ──────────────────────────────────────────────
+  auditCard: {
+    padding: 12,
+    marginBottom: 12,
+    borderColor: colors.borderHard,
+  },
+  staleIndicatorBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    backgroundColor: `${colors.warning}20`,
+    borderWidth: 1,
+    borderColor: colors.warning,
+    borderRadius: 2,
+    marginLeft: 4,
+  },
+  staleIndicatorText: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
+    color: colors.warning,
+    fontWeight: '700',
+  },
+  expandAuditButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
+    backgroundColor: colors.surfaceElevated,
+  },
+  expandAuditText: {
+    ...typography.monoPrimary.label,
+    fontSize: 9,
+    color: colors.textSecondary,
+    fontWeight: '700',
+  },
+  auditStaleAlert: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 10,
+    padding: 8,
+    backgroundColor: `${colors.warning}15`,
+    borderWidth: 1,
+    borderColor: `${colors.warning}50`,
+    borderRadius: 2,
+  },
+  auditStaleAlertText: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9.5,
+    color: colors.warning,
+    fontWeight: '600',
+    flex: 1,
+  },
+  auditExpandedContent: {
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderStrong,
+  },
+  auditExpandedHeader: {
+    ...typography.monoPrimary.label,
+    fontSize: 9,
+    color: colors.textMuted,
+    marginBottom: 6,
+    letterSpacing: 0.8,
+  },
+  auditSubRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+    borderBottomWidth: 0.5,
+    borderBottomColor: colors.border,
+  },
+  auditSubInfo: {
+    flex: 1,
+    marginRight: 8,
+  },
+  auditSubNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  auditSubName: {
+    ...typography.body.sm,
+    fontSize: 12,
+    color: colors.textPrimary,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  topSpendBadge: {
+    paddingHorizontal: 4,
+    paddingVertical: 0.5,
+    backgroundColor: colors.slate900,
+    borderWidth: 1,
+    borderColor: colors.warning,
+    borderRadius: 2,
+  },
+  topSpendBadgeText: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8,
+    color: colors.warning,
+    fontWeight: '700',
+  },
+  staleBadge: {
+    paddingHorizontal: 4,
+    paddingVertical: 0.5,
+    backgroundColor: `${colors.warning}20`,
+    borderWidth: 1,
+    borderColor: colors.warning,
+    borderRadius: 2,
+  },
+  staleBadgeText: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8,
+    color: colors.warning,
+    fontWeight: '700',
+  },
+  auditSubMeta: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9,
+    color: colors.textMuted,
+    marginTop: 1,
+  },
+  auditSubAmountCol: {
+    alignItems: 'flex-end',
+  },
+  auditSubBurn: {
+    ...typography.monoPrimary.sm,
+    fontSize: 11,
+    color: colors.expense,
+    fontWeight: '700',
+  },
+  auditSubPaid: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
+    color: colors.textMuted,
+    marginTop: 1,
+  },
 });

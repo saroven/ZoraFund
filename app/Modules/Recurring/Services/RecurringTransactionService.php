@@ -62,6 +62,75 @@ class RecurringTransactionService
         ];
     }
 
+    /**
+     * Subscription audit: per-schedule annual burn with stale / top-spend
+     * flags over active expense schedules, plus rollup totals.
+     *
+     * A schedule is `stale` when nothing was paid in the last 90 days and
+     * the schedule itself is older than 60 days (brand-new rules get a
+     * grace period). `top_spend` marks the 3 costliest yearly amounts.
+     */
+    public function getAudit(): array
+    {
+        $userId = auth()->id();
+        $cutoff = now()->subDays(90)->toDateString();
+
+        $schedules = RecurringTransaction::where('user_id', $userId)
+            ->where('status', 'active')
+            ->where('type', 'expense')
+            ->with(['account:id,name', 'category:id,name'])
+            ->orderBy('name')
+            ->get();
+
+        $items = $schedules->map(function (RecurringTransaction $rt) use ($userId, $cutoff) {
+            $settled = Transaction::where('user_id', $userId)
+                ->where(function ($q) use ($rt) {
+                    $q->whereJsonContains('metadata->recurring_transaction_id', $rt->id)
+                        ->orWhere('reference', 'like', "REC-{$rt->id}-%");
+                })
+                ->whereDate('transaction_date', '>=', $cutoff)
+                ->get();
+
+            $lastPaid = $rt->last_paid_date?->toDateString();
+            $stale = $lastPaid === null
+                ? ($rt->created_at ? $rt->created_at->lt(now()->subDays(60)) : false)
+                : Carbon::parse($lastPaid)->lt(now()->subDays(90));
+
+            return [
+                'id' => $rt->id,
+                'name' => $rt->name,
+                'amount' => (float) $rt->amount,
+                'frequency' => $rt->frequency,
+                'monthly_amount' => round((float) $rt->monthly_amount, 2),
+                'yearly_amount' => round((float) $rt->yearly_amount, 2),
+                'next_due_date' => $rt->next_due_date?->toDateString(),
+                'last_paid_date' => $lastPaid,
+                'settlements_90d' => $settled->count(),
+                'paid_90d' => round((float) $settled->sum('amount'), 2),
+                'account_name' => $rt->account?->name,
+                'category_name' => $rt->category?->name,
+                'stale' => $stale,
+                'top_spend' => false,
+            ];
+        })->sortByDesc('yearly_amount')->values();
+
+        $items = $items->map(function ($item, $i) use ($items) {
+            if ($i < 3 && $items->count() > 1 && $item['yearly_amount'] > 0) {
+                $item['top_spend'] = true;
+            }
+            return $item;
+        });
+
+        return [
+            'subscription_count' => $items->count(),
+            'monthly_burn' => round($items->sum('monthly_amount'), 2),
+            'annual_burn' => round($items->sum('yearly_amount'), 2),
+            'paid_last_90d' => round($items->sum('paid_90d'), 2),
+            'stale_count' => $items->where('stale', true)->count(),
+            'subscriptions' => $items->all(),
+        ];
+    }
+
     public function create(array $data): RecurringTransaction
     {
         unset($data['user_id']);

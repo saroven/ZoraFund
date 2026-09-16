@@ -139,4 +139,12 @@ class RecurringApiController extends BaseApiController
             'transactions' => $transactions,
         ]);
     }
+
+    /**
+     * Subscription audit: annual burn per active expense schedule.
+     */
+    public function audit(): JsonResponse
+    {
+        return $this->respondSuccess($this->recurringService->getAudit());
+    }
 }

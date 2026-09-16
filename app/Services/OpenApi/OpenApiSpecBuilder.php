@@ -1210,6 +1210,22 @@ class OpenApiSpecBuilder
                     ],
                 ],
             ],
+            '/api/v1/recurring/audit' => [
+                'get' => [
+                    'tags' => ['Recurring'],
+                    'summary' => 'Subscription audit and annual burn analysis',
+                    'description' => 'Returns subscription audit metrics, monthly/annual burn, 90-day payments, and stale schedules.',
+                    'operationId' => 'recurringAudit',
+                    'security' => [['bearerAuth' => []]],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Recurring audit breakdown',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RecurringAuditResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                    ],
+                ],
+            ],
             '/api/v1/recurring/{recurring}' => [
                 'get' => [
                     'tags' => ['Recurring'],
@@ -2473,6 +2489,12 @@ class OpenApiSpecBuilder
                     'last_paid_date' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
                     'status' => ['type' => 'string', 'enum' => ['active', 'paused', 'completed', 'cancelled'], 'example' => 'active'],
                     'auto_record' => ['type' => 'boolean', 'example' => false],
+                    'channels' => [
+                        'type' => 'array',
+                        'items' => ['type' => 'string'],
+                        'nullable' => true,
+                        'description' => 'Notification channels override for reminders',
+                    ],
                     'is_overdue' => ['type' => 'boolean', 'example' => false],
                     'is_due_soon' => ['type' => 'boolean', 'example' => false],
                     'account' => [
@@ -2538,6 +2560,44 @@ class OpenApiSpecBuilder
                 'properties' => [
                     'success' => ['type' => 'boolean', 'example' => true],
                     'data' => ['$ref' => '#/components/schemas/RecurringResource'],
+                ],
+            ],
+            'RecurringAuditResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'success' => ['type' => 'boolean', 'example' => true],
+                    'data' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'subscription_count' => ['type' => 'integer', 'example' => 5],
+                            'monthly_burn' => ['type' => 'number', 'format' => 'double', 'example' => 12500.00],
+                            'annual_burn' => ['type' => 'number', 'format' => 'double', 'example' => 150000.00],
+                            'paid_last_90d' => ['type' => 'number', 'format' => 'double', 'example' => 37500.00],
+                            'stale_count' => ['type' => 'integer', 'example' => 1],
+                            'subscriptions' => [
+                                'type' => 'array',
+                                'items' => [
+                                    'type' => 'object',
+                                    'properties' => [
+                                        'id' => ['type' => 'string', 'format' => 'uuid'],
+                                        'name' => ['type' => 'string', 'example' => 'Fiber Internet'],
+                                        'amount' => ['type' => 'number', 'format' => 'double', 'example' => 2000.00],
+                                        'frequency' => ['type' => 'string', 'example' => 'monthly'],
+                                        'monthly_amount' => ['type' => 'number', 'format' => 'double', 'example' => 2000.00],
+                                        'yearly_amount' => ['type' => 'number', 'format' => 'double', 'example' => 24000.00],
+                                        'next_due_date' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
+                                        'last_paid_date' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
+                                        'settlements_90d' => ['type' => 'integer', 'example' => 3],
+                                        'paid_90d' => ['type' => 'number', 'format' => 'double', 'example' => 6000.00],
+                                        'account_name' => ['type' => 'string', 'nullable' => true],
+                                        'category_name' => ['type' => 'string', 'nullable' => true],
+                                        'stale' => ['type' => 'boolean', 'example' => false],
+                                        'top_spend' => ['type' => 'boolean', 'example' => true],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
                 ],
             ],
 

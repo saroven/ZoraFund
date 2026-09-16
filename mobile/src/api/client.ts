@@ -81,6 +81,32 @@ export interface RecurringIndexData {
   upcoming: Recurring[];
   summary: Record<string, number> | null;
 }
+
+export interface RecurringAuditSubscription {
+  id: string;
+  name: string;
+  amount: number;
+  frequency: string;
+  monthly_amount: number;
+  yearly_amount: number;
+  next_due_date: string | null;
+  last_paid_date: string | null;
+  settlements_90d: number;
+  paid_90d: number;
+  account_name: string | null;
+  category_name: string | null;
+  stale: boolean;
+  top_spend: boolean;
+}
+
+export interface RecurringAuditData {
+  subscription_count: number;
+  monthly_burn: number;
+  annual_burn: number;
+  paid_last_90d: number;
+  stale_count: number;
+  subscriptions: RecurringAuditSubscription[];
+}
 /**
  * Backend accepts either a 'YYYY-MM' month string (documented schema) or a
  * numeric month+year pair (normalized in StoreBudgetRequest). Both are valid.
@@ -695,6 +721,12 @@ export class ZoraFundApiClient {
   getRecurring() {
     return this.request<Schemas['BaseApiResponse'] & { data?: RecurringIndexData }>(
       '/api/v1/recurring'
+    );
+  }
+
+  getRecurringAudit() {
+    return this.request<Schemas['BaseApiResponse'] & { data?: RecurringAuditData }>(
+      '/api/v1/recurring/audit'
     );
   }
 

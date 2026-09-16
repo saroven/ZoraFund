@@ -28,6 +28,7 @@ class RecurringTransactionController extends Controller
         return Inertia::render('Recurring/Index', [
             'recurringTransactions' => $this->recurringTransactionService->getAll(),
             'summary' => $this->recurringTransactionService->getSummary(),
+            'audit' => $this->recurringTransactionService->getAudit(),
             'accounts' => Account::where('user_id', auth()->id())->active()->select('id', 'name', 'type', 'balance')->get(),
             'categories' => Category::userCategories(auth()->id())->get(['id', 'name', 'type', 'color', 'is_system']),
             'customCategories' => Category::custom(auth()->id())->get(['id', 'name', 'type', 'color']),

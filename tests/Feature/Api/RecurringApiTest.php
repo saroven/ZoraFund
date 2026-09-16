@@ -72,4 +72,96 @@ class RecurringApiTest extends TestCase
         $toggleResponse->assertStatus(200)
             ->assertJson(['success' => true]);
     }
+
+    public function test_user_can_retrieve_subscription_audit(): void
+    {
+        $user = User::factory()->create();
+
+        $account = Account::create([
+            'user_id' => $user->id,
+            'name' => 'Main Account',
+            'type' => 'bank',
+            'initial_balance' => 100000,
+            'balance' => 100000,
+            'currency' => 'BDT',
+            'is_active' => true,
+        ]);
+
+        $category = Category::create([
+            'user_id' => $user->id,
+            'name' => 'Subscriptions',
+            'type' => 'expense',
+        ]);
+
+        // Unauthenticated check
+        $this->getJson('/api/v1/recurring/audit')->assertStatus(401);
+
+        // Create 2 recurring expenses
+        $this->actingAs($user, 'sanctum')->postJson('/api/v1/recurring', [
+            'account_id' => $account->id,
+            'category_id' => $category->id,
+            'name' => 'Netflix 4K',
+            'type' => 'expense',
+            'amount' => 1200,
+            'frequency' => 'monthly',
+            'next_due_date' => now()->addDays(10)->toDateString(),
+        ])->assertStatus(201);
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/v1/recurring', [
+            'account_id' => $account->id,
+            'category_id' => $category->id,
+            'name' => 'Spotify Family',
+            'type' => 'expense',
+            'amount' => 600,
+            'frequency' => 'monthly',
+            'next_due_date' => now()->addDays(12)->toDateString(),
+        ])->assertStatus(201);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/v1/recurring/audit');
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'subscription_count' => 2,
+                    'monthly_burn' => 1800,
+                    'annual_burn' => 21600,
+                    'stale_count' => 0,
+                ],
+            ])
+            ->assertJsonStructure([
+                'success',
+                'data' => [
+                    'subscription_count',
+                    'monthly_burn',
+                    'annual_burn',
+                    'paid_last_90d',
+                    'stale_count',
+                    'subscriptions' => [
+                        '*' => [
+                            'id',
+                            'name',
+                            'amount',
+                            'frequency',
+                            'monthly_amount',
+                            'yearly_amount',
+                            'next_due_date',
+                            'last_paid_date',
+                            'settlements_90d',
+                            'paid_90d',
+                            'account_name',
+                            'category_name',
+                            'stale',
+                            'top_spend',
+                        ],
+                    ],
+                ],
+            ]);
+
+        $subscriptions = $response->json('data.subscriptions');
+        $this->assertCount(2, $subscriptions);
+        $this->assertTrue($subscriptions[0]['top_spend']);
+        $this->assertTrue($subscriptions[1]['top_spend']);
+    }
 }
