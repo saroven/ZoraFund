@@ -19,6 +19,7 @@ import {
 } from '../../src/api/hooks/useNotifications';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
+import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatDate } from '../../src/utils/dates';
@@ -64,8 +65,7 @@ export default function NotificationsModal() {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.handle} />
+    <ModalSheet style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <View>
@@ -173,7 +173,7 @@ export default function NotificationsModal() {
           }
         />
       )}
-    </View>
+    </ModalSheet>
   );
 }
 

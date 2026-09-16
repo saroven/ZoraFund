@@ -15,6 +15,7 @@ import { useSecurityStore } from '../../src/store/securityStore';
 import { Input } from '../../src/components/ui/Input';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
+import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
@@ -72,11 +73,11 @@ export default function SecurityPinModal() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <View style={styles.handle} />
+    <ModalSheet style={styles.container}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
       <View style={styles.header}>
         <View>
           <HeaderTag label="SECURITY & PRIVACY" />
@@ -145,7 +146,8 @@ export default function SecurityPinModal() {
 
         <Button title="CANCEL" variant="outline" onPress={() => router.back()} style={{ marginTop: 8 }} />
       </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </ModalSheet>
   );
 }
 

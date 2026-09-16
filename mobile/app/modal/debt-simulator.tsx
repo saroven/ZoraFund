@@ -17,6 +17,7 @@ import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
+import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
@@ -105,11 +106,11 @@ export default function DebtSimulatorModal() {
   const legacy = !snowball && !avalanche ? (payload as any) : null;
 
   return (
+    <ModalSheet style={styles.container}>
     <KeyboardAvoidingView
-      style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={{ flex: 1 }}
     >
-      <View style={styles.handle} />
       <View style={styles.header}>
         <View>
           <HeaderTag label="PAYOFF SIMULATOR" />
@@ -171,6 +172,7 @@ export default function DebtSimulatorModal() {
         <Button title="CLOSE" variant="outline" onPress={() => router.back()} />
       </ScrollView>
     </KeyboardAvoidingView>
+    </ModalSheet>
   );
 }
 

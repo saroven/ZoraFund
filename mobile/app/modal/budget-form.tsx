@@ -16,6 +16,7 @@ import { useCategories } from '../../src/api/hooks/useTransactions';
 import { Input } from '../../src/components/ui/Input';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
+import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
@@ -109,11 +110,11 @@ export default function BudgetFormModal() {
   };
 
   return (
+    <ModalSheet style={styles.container}>
     <KeyboardAvoidingView
-      style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={{ flex: 1 }}
     >
-      <View style={styles.handle} />
       <View style={styles.header}>
         <View>
           <HeaderTag label={isEdit ? 'EDIT BUDGET' : 'NEW BUDGET'} />
@@ -183,6 +184,7 @@ export default function BudgetFormModal() {
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+    </ModalSheet>
   );
 }
 

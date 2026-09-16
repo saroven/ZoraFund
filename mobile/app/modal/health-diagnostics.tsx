@@ -13,6 +13,7 @@ import { useHealthDiagnostics } from '../../src/api/hooks/useHealthDiagnostics';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
+import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
@@ -33,8 +34,7 @@ export default function HealthDiagnosticsModal() {
   const diagnostics = data?.diagnostics || [];
 
   return (
-    <View style={styles.container}>
-      <View style={styles.handle} />
+    <ModalSheet style={styles.container}>
       <View style={styles.header}>
         <View>
           <HeaderTag label="FINANCIAL HEALTH" />
@@ -168,7 +168,7 @@ export default function HealthDiagnosticsModal() {
           style={styles.closeBtn}
         />
       </ScrollView>
-    </View>
+    </ModalSheet>
   );
 }
 

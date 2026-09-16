@@ -6,7 +6,10 @@ import {
   type PanResponderInstance,
   StyleSheet,
   View,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { colors } from '../../theme/colors';
 
 // Drag down this far (px) to dismiss, or flick down fast past the velocity threshold.
@@ -104,6 +107,44 @@ export function ModalDragHandle({ handlers }: ModalDragHandleProps) {
     >
       <View style={styles.pill} />
     </View>
+  );
+}
+
+interface ModalSheetProps {
+  children: React.ReactNode;
+  /** Outer sheet style — pass the screen's `styles.container`. */
+  style?: StyleProp<ViewStyle>;
+  /** Defaults to `router.back()`. */
+  onClose?: () => void;
+}
+
+/**
+ * Pull-down-to-close sheet wrapper for expo-router modal screens.
+ *
+ * Renders an Animated.View that slides with the drag handle and its own
+ * <ModalDragHandle/>, so screens don't wire the hook themselves:
+ *
+ *   return (
+ *     <ModalSheet style={styles.container}>
+ *       <KeyboardAvoidingView behavior={...} style={{ flex: 1 }}>
+ *         ...content (remove the old `<View style={styles.handle} />`)...
+ *       </KeyboardAvoidingView>
+ *     </ModalSheet>
+ *   );
+ *
+ * The gesture only activates for downward-dominant drags starting on the
+ * handle, so ScrollViews and form inputs inside are unaffected.
+ */
+export function ModalSheet({ children, style, onClose }: ModalSheetProps) {
+  const router = useRouter();
+  const { sheetStyle, handleResponders } = useSheetDragToClose(
+    onClose ?? (() => router.back())
+  );
+  return (
+    <Animated.View style={[{ flex: 1 }, sheetStyle, style]}>
+      <ModalDragHandle handlers={handleResponders} />
+      {children}
+    </Animated.View>
   );
 }
 

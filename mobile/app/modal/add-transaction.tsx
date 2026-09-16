@@ -37,6 +37,7 @@ import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Card } from '../../src/components/ui/Card';
 import { DatePicker } from '../../src/components/ui/DatePicker';
 import { Button } from '../../src/components/ui/Button';
+import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
@@ -363,11 +364,11 @@ export default function AddTransactionModal() {
   };
 
   return (
+    <ModalSheet style={styles.container}>
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.container}
+      style={{ flex: 1 }}
     >
-      <View style={styles.handle} />
       <View style={styles.header}>
         <View>
           <HeaderTag label={isEdit ? 'EDIT ENTRY' : 'QUICK ENTRY'} />
@@ -894,6 +895,7 @@ export default function AddTransactionModal() {
         </TouchableOpacity>
       </Modal>
     </KeyboardAvoidingView>
+    </ModalSheet>
   );
 }
 

@@ -24,6 +24,7 @@ import { useAccount, useDeleteAccount } from '../../src/api/hooks/useAccounts';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
+import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
@@ -91,9 +92,7 @@ export default function AccountDetailModal() {
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.handle} />
-
+    <ModalSheet style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <View>
@@ -223,7 +222,7 @@ export default function AccountDetailModal() {
           style={styles.flexBtn}
         />
       </View>
-    </View>
+    </ModalSheet>
   );
 }
 

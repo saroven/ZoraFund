@@ -29,6 +29,7 @@ import { useRecurringHistory, useSettleRecurring, useDeleteRecurring, useToggleR
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
+import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
@@ -154,9 +155,7 @@ export default function SettlementHistoryModal() {
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.handle} />
-
+    <ModalSheet style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <View style={{ flex: 1, paddingRight: 12 }}>
@@ -394,7 +393,7 @@ export default function SettlementHistoryModal() {
           </>
         )}
       </ScrollView>
-    </View>
+    </ModalSheet>
   );
 }
 

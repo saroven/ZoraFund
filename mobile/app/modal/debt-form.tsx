@@ -12,6 +12,7 @@ import { Input } from "../../src/components/ui/Input";
 import { DatePicker } from "../../src/components/ui/DatePicker";
 import { HeaderTag } from "../../src/components/ui/HeaderTag";
 import { Button } from "../../src/components/ui/Button";
+import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
 
@@ -130,11 +131,11 @@ export default function DebtFormModal() {
   };
 
   return (
+    <ModalSheet style={styles.container}>
     <KeyboardAvoidingView
-      style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
+      style={{ flex: 1 }}
     >
-      <View style={styles.handle} />
       <View style={styles.header}>
         <View>
           <HeaderTag label={isEdit ? "EDIT DEBT" : "ADD DEBT"} />
@@ -307,6 +308,7 @@ export default function DebtFormModal() {
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
+    </ModalSheet>
   );
 }
 

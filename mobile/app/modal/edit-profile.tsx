@@ -10,6 +10,7 @@ import { getErrorMessage } from "../../src/utils/errorMessage";
 import { useAuthStore } from "../../src/store/authStore";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
+import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from "../../src/theme/colors";
 
 const CURRENCIES = ["BDT", "USD", "EUR", "GBP", "INR", "SGD", "AED"];
@@ -46,11 +47,11 @@ export default function EditProfileModal() {
   };
 
   return (
+    <ModalSheet style={styles.container}>
     <KeyboardAvoidingView
-      style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
+      style={{ flex: 1 }}
     >
-      <View style={styles.handle} />
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Edit Profile</Text>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -100,6 +101,7 @@ export default function EditProfileModal() {
         <Button title="Cancel" variant="outline" onPress={() => router.back()} />
       </ScrollView>
     </KeyboardAvoidingView>
+    </ModalSheet>
   );
 }
 

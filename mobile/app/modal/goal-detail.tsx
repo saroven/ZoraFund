@@ -27,6 +27,7 @@ import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
+import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
@@ -57,8 +58,7 @@ export default function GoalDetailModal() {
 
   if (!goal) {
     return (
-      <View style={styles.container}>
-        <View style={styles.handle} />
+      <ModalSheet style={styles.container}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Goal Not Found</Text>
           <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -69,7 +69,7 @@ export default function GoalDetailModal() {
           <Text style={styles.notFoundText}>The requested goal record could not be loaded.</Text>
           <Button title="CLOSE" onPress={() => router.back()} style={{ marginTop: 16 }} />
         </View>
-      </View>
+      </ModalSheet>
     );
   }
 
@@ -157,11 +157,11 @@ export default function GoalDetailModal() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <View style={styles.handle} />
+    <ModalSheet style={styles.container}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
 
       {/* Header */}
       <View style={styles.header}>
@@ -386,7 +386,8 @@ export default function GoalDetailModal() {
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </ModalSheet>
   );
 }
 

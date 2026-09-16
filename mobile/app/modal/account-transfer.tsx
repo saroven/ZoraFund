@@ -19,6 +19,7 @@ import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
+import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { DatePicker } from '../../src/components/ui/DatePicker';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
@@ -117,11 +118,11 @@ export default function AccountTransferModal() {
   };
 
   return (
+    <ModalSheet style={styles.container}>
     <KeyboardAvoidingView
-      style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={{ flex: 1 }}
     >
-      <View style={styles.handle} />
 
       {/* Header */}
       <View style={styles.header}>
@@ -362,6 +363,7 @@ export default function AccountTransferModal() {
         </TouchableOpacity>
       </Modal>
     </KeyboardAvoidingView>
+    </ModalSheet>
   );
 }
 

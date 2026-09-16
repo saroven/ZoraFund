@@ -28,6 +28,7 @@ import {
   useTestPushNotification,
 } from '../../src/api/hooks/useNotifications';
 import { NotificationRule } from '../../src/api/client';
+import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
@@ -185,7 +186,7 @@ export default function NotificationRulesModal() {
   };
 
   return (
-    <View style={styles.container}>
+    <ModalSheet style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
@@ -373,7 +374,7 @@ export default function NotificationRulesModal() {
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </View>
+    </ModalSheet>
   );
 }
 
