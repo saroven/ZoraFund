@@ -458,7 +458,8 @@ const styles = StyleSheet.create({
   filterRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   filterPill: {
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    minHeight: 44,
+    justifyContent: 'center',
     borderRadius: 2,
     borderWidth: 1,
     borderColor: colors.borderStrong,

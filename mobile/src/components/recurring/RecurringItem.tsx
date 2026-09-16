@@ -65,11 +65,16 @@ export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSet
     if (onDelete) onDelete(item);
   };
 
+  const rowLabel = `recurring rule ${item.name ?? ''}`.trim();
+
   return (
     <TouchableOpacity
       style={[styles.row, isLast && { borderBottomWidth: 0 }]}
       onPress={handleRowPress}
       activeOpacity={0.75}
+      accessibilityRole="button"
+      accessibilityLabel={rowLabel}
+      accessibilityHint="Opens settlement history"
     >
       <View style={[styles.iconMark, { backgroundColor: `${amountColor}18` }]}>
         <Icon size={14} color={amountColor} />
@@ -128,9 +133,10 @@ export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSet
               style={styles.actionBtn}
               onPress={handleEditPress}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityLabel="Edit recurring item"
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${rowLabel}`}
             >
-              <Edit2 size={13} color={colors.textMuted} />
+              <Edit2 size={16} color={colors.textMuted} />
             </TouchableOpacity>
           )}
           {onDelete != null && (
@@ -138,9 +144,11 @@ export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSet
               style={styles.actionBtn}
               onPress={handleDeletePress}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityLabel="Delete recurring item"
+              accessibilityRole="button"
+              accessibilityLabel={`Delete ${rowLabel}`}
+              accessibilityHint="Asks for confirmation"
             >
-              <Trash2 size={13} color={colors.danger} />
+              <Trash2 size={16} color={colors.danger} />
             </TouchableOpacity>
           )}
         </View>
@@ -279,11 +287,11 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: 8,
   },
   actionBtn: {
-    width: 25,
-    height: 25,
+    width: 28,
+    height: 28,
     borderRadius: 2,
     borderWidth: 1,
     borderColor: colors.borderStrong,

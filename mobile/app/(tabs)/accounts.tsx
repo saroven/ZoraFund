@@ -356,7 +356,7 @@ export default function AccountsScreen() {
                           accessibilityRole="button"
                           accessibilityLabel={`Edit ${item.name ?? 'account'}`}
                         >
-                          <Edit2 size={12} color={colors.textMuted} />
+                          <Edit2 size={16} color={colors.textMuted} />
                         </TouchableOpacity>
                         <TouchableOpacity
                           style={styles.actionBtn}
@@ -369,7 +369,7 @@ export default function AccountsScreen() {
                           accessibilityLabel={`Delete ${item.name ?? 'account'}`}
                           accessibilityHint="Asks for confirmation"
                         >
-                          <Trash2 size={12} color={colors.danger} />
+                          <Trash2 size={16} color={colors.danger} />
                         </TouchableOpacity>
                       </View>
                     </View>
@@ -462,7 +462,8 @@ const styles = StyleSheet.create({
   filterRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   filterPill: {
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    minHeight: 44,
+    justifyContent: 'center',
     borderRadius: 2,
     borderWidth: 1,
     borderColor: colors.borderStrong,
@@ -632,7 +633,7 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 8,
   },
   actionBtn: {
     width: 28,

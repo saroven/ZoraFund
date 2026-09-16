@@ -151,7 +151,7 @@ export function TransactionItem({
               accessibilityRole="button"
               accessibilityLabel={`Edit ${rowLabel}`}
             >
-              <Edit2 size={13} color={colors.textMuted} />
+              <Edit2 size={16} color={colors.textMuted} />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.actionBtn}
@@ -161,7 +161,7 @@ export function TransactionItem({
               accessibilityLabel={`Delete ${rowLabel}`}
               accessibilityHint="Asks for confirmation"
             >
-              <Trash2 size={13} color={colors.danger} />
+              <Trash2 size={16} color={colors.danger} />
             </TouchableOpacity>
           </View>
         )}
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 8,
   },
   actionBtn: {
     width: 28,

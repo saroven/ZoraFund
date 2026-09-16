@@ -40,13 +40,26 @@ export function DebtCard({ debt, onPress, onEdit, onDelete }: DebtCardProps) {
         </View>
         <View style={styles.actions}>
           {onEdit != null && (
-            <TouchableOpacity style={styles.actionBtn} onPress={() => onEdit!(debt)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Edit2 size={13} color={colors.textSecondary} />
+            <TouchableOpacity
+              style={styles.actionBtn}
+              onPress={() => onEdit!(debt)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${debt.name ?? 'debt'}`}
+            >
+              <Edit2 size={16} color={colors.textSecondary} />
             </TouchableOpacity>
           )}
           {onDelete != null && (
-            <TouchableOpacity style={styles.actionBtn} onPress={() => onDelete!(debt)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Trash2 size={13} color={colors.danger} />
+            <TouchableOpacity
+              style={styles.actionBtn}
+              onPress={() => onDelete!(debt)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Delete ${debt.name ?? 'debt'}`}
+              accessibilityHint="Asks for confirmation"
+            >
+              <Trash2 size={16} color={colors.danger} />
             </TouchableOpacity>
           )}
         </View>
@@ -122,7 +135,7 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 8,
   },
   actionBtn: {
     width: 28,

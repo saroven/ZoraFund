@@ -62,13 +62,26 @@ export function GoalCard({ goal, onPress, onEdit, onDelete }: GoalCardProps) {
 
           <View style={styles.actionRow}>
             {onEdit != null && (
-              <TouchableOpacity style={styles.actionBtn} onPress={() => onEdit(goal)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Edit2 size={13} color={colors.textSecondary} />
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => onEdit(goal)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${goal.name ?? 'goal'}`}
+              >
+                <Edit2 size={16} color={colors.textSecondary} />
               </TouchableOpacity>
             )}
             {onDelete != null && (
-              <TouchableOpacity style={styles.actionBtn} onPress={() => onDelete(goal)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Trash2 size={13} color={colors.danger} />
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => onDelete(goal)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Delete ${goal.name ?? 'goal'}`}
+                accessibilityHint="Asks for confirmation"
+              >
+                <Trash2 size={16} color={colors.danger} />
               </TouchableOpacity>
             )}
           </View>
@@ -179,7 +192,7 @@ const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: 'row',
-    gap: 4,
+    gap: 8,
     marginLeft: 4,
   },
   actionBtn: {
