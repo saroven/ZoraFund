@@ -178,7 +178,6 @@ export default function DebtSimulatorModal() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  handle: { width: 36, height: 3, backgroundColor: colors.border, alignSelf: 'center', marginTop: 12, marginBottom: 8 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 2, borderBottomColor: colors.border },
   headerTitle: { ...typography.heading.lg, color: colors.textPrimary },
   content: { padding: 16, paddingBottom: 60, gap: 12 },

@@ -473,15 +473,6 @@ export default function TransactionDetailModal() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
-  handle: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderStrong,
-    alignSelf: 'center',
-    marginTop: 8,
-    marginBottom: 4,
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
