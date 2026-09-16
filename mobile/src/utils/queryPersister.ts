@@ -1,13 +1,19 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient } from '@tanstack/react-query';
 
-const QUERY_CACHE_STORAGE_KEY = '@zorafund_query_cache_v1';
+const CACHE_VERSION = 2;
+const CACHE_KEY_PREFIX = `@zorafund_query_cache_v${CACHE_VERSION}:`;
+const LEGACY_CACHE_KEY = '@zorafund_query_cache_v1';
+const MAX_ENTRIES = 100;
+const MAX_ENTRY_BYTES = 400 * 1024;
+const FLUSH_DEBOUNCE_MS = 1000;
 
-// Whitelisted query keys for offline data persistence
 const PERSISTENT_QUERY_KEYS = [
   'dashboard',
   'accounts',
   'transactions',
+  'transaction-summary',
+  'transaction-tags',
   'budgets',
   'goals',
   'debts',
@@ -17,63 +23,198 @@ const PERSISTENT_QUERY_KEYS = [
   'notification-rules',
 ];
 
+const TTL_BY_DOMAIN: Record<string, number> = {
+  dashboard: 5 * 60 * 1000,
+  'transaction-summary': 5 * 60 * 1000,
+  accounts: 15 * 60 * 1000,
+  budgets: 15 * 60 * 1000,
+  transactions: 60 * 60 * 1000,
+  goals: 60 * 60 * 1000,
+  debts: 60 * 60 * 1000,
+  recurring: 60 * 60 * 1000,
+  insights: 60 * 60 * 1000,
+  categories: 24 * 60 * 60 * 1000,
+  'transaction-tags': 24 * 60 * 60 * 1000,
+  'notification-rules': 24 * 60 * 60 * 1000,
+};
+
+const DEFAULT_TTL_MS = 5 * 60 * 1000;
+
 interface PersistedCacheEntry {
-  queryKey: string;
-  data: any;
+  version: number;
+  queryKey: unknown[];
+  data: unknown;
   timestamp: number;
 }
 
-/**
- * Restores pre-cached query data from AsyncStorage into QueryClient cache on app startup.
- */
+function stableStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? '';
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([k, v]) => `${JSON.stringify(k)}:${stableStringify(v)}`);
+  return `{${entries.join(',')}}`;
+}
+
+function entryKey(queryKey: readonly unknown[]): string {
+  return CACHE_KEY_PREFIX + stableStringify(queryKey);
+}
+
+function ttlFor(queryKey: readonly unknown[]): number {
+  const first = queryKey[0];
+  if (typeof first === 'string' && first in TTL_BY_DOMAIN) return TTL_BY_DOMAIN[first];
+  return DEFAULT_TTL_MS;
+}
+
+function isWhitelisted(queryKey: readonly unknown[]): boolean {
+  return typeof queryKey[0] === 'string' && PERSISTENT_QUERY_KEYS.includes(queryKey[0]);
+}
+
+async function removeLegacyCache(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(LEGACY_CACHE_KEY);
+  } catch {
+    // best effort
+  }
+}
+
 export async function restoreQueryCache(queryClient: QueryClient): Promise<void> {
   try {
-    const raw = await AsyncStorage.getItem(QUERY_CACHE_STORAGE_KEY);
-    if (!raw) return;
+    await removeLegacyCache();
+    const allKeys = await AsyncStorage.getAllKeys();
+    const keys = allKeys.filter((k) => k.startsWith(CACHE_KEY_PREFIX));
+    if (keys.length === 0) return;
 
-    const entries: Record<string, PersistedCacheEntry> = JSON.parse(raw);
+    const pairs = await AsyncStorage.multiGet(keys);
     const now = Date.now();
-    const maxAgeMs = 1000 * 60 * 60 * 24 * 7; // 7 days cache validity
+    const expired: string[] = [];
 
-    Object.values(entries).forEach((entry) => {
-      if (entry && entry.queryKey && entry.data && now - entry.timestamp < maxAgeMs) {
-        queryClient.setQueryData([entry.queryKey], entry.data);
+    for (const [storageKey, raw] of pairs) {
+      if (!raw) {
+        expired.push(storageKey);
+        continue;
       }
-    });
+      let entry: PersistedCacheEntry;
+      try {
+        entry = JSON.parse(raw) as PersistedCacheEntry;
+      } catch {
+        expired.push(storageKey);
+        continue;
+      }
+      if (
+        entry?.version !== CACHE_VERSION ||
+        !Array.isArray(entry.queryKey) ||
+        !('data' in entry) ||
+        typeof entry.timestamp !== 'number' ||
+        now - entry.timestamp > ttlFor(entry.queryKey)
+      ) {
+        expired.push(storageKey);
+        continue;
+      }
+      queryClient.setQueryData(entry.queryKey, entry.data);
+    }
+
+    if (expired.length > 0) {
+      try {
+        await AsyncStorage.multiRemove(expired);
+      } catch {
+        // best effort
+      }
+    }
+
+    await evictOverflow();
   } catch (error) {
     console.warn('[OfflinePersistence] Failed to restore cached query data:', error);
   }
 }
 
-/**
- * Subscribes to QueryClient query cache updates and saves whitelisted query data into AsyncStorage.
- */
-export function setupQueryCachePersister(queryClient: QueryClient): () => void {
-  const queryCache = queryClient.getQueryCache();
+async function evictOverflow(): Promise<void> {
+  try {
+    const allKeys = await AsyncStorage.getAllKeys();
+    const keys = allKeys.filter((k) => k.startsWith(CACHE_KEY_PREFIX));
+    if (keys.length <= MAX_ENTRIES) return;
 
-  const unsubscribe = queryCache.subscribe(async (event) => {
-    if (event?.type === 'updated' && event?.action?.type === 'success') {
-      const query = event.query;
-      const keyFirstSegment = query.queryKey[0];
-
-      if (typeof keyFirstSegment === 'string' && PERSISTENT_QUERY_KEYS.includes(keyFirstSegment)) {
+    const pairs = await AsyncStorage.multiGet(keys);
+    const stamped = pairs
+      .map(([storageKey, raw]) => {
         try {
-          const raw = await AsyncStorage.getItem(QUERY_CACHE_STORAGE_KEY);
-          const currentMap: Record<string, PersistedCacheEntry> = raw ? JSON.parse(raw) : {};
-
-          currentMap[keyFirstSegment] = {
-            queryKey: keyFirstSegment,
-            data: query.state.data,
-            timestamp: Date.now(),
-          };
-
-          await AsyncStorage.setItem(QUERY_CACHE_STORAGE_KEY, JSON.stringify(currentMap));
-        } catch (e) {
-          console.warn('[OfflinePersistence] Failed to write query cache update:', e);
+          const entry = JSON.parse(raw ?? '') as PersistedCacheEntry;
+          return { storageKey, timestamp: entry.timestamp || 0 };
+        } catch {
+          return { storageKey, timestamp: 0 };
         }
-      }
+      })
+      .sort((a, b) => a.timestamp - b.timestamp);
+    const victims = stamped.slice(0, stamped.length - MAX_ENTRIES).map((s) => s.storageKey);
+    if (victims.length > 0) await AsyncStorage.multiRemove(victims);
+  } catch {
+    // best effort
+  }
+}
+
+export function setupQueryCachePersister(queryClient: QueryClient): () => void {
+  const pending = new Map<string, { storageKey: string; raw: string }>();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  const flush = () => {
+    timer = null;
+    if (pending.size === 0) return;
+    const batch = Array.from(pending.values());
+    pending.clear();
+    AsyncStorage.multiSet(
+      batch.map((e) => [e.storageKey, e.raw])
+    ).catch((e) => {
+      console.warn('[OfflinePersistence] Failed to write query cache update:', e);
+    });
+  };
+
+  const schedule = () => {
+    if (timer) return;
+    timer = setTimeout(flush, FLUSH_DEBOUNCE_MS);
+  };
+
+  const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
+    if (event?.type !== 'updated' || event?.action?.type !== 'success') return;
+    const query = event.query;
+    const queryKey = [...query.queryKey];
+    if (!isWhitelisted(queryKey)) return;
+
+    const entry: PersistedCacheEntry = {
+      version: CACHE_VERSION,
+      queryKey,
+      data: query.state.data,
+      timestamp: Date.now(),
+    };
+    let raw: string;
+    try {
+      raw = JSON.stringify(entry);
+    } catch {
+      return;
     }
+    if (raw.length > MAX_ENTRY_BYTES) return;
+
+    const storageKey = entryKey(queryKey);
+    pending.set(storageKey, { storageKey, raw });
+    schedule();
   });
 
-  return unsubscribe;
+  return () => {
+    unsubscribe();
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    flush();
+  };
+}
+
+export async function clearQueryCache(): Promise<void> {
+  try {
+    const allKeys = await AsyncStorage.getAllKeys();
+    const keys = allKeys.filter((k) => k.startsWith(CACHE_KEY_PREFIX));
+    if (keys.length > 0) await AsyncStorage.multiRemove(keys);
+    await removeLegacyCache();
+  } catch (error) {
+    console.warn('[OfflinePersistence] Failed to clear cached query data:', error);
+  }
 }

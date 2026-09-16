@@ -73,18 +73,18 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 - Cause: `clearTimeout` only on success; orphan `AbortController` when `options.signal` passed.
 - Fix applied: `try/finally {clearTimeout}`, external-signal forwarding into internal controller, `ApiError {status, errors}` typing. 401 dedupe / 429 / 5xx handling still open (see M5).
 
-### H7. Side effects in render + discarded unsubscribes [ ]
+### H7. Side effects in render + discarded unsubscribes [x] (fixed 2026-09-16)
 - File: `mobile/app/_layout.tsx:140-164`
 - Cause: `initDatabase/restoreQueryCache/setupPersister/initSyncWorker` during render inside `if(!queryClientRef.current)`. Unsubscribes discarded. StrictMode → duplicate NetInfo + cache subscribers, double flush before token restore.
 - Fix: `useState(()=>new QueryClient)` + `useEffect(()=>{const u1=setup...;const u2=init...;return()=>{u1();u2();};},[])`.
 
-### H8. Auth guard redirect churn + device-token spam [ ]
+### H8. Auth guard redirect churn + device-token spam [x] (fixed 2026-09-16)
 - File: `mobile/app/_layout.tsx:37-44,92-115`
 - Cause: deps include `segments` array identity (new every nav); `registerDeviceToken()` every route change; `currentPath` fragile; `[]` effect omits `lockApp/initializeAuth` deps.
 - Effects: login→verify→tabs flicker, deep-link params lost, stale-tab flash on logout.
 - Fix: dep on `segments.join('/')`, early-return `!appReady||isLoading`, move token registration to login success, preserve `redirect` param.
 
-### H9. Query persister key collapse + 7-day stale money [ ]
+### H9. Query persister key collapse + 7-day stale money [x] (fixed 2026-09-16; at-rest encryption still open)
 - File: `mobile/src/utils/queryPersister.ts:7-18,29-42,54-68`
 - Cause: keyed by `queryKey[0]` (`['transactions',{page:2}]` collides with page 1), restored as `[key]` (loses params). `maxAgeMs=7d`, unencrypted `AsyncStorage`, full-JSON read-modify-write per success (drops frames, races).
 - Fix: key `JSON.stringify(queryKey)`, restore full tuple, per-domain TTL (dashboard 5m), encrypted store or exclude balances, debounce 1s / per-key writes. Consider TanStack `persistQueryClient`.

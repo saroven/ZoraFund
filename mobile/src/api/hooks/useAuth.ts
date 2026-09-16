@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Schemas } from '../client';
 import { useAuthStore } from '../../store/authStore';
 import { registerDeviceToken } from '../../utils/notifications';
+import { clearQueryCache } from '../../utils/queryPersister';
 
 export function useLogin() {
   const queryClient = useQueryClient();
@@ -65,6 +66,7 @@ export function useLogout() {
     onSettled: async () => {
       await logout();
       queryClient.clear();
+      await clearQueryCache().catch(() => {});
     },
   });
 }
@@ -100,6 +102,7 @@ export function useDeleteAccount() {
     onSuccess: async () => {
       await logout();
       queryClient.clear();
+      await clearQueryCache().catch(() => {});
     },
   });
 }
