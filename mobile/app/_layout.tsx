@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, Component } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet, TouchableOpacity, AppState, type AppStateStatus } from 'react-native';
 import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -16,7 +16,6 @@ import { colors } from '../src/theme/colors';
 import { typography } from '../src/theme/typography';
 import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
 import { useOfflineQueueStore } from '../src/store/offlineQueueStore';
-import { registerDeviceToken } from '../src/utils/notifications';
 import { restoreQueryCache, setupQueryCachePersister } from '../src/utils/queryPersister';
 import { initDatabase } from '../src/services/database';
 import { initSyncWorker } from '../src/services/syncWorker';
@@ -46,10 +45,13 @@ function RootNavigation() {
   const [forceUpdateUrl, setForceUpdateUrl] = useState<string | null>(null);
 
   useEffect(() => {
+    let mounted = true;
     const unsubNet = initializeNetworkListener();
     initializeSecurity();
     useOfflineQueueStore.getState().loadQueue();
-    initializeAuth().then(() => setAppReady(true));
+    initializeAuth().then(() => {
+      if (mounted) setAppReady(true);
+    });
 
     // Listen to background-to-foreground app state transitions.
     // NOTE: lock on 'background' only — 'inactive' also fires transiently
@@ -79,22 +81,24 @@ function RootNavigation() {
       .catch(() => {});
 
     return () => {
+      mounted = false;
       unsubNet();
       appStateSub.remove();
     };
-  }, []);
+  }, [initializeNetworkListener, initializeSecurity, initializeAuth, lockApp]);
+
+  const segKey = segments.join('/');
 
   useEffect(() => {
     if (!appReady || isLoading) return;
 
     const inAuthGroup = rootSegment === '(auth)';
     const isVerified = Boolean(user?.email_verified_at);
-    const currentPath = segments.join('/');
 
     if (!isAuthenticated && !inAuthGroup) {
       router.replace('/(auth)/login');
     } else if (isAuthenticated && !isVerified) {
-      if (currentPath !== '(auth)/verify-email') {
+      if (segKey !== '(auth)/verify-email') {
         router.replace({
           pathname: '/(auth)/verify-email',
           params: { email: user?.email },
@@ -103,11 +107,7 @@ function RootNavigation() {
     } else if (isAuthenticated && isVerified && inAuthGroup) {
       router.replace('/(tabs)');
     }
-
-    if (isAuthenticated) {
-      registerDeviceToken().catch(() => {});
-    }
-  }, [isAuthenticated, user?.email_verified_at, isLoading, appReady, rootSegment, segments]);
+  }, [isAuthenticated, user?.email_verified_at, isLoading, appReady, rootSegment, segKey, router]);
 
   if (!appReady || isLoading) {
     return (
@@ -134,34 +134,32 @@ function RootNavigation() {
 }
 
 export default function RootLayout() {
-  // useRef ensures a stable QueryClient instance across re-renders
-  // and avoids the module-scope singleton pitfall during testing/SSR
-  const queryClientRef = useRef<QueryClient | null>(null);
-  if (!queryClientRef.current) {
-    const client = new QueryClient({
-      defaultOptions: {
-        queries: {
-          retry: 2,
-          staleTime: 1000 * 30, // 30 seconds
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            retry: 2,
+            staleTime: 1000 * 30,
+          },
         },
-      },
-    });
-    queryClientRef.current = client;
+      })
+  );
 
-    // Initialize local SQLite tables and outbox queue
+  useEffect(() => {
     initDatabase();
-
-    // Restore persistent query cache from AsyncStorage and listen to updates
-    restoreQueryCache(client).catch(() => {});
-    setupQueryCachePersister(client);
-
-    // Initialize resilient network sync worker
-    initSyncWorker(client);
-  }
+    restoreQueryCache(queryClient).catch(() => {});
+    const unsubPersist = setupQueryCachePersister(queryClient);
+    const unsubSync = initSyncWorker(queryClient);
+    return () => {
+      unsubPersist();
+      unsubSync();
+    };
+  }, [queryClient]);
 
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClientRef.current}>
+      <QueryClientProvider client={queryClient}>
         <RootNavigation />
       </QueryClientProvider>
     </SafeAreaProvider>

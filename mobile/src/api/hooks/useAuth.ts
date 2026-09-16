@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Schemas } from '../client';
 import { useAuthStore } from '../../store/authStore';
+import { registerDeviceToken } from '../../utils/notifications';
 
 export function useLogin() {
   const queryClient = useQueryClient();
@@ -12,6 +13,7 @@ export function useLogin() {
       if (res.data?.token && res.data?.user) {
         await setSession(res.data.token, res.data.user);
         queryClient.invalidateQueries();
+        registerDeviceToken().catch(() => {});
       }
     },
   });
@@ -27,6 +29,7 @@ export function useRegister() {
       if (res.data?.token && res.data?.user) {
         await setSession(res.data.token, res.data.user);
         queryClient.invalidateQueries();
+        registerDeviceToken().catch(() => {});
       }
     },
   });
@@ -82,6 +85,7 @@ export function useResetPassword() {
       if (res.data?.token && res.data?.user) {
         await setSession(res.data.token, res.data.user);
         queryClient.invalidateQueries();
+        registerDeviceToken().catch(() => {});
       }
     },
   });
