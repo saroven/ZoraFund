@@ -25,11 +25,10 @@ export function useRecurringData() {
     queryKey: RECURRING_KEY,
     queryFn: () => api.getRecurring(),
     select: (res) => {
-      const data = (res as any)?.data ?? res;
       return {
-        recurring: (Array.isArray(data?.recurring) ? data.recurring : Array.isArray(data) ? data : []) as Recurring[],
-        upcoming: (Array.isArray(data?.upcoming) ? data.upcoming : []) as Recurring[],
-        summary: (data?.summary ?? null) as RecurringSummary | null,
+        recurring: (res.data?.recurring ?? []) as Recurring[],
+        upcoming: (res.data?.upcoming ?? []) as Recurring[],
+        summary: (res.data?.summary ?? null) as RecurringSummary | null,
       };
     },
   });
@@ -39,10 +38,7 @@ export function useRecurring() {
   const query = useQuery({
     queryKey: RECURRING_KEY,
     queryFn: () => api.getRecurring(),
-    select: (res): Recurring[] => {
-      const data = res.data;
-      return Array.isArray(data) ? data : Array.isArray((data as any)?.recurring) ? (data as any).recurring : [];
-    },
+    select: (res): Recurring[] => res.data?.recurring ?? [],
   });
   return query;
 }
@@ -88,10 +84,9 @@ export function useRecurringHistory(recurringId: string | null) {
     queryFn: () => api.getRecurringHistory(recurringId!),
     enabled: !!recurringId,
     select: (res) => {
-      const data = (res as any)?.data ?? res;
       return {
-        schedule: (data?.schedule ?? null) as SettlementSchedule | null,
-        transactions: (Array.isArray(data?.transactions) ? data.transactions : []) as SettlementTransaction[],
+        schedule: (res.data?.schedule ?? null) as SettlementSchedule | null,
+        transactions: (res.data?.transactions ?? []) as SettlementTransaction[],
       };
     },
   });
@@ -130,11 +125,6 @@ export function useUpcomingRecurring() {
   return useQuery({
     queryKey: RECURRING_KEY,
     queryFn: () => api.getRecurring(),
-    select: (res): Recurring[] => {
-      const data = (res as any)?.data ?? res;
-      if (Array.isArray(data?.upcoming)) return data.upcoming;
-      const list: Recurring[] = Array.isArray(data) ? data : Array.isArray(data?.recurring) ? data.recurring : [];
-      return list.filter((i) => i.is_overdue || i.is_due_soon || i.days_until_due === 0).slice(0, 5);
-    },
+    select: (res): Recurring[] => res.data?.upcoming ?? [],
   });
 }

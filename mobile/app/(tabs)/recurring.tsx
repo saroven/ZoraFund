@@ -55,12 +55,12 @@ export default function RecurringScreen() {
     });
   }, [items, selectedFilter]);
 
-  const totalMonthly = summary?.monthly_outflow ?? summary?.monthly_expense ?? items.filter((i) => i.status !== 'paused').reduce((s, i) => s + monthlyAmount(i), 0);
+  const totalMonthly = summary?.monthly_outflow ?? items.filter((i) => i.status !== 'paused').reduce((s, i) => s + monthlyAmount(i), 0);
   const activeCount = summary?.active_count ?? items.filter((i) => i.status !== 'paused').length;
   const pausedCount = summary?.paused_count ?? items.filter((i) => i.status === 'paused').length;
 
   const handleDelete = (item: Recurring) => {
-    Alert.alert("Delete Rule", "Remove " + ((item as any).name ?? "this rule") + "?", [
+    Alert.alert("Delete Rule", "Remove " + (item.name ?? "this rule") + "?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -84,23 +84,19 @@ export default function RecurringScreen() {
   const handleSettle = (item: Recurring) => {
     Alert.alert(
       "Settle Schedule",
-      `Record settlement for ${(item as any).name ?? "this schedule"}?`,
+      `Record settlement for ${item.name ?? "this schedule"}?`,
       [
         { text: "Cancel", style: "cancel" },
         {
           text: "Settle Now",
           onPress: () => {
-            const accountId =
-              (item as any).account_id || (item as any).account?.id || undefined;
-            const toAccountId =
-              (item as any).to_account_id || (item as any).to_account?.id || undefined;
+            const accountId = item.account?.id || undefined;
             return settleMutation.mutate(
               {
                 id: item.id!,
                 payload: {
                   record_transaction: true,
                   ...(accountId ? { account_id: accountId } : {}),
-                  ...(toAccountId ? { to_account_id: toAccountId } : {}),
                 },
               },
               {
@@ -117,7 +113,6 @@ export default function RecurringScreen() {
   return (
     <View style={styles.container}>
       <OfflineBanner />
-      {/* Header — Identical layout to Transactions & Accounts page */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerTopRow}>
           <View>
@@ -136,7 +131,6 @@ export default function RecurringScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Filter tabs */}
         <View style={styles.filterRow}>
           {filterTabs.map((tab) => (
             <TouchableOpacity
@@ -160,7 +154,6 @@ export default function RecurringScreen() {
         </View>
       </View>
 
-      {/* Hard bottom rule */}
       <View style={styles.headerRule} />
 
       {isLoading && items.length === 0 ? (

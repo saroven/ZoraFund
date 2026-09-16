@@ -63,6 +63,34 @@ export type DashboardData = Schemas['DashboardResponse']['data'] & {
 export type CategoryBreakdownItem = NonNullable<
   NonNullable<Schemas['DashboardResponse']['data']>['category_breakdown']
 >[number];
+/**
+ * Single source of truth for the monthly budget overview.
+ * Matches GET /api/v1/budgets (BudgetOverviewResponse.data).
+ */
+export type BudgetOverview = NonNullable<Schemas['BudgetOverviewResponse']['data']>;
+export type BudgetCategoryItem = NonNullable<BudgetOverview['categories']>[number];
+/**
+ * Single source of truth for the recurring index payload.
+ * Matches GET /api/v1/recurring ({ recurring, upcoming, summary }).
+ */
+export interface RecurringIndexData {
+  recurring: Recurring[];
+  upcoming: Recurring[];
+  summary: Record<string, number> | null;
+}
+/**
+ * Backend accepts either a 'YYYY-MM' month string (documented schema) or a
+ * numeric month+year pair (normalized in StoreBudgetRequest). Both are valid.
+ */
+export type SetBudgetPayload =
+  | Schemas['SetBudgetRequest']
+  | {
+      category_id: string;
+      amount: number;
+      month: number;
+      year: number;
+      notes?: string;
+    };
 export type SyncDelta = Schemas['SyncDeltaResponse']['data'];
 export type AppConfig = Schemas['AppConfigResponse']['data'];
 
@@ -548,10 +576,10 @@ export class ZoraFundApiClient {
     if (month) params.append('month', month.toString());
     if (year) params.append('year', year.toString());
     const query = params.toString() ? `?${params.toString()}` : '';
-    return this.request<Schemas['BudgetListResponse']>(`/api/v1/budgets${query}`);
+    return this.request<Schemas['BudgetOverviewResponse']>(`/api/v1/budgets${query}`);
   }
 
-  setBudget(payload: Schemas['SetBudgetRequest']) {
+  setBudget(payload: SetBudgetPayload) {
     return this.request<Schemas['BudgetSingleResponse']>('/api/v1/budgets', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -662,7 +690,9 @@ export class ZoraFundApiClient {
   // ============================================================================
 
   getRecurring() {
-    return this.request<Schemas['RecurringListResponse']>('/api/v1/recurring');
+    return this.request<Schemas['BaseApiResponse'] & { data?: RecurringIndexData }>(
+      '/api/v1/recurring'
+    );
   }
 
   getRecurringItem(recurringId: string) {

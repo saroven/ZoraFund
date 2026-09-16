@@ -32,16 +32,14 @@ export default function BudgetFormModal() {
   const currentMonth = new Date().getMonth() + 1;
   const currentYear = new Date().getFullYear();
 
-  const { data: budgets } = useBudgets(currentMonth, currentYear);
+  const { data: overview } = useBudgets(currentMonth, currentYear);
   const { data: categories } = useCategories();
 
-  const budgetsList = Array.isArray(budgets) ? budgets : [];
+  const budgetsList = overview?.categories ?? [];
   const categoriesList = Array.isArray(categories) ? categories : [];
 
-  // Filter expense categories
   const expenseCategories = categoriesList.filter((c) => c.type === 'expense');
 
-  // If id is provided, find existing budget
   const existingBudget = params.id
     ? budgetsList.find((b) => b.id === params.id)
     : params.categoryId
@@ -53,9 +51,9 @@ export default function BudgetFormModal() {
     existingBudget?.category_id || params.categoryId || expenseCategories[0]?.id || ''
   );
   const [amount, setAmount] = useState<string>(
-    existingBudget?.amount != null ? String(existingBudget.amount) : params.amount ?? ''
+    existingBudget?.budget_amount != null ? String(existingBudget.budget_amount) : params.amount ?? ''
   );
-  const [notes, setNotes] = useState<string>((existingBudget as any)?.notes ?? '');
+  const [notes, setNotes] = useState<string>(existingBudget?.notes ?? '');
 
   const setMutation = useSetBudget();
   const deleteMutation = useDeleteBudget();
@@ -79,7 +77,7 @@ export default function BudgetFormModal() {
         month: currentMonth,
         year: currentYear,
         notes: notes.trim() || undefined,
-      } as any,
+      },
       {
         onSuccess: () => router.back(),
         onError: (err: any) => Alert.alert('Error', getErrorMessage(err, 'Failed to save budget.')),
@@ -138,7 +136,7 @@ export default function BudgetFormModal() {
                 onPress={() => setSelectedCategoryId(cat.id || '')}
               >
                 <Text style={[styles.pillText, isSelected && styles.pillTextActive]}>
-                  {cat.name.toUpperCase()}
+                  {(cat.name ?? '').toUpperCase()}
                 </Text>
               </TouchableOpacity>
             );

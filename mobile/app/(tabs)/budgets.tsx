@@ -27,7 +27,8 @@ export default function BudgetsScreen() {
   const currentMonth = now.getMonth() + 1;
   const currentYear = now.getFullYear();
 
-  const { data: budgets, isLoading, refetch, isRefetching } = useBudgets(currentMonth, currentYear);
+  const { data: overview, isLoading, refetch, isRefetching } = useBudgets(currentMonth, currentYear);
+  const categories = overview?.categories ?? [];
 
   const monthNames = [
     'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
@@ -35,15 +36,14 @@ export default function BudgetsScreen() {
   ];
   const currentMonthLabel = `${monthNames[currentMonth - 1]} ${currentYear}`;
 
-  const totalSpent = (budgets || []).reduce((sum: number, b: any) => sum + Number(b.spent || 0), 0);
-  const totalLimit = (budgets || []).reduce((sum: number, b: any) => sum + Number(b.amount || 0), 0);
+  const totalSpent = categories.reduce((sum, b) => sum + Number(b.spent_amount ?? 0), 0);
+  const totalLimit = categories.reduce((sum, b) => sum + Number(b.budget_amount ?? 0), 0);
   const totalRemaining = Math.max(0, totalLimit - totalSpent);
   const overallPercentage = totalLimit > 0 ? Math.min(100, Math.round((totalSpent / totalLimit) * 100)) : 0;
   const isOverallOver = totalSpent > totalLimit && totalLimit > 0;
 
   return (
     <View style={styles.container}>
-      {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerLeft}>
           <HeaderTag label={`${currentMonthLabel} BUDGET POOL`} />
@@ -63,7 +63,7 @@ export default function BudgetsScreen() {
       </View>
       <View style={styles.headerRule} />
 
-      {isLoading && !budgets ? (
+      {isLoading && !overview ? (
         <View style={styles.loaderContainer}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
@@ -79,8 +79,7 @@ export default function BudgetsScreen() {
             />
           }
         >
-          {budgets && budgets.length > 0 ? (
-            /* Ultra-Compact Monthly Pool Summary Card */
+          {categories.length > 0 ? (
             <Card style={styles.summaryCard}>
               <View style={styles.summaryTopRow}>
                 <View style={styles.summaryTitleGroup}>
@@ -94,7 +93,6 @@ export default function BudgetsScreen() {
                 </View>
               </View>
 
-              {/* Overall pool bar */}
               <View style={styles.poolTrack}>
                 <View
                   style={[
@@ -126,14 +124,14 @@ export default function BudgetsScreen() {
             </Card>
           ) : null}
 
-          {budgets && budgets.length > 0 ? (
-            budgets.map((item: any) => {
-              const percentage = item.percentage_used || 0;
-              const isOver = item.is_over_budget || percentage > 100;
-              const isWarning = percentage >= 80 && !isOver;
+          {categories.length > 0 ? (
+            categories.map((item) => {
+              const percentage = item.percentage ?? 0;
+              const isOver = item.status === 'exceeded';
+              const isWarning = item.status === 'warning';
 
-              const spent = Number(item.spent || 0);
-              const limit = Number(item.amount || 0);
+              const spent = Number(item.spent_amount ?? 0);
+              const limit = Number(item.budget_amount ?? 0);
               const remaining = Math.max(0, limit - spent);
 
               const progressColor = isOver
@@ -159,13 +157,12 @@ export default function BudgetsScreen() {
                         id: item.id || '',
                         categoryId: item.category_id || '',
                         categoryName: item.category_name || '',
-                        amount: String(item.amount || ''),
+                        amount: String(item.budget_amount ?? ''),
                       },
                     })
                   }
                 >
                   <Card style={[styles.budgetCard, isOver ? styles.budgetCardOver : null]}>
-                    {/* Title & Status Header Row */}
                     <View style={styles.titleRow}>
                       <Text style={styles.categoryName} numberOfLines={1}>
                         {item.category_name || 'Category'}
@@ -197,7 +194,6 @@ export default function BudgetsScreen() {
                       </View>
                     </View>
 
-                    {/* Dynamic High-Contrast Progress Bar */}
                     <View style={styles.progressBarBackground}>
                       <View
                         style={[
@@ -210,7 +206,6 @@ export default function BudgetsScreen() {
                       />
                     </View>
 
-                    {/* Monospaced Figures Row */}
                     <View style={styles.amountsRow}>
                       <Text style={styles.amountText}>
                         <Text style={{ color: colors.textMuted }}>SPENT: </Text>

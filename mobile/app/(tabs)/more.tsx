@@ -43,6 +43,13 @@ import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatDateTime } from '../../src/utils/dates';
 
+function subscriptionPlan(user: { subscription?: unknown } | null | undefined): string | undefined {
+  const sub = user?.subscription as { plan?: unknown; slug?: unknown } | undefined;
+  if (typeof sub?.plan === 'string' && sub.plan) return sub.plan;
+  if (typeof sub?.slug === 'string' && sub.slug) return sub.slug;
+  return undefined;
+}
+
 export default function MoreScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -63,10 +70,8 @@ export default function MoreScreen() {
     setIsSyncing(true);
     try {
       const res = await api.syncDelta();
-      // Refresh all cached data to reflect the synced state
       await queryClient.invalidateQueries();
-      const rawTime = (res as any)?.data?.synced_at || (res as any)?.data?.server_timestamp;
-      const formattedTime = formatDateTime(rawTime);
+      const formattedTime = formatDateTime(res.data.server_timestamp);
       Alert.alert(
         'Sync Complete',
         `Successfully synced latest financial state.\nServer timestamp: ${formattedTime}`
@@ -134,7 +139,6 @@ export default function MoreScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Header — mono COMMAND LABEL + title + hard bottom rule */}
       <View style={[styles.headerContainer, { paddingTop: insets.top + 14 }]}>
         <View style={styles.headerLeft}>
           <HeaderTag label="SYSTEM & PROFILE" />
@@ -144,7 +148,6 @@ export default function MoreScreen() {
       <View style={styles.headerRule} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        {/* User Profile Card */}
         <TouchableOpacity activeOpacity={0.85} onPress={() => router.push('/modal/edit-profile')}>
           <Card style={styles.profileCard}>
             <View style={styles.avatar}>
@@ -155,7 +158,7 @@ export default function MoreScreen() {
               <Text style={styles.profileEmail}>{user?.email}</Text>
               <View style={styles.tierPill}>
                 <Text style={styles.tierText}>
-                  PLAN: {((user as any)?.subscription?.plan || (user as any)?.subscription?.slug || 'FREE').toUpperCase()} • {user?.currency || 'BDT'}
+                  PLAN: {(subscriptionPlan(user) || 'FREE').toUpperCase()} • {user?.currency || 'BDT'}
                 </Text>
               </View>
             </View>
@@ -163,7 +166,6 @@ export default function MoreScreen() {
           </Card>
         </TouchableOpacity>
 
-        {/* Sync & Refresh Button */}
         <TouchableOpacity
           activeOpacity={0.8}
           style={styles.syncButton}
@@ -180,7 +182,6 @@ export default function MoreScreen() {
           </Text>
         </TouchableOpacity>
 
-        {/* Wealth Tools */}
         <Text style={styles.sectionLabel}>WEALTH TOOLS</Text>
         <Card style={styles.menuCard}>
           <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/modal/insights')} activeOpacity={0.7}>
@@ -242,7 +243,6 @@ export default function MoreScreen() {
           </TouchableOpacity>
         </Card>
 
-        {/* Security & Account Actions */}
         <Text style={styles.sectionLabel}>SECURITY & PRIVACY</Text>
         <Card style={styles.menuCard}>
           {isBiometricsSupported ? (
@@ -353,7 +353,6 @@ export default function MoreScreen() {
 
         <Text style={styles.sectionLabel}>DANGER ZONE</Text>
         <Card style={styles.menuCard}>
-          {/* Google Play Compliance: Account Deletion */}
           <TouchableOpacity
             style={styles.menuItem}
             onPress={() => setShowDeleteModal(!showDeleteModal)}

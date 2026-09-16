@@ -108,7 +108,6 @@ export default function TransactionsScreen() {
   const { data, isLoading, refetch, isRefetching } = useTransactions(queryParams);
   const { data: summaryData } = useTransactionSummary(queryParams);
 
-  // Client-side real-time filtering for instant UI responsiveness
   const items = useMemo(() => {
     let list = data?.items || [];
     if (debouncedSearchQuery.trim()) {
@@ -124,10 +123,10 @@ export default function TransactionsScreen() {
     return list;
   }, [data?.items, debouncedSearchQuery]);
 
-  const summaryAny = summaryData as any;
-  const totalIncome = summaryAny?.total_income ?? summaryAny?.inflow ?? null;
-  const totalExpense = summaryAny?.total_expenses ?? summaryAny?.outflow ?? null;
-  const netTotalVal = summaryAny?.net_savings ?? summaryAny?.net ?? null;
+  const summary = summaryData ?? null;
+  const totalIncome = summary?.inflow ?? null;
+  const totalExpense = summary?.outflow ?? null;
+  const netTotalVal = summary?.net ?? null;
 
   const totalIncomeNum = totalIncome != null
     ? Number(totalIncome)
@@ -141,7 +140,7 @@ export default function TransactionsScreen() {
     ? Number(netTotalVal)
     : totalIncomeNum - totalExpenseNum;
 
-  const recordCount = typeof summaryAny?.total_count === 'number' ? summaryAny.total_count : items.length;
+  const recordCount = typeof summary?.total_count === 'number' ? summary.total_count : items.length;
 
 
   const filterTabs = [
@@ -161,7 +160,6 @@ export default function TransactionsScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerTopRow}>
           <View>
@@ -180,7 +178,6 @@ export default function TransactionsScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Search & Date Dropdown Trigger Bar */}
         <View style={styles.controlRow}>
           <View style={[styles.searchBar, isSearchFocused ? styles.searchBarFocused : null]}>
             <Search size={15} color={isSearchFocused ? colors.primary : colors.textMuted} style={styles.searchIcon} />
@@ -206,7 +203,6 @@ export default function TransactionsScreen() {
             )}
           </View>
 
-          {/* Clean Dropdown Trigger Button */}
           <TouchableOpacity
             style={[styles.dateTriggerBtn, datePreset !== 'all' ? styles.dateTriggerBtnActive : null]}
             onPress={() => setShowDropdown(true)}
@@ -220,7 +216,6 @@ export default function TransactionsScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Type Filter Segment Tabs */}
         <View style={styles.filterRow}>
           {filterTabs.map((tab) => (
             <TouchableOpacity
@@ -243,7 +238,6 @@ export default function TransactionsScreen() {
           ))}
         </View>
 
-        {/* Custom Date Range Pickers (when Custom is selected) */}
         {datePreset === 'custom' && (
           <View style={styles.customDateRow}>
             <View style={{ flex: 1 }}>
@@ -267,10 +261,8 @@ export default function TransactionsScreen() {
           </View>
         )}
       </View>
-      {/* Hard bottom rule */}
       <View style={styles.headerRule} />
 
-      {/* Date Range Dropdown Modal Menu */}
       <Modal
         visible={showDropdown}
         transparent
@@ -308,7 +300,6 @@ export default function TransactionsScreen() {
           </View>
         </Pressable>
       </Modal>
-      {/* Hard bottom rule */}
       <View style={styles.headerRule} />
 
       {isLoading && !data ? (

@@ -27,13 +27,10 @@ export function useCategories() {
     queryKey: ['categories'],
     queryFn: async () => {
       const response = await api.getCategories();
-      const raw = response.data;
-      if (Array.isArray(raw)) return raw;
-      const nested = (raw as any)?.categories;
-      return Array.isArray(nested) ? nested : [];
+      return Array.isArray(response.data) ? response.data : [];
     },
     enabled: isAuthenticated,
-    staleTime: 1000 * 60 * 10, // 10 minutes
+    staleTime: 1000 * 60 * 10,
   });
 }
 
@@ -67,7 +64,7 @@ export function useCreateTransaction() {
       const optimisticTx: Transaction = {
         id: `optimistic-${Date.now()}`,
         amount: payloadObj.amount || 0,
-        type: (payloadObj.type || 'debit') as any,
+        type: (payloadObj.type || 'debit') as Transaction['type'],
         description: payloadObj.description || '',
         transaction_date: payloadObj.transaction_date || new Date().toISOString(),
         account_id: payloadObj.account_id || '',

@@ -31,13 +31,13 @@ export default function GoalsScreen() {
   const completed = goals.filter((g) => {
     const cur = Number(g.current_amount ?? 0);
     const tgt = Number(g.target_amount ?? 1);
-    return (cur / tgt) >= 1 || Number((g as any).progress_percentage ?? 0) >= 100;
+    return (cur / tgt) >= 1 || Number(g.progress_percentage ?? 0) >= 100;
   }).length;
 
   const handleDelete = (goal: Goal) => {
     Alert.alert(
       "Delete Goal",
-      "Are you sure you want to remove " + ((goal as any).name ?? "this goal") + "?",
+      "Are you sure you want to remove " + (goal.name ?? "this goal") + "?",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -63,7 +63,6 @@ export default function GoalsScreen() {
   return (
     <View style={styles.container}>
       <OfflineBanner />
-      {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerLeft}>
           <HeaderTag label="SAVINGS TARGETS" />
@@ -87,7 +86,6 @@ export default function GoalsScreen() {
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} colors={[colors.primary]} />}
       >
-        {/* Ultra-Compact Savings Summary Card */}
         {goals && goals.length > 0 ? (
           <Card style={styles.summaryCard}>
             <View style={styles.summaryTopRow}>
@@ -102,7 +100,6 @@ export default function GoalsScreen() {
               </View>
             </View>
 
-            {/* Progress track bar */}
             <View style={styles.poolTrack}>
               <View
                 style={[
