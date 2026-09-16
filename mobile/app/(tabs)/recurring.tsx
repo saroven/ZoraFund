@@ -53,7 +53,7 @@ export default function RecurringScreen() {
         { text: "Cancel", style: "cancel" },
         {
           text: "Pause All",
-          style: "destructive",
+          style: "default",
           onPress: () => {
             pauseStaleMutation.mutate(undefined, {
               onSuccess: (res) => {

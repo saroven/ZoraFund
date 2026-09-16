@@ -15,6 +15,7 @@ use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Snapshot\Models\Snapshot;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -55,6 +56,7 @@ class DemoDataSeeder extends Seeder
             $this->seedBudgets($user);
             $this->seedRecurringTransactions($user);
             $this->seedTransactions($user);
+            $this->seedRecurringSettlements($user);
             $this->seedGoals($user);
             $this->seedSnapshots($user);
             $this->seedHealthScoreSnapshots($user);
@@ -320,10 +322,18 @@ class DemoDataSeeder extends Seeder
 
     private function seedRecurringTransactions(User $user): void
     {
+        RecurringTransaction::withoutGlobalScopes()->where('user_id', $user->id)->forceDelete();
+
         $bank = Account::withoutGlobalScopes()->where('user_id', $user->id)->where('name', 'Dutch Bangla Bank')->first();
         $savings = Account::withoutGlobalScopes()->where('user_id', $user->id)->where('type', 'savings')->first()
             ?? Account::withoutGlobalScopes()->where('user_id', $user->id)->where('id', '!=', $bank?->id)->first();
-        $categoryId = fn (string $name) => Category::where('is_system', true)->where('name', $name)->first()?->id;
+        $categoryId = fn (string $name) => Category::withoutGlobalScopes()
+            ->where(function ($q) use ($user) {
+                $q->where('is_system', true)
+                    ->orWhere('user_id', $user->id);
+            })
+            ->where('name', $name)
+            ->first()?->id;
 
         $items = [
             [
@@ -333,12 +343,14 @@ class DemoDataSeeder extends Seeder
                 'category' => 'Salary',
                 'frequency' => 'monthly',
                 'next_due_date' => now()->addDays(20)->toDateString(),
+                'last_paid_date' => now()->subDays(10)->toDateString(),
                 'status' => 'active',
                 'auto_record' => true,
                 'account_id' => $bank?->id,
                 'to_account_id' => null,
                 'total_cycles' => null,
-                'cycles_completed' => 0,
+                'cycles_completed' => 12,
+                'created_at' => now()->subMonths(12),
             ],
             [
                 'name' => 'Monthly DPS / Savings Deposit',
@@ -347,12 +359,14 @@ class DemoDataSeeder extends Seeder
                 'category' => null,
                 'frequency' => 'monthly',
                 'next_due_date' => now()->addDays(8)->toDateString(),
+                'last_paid_date' => now()->subDays(22)->toDateString(),
                 'status' => 'active',
                 'auto_record' => false,
                 'account_id' => $bank?->id,
                 'to_account_id' => $savings?->id,
                 'total_cycles' => 24,
-                'cycles_completed' => 5,
+                'cycles_completed' => 6,
+                'created_at' => now()->subMonths(6),
             ],
             [
                 'name' => 'House Rent',
@@ -361,12 +375,14 @@ class DemoDataSeeder extends Seeder
                 'category' => 'Rent',
                 'frequency' => 'monthly',
                 'next_due_date' => now()->addDays(2)->toDateString(),
+                'last_paid_date' => now()->subDays(28)->toDateString(),
                 'status' => 'active',
                 'auto_record' => false,
                 'account_id' => $bank?->id,
                 'to_account_id' => null,
                 'total_cycles' => null,
-                'cycles_completed' => 0,
+                'cycles_completed' => 12,
+                'created_at' => now()->subMonths(12),
             ],
             [
                 'name' => 'Fiber Internet',
@@ -375,12 +391,30 @@ class DemoDataSeeder extends Seeder
                 'category' => 'Bills & Utilities',
                 'frequency' => 'monthly',
                 'next_due_date' => now()->subDay()->toDateString(),
+                'last_paid_date' => now()->subDays(31)->toDateString(),
                 'status' => 'active',
                 'auto_record' => false,
                 'account_id' => $bank?->id,
                 'to_account_id' => null,
                 'total_cycles' => null,
-                'cycles_completed' => 0,
+                'cycles_completed' => 10,
+                'created_at' => now()->subMonths(10),
+            ],
+            [
+                'name' => 'AWS Cloud Infrastructure',
+                'type' => 'expense',
+                'amount' => 8500,
+                'category' => 'Subscriptions',
+                'frequency' => 'monthly',
+                'next_due_date' => now()->addDays(15)->toDateString(),
+                'last_paid_date' => now()->subDays(15)->toDateString(),
+                'status' => 'active',
+                'auto_record' => false,
+                'account_id' => $bank?->id,
+                'to_account_id' => null,
+                'total_cycles' => null,
+                'cycles_completed' => 7,
+                'created_at' => now()->subMonths(7),
             ],
             [
                 'name' => 'Netflix Premium',
@@ -389,12 +423,79 @@ class DemoDataSeeder extends Seeder
                 'category' => 'Entertainment',
                 'frequency' => 'monthly',
                 'next_due_date' => now()->addDays(5)->toDateString(),
+                'last_paid_date' => now()->subDays(25)->toDateString(),
                 'status' => 'active',
                 'auto_record' => true,
                 'account_id' => $bank?->id,
                 'to_account_id' => null,
                 'total_cycles' => null,
+                'cycles_completed' => 8,
+                'created_at' => now()->subMonths(8),
+            ],
+            [
+                'name' => 'Spotify Family',
+                'type' => 'expense',
+                'amount' => 990,
+                'category' => 'Entertainment',
+                'frequency' => 'monthly',
+                'next_due_date' => now()->addDays(12)->toDateString(),
+                'last_paid_date' => now()->subDays(18)->toDateString(),
+                'status' => 'active',
+                'auto_record' => true,
+                'account_id' => $bank?->id,
+                'to_account_id' => null,
+                'total_cycles' => null,
+                'cycles_completed' => 6,
+                'created_at' => now()->subMonths(6),
+            ],
+            // Dormant / Stale Subscriptions for Audit & One-Click Pause Demonstration
+            [
+                'name' => 'Gym & Fitness Club',
+                'type' => 'expense',
+                'amount' => 3500,
+                'category' => 'Gym & Fitness',
+                'frequency' => 'monthly',
+                'next_due_date' => now()->subDays(20)->toDateString(),
+                'last_paid_date' => now()->subDays(110)->toDateString(),
+                'status' => 'active',
+                'auto_record' => false,
+                'account_id' => $bank?->id,
+                'to_account_id' => null,
+                'total_cycles' => null,
+                'cycles_completed' => 3,
+                'created_at' => now()->subMonths(5),
+            ],
+            [
+                'name' => 'Legacy Cloud VPS',
+                'type' => 'expense',
+                'amount' => 1800,
+                'category' => 'Subscriptions',
+                'frequency' => 'monthly',
+                'next_due_date' => now()->subDays(15)->toDateString(),
+                'last_paid_date' => now()->subDays(105)->toDateString(),
+                'status' => 'active',
+                'auto_record' => false,
+                'account_id' => $bank?->id,
+                'to_account_id' => null,
+                'total_cycles' => null,
+                'cycles_completed' => 2,
+                'created_at' => now()->subMonths(5),
+            ],
+            [
+                'name' => 'Design Asset Library Pro',
+                'type' => 'expense',
+                'amount' => 1200,
+                'category' => 'Subscriptions',
+                'frequency' => 'monthly',
+                'next_due_date' => now()->subDays(10)->toDateString(),
+                'last_paid_date' => null,
+                'status' => 'active',
+                'auto_record' => false,
+                'account_id' => $bank?->id,
+                'to_account_id' => null,
+                'total_cycles' => null,
                 'cycles_completed' => 0,
+                'created_at' => now()->subDays(75),
             ],
             [
                 'name' => 'Antivirus Yearly',
@@ -403,35 +504,100 @@ class DemoDataSeeder extends Seeder
                 'category' => 'Subscriptions',
                 'frequency' => 'yearly',
                 'next_due_date' => now()->addMonths(4)->toDateString(),
+                'last_paid_date' => now()->subMonths(8)->toDateString(),
                 'status' => 'paused',
                 'auto_record' => false,
                 'account_id' => $bank?->id,
                 'to_account_id' => null,
                 'total_cycles' => null,
-                'cycles_completed' => 0,
+                'cycles_completed' => 1,
+                'created_at' => now()->subYear(),
             ],
         ];
 
         foreach ($items as $item) {
-            RecurringTransaction::firstOrCreate(
-                ['user_id' => $user->id, 'name' => $item['name']],
-                [
-                    'id' => Str::uuid()->toString(),
-                    'user_id' => $user->id,
-                    'type' => $item['type'],
-                    'account_id' => $item['account_id'],
-                    'to_account_id' => $item['to_account_id'],
-                    'category_id' => $item['category'] ? $categoryId($item['category']) : null,
-                    'amount' => $item['amount'],
-                    'frequency' => $item['frequency'],
-                    'next_due_date' => $item['next_due_date'],
-                    'status' => $item['status'],
-                    'auto_record' => $item['auto_record'],
-                    'total_cycles' => $item['total_cycles'],
-                    'cycles_completed' => $item['cycles_completed'],
-                    'reminder_days' => 3,
-                ]
-            );
+            $rt = new RecurringTransaction([
+                'type' => $item['type'],
+                'account_id' => $item['account_id'],
+                'to_account_id' => $item['to_account_id'],
+                'category_id' => $item['category'] ? $categoryId($item['category']) : null,
+                'name' => $item['name'],
+                'amount' => $item['amount'],
+                'frequency' => $item['frequency'],
+                'next_due_date' => $item['next_due_date'],
+                'last_paid_date' => $item['last_paid_date'] ?? null,
+                'status' => $item['status'],
+                'auto_record' => $item['auto_record'] ?? false,
+                'total_cycles' => $item['total_cycles'] ?? null,
+                'cycles_completed' => $item['cycles_completed'] ?? 0,
+                'reminder_days' => 3,
+            ]);
+            $rt->id = Str::uuid()->toString();
+            $rt->user_id = $user->id;
+            if (! empty($item['created_at'])) {
+                $rt->created_at = $item['created_at'];
+            }
+            $rt->save();
+        }
+    }
+
+    private function seedRecurringSettlements(User $user): void
+    {
+        $recurringRules = RecurringTransaction::withoutGlobalScopes()
+            ->where('user_id', $user->id)
+            ->get();
+
+        foreach ($recurringRules as $rt) {
+            if ($rt->type === 'transfer' || ! $rt->account_id || ! $rt->last_paid_date) {
+                continue;
+            }
+
+            $lastPaid = Carbon::parse($rt->last_paid_date);
+
+            // Active rules with payments in the last 90 days: generate realistic settlements
+            if ($rt->status === 'active' && $lastPaid->gte(now()->subDays(90))) {
+                $settleDates = collect([
+                    $lastPaid->toDateString(),
+                    $lastPaid->copy()->subMonth()->toDateString(),
+                    $lastPaid->copy()->subMonths(2)->toDateString(),
+                ])->filter(fn ($d) => Carbon::parse($d)->gte(now()->subDays(90)));
+
+                foreach ($settleDates as $date) {
+                    $ref = "REC-{$rt->id}-{$date}";
+                    $tx = new Transaction([
+                        'account_id' => $rt->account_id,
+                        'category_id' => $rt->category_id,
+                        'type' => $rt->type === 'income' ? 'credit' : 'debit',
+                        'amount' => $rt->amount,
+                        'description' => "{$rt->name} — recurring settlement",
+                        'transaction_date' => $date,
+                        'is_recurring' => true,
+                        'payee' => $rt->name,
+                        'reference' => $ref,
+                        'metadata' => ['recurring_transaction_id' => $rt->id],
+                    ]);
+                    $tx->user_id = $user->id;
+                    $tx->save();
+                }
+            } else {
+                // Stale or paused schedule: record historical settlement at last_paid_date
+                $date = $lastPaid->toDateString();
+                $ref = "REC-{$rt->id}-{$date}";
+                $tx = new Transaction([
+                    'account_id' => $rt->account_id,
+                    'category_id' => $rt->category_id,
+                    'type' => $rt->type === 'income' ? 'credit' : 'debit',
+                    'amount' => $rt->amount,
+                    'description' => "{$rt->name} — historical settlement",
+                    'transaction_date' => $date,
+                    'is_recurring' => true,
+                    'payee' => $rt->name,
+                    'reference' => $ref,
+                    'metadata' => ['recurring_transaction_id' => $rt->id],
+                ]);
+                $tx->user_id = $user->id;
+                $tx->save();
+            }
         }
     }
 

@@ -56,47 +56,47 @@ export function ToastContainer() {
 
   return (
     <>
-      {/* Toast Banners Modal Overlay */}
+      {/* Toast Banners Floating Overlay (non-blocking) */}
       {toasts.length > 0 && (
-        <Modal
-          transparent
-          animationType="none"
-          visible={toasts.length > 0}
-          onRequestClose={() => {}}
+        <View
+          style={[
+            styles.toastContainer,
+            { paddingTop: Math.max(insets.top + 8, Platform.OS === 'web' ? 18 : 50) },
+          ]}
+          pointerEvents="box-none"
         >
-          <View style={[styles.modalToastWrapper, { paddingTop: Math.max(insets.top + 8, Platform.OS === 'web' ? 18 : 50) }]} pointerEvents="box-none">
-            {toasts.map((toast) => {
-              const borderColor = getBorderColor(toast.type);
-              return (
-                <View
-                  key={toast.id}
-                  style={[styles.toastCard, { borderColor }]}
-                >
-                  <View style={styles.iconBox}>{renderToastIcon(toast.type)}</View>
+          {toasts.map((toast) => {
+            const borderColor = getBorderColor(toast.type);
+            return (
+              <View
+                key={toast.id}
+                style={[styles.toastCard, { borderColor }]}
+                pointerEvents="auto"
+              >
+                <View style={styles.iconBox}>{renderToastIcon(toast.type)}</View>
 
-                  <View style={styles.textBox}>
-                    <Text style={[styles.toastTitle, { color: borderColor }]} numberOfLines={1}>
-                      {toast.title}
+                <View style={styles.textBox}>
+                  <Text style={[styles.toastTitle, { color: borderColor }]} numberOfLines={1}>
+                    {toast.title}
+                  </Text>
+                  {Boolean(toast.message) && (
+                    <Text style={styles.toastMessage} numberOfLines={4}>
+                      {toast.message}
                     </Text>
-                    {Boolean(toast.message) && (
-                      <Text style={styles.toastMessage} numberOfLines={4}>
-                        {toast.message}
-                      </Text>
-                    )}
-                  </View>
-
-                  <TouchableOpacity
-                    style={styles.closeBtn}
-                    onPress={() => dismissToast(toast.id)}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  >
-                    <X size={16} color={colors.textMuted} />
-                  </TouchableOpacity>
+                  )}
                 </View>
-              );
-            })}
-          </View>
-        </Modal>
+
+                <TouchableOpacity
+                  style={styles.closeBtn}
+                  onPress={() => dismissToast(toast.id)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <X size={16} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+            );
+          })}
+        </View>
       )}
 
       {/* Confirmation Dialog Modal */}
@@ -112,35 +112,43 @@ export function ToastContainer() {
         >
           <View style={styles.modalOverlay}>
             <View style={styles.confirmCard}>
-              <View style={styles.confirmHeaderRow}>
-                <View
-                  style={[
-                    styles.confirmIconBox,
-                    {
-                      backgroundColor: activeConfirm.isDestructive
-                        ? `${colors.danger}20`
-                        : `${colors.primary}20`,
-                    },
-                  ]}
-                >
-                  {activeConfirm.isDestructive ? (
-                    <Trash2 size={20} color={colors.danger} />
-                  ) : (
-                    <HelpCircle size={20} color={colors.primary} />
-                  )}
-                </View>
+              {(() => {
+                const isPause =
+                  activeConfirm.title?.toLowerCase().includes('pause') ||
+                  activeConfirm.confirmText?.toLowerCase().includes('pause');
 
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={[
-                      styles.confirmTitle,
-                      { color: activeConfirm.isDestructive ? colors.danger : colors.textPrimary },
-                    ]}
-                  >
-                    {activeConfirm.title}
-                  </Text>
-                </View>
-              </View>
+                const iconBgColor = isPause
+                  ? `${colors.warning}20`
+                  : activeConfirm.isDestructive
+                  ? `${colors.danger}20`
+                  : `${colors.primary}20`;
+
+                const titleColor = isPause
+                  ? colors.warning
+                  : activeConfirm.isDestructive
+                  ? colors.danger
+                  : colors.textPrimary;
+
+                return (
+                  <View style={styles.confirmHeaderRow}>
+                    <View style={[styles.confirmIconBox, { backgroundColor: iconBgColor }]}>
+                      {isPause ? (
+                        <AlertTriangle size={20} color={colors.warning} />
+                      ) : activeConfirm.isDestructive ? (
+                        <Trash2 size={20} color={colors.danger} />
+                      ) : (
+                        <HelpCircle size={20} color={colors.primary} />
+                      )}
+                    </View>
+
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.confirmTitle, { color: titleColor }]}>
+                        {activeConfirm.title}
+                      </Text>
+                    </View>
+                  </View>
+                );
+              })()}
 
               {Boolean(activeConfirm.message) && (
                 <Text style={styles.confirmMessage}>{activeConfirm.message}</Text>
@@ -202,12 +210,15 @@ export function ToastContainer() {
 }
 
 const styles = StyleSheet.create({
-  modalToastWrapper: {
-    flex: 1,
-    paddingTop: Platform.OS === 'web' ? 20 : 54,
+  toastContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     paddingHorizontal: 16,
     alignItems: 'center',
-    pointerEvents: 'box-none',
+    zIndex: 99999,
+    elevation: 99999,
   },
   toastCard: {
     width: '100%',
