@@ -61,6 +61,7 @@ export default function BudgetFormModal() {
   const isPending = setMutation.isPending || deleteMutation.isPending;
 
   const handleSubmit = () => {
+    if (isPending) return;
     const categoryId = selectedCategoryId || expenseCategories[0]?.id;
     if (!categoryId) {
       return Alert.alert('Validation Error', 'Please select an expense category.');
@@ -88,7 +89,7 @@ export default function BudgetFormModal() {
 
   const handleDelete = () => {
     const budgetId = existingBudget?.id || params.id;
-    if (!budgetId) return;
+    if (!budgetId || isPending) return;
 
     Alert.alert(
       'Delete Budget',

@@ -66,6 +66,7 @@ export default function AccountFormModal() {
   const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
   const handleSubmit = () => {
+    if (isPending) return;
     if (!name.trim()) {
       return Alert.alert('Validation Error', 'Account name is required.');
     }
@@ -119,7 +120,7 @@ export default function AccountFormModal() {
   };
 
   const handleDelete = () => {
-    if (!id) return;
+    if (!id || isPending) return;
     Alert.alert(
       'Delete Account',
       'Are you sure you want to delete this account? All associated transaction records will be preserved.',

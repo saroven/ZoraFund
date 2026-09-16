@@ -58,7 +58,8 @@ export function useCreateTransaction() {
     },
     onMutate: async (newPayload) => {
       await queryClient.cancelQueries({ queryKey: ['transactions'] });
-      const previousData = queryClient.getQueryData<{ items: Transaction[]; pagination?: any }>(['transactions']);
+      type TxList = { items: Transaction[]; pagination?: unknown };
+      const previousEntries = queryClient.getQueriesData<TxList>({ queryKey: ['transactions'] });
 
       const payloadObj = newPayload instanceof FormData ? {} : (newPayload as any);
       const optimisticTx: Transaction = {
@@ -72,19 +73,16 @@ export function useCreateTransaction() {
         created_at: new Date().toISOString(),
       } as unknown as Transaction;
 
-      if (previousData) {
-        queryClient.setQueryData(['transactions'], {
-          ...previousData,
-          items: [optimisticTx, ...(previousData.items || [])],
-        });
-      }
+      queryClient.setQueriesData<TxList>({ queryKey: ['transactions'] }, (old) =>
+        old ? { ...old, items: [optimisticTx, ...(old.items || [])] } : old
+      );
 
-      return { previousData };
+      return { previousEntries };
     },
     onError: (_err, _variables, context) => {
-      if (context?.previousData) {
-        queryClient.setQueryData(['transactions'], context.previousData);
-      }
+      context?.previousEntries?.forEach(([key, data]) => {
+        queryClient.setQueryData(key, data);
+      });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
@@ -127,23 +125,27 @@ export function useUpdateTransaction() {
     },
     onMutate: async ({ id, payload }) => {
       await queryClient.cancelQueries({ queryKey: ['transactions'] });
-      const previousData = queryClient.getQueryData<{ items: Transaction[]; pagination?: any }>(['transactions']);
+      type TxList = { items: Transaction[]; pagination?: unknown };
+      const previousEntries = queryClient.getQueriesData<TxList>({ queryKey: ['transactions'] });
 
-      if (previousData) {
-        queryClient.setQueryData(['transactions'], {
-          ...previousData,
-          items: previousData.items.map((item) =>
-            item.id === id ? ({ ...item, ...(payload instanceof FormData ? {} : payload) } as unknown as Transaction) : item
-          ),
-        });
-      }
+      const patch = payload instanceof FormData ? {} : payload;
+      queryClient.setQueriesData<TxList>({ queryKey: ['transactions'] }, (old) =>
+        old
+          ? {
+              ...old,
+              items: old.items.map((item) =>
+                item.id === id ? ({ ...item, ...patch } as unknown as Transaction) : item
+              ),
+            }
+          : old
+      );
 
-      return { previousData };
+      return { previousEntries };
     },
     onError: (_err, _variables, context) => {
-      if (context?.previousData) {
-        queryClient.setQueryData(['transactions'], context.previousData);
-      }
+      context?.previousEntries?.forEach(([key, data]) => {
+        queryClient.setQueryData(key, data);
+      });
     },
     onSettled: (_, __, variables) => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
@@ -173,21 +175,19 @@ export function useDeleteTransaction() {
     },
     onMutate: async (transactionId) => {
       await queryClient.cancelQueries({ queryKey: ['transactions'] });
-      const previousData = queryClient.getQueryData<{ items: Transaction[]; pagination?: any }>(['transactions']);
+      type TxList = { items: Transaction[]; pagination?: unknown };
+      const previousEntries = queryClient.getQueriesData<TxList>({ queryKey: ['transactions'] });
 
-      if (previousData) {
-        queryClient.setQueryData(['transactions'], {
-          ...previousData,
-          items: previousData.items.filter((item) => item.id !== transactionId),
-        });
-      }
+      queryClient.setQueriesData<TxList>({ queryKey: ['transactions'] }, (old) =>
+        old ? { ...old, items: old.items.filter((item) => item.id !== transactionId) } : old
+      );
 
-      return { previousData };
+      return { previousEntries };
     },
     onError: (_err, _variables, context) => {
-      if (context?.previousData) {
-        queryClient.setQueryData(['transactions'], context.previousData);
-      }
+      context?.previousEntries?.forEach(([key, data]) => {
+        queryClient.setQueryData(key, data);
+      });
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });

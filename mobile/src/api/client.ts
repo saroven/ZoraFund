@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { appendReceiptToFormData } from '../utils/receiptPicker';
+import { generateUuid } from '../utils/uuid';
 import type { paths, components } from './schema';
 
 /**
@@ -9,6 +10,11 @@ import type { paths, components } from './schema';
  */
 type TokenProvider = () => string | null;
 type UnauthorizedHandler = () => void;
+
+export interface ApiError extends Error {
+  status?: number;
+  errors?: Record<string, string[]> | null;
+}
 
 let tokenProvider: TokenProvider = () => null;
 let unauthorizedHandler: UnauthorizedHandler = () => {};
@@ -293,22 +299,32 @@ export class ZoraFundApiClient {
     }
 
     let response: Response;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    const externalSignal = options.signal;
+    const forwardAbort = () => controller.abort();
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      if (externalSignal?.aborted) {
+        controller.abort();
+      } else {
+        externalSignal?.addEventListener?.('abort', forwardAbort);
+      }
 
       response = await fetch(`${this.baseUrl}${endpoint}`, {
         ...options,
         headers,
-        signal: options.signal || controller.signal,
+        signal: controller.signal,
       });
-
-      clearTimeout(timeoutId);
-    } catch (networkError: any) {
-      if (networkError?.name === 'AbortError') {
+    } catch (networkError: unknown) {
+      const name = (networkError as { name?: string })?.name;
+      const message = (networkError as { message?: string })?.message;
+      if (name === 'AbortError') {
         throw new Error('Network request timed out. Please check your internet connection.');
       }
-      throw new Error(`Network request failed: ${networkError?.message || 'Check your internet connection.'}`);
+      throw new Error(`Network request failed: ${message || 'Check your internet connection.'}`);
+    } finally {
+      clearTimeout(timeoutId);
+      externalSignal?.removeEventListener?.('abort', forwardAbort);
     }
 
     if (response.status === 401) {
@@ -332,7 +348,7 @@ export class ZoraFundApiClient {
 
     if (!response.ok) {
       const message = data?.message || `Request failed with status ${response.status}`;
-      const err: any = new Error(message);
+      const err = new Error(message) as ApiError;
       err.status = response.status;
       err.errors = data?.errors || null;
       throw err;
@@ -861,11 +877,7 @@ export class ZoraFundApiClient {
   }
 
   private generateUuid(): string {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-      const r = (Math.random() * 16) | 0;
-      const v = c === 'x' ? r : (r & 0x3) | 0x8;
-      return v.toString(16);
-    });
+    return generateUuid();
   }
 }
 

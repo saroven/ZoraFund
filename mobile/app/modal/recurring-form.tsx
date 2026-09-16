@@ -152,6 +152,7 @@ export default function RecurringFormModal() {
   }));
 
   const handleSubmit = () => {
+    if (isPending) return;
     if (!name.trim()) return Alert.alert("Validation", "Rule name is required.");
     if (!amount || isNaN(Number(amount))) return Alert.alert("Validation", "Enter a valid amount.");
     if (!nextDueDate) return Alert.alert("Validation", "Next due date is required.");
@@ -221,7 +222,7 @@ export default function RecurringFormModal() {
   };
 
   const handleDelete = () => {
-    if (!id) return;
+    if (!id || isPending) return;
     Alert.alert(
       "Delete Recurring Rule",
       "Are you sure you want to delete this recurring transaction schedule?",

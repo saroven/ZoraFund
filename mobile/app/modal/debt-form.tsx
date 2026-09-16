@@ -66,6 +66,7 @@ export default function DebtFormModal() {
   const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
   const handleSubmit = () => {
+    if (isPending) return;
     if (!name.trim()) return Alert.alert("Validation", "Name is required.");
     if (!currentBalance || isNaN(Number(currentBalance))) {
       return Alert.alert("Validation", "Enter a valid current balance.");
@@ -110,7 +111,7 @@ export default function DebtFormModal() {
   };
 
   const handleDelete = () => {
-    if (!id) return;
+    if (!id || isPending) return;
     Alert.alert(
       "Delete Debt",
       "Are you sure you want to delete this debt account?",

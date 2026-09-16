@@ -1,5 +1,8 @@
 import { getDatabase } from './database';
 import { Platform } from 'react-native';
+import { generateUuid } from '../utils/uuid';
+
+export { generateUuid };
 
 export interface OutboxItem {
   id: string;
@@ -16,14 +19,6 @@ export interface OutboxItem {
 
 // In-memory fallback queue for Web environment
 const webQueue: OutboxItem[] = [];
-
-export function generateUuid(): string {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
 
 export function enqueueMutation(params: {
   endpoint: string;

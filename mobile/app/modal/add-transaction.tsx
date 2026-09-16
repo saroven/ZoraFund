@@ -176,6 +176,7 @@ export default function AddTransactionModal() {
   };
 
   const handleSubmit = async () => {
+    if (isPending) return;
     setGeneralError('');
 
     const parsedAmount = parseFloat(amount);
@@ -274,7 +275,7 @@ export default function AddTransactionModal() {
   };
 
   const handleDelete = () => {
-    if (!params.id) return;
+    if (!params.id || isPending) return;
     Alert.alert(
       'Delete Transaction',
       'Are you sure you want to delete this transaction record?',

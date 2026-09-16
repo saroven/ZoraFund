@@ -52,6 +52,7 @@ export default function GoalFormModal() {
   const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
   const handleSubmit = () => {
+    if (isPending) return;
     if (!name.trim()) return Alert.alert("Validation", "Goal name is required.");
     if (!targetAmount || isNaN(Number(targetAmount))) return Alert.alert("Validation", "Enter a valid target amount.");
 
@@ -88,7 +89,7 @@ export default function GoalFormModal() {
   };
 
   const handleDelete = () => {
-    if (!id) return;
+    if (!id || isPending) return;
     Alert.alert(
       "Delete Goal",
       "Are you sure you want to delete this savings goal?",

@@ -1,7 +1,7 @@
-import { Platform } from 'react-native';
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, type Schemas } from '../api/client';
+import { generateUuid } from '../utils/uuid';
 import { useNetworkStore } from './networkStore';
 
 export interface QueuedMutation {
@@ -22,14 +22,6 @@ interface OfflineQueueState {
 }
 
 const QUEUE_STORAGE_KEY = 'zorafund_offline_mutations_queue';
-
-function generateUuid(): string {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
 
 export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({
   queue: [],
