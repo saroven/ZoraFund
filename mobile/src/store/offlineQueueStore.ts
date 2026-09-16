@@ -46,7 +46,9 @@ export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({
 
     // Auto-attempt flush if network is active
     if (useNetworkStore.getState().isConnected) {
-      get().flushQueue();
+      void get()
+        .flushQueue()
+        .catch(() => {});
     }
 
     return client_id;
@@ -70,11 +72,31 @@ export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({
       };
 
       const response = await api.syncBatch(payload);
-      const processedCount = response.data?.processed_count || queue.length;
 
-      // Clear synced queue
-      set({ queue: [], isFlushing: false });
-      await AsyncStorage.removeItem(QUEUE_STORAGE_KEY);
+      // Keep per-item failures queued for retry — only drop mutations the
+      // server confirmed. Falls back to clearing all when the backend omits
+      // per-item results (legacy response shape).
+      const results = response.data?.results;
+      let remaining: QueuedMutation[] = [];
+      let processedCount = queue.length;
+      if (Array.isArray(results) && results.length > 0) {
+        const failedIds = new Set(
+          results.filter((r) => r.status !== 'success' && r.client_id).map((r) => r.client_id as string)
+        );
+        remaining = queue.filter((q) => failedIds.has(q.client_id));
+        processedCount = queue.length - remaining.length;
+      }
+
+      set({ queue: remaining, isFlushing: false });
+      if (remaining.length === 0) {
+        await AsyncStorage.removeItem(QUEUE_STORAGE_KEY);
+      } else {
+        try {
+          await AsyncStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(remaining));
+        } catch (e) {
+          console.warn('Failed to persist remaining offline mutations:', e);
+        }
+      }
 
       return processedCount;
     } catch (e) {

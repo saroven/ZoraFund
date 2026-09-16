@@ -1,13 +1,16 @@
 import NetInfo from '@react-native-community/netinfo';
-import { api } from '../api/client';
 import { useToastStore } from '../store/toastStore';
-import {
-  getPendingMutations,
-  markMutationSynced,
-  markMutationFailed,
-  purgeSyncedMutations,
-} from './outboxQueue';
+import { useNetworkStore } from '../store/networkStore';
+import { useOfflineQueueStore } from '../store/offlineQueueStore';
 
+/**
+ * Sync worker — single-queue delegation.
+ *
+ * There is exactly one offline queue: `useOfflineQueueStore` (AsyncStorage,
+ * `BatchSyncRequest {mutations}` shape matching the backend contract).
+ * The legacy SQLite `outboxQueue` (`{transactions}` payload) is deprecated
+ * and has no writers; this worker never sends that shape.
+ */
 let isSyncingWorkerRunning = false;
 let unsubscribeNetInfo: (() => void) | null = null;
 
@@ -15,38 +18,10 @@ export async function flushOutboxQueue(queryClient?: any): Promise<{ processed: 
   if (isSyncingWorkerRunning) return { processed: 0, failed: 0 };
   isSyncingWorkerRunning = true;
 
-  let processedCount = 0;
-  let failedCount = 0;
-
   try {
-    const pending = getPendingMutations();
-    if (pending.length === 0) {
-      isSyncingWorkerRunning = false;
-      return { processed: 0, failed: 0 };
-    }
+    const processedCount = await useOfflineQueueStore.getState().flushQueue();
 
-    const payloadMutations = pending.map((item) => {
-      let parsed = {};
-      try {
-        parsed = JSON.parse(item.payload);
-      } catch {
-        parsed = {};
-      }
-      return {
-        ...parsed,
-        client_tx_id: item.client_tx_id,
-        idempotency_key: item.idempotency_key,
-      };
-    });
-
-    // Send batch payload to backend
-    const res = await api.syncBatch({ transactions: payloadMutations } as any);
-
-    if (res?.success) {
-      pending.forEach((item) => markMutationSynced(item.id));
-      purgeSyncedMutations();
-      processedCount = pending.length;
-
+    if (processedCount > 0) {
       useToastStore.getState().showToast({
         type: 'success',
         title: 'OFFLINE SYNC COMPLETE',
@@ -57,25 +32,32 @@ export async function flushOutboxQueue(queryClient?: any): Promise<{ processed: 
         await queryClient.invalidateQueries();
       }
     }
-  } catch (error: any) {
-    console.warn('[SyncWorker] Outbox queue flush error:', error?.message);
-    failedCount += 1;
+
+    return { processed: processedCount, failed: 0 };
+  } catch (error: unknown) {
+    const message = (error as { message?: string })?.message;
+    console.warn('[SyncWorker] Outbox queue flush error:', message);
+    return { processed: 0, failed: 1 };
   } finally {
     isSyncingWorkerRunning = false;
   }
-
-  return { processed: processedCount, failed: failedCount };
 }
 
 export function initSyncWorker(queryClient?: any): () => void {
   // 1. Initial attempt to flush queue on app start
-  flushOutboxQueue(queryClient);
+  void flushOutboxQueue(queryClient);
 
-  // 2. NetInfo network reconnection listener
+  // 2. NetInfo network reconnection listener. Refreshes the network store
+  // from the fresh event first so the flush below never reads a stale
+  // `isConnected` value (listener ordering vs `networkStore` is not
+  // guaranteed).
   if (!unsubscribeNetInfo) {
     unsubscribeNetInfo = NetInfo.addEventListener((state) => {
+      useNetworkStore
+        .getState()
+        .setNetworkStatus(state.isConnected ?? true, state.isInternetReachable);
       if (state.isConnected && state.isInternetReachable !== false) {
-        flushOutboxQueue(queryClient);
+        void flushOutboxQueue(queryClient);
       }
     });
   }

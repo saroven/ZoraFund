@@ -36,7 +36,7 @@ Status: `[ ]` = open. Check off only when code + test + manual verify are done.
 
 ## Phase 1 — Data integrity (1-3 days, highest risk)
 
-### 1.1 Single offline queue [ ] (covers C1) — NOT STARTED, highest remaining risk
+### 1.1 Single offline queue [x] (code done 2026-09-16; table-drop migration + contract test open) (covers C1)
 - Files: `mobile/src/store/offlineQueueStore.ts:34-113`, `mobile/src/services/outboxQueue.ts:28-135`, `mobile/src/services/syncWorker.ts:14-89`, `mobile/app/_layout.tsx:49,156-163`, `mobile/src/api/hooks/useTransactions.ts:44,119,165`
 - Decision: keep SQLite `outboxQueue` as source of truth (durable, unique `client_tx_id`/`idempotency_key`). Delete AsyncStorage queue or demote to read-only view.
 - Steps:

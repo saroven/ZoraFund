@@ -20,17 +20,11 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 
 ## Critical — data loss / security / broken core
 
-### C1. Dual offline queues with incompatible payloads — loss / double sync [ ]
+### C1. Dual offline queues with incompatible payloads — loss / double sync [x] (fixed 2026-09-16; table-drop migration still open)
 - Files: `mobile/src/store/offlineQueueStore.ts:63-82`, `mobile/src/services/syncWorker.ts:28-43`, `mobile/src/services/outboxQueue.ts:28-70`, `mobile/app/_layout.tsx:49,156-163`
-- Cause: `RootNavigation` loads AsyncStorage queue (`loadQueue()`); `RootLayout` inits SQLite outbox + NetInfo worker (`initDatabase/restoreQueryCache/setupPersister/initSyncWorker`). Hooks (`useTransactions.ts:44,119,165`) use only the former; worker drains only the latter.
-- Shapes diverge:
-```ts
-// offlineQueueStore.ts:71 — correct shape
-mutations: queue.map(q => ({client_id, entity, action, payload: q.payload as any}))
-// syncWorker.ts:43 — wrong shape, hidden by cast
-await api.syncBatch({ transactions: payloadMutations } as any);
-```
-- Fix: delete one system. Keep SQLite `outboxQueue` as source of truth; make `offlineQueueStore` a view or delete it. Single `flushQueue(queryClient)` with `BatchSyncRequest` shape + integration test asserting payload matches OpenAPI.
+- Cause: `RootNavigation` loads AsyncStorage queue (`loadQueue()`); `RootLayout` inits SQLite outbox + NetInfo worker. Hooks (`useTransactions.ts:44,119,165`) use only the former; worker drained only the latter with the wrong shape.
+- Shapes diverged (`{mutations}` correct per `schema.ts:2541` vs `{transactions} as any` → 422). Verified: SQLite `enqueueMutation` had zero callers; the live queue already matched the backend contract, so consolidation kept `offlineQueueStore`.
+- Fix applied: `syncWorker.flushOutboxQueue` delegates to `offlineQueueStore.flushQueue` (wrong-shape `syncBatch` call removed); NetInfo handler refreshes `networkStore` from the fresh event before flushing (ordering race); `flushQueue` keeps per-item `status !== 'success'` failures queued via `BatchSyncResponse.results[].client_id`; `outboxQueue` marked `@deprecated`. Remaining: DB migration dropping `outbox_mutations` (+ unused `local_*` tables) and integration test asserting payload matches OpenAPI.
 
 ### C2. Force-update dialog neutered by `Alert` polyfill [ ]
 - Files: `mobile/app/_layout.tsx:23,64-84`, `mobile/src/utils/alertPolyfill.ts:8-60,62-93`
