@@ -547,12 +547,14 @@ export class ZoraFundApiClient {
   }
 
   createTransaction(payload: Schemas['StoreTransactionRequest'] | FormData) {
+  createTransaction(payload: Schemas['StoreTransactionRequest'] | FormData, idempotencyKey?: string) {
     const isFormData = payload instanceof FormData;
     return this.request<Schemas['TransactionSingleResponse']>(
       '/api/v1/transactions',
       {
         method: 'POST',
         body: isFormData ? payload : JSON.stringify(payload),
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
       },
       true // Idempotency-Key enabled
     );

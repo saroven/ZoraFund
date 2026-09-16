@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -14,8 +15,10 @@ import {
   Modal,
 } from 'react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Trash2, AlertCircle, ChevronDown, ChevronUp, Paperclip, Camera, Lock, FileText, Wallet, Check } from 'lucide-react-native';
 import { promptReceiptPicker, appendReceiptToFormData, ReceiptFile } from '../../src/utils/receiptPicker';
+import { generateUuid } from '../../src/utils/uuid';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import {
   useCategories,
@@ -52,6 +55,7 @@ type TransactionKind = 'expense' | 'income' | 'transfer';
 export default function AddTransactionModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const idempotencyKeyRef = useRef<string>(generateUuid());
   const params = useLocalSearchParams<{ id?: string; type?: string }>();
   const isEdit = !!params.id;
 
@@ -276,6 +280,10 @@ export default function AddTransactionModal() {
         await updateMutation.mutateAsync({ id: params.id, payload: requestPayload });
       } else {
         await createMutation.mutateAsync(requestPayload);
+        await createMutation.mutateAsync({
+          payload: requestPayload,
+          idempotencyKey: idempotencyKeyRef.current,
+        });
       }
 
       if (!isOnline) {
@@ -324,6 +332,25 @@ export default function AddTransactionModal() {
         <View>
           <HeaderTag label={isEdit ? 'EDIT ENTRY' : 'QUICK ENTRY'} />
           <Text style={styles.title}>{isEdit ? 'Edit Transaction' : 'New Transaction'}</Text>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+        style={{ flex: 1 }}
+      >
+        <View style={styles.header}>
+          <View>
+            <HeaderTag label={isEdit ? 'EDIT ENTRY' : 'QUICK ENTRY'} />
+            <Text style={styles.title}>{isEdit ? 'Edit Transaction' : 'New Transaction'}</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.closeButton}
+            onPress={() => router.back()}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Close modal"
+          >
+            <X size={22} color={colors.textPrimary} />
+          </TouchableOpacity>
         </View>
         <TouchableOpacity style={styles.closeButton} onPress={() => router.back()}>
           <X size={22} color={colors.textPrimary} />
@@ -331,6 +358,13 @@ export default function AddTransactionModal() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom + 20, 40) },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
         {generalError ? (
           <View style={styles.errorBanner}>
             <AlertCircle size={16} color={colors.danger} />

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,8 +10,10 @@ import {
   KeyboardAvoidingView,
   Platform,
   Switch,
+  ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, Trash2 } from 'lucide-react-native';
 import { useAccounts, useCreateAccount, useUpdateAccount, useDeleteAccount } from '../../src/api/hooks/useAccounts';
 import { useAuthStore } from '../../src/store/authStore';
@@ -35,11 +38,13 @@ const ACCOUNT_TYPES: Array<{ label: string; value: AccountType }> = [
 
 export default function AccountFormModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEdit = Boolean(id);
 
   const user = useAuthStore((state) => state.user);
   const { data: accountsData } = useAccounts();
+  const { data: accountsData, isLoading: accountsLoading } = useAccounts();
   const accounts = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
   const existing = accounts.find((a) => a.id === id);
 
@@ -59,6 +64,24 @@ export default function AccountFormModal() {
   const [includeInNetWorth, setIncludeInNetWorth] = useState((existing as any)?.include_in_net_worth ?? true);
   const [isActive, setIsActive] = useState((existing as any)?.is_active ?? true);
   const [notes, setNotes] = useState((existing as any)?.notes ?? '');
+  const [errors, setErrors] = useState<{ name?: string; initialBalance?: string }>({});
+
+  useEffect(() => {
+    if (existing) {
+      setName(existing.name ?? '');
+      if (existing.type) setType(existing.type);
+      if ((existing as any).initial_balance != null) {
+        setInitialBalance(String((existing as any).initial_balance));
+      } else if (existing.balance != null) {
+        setInitialBalance(String(existing.balance));
+      }
+      setInstitutionName((existing as any)?.provider ?? (existing as any)?.institution_name ?? '');
+      setAccountNumber((existing as any)?.account_number ?? '');
+      setIncludeInNetWorth((existing as any)?.include_in_net_worth ?? true);
+      setIsActive((existing as any)?.is_active ?? true);
+      setNotes((existing as any)?.notes ?? '');
+    }
+  }, [existing]);
 
   const createMutation = useCreateAccount();
   const updateMutation = useUpdateAccount();
@@ -67,15 +90,30 @@ export default function AccountFormModal() {
 
   const handleSubmit = () => {
     if (isPending) return;
+  const validate = () => {
+    const newErrors: { name?: string; initialBalance?: string } = {};
     if (!name.trim()) {
       return Alert.alert('Validation Error', 'Account name is required.');
+      newErrors.name = 'Account name is required.';
     }
 
     if (!isEdit) {
       const balanceNum = parseFloat(initialBalance);
       if (isNaN(balanceNum) || balanceNum < 0) {
         return Alert.alert('Validation Error', 'Please enter a valid initial balance (0 or more).');
+        newErrors.initialBalance = 'Please enter a valid initial balance (0 or more).';
       }
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = () => {
+    if (isPending) return;
+    if (!validate()) return;
+
+    if (!isEdit) {
+      const balanceNum = parseFloat(initialBalance);
 
       createMutation.mutate(
         {
@@ -150,6 +188,24 @@ export default function AccountFormModal() {
         <View>
           <HeaderTag label={isEdit ? 'EDIT ACCOUNT' : 'NEW ACCOUNT'} />
           <Text style={styles.headerTitle}>{isEdit ? 'Edit Account' : 'Add New Account'}</Text>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+        style={{ flex: 1 }}
+      >
+        <View style={styles.header}>
+          <View>
+            <HeaderTag label={isEdit ? 'EDIT ACCOUNT' : 'NEW ACCOUNT'} />
+            <Text style={styles.headerTitle}>{isEdit ? 'Edit Account' : 'Add New Account'}</Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Close modal"
+          >
+            <X size={22} color={colors.textMuted} />
+          </TouchableOpacity>
         </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <X size={22} color={colors.textMuted} />
@@ -164,6 +220,30 @@ export default function AccountFormModal() {
           onChangeText={setName}
           autoFocus={!isEdit}
         />
+        {isEdit && accountsLoading && !existing ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={styles.loadingText}>LOADING ACCOUNT...</Text>
+          </View>
+        ) : (
+          <ScrollView
+            contentContainerStyle={[
+              styles.form,
+              { paddingBottom: Math.max(insets.bottom + 20, 32) },
+            ]}
+            keyboardShouldPersistTaps="handled"
+          >
+            <Input
+              label="Account Name"
+              placeholder="e.g. Main Checking, Savings, Cash"
+              value={name}
+              onChangeText={(v) => {
+                setName(v);
+                if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+              }}
+              error={errors.name}
+              autoFocus={!isEdit}
+            />
 
         <Text style={styles.label}>Account Type</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.typePillRow}>
@@ -189,6 +269,11 @@ export default function AccountFormModal() {
             placeholder="0.00"
             value={initialBalance}
             onChangeText={setInitialBalance}
+            onChangeText={(v) => {
+              setInitialBalance(v);
+              if (errors.initialBalance) setErrors((prev) => ({ ...prev, initialBalance: undefined }));
+            }}
+            error={errors.initialBalance}
             keyboardType="decimal-pad"
           />
         )}
@@ -264,6 +349,7 @@ export default function AccountFormModal() {
           <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
         </View>
       </ScrollView>
+      )}
     </KeyboardAvoidingView>
     </ModalSheet>
   );
@@ -273,6 +359,17 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  loadingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 60,
+    gap: 12,
+  },
+  loadingText: {
+    ...typography.monoPrimary.sm,
+    color: colors.textMuted,
   },
   header: {
     flexDirection: 'row',

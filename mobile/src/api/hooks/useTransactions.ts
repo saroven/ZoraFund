@@ -50,11 +50,21 @@ export function useCategories() {
   });
 }
 
+export type CreateTransactionInput =
+  | Schemas['StoreTransactionRequest']
+  | FormData
+  | { payload: Schemas['StoreTransactionRequest'] | FormData; idempotencyKey?: string };
+
 export function useCreateTransaction() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (payload: Schemas['StoreTransactionRequest'] | FormData) => {
+    mutationFn: async (args: CreateTransactionInput) => {
+      const isWrapped = typeof args === 'object' && args !== null && !(args instanceof FormData) && 'payload' in args;
+      const payload = isWrapped ? args.payload : args;
+      const idempotencyKey = isWrapped ? args.idempotencyKey : undefined;
+
       const isOnline = useNetworkStore.getState().isConnected;
       if (!isOnline) {
         const plain = payload instanceof FormData ? {} : (payload as Record<string, unknown>);
@@ -74,11 +84,15 @@ export function useCreateTransaction() {
         };
       }
       return api.createTransaction(payload);
+      return api.createTransaction(payload, idempotencyKey);
     },
     onMutate: async (newPayload) => {
+    onMutate: async (args) => {
       await queryClient.cancelQueries({ queryKey: ['transactions'] });
       const previousEntries = queryClient.getQueriesData<TxPages>({ queryKey: ['transactions'] });
 
+      const isWrapped = typeof args === 'object' && args !== null && !(args instanceof FormData) && 'payload' in args;
+      const newPayload = isWrapped ? args.payload : args;
       const payloadObj = newPayload instanceof FormData ? {} : (newPayload as any);
       const optimisticTx: Transaction = {
         id: `optimistic-${Date.now()}`,

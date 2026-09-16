@@ -1,9 +1,12 @@
 import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, Alert, KeyboardAvoidingView, Platform,
+  TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ActivityIndicator,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X, Trash2 } from "lucide-react-native";
 import { useCreateDebt, useUpdateDebt, useDeleteDebt, useDebts } from "../../src/api/hooks/useDebts";
 import { useAccounts } from "../../src/api/hooks/useAccounts";
@@ -33,10 +36,12 @@ const DEBT_STATUSES = [
 
 export default function DebtFormModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEdit = id != null && id !== "";
 
   const { data: debts = [] } = useDebts();
+  const { data: debts = [], isLoading: debtsLoading } = useDebts();
   const existing = debts.find((d) => d.id === id);
 
   const [name, setName] = useState(existing?.name ?? "");
@@ -56,6 +61,31 @@ export default function DebtFormModal() {
   const [accountId, setAccountId] = useState(
     ((existing as any)?.linked_account_id ?? (existing as any)?.account_id ?? "") as string
   );
+  const [errors, setErrors] = useState<{ name?: string; currentBalance?: string }>({});
+
+  useEffect(() => {
+    if (existing) {
+      setName(existing.name ?? "");
+      if ((existing as any).type) setType((existing as any).type);
+      if ((existing as any).lender_name != null) setLenderName((existing as any).lender_name);
+      if ((existing as any).total_amount != null || existing.original_balance != null) {
+        setTotalAmount(String((existing as any).total_amount ?? existing.original_balance ?? ""));
+      }
+      if ((existing as any).current_balance != null || existing.original_balance != null) {
+        setCurrentBalance(String((existing as any).current_balance ?? existing.original_balance ?? ""));
+      }
+      if (existing.interest_rate != null) setInterestRate(String(existing.interest_rate));
+      if (existing.minimum_payment != null) setMinimumPayment(String(existing.minimum_payment));
+      if ((existing as any).next_payment_date) setNextPaymentDate(String((existing as any).next_payment_date));
+      if ((existing as any).start_date) setStartDate(String((existing as any).start_date));
+      if ((existing as any).tenure_months != null) setTenureMonths(String((existing as any).tenure_months));
+      if ((existing as any).status) setStatus((existing as any).status);
+      if ((existing as any).notes != null) setNotes((existing as any).notes);
+      if ((existing as any).linked_account_id || (existing as any).account_id) {
+        setAccountId(String((existing as any).linked_account_id ?? (existing as any).account_id));
+      }
+    }
+  }, [existing]);
 
   const { data: accountsData } = useAccounts();
   const accounts = Array.isArray((accountsData as any)?.accounts) ? (accountsData as any).accounts : [];
@@ -65,12 +95,23 @@ export default function DebtFormModal() {
   const deleteMutation = useDeleteDebt();
   const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
+  const validate = () => {
+    const newErrors: { name?: string; currentBalance?: string } = {};
+    if (!name.trim()) newErrors.name = "Name is required.";
+    if (!currentBalance || isNaN(Number(currentBalance)) || Number(currentBalance) < 0) {
+      newErrors.currentBalance = "Enter a valid current balance.";
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleSubmit = () => {
     if (isPending) return;
     if (!name.trim()) return Alert.alert("Validation", "Name is required.");
     if (!currentBalance || isNaN(Number(currentBalance))) {
       return Alert.alert("Validation", "Enter a valid current balance.");
     }
+    if (!validate()) return;
 
     const basePayload: any = {
       name: name.trim(),
@@ -141,6 +182,24 @@ export default function DebtFormModal() {
         <View>
           <HeaderTag label={isEdit ? "EDIT DEBT" : "ADD DEBT"} />
           <Text style={styles.headerTitle}>{isEdit ? "Update Debt Account" : "New Debt Account"}</Text>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
+        style={{ flex: 1 }}
+      >
+        <View style={styles.header}>
+          <View>
+            <HeaderTag label={isEdit ? "EDIT DEBT" : "ADD DEBT"} />
+            <Text style={styles.headerTitle}>{isEdit ? "Update Debt Account" : "New Debt Account"}</Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Close modal"
+          >
+            <X size={22} color={colors.textMuted} />
+          </TouchableOpacity>
         </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <X size={22} color={colors.textMuted} />
@@ -155,6 +214,30 @@ export default function DebtFormModal() {
           onChangeText={setName}
           autoFocus={!isEdit}
         />
+        {isEdit && debtsLoading && !existing ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={styles.loadingText}>LOADING DEBT...</Text>
+          </View>
+        ) : (
+          <ScrollView
+            contentContainerStyle={[
+              styles.form,
+              { paddingBottom: Math.max(insets.bottom + 20, 32) },
+            ]}
+            keyboardShouldPersistTaps="handled"
+          >
+            <Input
+              label="Creditor / Debt Name"
+              placeholder="e.g. BRAC Bank Credit Card, Student Loan"
+              value={name}
+              onChangeText={(v) => {
+                setName(v);
+                if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+              }}
+              error={errors.name}
+              autoFocus={!isEdit}
+            />
 
         <Text style={styles.label}>Debt Type</Text>
         <View style={styles.chipRow}>
@@ -191,6 +274,11 @@ export default function DebtFormModal() {
           placeholder="150000"
           value={currentBalance}
           onChangeText={setCurrentBalance}
+          onChangeText={(v) => {
+            setCurrentBalance(v);
+            if (errors.currentBalance) setErrors((prev) => ({ ...prev, currentBalance: undefined }));
+          }}
+          error={errors.currentBalance}
           keyboardType="decimal-pad"
         />
 
@@ -308,6 +396,7 @@ export default function DebtFormModal() {
           <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
         </View>
       </ScrollView>
+      )}
     </KeyboardAvoidingView>
     </ModalSheet>
   );
@@ -315,6 +404,17 @@ export default function DebtFormModal() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
+  loadingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 60,
+    gap: 12,
+  },
+  loadingText: {
+    ...typography.monoPrimary.sm,
+    color: colors.textMuted,
+  },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 2, borderBottomColor: colors.border },
   headerSubtitle: { ...typography.monoPrimary.label, fontSize: 10, color: colors.primary, marginBottom: 2 },
   headerTitle: { ...typography.heading.lg, color: colors.textPrimary },

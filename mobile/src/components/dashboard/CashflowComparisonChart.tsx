@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
@@ -23,6 +24,9 @@ export function CashflowComparisonChart({
   periodLabel,
   currency = 'BDT',
 }: CashflowComparisonChartProps) {
+  const { width: windowWidth } = useWindowDimensions();
+  const isCompact = windowWidth < 360;
+
   if (monthlyIncome <= 0 && monthlyExpenses <= 0) {
     return (
       <View style={styles.container}>
@@ -63,6 +67,7 @@ export function CashflowComparisonChart({
       </View>
 
       <View style={styles.donutRow}>
+      <View style={[styles.donutRow, isCompact && styles.donutRowCompact]}>
         <View style={styles.donutWrap}>
           <Svg width={SIZE} height={SIZE}>
             <Circle
@@ -105,29 +110,42 @@ export function CashflowComparisonChart({
           </Svg>
           <View style={styles.donutCenter}>
             <Text style={[styles.netAmount, { color: isPositive ? colors.income : colors.expense }]}>
+            <Text
+              style={[styles.netAmount, { color: isPositive ? colors.income : colors.expense }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
               {formatCurrency(Math.abs(net), currency)}
             </Text>
             <Text style={styles.netLabel}>NET {isPositive ? 'SURPLUS' : 'DEFICIT'}</Text>
+            <Text style={styles.netLabel} numberOfLines={1}>
+              NET {isPositive ? 'SURPLUS' : 'DEFICIT'}
+            </Text>
           </View>
         </View>
 
         <View style={styles.legend}>
           <View style={styles.legendItem}>
+        <View style={[styles.legend, isCompact && styles.legendCompact]}>
+          <View style={[styles.legendItem, isCompact && styles.legendItemCompact]}>
             <View style={styles.legendDotRow}>
               <View style={[styles.dot, { backgroundColor: colors.income }]} />
               <Text style={styles.legendName}>INFLOW</Text>
             </View>
             <Text style={[styles.legendAmount, { color: colors.income }]}>
+            <Text style={[styles.legendAmount, { color: colors.income }]} numberOfLines={1}>
               {formatCurrency(monthlyIncome, currency)}
             </Text>
             <Text style={styles.legendPct}>{Math.round(incomeFrac * 100)}% of flow</Text>
           </View>
           <View style={styles.legendItem}>
+          <View style={[styles.legendItem, isCompact && styles.legendItemCompact]}>
             <View style={styles.legendDotRow}>
               <View style={[styles.dot, { backgroundColor: colors.expense }]} />
               <Text style={styles.legendName}>OUTFLOW</Text>
             </View>
             <Text style={[styles.legendAmount, { color: colors.expense }]}>
+            <Text style={[styles.legendAmount, { color: colors.expense }]} numberOfLines={1}>
               {formatCurrency(monthlyExpenses, currency)}
             </Text>
             <Text style={styles.legendPct}>{Math.round(expenseFrac * 100)}% of flow</Text>
@@ -196,6 +214,11 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
     paddingTop: 16,
   },
+  donutRowCompact: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 16,
+  },
   donutWrap: {
     width: SIZE,
     height: SIZE,
@@ -224,8 +247,19 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 12,
   },
+  legendCompact: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    width: '100%',
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
   legendItem: {
     gap: 2,
+  },
+  legendItemCompact: {
+    alignItems: 'center',
   },
   legendDotRow: {
     flexDirection: 'row',

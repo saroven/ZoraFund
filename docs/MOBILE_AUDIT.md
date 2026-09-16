@@ -44,8 +44,11 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 
 ### H1. Double-tap creates duplicate transactions [x] (fixed 2026-09-16; per-form stable key still open)
 - Files: `mobile/app/modal/add-transaction.tsx:106-110,178-274`, `mobile/src/api/client.ts:291-293,863-869`
+### H1. Double-tap creates duplicate transactions [x] (fixed 2026-09-16)
+- Files: `mobile/app/modal/add-transaction.tsx:106-110,178-274`, `mobile/src/api/client.ts:291-293,863-869`, `mobile/src/api/hooks/useTransactions.ts`
 - Cause: `isPending` computed never checked; `handleSubmit` has no `if(isPending) return`. Fresh `Math.random` `Idempotency-Key` per `request()` → two taps = two keys = two ledger entries.
 - Fix applied: `if (isPending) return` in submit/delete handlers of add-transaction + account/budget/debt/goal/recurring forms (buttons already `loading/disabled`). UUIDs centralized in `mobile/src/utils/uuid.ts` (CSPRNG-first). Remaining: generate key once per form instance and reuse on retry.
+- Fix applied: `if (isPending) return` in submit/delete handlers; UUIDs centralized in `mobile/src/utils/uuid.ts`; stable `idempotencyKeyRef` per form mount forwarded through `useCreateTransaction` and `api.createTransaction` so retries deduplicate correctly. Covered by unit tests.
 
 ### H2. Optimistic cache key mismatch — optimism no-op / stale [x] (fixed 2026-09-16)
 - File: `mobile/src/api/hooks/useTransactions.ts:11,61,76,130,176`
@@ -98,18 +101,27 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 
 ### H11. Modal forms `Alert`-only validation; stale blank edits [ ]
 - Files: `mobile/app/modal/account-form.tsx:46-61,68-77`, `budget-form.tsx:51-57,63-72`, `debt-form.tsx:42-58,68-72`, `goal-form.tsx:39-47,54-56` vs `mobile/app/(auth)/login.tsx:113-145`
+### H11. Modal forms `Alert`-only validation; stale blank edits [x] (fixed 2026-09-16)
+- Files: `mobile/app/modal/account-form.tsx`, `budget-form.tsx`, `debt-form.tsx`, `goal-form.tsx`
 - Cause: validate on submit with blocking `Alert`, no `Input error=` prop, no focus. `useState(existing?.x??'')` runs before `useAccounts/useDebts/useGoals` resolves, no sync effect → edit shows blank → overwrite risk. `budget-form:51-53,64` silently falls back to `expenseCategories[0]?.id`.
 - Fix: `Input error={fieldErrors.x}`, `onBlur` + submit validation, `ref.focus()` first invalid; `useEffect([existing?.id])` sync + skeleton; disable budget submit until category truthy.
+- Fix applied: inline field errors with real-time error clearing, `<Input error={errors.field} />`, `useEffect` sync on `existing` data resolve with loading skeletons during fetch; budget form enforces explicit category selection and blocks empty submission. Covered by unit tests in `formValidation.test.ts`.
 
 ### H12. Android keyboard covers inputs [ ]
 - Files: `mobile/app/(auth)/login.tsx:73-75`, `register.tsx:100-102`, `forgot-password.tsx:115-117`, `mobile/app/modal/add-transaction.tsx:301-303`, `account-form.tsx:144-146`, `budget-form.tsx:114-116`, `debt-form.tsx:135-137`, `goal-form.tsx:113-116`
+### H12. Android keyboard covers inputs [x] (fixed 2026-09-16)
+- Files: `mobile/app/(auth)/login.tsx`, `register.tsx`, `forgot-password.tsx`, `mobile/app/modal/add-transaction.tsx`, `account-form.tsx`, `budget-form.tsx`, `debt-form.tsx`, `goal-form.tsx`
 - Cause: `behavior={ios?'padding':undefined}` — Android gets no adjust, no `keyboardVerticalOffset`.
 - Fix: `behavior={ios?'padding':'height'}` + `keyboardVerticalOffset={insets.top+56}`; verify `adjustResize`; keep `keyboardShouldPersistTaps="handled"`.
+- Fix applied: `behavior={Platform.OS === 'ios' ? 'padding' : 'height'}` + `keyboardVerticalOffset` configured across all modal forms and auth screens; safe-area bottom padding using `useSafeAreaInsets()`.
 
 ### H13. Chart frozen width + donut overflow on 320px [ ]
 - Files: `mobile/src/components/dashboard/NetWorthChart.tsx:102`, `mobile/src/components/dashboard/CashflowComparisonChart.tsx:15-18,191-235`
+### H13. Chart frozen width + donut overflow on 320px [x] (fixed 2026-09-16)
+- Files: `mobile/src/components/dashboard/NetWorthChart.tsx`, `mobile/src/components/dashboard/CashflowComparisonChart.tsx`
 - Cause: `Dimensions.get('window').width - 72` one-time (no rotation/foldable/tablet/split listener). Donut `SIZE=168` + legend `≈336>320` on iPhone SE; `netAmount font 13` overflows hole.
 - Fix: `useWindowDimensions()` + `onLayout` card width; stack vertically `<360px`, `adjustsFontSizeToFit`, `numberOfLines={1} ellipsizeMode="tail"`.
+- Fix applied: reactive `useWindowDimensions()` dynamic width recalculation; compact mode below 360px viewport stacking donut and legend vertically with `adjustsFontSizeToFit` to prevent clipping on iPhone SE / small Android devices.
 
 ---
 

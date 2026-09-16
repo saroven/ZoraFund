@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions, TouchableOpacity } from 'react-native';
 import Svg, { Path, Defs, LinearGradient, Stop, Line, Circle, Rect } from 'react-native-svg';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
@@ -38,6 +39,7 @@ export function NetWorthChart({
   currency = 'BDT',
   height = 180,
 }: NetWorthChartProps) {
+  const { width: windowWidth } = useWindowDimensions();
   const chartData: DataPoint[] = React.useMemo(() => {
     if (propData && propData.length >= 2) return propData;
 
@@ -100,6 +102,7 @@ export function NetWorthChart({
   const paddingBottom = 30;
 
   const chartWidth = Dimensions.get('window').width - 72; // Padding from card
+  const chartWidth = Math.max(windowWidth - 72, 200); // Padding from card, min 200
   const chartHeight = height - paddingTop - paddingBottom;
 
   const values = data.map((d) => d.value);

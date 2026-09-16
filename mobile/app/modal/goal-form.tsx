@@ -1,9 +1,12 @@
 import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, Alert, KeyboardAvoidingView, Platform,
+  TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ActivityIndicator,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X, Trash2 } from "lucide-react-native";
 import { useCreateGoal, useUpdateGoal, useDeleteGoal, useGoals } from "../../src/api/hooks/useGoals";
 import { getErrorMessage } from "../../src/utils/errorMessage";
@@ -30,10 +33,12 @@ const STATUSES = [
 
 export default function GoalFormModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEdit = id != null && id !== "";
 
   const { data: goals = [] } = useGoals();
+  const { data: goals = [], isLoading: goalsLoading } = useGoals();
   const existing = goals.find((g) => g.id === id);
 
   const [name, setName] = useState((existing as any)?.name ?? "");
@@ -45,16 +50,41 @@ export default function GoalFormModal() {
   );
   const [priority, setPriority] = useState<string>((existing as any)?.priority ?? "medium");
   const [status, setStatus] = useState<string>((existing as any)?.status ?? "active");
+  const [errors, setErrors] = useState<{ name?: string; targetAmount?: string }>({});
+
+  useEffect(() => {
+    if (existing) {
+      setName((existing as any)?.name ?? "");
+      setDescription((existing as any)?.description ?? "");
+      if (existing.target_amount != null) setTargetAmount(String(existing.target_amount));
+      if (existing.current_amount != null) setCurrentAmount(String(existing.current_amount));
+      if (existing.target_date) setTargetDate(existing.target_date.split('T')[0]);
+      if ((existing as any)?.priority) setPriority((existing as any).priority);
+      if ((existing as any)?.status) setStatus((existing as any).status);
+    }
+  }, [existing]);
 
   const createMutation = useCreateGoal();
   const updateMutation = useUpdateGoal();
   const deleteMutation = useDeleteGoal();
   const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
+  const validate = () => {
+    const newErrors: { name?: string; targetAmount?: string } = {};
+    if (!name.trim()) newErrors.name = "Goal name is required.";
+    const targetNum = Number(targetAmount);
+    if (!targetAmount || isNaN(targetNum) || targetNum <= 0) {
+      newErrors.targetAmount = "Enter a valid target amount greater than zero.";
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
   const handleSubmit = () => {
     if (isPending) return;
     if (!name.trim()) return Alert.alert("Validation", "Goal name is required.");
     if (!targetAmount || isNaN(Number(targetAmount))) return Alert.alert("Validation", "Enter a valid target amount.");
+    if (!validate()) return;
 
     const payload: any = {
       name: name.trim(),
@@ -114,11 +144,26 @@ export default function GoalFormModal() {
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
       >
       <View style={styles.header}>
         <View>
           <HeaderTag label={isEdit ? "EDIT GOAL" : "NEW GOAL"} />
           <Text style={styles.headerTitle}>{isEdit ? "Update Savings Goal" : "New Savings Goal"}</Text>
+        <View style={styles.header}>
+          <View>
+            <HeaderTag label={isEdit ? "EDIT GOAL" : "NEW GOAL"} />
+            <Text style={styles.headerTitle}>{isEdit ? "Update Savings Goal" : "New Savings Goal"}</Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Close modal"
+          >
+            <X size={22} color={colors.textMuted} />
+          </TouchableOpacity>
         </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <X size={22} color={colors.textMuted} />
@@ -133,6 +178,30 @@ export default function GoalFormModal() {
           onChangeText={setName}
           autoFocus={!isEdit}
         />
+        {isEdit && goalsLoading && !existing ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text style={styles.loadingText}>LOADING GOAL...</Text>
+          </View>
+        ) : (
+          <ScrollView
+            contentContainerStyle={[
+              styles.form,
+              { paddingBottom: Math.max(insets.bottom + 20, 32) },
+            ]}
+            keyboardShouldPersistTaps="handled"
+          >
+            <Input
+              label="Goal Name"
+              placeholder="e.g. Emergency Fund, New Car, Vacation"
+              value={name}
+              onChangeText={(v) => {
+                setName(v);
+                if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+              }}
+              error={errors.name}
+              autoFocus={!isEdit}
+            />
 
         <Input
           label="Description (optional)"
@@ -142,6 +211,14 @@ export default function GoalFormModal() {
           multiline
           numberOfLines={2}
         />
+            <Input
+              label="Description (optional)"
+              placeholder="What are you saving for?"
+              value={description}
+              onChangeText={setDescription}
+              multiline
+              numberOfLines={2}
+            />
 
         <Input
           label="Target Amount"
@@ -150,6 +227,17 @@ export default function GoalFormModal() {
           onChangeText={setTargetAmount}
           keyboardType="decimal-pad"
         />
+            <Input
+              label="Target Amount"
+              placeholder="50000"
+              value={targetAmount}
+              onChangeText={(v) => {
+                setTargetAmount(v);
+                if (errors.targetAmount) setErrors((prev) => ({ ...prev, targetAmount: undefined }));
+              }}
+              error={errors.targetAmount}
+              keyboardType="decimal-pad"
+            />
 
         {isEdit ? (
           <Input
@@ -226,6 +314,7 @@ export default function GoalFormModal() {
           <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
         </View>
       </ScrollView>
+      )}
       </KeyboardAvoidingView>
     </ModalSheet>
   );
@@ -233,6 +322,17 @@ export default function GoalFormModal() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
+  loadingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 60,
+    gap: 12,
+  },
+  loadingText: {
+    ...typography.monoPrimary.sm,
+    color: colors.textMuted,
+  },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 2, borderBottomColor: colors.border },
   headerSubtitle: { ...typography.monoPrimary.label, fontSize: 10, color: colors.primary, marginBottom: 2 },
   headerTitle: { ...typography.heading.lg, color: colors.textPrimary },
