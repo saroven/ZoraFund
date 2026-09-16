@@ -26,11 +26,11 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 - Shapes diverged (`{mutations}` correct per `schema.ts:2541` vs `{transactions} as any` → 422). Verified: SQLite `enqueueMutation` had zero callers; the live queue already matched the backend contract, so consolidation kept `offlineQueueStore`.
 - Fix applied: `syncWorker.flushOutboxQueue` delegates to `offlineQueueStore.flushQueue` (wrong-shape `syncBatch` call removed); NetInfo handler refreshes `networkStore` from the fresh event before flushing (ordering race); `flushQueue` keeps per-item `status !== 'success'` failures queued via `BatchSyncResponse.results[].client_id`; `outboxQueue` marked `@deprecated`. Remaining: DB migration dropping `outbox_mutations` (+ unused `local_*` tables) and integration test asserting payload matches OpenAPI.
 
-### C2. Force-update dialog neutered by `Alert` polyfill [ ]
-- Files: `mobile/app/_layout.tsx:23,64-84`, `mobile/src/utils/alertPolyfill.ts:8-60,62-93`
+### C2. Force-update dialog neutered by `Alert` polyfill [x] (fixed 2026-09-16)
+- Files: `mobile/app/_layout.tsx:23,64-84`, `mobile/src/utils/alertPolyfill.ts:8-60,62-93`, `mobile/src/components/common/ForceUpdateModal.tsx` (new)
 - Cause: single-button `Alert.alert(..., [{text:'Update Now', onPress:openURL}], {cancelable:false})` hits toast branch (`buttons.length>=2` required for confirm). `alertPolyfill.ts:95-98` intentionally does not fire single-button handlers.
 - Effect: mandatory update becomes dismissible toast; user stays on unsupported version.
-- Fix: bypass polyfill for force-update — dedicated blocking modal (`dismissable:false`), import RN `Alert` before polyfill or add `forceNative` escape hatch.
+- Fix applied: dedicated non-dismissable `ForceUpdateModal` (state-driven, rendered above toasts, Android back ignored); store URL allowlisted to `play.google.com/apps.apple.com/zorafund.com` + `https:` only with `canOpenURL` guard. `Alert`/`Linking` removed from `_layout` imports.
 
 ### C3. `getApiBaseUrl()` returns `''` when env missing [x] (fixed 2026-09-16; EAS Secrets migration still open)
 - Files: `mobile/src/config/env.ts:7-16`, `mobile/src/api/client.ts:258`, `mobile/.env`, `mobile/eas.json:12,25,35,44`

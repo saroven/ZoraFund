@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, Component } from 'react';
-import { View, Text, ActivityIndicator, Alert, Linking, StyleSheet, TouchableOpacity, AppState, type AppStateStatus } from 'react-native';
+import { View, Text, ActivityIndicator, StyleSheet, TouchableOpacity, AppState, type AppStateStatus } from 'react-native';
 import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { useSecurityStore } from '../src/store/securityStore';
 import { api } from '../src/api/client';
 import { OfflineBanner } from '../src/components/common/OfflineBanner';
 import { AppLockScreen } from '../src/components/common/AppLockScreen';
+import { ForceUpdateModal } from '../src/components/common/ForceUpdateModal';
 import { ToastContainer } from '../src/components/ui/ToastContainer';
 import { colors } from '../src/theme/colors';
 import { typography } from '../src/theme/typography';
@@ -42,6 +43,7 @@ function RootNavigation() {
   const initializeNetworkListener = useNetworkStore((state) => state.initializeNetworkListener);
   const { initializeSecurity, lockApp } = useSecurityStore();
   const [appReady, setAppReady] = useState(false);
+  const [forceUpdateUrl, setForceUpdateUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const unsubNet = initializeNetworkListener();
@@ -60,24 +62,17 @@ function RootNavigation() {
       }
     });
 
-    // Bootstrap app config & check force updates
+    // Bootstrap app config & check force updates. Uses a dedicated blocking
+    // modal — never `Alert.alert`, which the polyfill would downgrade to a
+    // dismissible toast (see `ForceUpdateModal`).
     api.getAppConfig()
       .then((res) => {
         const config = res.data;
         if (config?.versioning?.force_update) {
-          Alert.alert(
-            'Update Required',
-            'A mandatory update is required to continue using ZoraFund.',
-            [
-              {
-                text: 'Update Now',
-                onPress: () => {
-                  const url = config?.versioning?.play_store_url || config?.versioning?.app_store_url || 'https://zorafund.com';
-                  Linking.openURL(url);
-                },
-              },
-            ],
-            { cancelable: false }
+          setForceUpdateUrl(
+            config?.versioning?.play_store_url ||
+              config?.versioning?.app_store_url ||
+              'https://zorafund.com'
           );
         }
       })
@@ -133,6 +128,7 @@ function RootNavigation() {
       </Stack>
       <AppLockScreen />
       <ToastContainer />
+      <ForceUpdateModal url={forceUpdateUrl} />
     </View>
   );
 }
