@@ -10,13 +10,14 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { X, Bell, CheckCheck, Trash2, AlertCircle, Info, CheckCircle2 } from 'lucide-react-native';
+import { X, Bell, CheckCheck, Trash2, AlertCircle, Info, CheckCircle2, ChevronRight } from 'lucide-react-native';
 import {
   useNotifications,
   useMarkNotificationRead,
   useMarkAllNotificationsRead,
   useDeleteNotification,
 } from '../../src/api/hooks/useNotifications';
+import type { InAppNotification } from '../../src/api/client';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
@@ -41,9 +42,28 @@ export default function NotificationsModal() {
     });
   };
 
-  const handleNotificationPress = (id: string, isRead: boolean) => {
-    if (!isRead) {
-      markReadMutation.mutate(id);
+  // Deep-link targets for payable-backed reminders. Returns null when the
+  // notification carries no payable reference (plain alerts stay in place).
+  const deepLinkFor = (item: InAppNotification): { pathname: string; params: { id: string } } | null => {
+    const payableType = item.data?.payable_type;
+    const payableId = item.data?.payable_id;
+    if (!payableType || payableId == null || String(payableId) === '') return null;
+    if (payableType === 'recurring') {
+      return { pathname: '/modal/settlement-history', params: { id: String(payableId) } };
+    }
+    if (payableType === 'debt') {
+      return { pathname: '/modal/debt-detail', params: { id: String(payableId) } };
+    }
+    return null;
+  };
+
+  const handleNotificationPress = (item: InAppNotification) => {
+    if (!item.read_at) {
+      markReadMutation.mutate(item.id);
+    }
+    const target = deepLinkFor(item);
+    if (target) {
+      router.push(target as any);
     }
   };
 
@@ -116,11 +136,12 @@ export default function NotificationsModal() {
             const isRead = Boolean(item.read_at);
             const title = item.data?.title || item.type || 'Notification';
             const message = item.data?.message || item.data?.body || item.data?.description || '';
+            const canOpen = deepLinkFor(item) !== null;
 
             return (
               <TouchableOpacity
                 activeOpacity={0.8}
-                onPress={() => handleNotificationPress(item.id, isRead)}
+                onPress={() => handleNotificationPress(item)}
               >
                 <Card style={[styles.notificationCard, !isRead && styles.notificationCardUnread]}>
                   <View style={styles.cardContent}>
@@ -146,6 +167,12 @@ export default function NotificationsModal() {
                         </Text>
                       )}
                       <Text style={styles.time}>{formatDate(item.created_at)}</Text>
+                      {canOpen && (
+                        <View style={styles.openHint}>
+                          <Text style={styles.openHintText}>VIEW BILL</Text>
+                          <ChevronRight size={12} color={colors.primary} />
+                        </View>
+                      )}
                     </View>
 
                     <TouchableOpacity
@@ -298,6 +325,18 @@ const styles = StyleSheet.create({
   time: {
     fontSize: 11,
     color: colors.textMuted,
+  },
+  openHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    marginTop: 6,
+  },
+  openHintText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.primary,
+    letterSpacing: 0.6,
   },
   deleteButton: {
     padding: 4,

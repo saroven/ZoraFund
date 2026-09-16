@@ -38,6 +38,9 @@ export type Recurring = Schemas['RecurringResource'] & {
   end_date?: string | null;
   reminder_days?: number;
   auto_record?: boolean;
+  // Per-bill delivery override (subset of database/mail/fcm/push).
+  // Present once the backend schema regenerates; kept here until then.
+  channels?: string[] | null;
   to_account_id?: string | null;
   account?: { id?: string; name?: string; type?: string } | null;
   cycles_completed?: number;

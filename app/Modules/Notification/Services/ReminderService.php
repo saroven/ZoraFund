@@ -142,13 +142,17 @@ class ReminderService
                 continue;
             }
 
-            $existing = $this->findNotification($userId, $item->dedupeKey());
-            if (! $existing) {
-                $user->notify(new DueDateNotification($item, ['database']));
-                $created++;
+            // Per-payable delivery override wins; NULL inherits the rule.
+            $channels = $item->channels ?? $rule->channels ?? ['database'];
+
+            if (in_array('database', $channels, true)) {
+                $existing = $this->findNotification($userId, $item->dedupeKey());
+                if (! $existing) {
+                    $user->notify(new DueDateNotification($item, ['database']));
+                    $created++;
+                }
             }
 
-            $channels = $rule->channels ?? ['database'];
             if (in_array('mail', $channels, true)) {
                 if (($rule->digest ?? 'daily') === 'instant') {
                     $user->notify(new DueDateNotification($item, ['mail']));

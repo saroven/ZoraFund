@@ -86,6 +86,35 @@ class RemindersTest extends TestCase
         $this->assertSame(1, $service->buildAndNotify($this->user->id));
     }
 
+    public function test_per_bill_channels_override_the_rule(): void
+    {
+        // Inbox-only override: database row created, no digest mail.
+        $this->createRecurring([
+            'name' => 'Inbox Only',
+            'next_due_date' => now()->addDay()->toDateString(),
+            'channels' => ['database'],
+        ]);
+
+        $service = app(ReminderService::class);
+        $this->assertSame(1, $service->buildAndNotify($this->user->id));
+        $this->assertDatabaseCount('notifications', 1);
+    }
+
+    public function test_per_bill_mail_only_skips_the_inbox_row(): void
+    {
+        Notification::fake();
+
+        $this->createRecurring([
+            'name' => 'Mail Only',
+            'next_due_date' => now()->addDay()->toDateString(),
+            'channels' => ['mail'],
+        ]);
+
+        $service = app(ReminderService::class);
+        $this->assertSame(0, $service->buildAndNotify($this->user->id));
+        Notification::assertSentToTimes($this->user, ReminderDigestNotification::class, 1);
+    }
+
     public function test_debt_due_adapter_surfaces_emi_and_ignores_paid_off(): void
     {
         Debt::create([

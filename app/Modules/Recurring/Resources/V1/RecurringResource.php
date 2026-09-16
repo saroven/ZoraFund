@@ -24,6 +24,7 @@ class RecurringResource extends BaseApiResource
             'last_paid_date' => $this->last_paid_date?->format('Y-m-d') ?? $this->formatDate($this->last_paid_date),
             'status' => $this->status,
             'auto_record' => (bool) $this->auto_record,
+            'channels' => $this->channels,
             'is_overdue' => (bool) ($this->is_overdue ?? false),
             'is_due_soon' => (bool) ($this->is_due_soon ?? false),
             'account' => $this->whenLoaded('account', function () {

@@ -57,6 +57,8 @@ class UpdateRecurringTransactionRequest extends FormRequest
             'total_cycles' => ['nullable', 'integer', 'min:1'],
             'status' => ['nullable', 'in:active,paused,completed,cancelled'],
             'reminder_days' => ['nullable', 'integer', 'min:0', 'max:30'],
+            'channels' => ['sometimes', 'nullable', 'array'],
+            'channels.*' => ['in:database,mail,fcm,push'],
             'auto_record' => ['nullable', 'boolean'],
             'account_id' => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
             'to_account_id' => [

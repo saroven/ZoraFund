@@ -43,6 +43,7 @@ class RecurringDueAdapter implements Remindable
             dueDate: $rt->next_due_date->copy(),
             actionUrl: '/recurring',
             meta: $rt->frequency,
+            channels: $rt->channels,
         ));
     }
 }

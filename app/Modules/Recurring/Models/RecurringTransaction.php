@@ -33,6 +33,7 @@ class RecurringTransaction extends Model
         'status',
         'auto_record',
         'reminder_days',
+        'channels',
         'metadata',
     ];
 
@@ -56,6 +57,7 @@ class RecurringTransaction extends Model
             'auto_record' => 'boolean',
             'billing_day' => 'integer',
             'reminder_days' => 'integer',
+            'channels' => 'array',
             'metadata' => 'array',
         ];
     }

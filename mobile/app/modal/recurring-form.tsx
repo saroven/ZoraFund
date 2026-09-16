@@ -1,10 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, Alert, KeyboardAvoidingView, Platform, Switch,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { X, Trash2 } from "lucide-react-native";
+import { X, Trash2, Bell } from "lucide-react-native";
 import { useCreateRecurring, useUpdateRecurring, useDeleteRecurring, useRecurring } from "../../src/api/hooks/useRecurring";
 import { useAccounts } from "../../src/api/hooks/useAccounts";
 import { useCategories } from "../../src/api/hooks/useTransactions";
@@ -19,8 +19,17 @@ import { Button } from "../../src/components/ui/Button";
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
+import { formatDate } from "../../src/utils/dates";
 
 const FREQUENCIES = ["daily", "weekly", "biweekly", "monthly", "quarterly", "yearly"] as const;
+
+// Delivery channels, mirroring notification-rules SEND VIA mapping.
+const CHANNEL_OPTIONS = [
+  { id: "database", label: "IN-APP" },
+  { id: "mail", label: "EMAIL" },
+  { id: "fcm", label: "PUSH" },
+] as const;
+const DEFAULT_CHANNELS = ["database", "mail", "fcm"];
 
 export default function RecurringFormModal() {
   const router = useRouter();
@@ -54,6 +63,14 @@ export default function RecurringFormModal() {
   const [accountId, setAccountId] = useState((existing as any)?.account_id ?? existing?.account?.id ?? accounts[0]?.id ?? "");
   const [toAccountId, setToAccountId] = useState((existing as any)?.to_account_id ?? "");
   const [categoryId, setCategoryId] = useState((existing as any)?.category_id ?? existing?.category?.id ?? "");
+  // NULL channels = inherit the global bill_due rule. Tapping a chip
+  // materializes the current effective set into a per-bill override.
+  const [useGlobalChannels, setUseGlobalChannels] = useState(
+    (existing as any)?.channels == null
+  );
+  const [channels, setChannels] = useState<string[]>(
+    Array.isArray((existing as any)?.channels) ? (existing as any).channels : [...DEFAULT_CHANNELS]
+  );
 
   // `existing` resolves async from useRecurring() — the useState initializers
   // above run once (usually before it loads). Hydrate once per loaded rule so
@@ -77,12 +94,39 @@ export default function RecurringFormModal() {
     setAccountId((existing as any)?.account_id ?? existing?.account?.id ?? "");
     setToAccountId((existing as any)?.to_account_id ?? "");
     setCategoryId((existing as any)?.category_id ?? existing?.category?.id ?? "");
+    setUseGlobalChannels((existing as any)?.channels == null);
+    setChannels(
+      Array.isArray((existing as any)?.channels) ? [...(existing as any).channels] : [...DEFAULT_CHANNELS]
+    );
   }, [isEdit, existing]);
 
   const createMutation = useCreateRecurring();
   const updateMutation = useUpdateRecurring();
   const deleteMutation = useDeleteRecurring();
   const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
+
+  // Live "will notify on" preview under the Reminder Days input. Blank means
+  // the backend default (3); invalid input hides the preview (submit validates).
+  const notifyPreview = useMemo(() => {
+    if (!nextDueDate) return null;
+    const raw = reminderDays.trim() === "" ? "3" : reminderDays.trim();
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 0 || n > 30) return null;
+    const parts = nextDueDate.split("-").map(Number);
+    if (parts.length !== 3 || parts.some((p) => !Number.isFinite(p))) return null;
+    const notify = new Date(parts[0], parts[1] - 1, parts[2]);
+    if (isNaN(notify.getTime())) return null;
+    notify.setDate(notify.getDate() - n);
+    const iso = `${notify.getFullYear()}-${String(notify.getMonth() + 1).padStart(2, "0")}-${String(notify.getDate()).padStart(2, "0")}`;
+    return { label: formatDate(iso), days: n };
+  }, [nextDueDate, reminderDays]);
+
+  const toggleChannel = (id: string) => {
+    const base = useGlobalChannels ? [...DEFAULT_CHANNELS] : channels;
+    const next = base.includes(id) ? base.filter((c) => c !== id) : [...base, id];
+    setChannels(next);
+    setUseGlobalChannels(false);
+  };
 
   const filteredCategories = categoriesList.filter((c) => c.type === type);
 
@@ -132,6 +176,9 @@ export default function RecurringFormModal() {
         return Alert.alert("Validation", "Total cycles must be a whole number of 1 or more.");
       }
     }
+    if (!useGlobalChannels && channels.length === 0) {
+      return Alert.alert("Validation", "Pick at least one notify channel or follow the global rule.");
+    }
 
     const selectedAccId = accountId || accounts[0]?.id;
     const selectedCatId = type !== 'transfer' ? (categoryId || filteredCategories[0]?.id) : undefined;
@@ -148,6 +195,9 @@ export default function RecurringFormModal() {
       end_date: endDate.trim() || undefined,
       total_cycles: totalCycles ? Number(totalCycles) : undefined,
       reminder_days: reminderDays ? Number(reminderDays) : 3,
+      // Explicit null clears a stored override (undefined keys are dropped
+      // by JSON serialization and would leave the old value in place).
+      channels: useGlobalChannels ? null : channels,
       auto_record: autoRecord,
       account_id: selectedAccId || undefined,
       to_account_id: type === 'transfer' ? (toAccountId || undefined) : undefined,
@@ -328,6 +378,48 @@ export default function RecurringFormModal() {
           onChangeText={setReminderDays}
           keyboardType="number-pad"
         />
+        {notifyPreview && (
+          <View style={styles.notifyPreview}>
+            <Bell size={13} color={colors.primary} />
+            <Text style={styles.notifyPreviewText}>
+              Notifies {notifyPreview.label}
+              {notifyPreview.days === 0 ? " (on the due date)" : ` (${notifyPreview.days}d before due)`}
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.channelHeaderRow}>
+          <Text style={styles.label}>Notify Via</Text>
+          {!useGlobalChannels && (
+            <TouchableOpacity
+              onPress={() => setUseGlobalChannels(true)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Text style={styles.channelReset}>FOLLOW GLOBAL RULE</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+        <View style={styles.chipRow}>
+          {CHANNEL_OPTIONS.map((ch) => {
+            const active = useGlobalChannels || channels.includes(ch.id);
+            return (
+              <TouchableOpacity
+                key={ch.id}
+                style={[styles.chip, active && styles.chipActive]}
+                onPress={() => toggleChannel(ch.id)}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                  {ch.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        <Text style={styles.channelHint}>
+          {useGlobalChannels
+            ? "Following the global bill reminder rule."
+            : "Per-bill override — the global rule is ignored for this bill."}
+        </Text>
 
         <Input
           label="Billing Day (1-31, optional)"
@@ -392,6 +484,42 @@ const styles = StyleSheet.create({
   headerTitle: { ...typography.heading.lg, color: colors.textPrimary },
   form: { padding: 20, paddingBottom: 60 },
   label: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textSecondary, marginBottom: 8, marginTop: 4 },
+  notifyPreview: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: -8,
+    marginBottom: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: `${colors.primary}12`,
+    borderWidth: 1,
+    borderColor: `${colors.primary}40`,
+    borderRadius: 2,
+  },
+  notifyPreviewText: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.primary,
+  },
+  channelHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  channelReset: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.primary,
+    fontWeight: "700",
+  },
+  channelHint: {
+    ...typography.body.sm,
+    fontSize: 11,
+    color: colors.textMuted,
+    marginTop: -8,
+    marginBottom: 16,
+  },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
   pillRow: { flexDirection: "row", marginBottom: 16 },
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginRight: 8 },

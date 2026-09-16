@@ -59,6 +59,8 @@ class StoreRecurringTransactionRequest extends FormRequest
             'end_date' => ['nullable', 'date', 'after_or_equal:next_due_date'],
             'total_cycles' => ['nullable', 'integer', 'min:1'],
             'reminder_days' => ['nullable', 'integer', 'min:0', 'max:30'],
+            'channels' => ['nullable', 'array'],
+            'channels.*' => ['in:database,mail,fcm,push'],
             'auto_record' => ['nullable', 'boolean'],
             'account_id' => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
             'to_account_id' => [

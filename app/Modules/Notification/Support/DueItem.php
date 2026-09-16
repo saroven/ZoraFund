@@ -18,6 +18,8 @@ final readonly class DueItem
         public Carbon $dueDate,
         public string $actionUrl,
         public ?string $meta = null,
+        /** Per-payable delivery override. NULL = inherit the rule channels. */
+        public ?array $channels = null,
     ) {}
 
     public function daysUntilDue(): int
@@ -64,6 +66,7 @@ final readonly class DueItem
             'severity' => $this->severity(),
             'action_url' => $this->actionUrl,
             'meta' => $this->meta,
+            'channels' => $this->channels,
             'dedupe_key' => $this->dedupeKey(),
         ];
     }
