@@ -5,14 +5,12 @@ import { colors } from '../../theme/colors';
 interface CardProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
-  /** elevated: adds a stronger border — matches web's border-2 border-slate-900 cards */
   elevated?: boolean;
-  /** variant: 'default' (dark surface) | 'inverse' (light bg, hard border) */
   variant?: 'default' | 'inverse';
-  /** padding inside the card */
   padding?: number;
-  /** optional touch handler for interactive cards */
   onPress?: () => void;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
 }
 
 /**
@@ -26,6 +24,8 @@ export function Card({
   variant = 'default',
   padding,
   onPress,
+  accessibilityLabel,
+  accessibilityHint,
 }: CardProps) {
   const containerStyle: ViewStyle[] = [
     styles.base,
@@ -42,6 +42,9 @@ export function Card({
         style={[...containerStyle, ...styleArray]}
         onPress={onPress}
         activeOpacity={0.75}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={accessibilityHint}
       >
         {children}
       </TouchableOpacity>

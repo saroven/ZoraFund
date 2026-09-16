@@ -36,6 +36,8 @@ export function Input({ label, error, containerStyle, style, rightAccessory, ...
           ]}
           placeholderTextColor={colors.textMuted}
           selectionColor={colors.primary}
+          accessibilityLabel={rest.accessibilityLabel ?? label}
+          accessibilityState={{ disabled: rest.editable === false }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           {...rest}
@@ -46,7 +48,11 @@ export function Input({ label, error, containerStyle, style, rightAccessory, ...
           </View>
         )}
       </View>
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      {error && (
+        <Text style={styles.errorText} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      )}
     </View>
   );
 }

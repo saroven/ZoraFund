@@ -95,9 +95,18 @@ export function TransactionItem({
     kind === 'expense' ? ArrowUpRight :
     Repeat;
 
+  const rowLabel = `${kind} ${transaction.description || transaction.category?.name || 'transaction'}`;
+
   return (
-    <TouchableOpacity style={[styles.row, isLast && { borderBottomWidth: 0 }]} onPress={handlePress} activeOpacity={0.75}>
-      <View style={[styles.iconMark, { backgroundColor: `${amountColor}18` }]}>
+    <TouchableOpacity
+      style={[styles.row, isLast && { borderBottomWidth: 0 }]}
+      onPress={handlePress}
+      activeOpacity={0.75}
+      accessibilityRole="button"
+      accessibilityLabel={rowLabel}
+      accessibilityHint="Opens transaction details"
+    >
+      <View style={[styles.iconMark, { backgroundColor: `${amountColor}18` }]} accessible={false}>
         <Icon size={14} color={amountColor} />
       </View>
 
@@ -107,7 +116,9 @@ export function TransactionItem({
             {transaction.description || transaction.category?.name || 'Transaction'}
           </Text>
           {(transaction.has_receipt || !!transaction.receipt_url) && (
-            <Paperclip size={11} color={colors.textMuted} />
+            <View accessible={false}>
+              <Paperclip size={11} color={colors.textMuted} />
+            </View>
           )}
         </View>
         <View style={styles.metaRow}>
@@ -137,6 +148,8 @@ export function TransactionItem({
               style={styles.actionBtn}
               onPress={handleEditPress}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${rowLabel}`}
             >
               <Edit2 size={13} color={colors.textMuted} />
             </TouchableOpacity>
@@ -144,6 +157,9 @@ export function TransactionItem({
               style={styles.actionBtn}
               onPress={handleDeletePress}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Delete ${rowLabel}`}
+              accessibilityHint="Asks for confirmation"
             >
               <Trash2 size={13} color={colors.danger} />
             </TouchableOpacity>
