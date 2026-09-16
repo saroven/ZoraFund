@@ -89,7 +89,7 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 - Cause: keyed by `queryKey[0]` (`['transactions',{page:2}]` collides with page 1), restored as `[key]` (loses params). `maxAgeMs=7d`, unencrypted `AsyncStorage`, full-JSON read-modify-write per success (drops frames, races).
 - Fix: key `JSON.stringify(queryKey)`, restore full tuple, per-domain TTL (dashboard 5m), encrypted store or exclude balances, debounce 1s / per-key writes. Consider TanStack `persistQueryClient`.
 
-### H10. Tiny edit/delete buttons + almost zero a11y props [ ]
+### H10. Tiny edit/delete buttons + almost zero a11y props [x-partial] (foundation fixed 2026-09-16; row touch sizes + remaining screens open)
 - Files: `mobile/src/components/transactions/TransactionItem.tsx:99-153,242-251`, `mobile/src/components/debts/DebtCard.tsx:29-33,127-136`, `mobile/src/components/goals/GoalCard.tsx:32-36,185-194`, `mobile/src/components/recurring/RecurringItem.tsx:284-293`, `mobile/src/components/ui/Button.tsx:56-72`, `Input.tsx:19-51`, `Card.tsx:40-48`
 - Cause: only 5 `accessibility*` hits in all of `src` (HeaderTag, ModalDragHandle, 2× RecurringItem). Row `actionBtn` 28×28 (Recurring 25×25); HIG/WCAG minimum 44×44. `hitSlop 8` helps but `gap:4` still crowded. Screen reader hears fragments (“-”, “৳…”, “OVERDUE”).
 - Fix: `min 44×44` (visual 28 inside 44 via `hitSlop 12` + `padding 8`, `gap>=8`); add `accessibilityRole="button"`, `accessibilityLabel`, `accessibilityHint`; `Input` error `accessibilityLiveRegion="polite"`.

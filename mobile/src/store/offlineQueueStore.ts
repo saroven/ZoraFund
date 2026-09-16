@@ -1,16 +1,11 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { api, type Schemas } from '../api/client';
+import { api } from '../api/client';
+import { buildBatchSyncPayload, type QueuedMutation } from '../api/batchSync';
 import { generateUuid } from '../utils/uuid';
 import { useNetworkStore } from './networkStore';
 
-export interface QueuedMutation {
-  client_id: string;
-  entity: 'transaction' | 'account' | 'category' | 'budget' | 'goal';
-  action: 'create' | 'update' | 'delete';
-  payload: Record<string, any>;
-  createdAt: string;
-}
+export type { QueuedMutation };
 
 interface OfflineQueueState {
   queue: QueuedMutation[];
@@ -62,16 +57,7 @@ export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({
     set({ isFlushing: true });
 
     try {
-      const payload: Schemas['BatchSyncRequest'] = {
-        mutations: queue.map((q) => ({
-          client_id: q.client_id,
-          entity: q.entity,
-          action: q.action,
-          payload: q.payload as any,
-        })),
-      };
-
-      const response = await api.syncBatch(payload);
+      const response = await api.syncBatch(buildBatchSyncPayload(queue));
 
       // Keep per-item failures queued for retry — only drop mutations the
       // server confirmed. Falls back to clearing all when the backend omits
