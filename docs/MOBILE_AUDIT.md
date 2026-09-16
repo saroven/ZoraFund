@@ -52,7 +52,7 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 - Cause: query key `['transactions',params]` but `get/setQueryData(['transactions'])`. With filters active snapshot is `undefined`, rollback restores wrong key.
 - Fix applied: create/update/delete now use `getQueriesData` + `setQueriesData({queryKey:['transactions']})` with per-key rollback.
 
-### H3. Offline FormData receipt silently dropped [ ]
+### H3. Offline FormData receipt silently dropped [x] (fixed 2026-09-16)
 - File: `mobile/src/api/hooks/useTransactions.ts:41-58,116-127`
 - Cause: `...(payload instanceof FormData ? {} : payload)`, `JSON.stringify(FormData)→{}`.
 - Effect: user thinks receipt attached offline; syncs without receipt, no error/retry.

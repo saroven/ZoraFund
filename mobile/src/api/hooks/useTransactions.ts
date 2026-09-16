@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { api, type Schemas, type Transaction } from '../client';
+import { splitOfflineReceipt } from '../batchSync';
 import { useAuthStore } from '../../store/authStore';
 import { useNetworkStore } from '../../store/networkStore';
 import { useOfflineQueueStore } from '../../store/offlineQueueStore';
@@ -56,15 +57,18 @@ export function useCreateTransaction() {
     mutationFn: async (payload: Schemas['StoreTransactionRequest'] | FormData) => {
       const isOnline = useNetworkStore.getState().isConnected;
       if (!isOnline) {
+        const plain = payload instanceof FormData ? {} : (payload as Record<string, unknown>);
+        const { rest, receipt } = splitOfflineReceipt(plain);
         await useOfflineQueueStore.getState().enqueueMutation({
           entity: 'transaction',
           action: 'create',
-          payload: payload as any,
+          payload: rest,
+          ...(receipt ? { receipt } : {}),
         });
         return {
           data: {
             id: `offline-tx-${Date.now()}`,
-            ...(payload instanceof FormData ? {} : payload),
+            ...rest,
             created_at: new Date().toISOString(),
           } as unknown as Transaction,
         };
@@ -130,12 +134,15 @@ export function useUpdateTransaction() {
     mutationFn: async ({ id, payload }: { id: string; payload: Schemas['UpdateTransactionRequest'] | FormData }) => {
       const isOnline = useNetworkStore.getState().isConnected;
       if (!isOnline) {
+        const plain = payload instanceof FormData ? {} : (payload as Record<string, unknown>);
+        const { rest, receipt } = splitOfflineReceipt(plain);
         await useOfflineQueueStore.getState().enqueueMutation({
           entity: 'transaction',
           action: 'update',
-          payload: { id, ...(payload instanceof FormData ? {} : payload) } as any,
+          payload: { id, ...rest },
+          ...(receipt ? { receipt } : {}),
         });
-        return { data: { id, ...(payload instanceof FormData ? {} : payload) } as unknown as Transaction };
+        return { data: { id, ...rest } as unknown as Transaction };
       }
       return api.updateTransaction(id, payload);
     },

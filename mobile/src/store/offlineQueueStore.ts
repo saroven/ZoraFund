@@ -59,10 +59,16 @@ export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({
     try {
       const response = await api.syncBatch(buildBatchSyncPayload(queue));
 
-      // Keep per-item failures queued for retry — only drop mutations the
-      // server confirmed. Falls back to clearing all when the backend omits
-      // per-item results (legacy response shape).
       const results = response.data?.results;
+      const serverIdByClient = new Map<string, string>();
+      if (Array.isArray(results)) {
+        for (const r of results) {
+          if (r.status === 'success' && r.client_id && r.server_id) {
+            serverIdByClient.set(r.client_id, r.server_id);
+          }
+        }
+      }
+
       let remaining: QueuedMutation[] = [];
       let processedCount = queue.length;
       if (Array.isArray(results) && results.length > 0) {
@@ -71,6 +77,26 @@ export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({
         );
         remaining = queue.filter((q) => failedIds.has(q.client_id));
         processedCount = queue.length - remaining.length;
+      } else {
+        remaining = queue.filter(
+          (q) => q.receipt && (q.action === 'create' || q.action === 'update')
+        );
+        processedCount = queue.length - remaining.length;
+      }
+
+      for (const q of queue) {
+        if (remaining.includes(q)) continue;
+        if (!q.receipt || (q.action !== 'create' && q.action !== 'update')) continue;
+        const serverId = serverIdByClient.get(q.client_id);
+        if (!serverId) {
+          remaining.push(q);
+          continue;
+        }
+        try {
+          await api.uploadReceipt(serverId, q.receipt.uri, q.receipt.filename, q.receipt.mimeType);
+        } catch {
+          remaining.push(q);
+        }
       }
 
       set({ queue: remaining, isFlushing: false });

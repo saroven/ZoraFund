@@ -32,6 +32,8 @@ import {
 import { useEntitlements } from '../../src/hooks/useEntitlements';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
 import { useNetworkStore } from '../../src/store/networkStore';
+import { useToastStore } from '../../src/store/toastStore';
+import { OFFLINE_RECEIPT_KEY } from '../../src/api/batchSync';
 import { Input } from '../../src/components/ui/Input';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Card } from '../../src/components/ui/Card';
@@ -243,6 +245,14 @@ export default function AddTransactionModal() {
     let requestPayload: any = payload;
     const isOnline = useNetworkStore.getState().isConnected;
 
+    if (receiptFile && !isOnline) {
+      requestPayload[OFFLINE_RECEIPT_KEY] = {
+        uri: receiptFile.uri,
+        filename: receiptFile.filename,
+        mimeType: receiptFile.mimeType,
+      };
+    }
+
     if (receiptFile && isOnline) {
       const formData = new FormData();
       Object.entries(payload).forEach(([key, val]) => {
@@ -268,6 +278,13 @@ export default function AddTransactionModal() {
         await createMutation.mutateAsync(requestPayload);
       }
 
+      if (!isOnline) {
+        useToastStore.getState().showToast({
+          type: 'info',
+          title: receiptFile ? 'SAVED OFFLINE — RECEIPT QUEUED' : 'SAVED OFFLINE',
+          message: 'Will sync automatically when you are back online.',
+        });
+      }
       router.back();
     } catch (err: any) {
       setGeneralError(getErrorMessage(err, 'Failed to save transaction. Please check inputs.'));
