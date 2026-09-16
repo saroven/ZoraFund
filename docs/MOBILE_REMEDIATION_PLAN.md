@@ -38,6 +38,8 @@ Status: `[ ]` = open. Check off only when code + test + manual verify are done.
 
 ### 1.1 Single offline queue [x] (code done 2026-09-16; table-drop migration + contract test open) (covers C1)
 
+### 2.1 PIN hashing + lockout [x] (code done 2026-09-16) (covers H5)
+
 ### 2.2 Force-update blocking modal [x] (code done 2026-09-16) (covers C2)
 - Files: `mobile/src/store/offlineQueueStore.ts:34-113`, `mobile/src/services/outboxQueue.ts:28-135`, `mobile/src/services/syncWorker.ts:14-89`, `mobile/app/_layout.tsx:49,156-163`, `mobile/src/api/hooks/useTransactions.ts:44,119,165`
 - Decision: keep SQLite `outboxQueue` as source of truth (durable, unique `client_tx_id`/`idempotency_key`). Delete AsyncStorage queue or demote to read-only view.

@@ -63,10 +63,10 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 - Cause: plain `useQuery`, ignores `meta.pagination.has_more`; `FlatList` no `onEndReached`; other ledgers use `ScrollView.map`. `recordCount` falls back to `items.length:143`. `budgets.tsx:6` imports `FlatList` but never uses it.
 - Fix: `useInfiniteQuery` + `getNextPageParam` + `onEndReachedThreshold:0.5` + footer loader; `FlatList/FlashList` with `getItemLayout`, `initialNumToRender={12}`.
 
-### H5. Plaintext PIN, no brute-force protection [ ]
-- File: `mobile/src/store/securityStore.ts:114-121,201-208`
+### H5. Plaintext PIN, no brute-force protection [x] (fixed 2026-09-16)
+- File: `mobile/src/store/securityStore.ts`, `mobile/src/components/common/AppLockScreen.tsx`, `mobile/app/modal/security-pin.tsx`, `mobile/app/(tabs)/more.tsx`
 - Cause: `SecureStore.setItem(PIN,pin)`, `enteredPin===userPin`. No hash, counter, lockout.
-- Fix: `SHA256(pin+salt)` via `expo-crypto`, `failedAttempts/lockedUntil`, exponential backoff, wipe after 10. Never keep raw `userPin` in memory (keep `hasPin`).
+- Fix applied: `SHA256(salt:pin)` via `expo-crypto` (`salt$digest` storage, legacy plaintext auto-migrates on next successful verify); `failedPinAttempts/pinLockedUntil` with exponential backoff (30s doubling, 5min cap), credential wipe after 10 failures; raw PIN never stored in memory (`hasPin` flag only); lockscreen shows lockout state, tracks clear-timer for cleanup.
 
 ### H6. `request()` timeout leak + ignores caller signal [x] (fixed 2026-09-16)
 - File: `mobile/src/api/client.ts:296-312`
