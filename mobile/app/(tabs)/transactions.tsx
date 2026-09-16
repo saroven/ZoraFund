@@ -27,13 +27,27 @@ import { DatePicker } from '../../src/components/ui/DatePicker';
 
 type DatePreset = 'all' | 'this_month' | 'last_month' | 'last_30_days' | 'custom';
 
-// Local-timezone YYYY-MM-DD (avoids UTC off-by-one from toISOString in UTC+6 etc.)
 function toYMDLocal(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
+
+const FILTER_TABS = [
+  { label: 'All', value: 'all' },
+  { label: 'Income', value: 'income' },
+  { label: 'Expense', value: 'expense' },
+  { label: 'Transfer', value: 'transfer' },
+];
+
+const DATE_PRESETS: { label: string; value: DatePreset }[] = [
+  { label: 'ALL TIME', value: 'all' },
+  { label: 'THIS MONTH', value: 'this_month' },
+  { label: 'LAST MONTH', value: 'last_month' },
+  { label: '30 DAYS', value: 'last_30_days' },
+  { label: 'CUSTOM RANGE', value: 'custom' },
+];
 
 export default function TransactionsScreen() {
   const router = useRouter();
@@ -105,58 +119,36 @@ export default function TransactionsScreen() {
     return Object.keys(params).length > 0 ? params : undefined;
   }, [selectedType, debouncedSearchQuery, dateFrom, dateTo]);
 
-  const { data, isLoading, refetch, isRefetching } = useTransactions(queryParams);
+  const {
+    data,
+    isLoading,
+    refetch,
+    isRefetching,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useTransactions(queryParams);
   const { data: summaryData } = useTransactionSummary(queryParams);
 
-  const items = useMemo(() => {
-    let list = data?.items || [];
-    if (debouncedSearchQuery.trim()) {
-      const q = debouncedSearchQuery.toLowerCase().trim();
-      list = list.filter((i) => {
-        const desc = (i.description || '').toLowerCase();
-        const cat = (i.category?.name || '').toLowerCase();
-        const note = (i.notes || '').toLowerCase();
-        const amt = String(i.amount || '');
-        return desc.includes(q) || cat.includes(q) || note.includes(q) || amt.includes(q);
-      });
-    }
-    return list;
-  }, [data?.items, debouncedSearchQuery]);
+  const items = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data]);
 
-  const summary = summaryData ?? null;
-  const totalIncome = summary?.inflow ?? null;
-  const totalExpense = summary?.outflow ?? null;
-  const netTotalVal = summary?.net ?? null;
+  const searching = debouncedSearchQuery.trim().length > 0;
+  const summary = searching ? null : summaryData ?? null;
 
-  const totalIncomeNum = totalIncome != null
-    ? Number(totalIncome)
-    : items.filter((i) => i.type === 'credit').reduce((sum, i) => sum + Number(i.amount || 0), 0);
+  const { totalIncomeNum, totalExpenseNum, netTotal } = useMemo(() => {
+    const inflow = summary?.inflow != null ? Number(summary.inflow) : null;
+    const outflow = summary?.outflow != null ? Number(summary.outflow) : null;
+    const income =
+      inflow ??
+      items.filter((i) => i.type === 'credit').reduce((sum, i) => sum + Number(i.amount || 0), 0);
+    const expense =
+      outflow ??
+      items.filter((i) => i.type === 'debit').reduce((sum, i) => sum + Number(i.amount || 0), 0);
+    const net = summary?.net != null ? Number(summary.net) : income - expense;
+    return { totalIncomeNum: income, totalExpenseNum: expense, netTotal: net };
+  }, [summary, items]);
 
-  const totalExpenseNum = totalExpense != null
-    ? Number(totalExpense)
-    : items.filter((i) => i.type === 'debit').reduce((sum, i) => sum + Number(i.amount || 0), 0);
-
-  const netTotal = netTotalVal != null
-    ? Number(netTotalVal)
-    : totalIncomeNum - totalExpenseNum;
-
-  const recordCount = typeof summary?.total_count === 'number' ? summary.total_count : items.length;
-
-
-  const filterTabs = [
-    { label: 'All', value: 'all' },
-    { label: 'Income', value: 'income' },
-    { label: 'Expense', value: 'expense' },
-    { label: 'Transfer', value: 'transfer' },
-  ];
-
-  const datePresets: { label: string; value: DatePreset }[] = [
-    { label: 'ALL TIME', value: 'all' },
-    { label: 'THIS MONTH', value: 'this_month' },
-    { label: 'LAST MONTH', value: 'last_month' },
-    { label: '30 DAYS', value: 'last_30_days' },
-    { label: 'CUSTOM RANGE', value: 'custom' },
-  ];
+  const recordCount = !searching && typeof summary?.total_count === 'number' ? summary.total_count : items.length;
 
   return (
     <View style={styles.container}>
@@ -210,14 +202,14 @@ export default function TransactionsScreen() {
           >
             <Calendar size={13} color={datePreset !== 'all' ? colors.primary : colors.textMuted} />
             <Text style={[styles.dateTriggerText, datePreset !== 'all' ? styles.dateTriggerTextActive : null]} numberOfLines={1}>
-              {datePreset === 'custom' ? 'CUSTOM' : datePresets.find((dp) => dp.value === datePreset)?.label || 'ALL TIME'}
+              {datePreset === 'custom' ? 'CUSTOM' : DATE_PRESETS.find((dp) => dp.value === datePreset)?.label || 'ALL TIME'}
             </Text>
             <ChevronDown size={12} color={datePreset !== 'all' ? colors.primary : colors.textMuted} />
           </TouchableOpacity>
         </View>
 
         <View style={styles.filterRow}>
-          {filterTabs.map((tab) => (
+          {FILTER_TABS.map((tab) => (
             <TouchableOpacity
               key={tab.value}
               style={[
@@ -278,7 +270,7 @@ export default function TransactionsScreen() {
               </TouchableOpacity>
             </View>
 
-            {datePresets.map((dp) => {
+            {DATE_PRESETS.map((dp) => {
               const isSelected = datePreset === dp.value;
               return (
                 <TouchableOpacity
@@ -311,6 +303,17 @@ export default function TransactionsScreen() {
           data={items}
           keyExtractor={(item, idx) => item.id || `tx-${idx}`}
           contentContainerStyle={styles.listContent}
+          onEndReached={() => {
+            if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+          }}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            isFetchingNextPage ? (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color={colors.primary} />
+              </View>
+            ) : null
+          }
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}
@@ -386,6 +389,19 @@ export default function TransactionsScreen() {
                   ? 'Get started by tapping ADD RECORD above.'
                   : `No ${selectedType} transactions logged yet.`}
               </Text>
+              {searching || selectedType !== 'all' || datePreset !== 'all' ? (
+                <TouchableOpacity
+                  style={styles.clearFiltersBtn}
+                  onPress={() => {
+                    setSearchQuery('');
+                    setSelectedType('all');
+                    setDatePreset('all');
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.clearFiltersText}>CLEAR SEARCH & FILTERS</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           }
           removeClippedSubviews={Platform.OS !== 'web'}
@@ -674,7 +690,22 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  footerLoader: { paddingVertical: 16, alignItems: 'center' },
   emptyContainer: { paddingVertical: 60, alignItems: 'center' },
+  clearFiltersBtn: {
+    marginTop: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 2,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    backgroundColor: `${colors.primary}15`,
+  },
+  clearFiltersText: {
+    ...typography.monoPrimary.label,
+    fontSize: 10,
+    color: colors.primary,
+  },
   emptyTitle: { ...typography.heading.md, fontSize: 16, color: colors.textPrimary },
   emptySubtitle: { ...typography.body.sm, color: colors.textMuted, marginTop: 4 },
 });

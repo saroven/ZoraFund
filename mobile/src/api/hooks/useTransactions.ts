@@ -1,21 +1,36 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { api, type Schemas, type Transaction } from '../client';
 import { useAuthStore } from '../../store/authStore';
 import { useNetworkStore } from '../../store/networkStore';
 import { useOfflineQueueStore } from '../../store/offlineQueueStore';
 
+export interface TransactionPage {
+  items: Transaction[];
+  pagination?: {
+    current_page?: number;
+    per_page?: number;
+    total?: number;
+    has_more?: boolean;
+  };
+}
+
+type TxPages = InfiniteData<TransactionPage>;
+
 export function useTransactions(params?: Record<string, string | number>) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ['transactions', params],
-    queryFn: async () => {
-      const response = await api.getTransactions(params);
+    queryFn: async ({ pageParam = 1 }) => {
+      const response = await api.getTransactions({ ...params, page: pageParam, per_page: 20 });
       return {
         items: response.data || [],
         pagination: response.meta?.pagination,
-      };
+      } as TransactionPage;
     },
+    getNextPageParam: (lastPage) =>
+      lastPage.pagination?.has_more ? (lastPage.pagination.current_page ?? 1) + 1 : undefined,
+    initialPageParam: 1,
     enabled: isAuthenticated,
   });
 }
@@ -58,8 +73,7 @@ export function useCreateTransaction() {
     },
     onMutate: async (newPayload) => {
       await queryClient.cancelQueries({ queryKey: ['transactions'] });
-      type TxList = { items: Transaction[]; pagination?: unknown };
-      const previousEntries = queryClient.getQueriesData<TxList>({ queryKey: ['transactions'] });
+      const previousEntries = queryClient.getQueriesData<TxPages>({ queryKey: ['transactions'] });
 
       const payloadObj = newPayload instanceof FormData ? {} : (newPayload as any);
       const optimisticTx: Transaction = {
@@ -73,9 +87,11 @@ export function useCreateTransaction() {
         created_at: new Date().toISOString(),
       } as unknown as Transaction;
 
-      queryClient.setQueriesData<TxList>({ queryKey: ['transactions'] }, (old) =>
-        old ? { ...old, items: [optimisticTx, ...(old.items || [])] } : old
-      );
+      queryClient.setQueriesData<TxPages>({ queryKey: ['transactions'] }, (old) => {
+        if (!old || old.pages.length === 0) return old;
+        const [first, ...rest] = old.pages;
+        return { ...old, pages: [{ ...first, items: [optimisticTx, ...first.items] }, ...rest] };
+      });
 
       return { previousEntries };
     },
@@ -125,17 +141,19 @@ export function useUpdateTransaction() {
     },
     onMutate: async ({ id, payload }) => {
       await queryClient.cancelQueries({ queryKey: ['transactions'] });
-      type TxList = { items: Transaction[]; pagination?: unknown };
-      const previousEntries = queryClient.getQueriesData<TxList>({ queryKey: ['transactions'] });
+      const previousEntries = queryClient.getQueriesData<TxPages>({ queryKey: ['transactions'] });
 
       const patch = payload instanceof FormData ? {} : payload;
-      queryClient.setQueriesData<TxList>({ queryKey: ['transactions'] }, (old) =>
+      queryClient.setQueriesData<TxPages>({ queryKey: ['transactions'] }, (old) =>
         old
           ? {
               ...old,
-              items: old.items.map((item) =>
-                item.id === id ? ({ ...item, ...patch } as unknown as Transaction) : item
-              ),
+              pages: old.pages.map((page) => ({
+                ...page,
+                items: page.items.map((item) =>
+                  item.id === id ? ({ ...item, ...patch } as unknown as Transaction) : item
+                ),
+              })),
             }
           : old
       );
@@ -175,11 +193,18 @@ export function useDeleteTransaction() {
     },
     onMutate: async (transactionId) => {
       await queryClient.cancelQueries({ queryKey: ['transactions'] });
-      type TxList = { items: Transaction[]; pagination?: unknown };
-      const previousEntries = queryClient.getQueriesData<TxList>({ queryKey: ['transactions'] });
+      const previousEntries = queryClient.getQueriesData<TxPages>({ queryKey: ['transactions'] });
 
-      queryClient.setQueriesData<TxList>({ queryKey: ['transactions'] }, (old) =>
-        old ? { ...old, items: old.items.filter((item) => item.id !== transactionId) } : old
+      queryClient.setQueriesData<TxPages>({ queryKey: ['transactions'] }, (old) =>
+        old
+          ? {
+              ...old,
+              pages: old.pages.map((page) => ({
+                ...page,
+                items: page.items.filter((item) => item.id !== transactionId),
+              })),
+            }
+          : old
       );
 
       return { previousEntries };

@@ -58,7 +58,9 @@ class TransactionService
             $query->where(function ($q) use ($filters, $likeOp) {
                 $q->where('description', $likeOp, '%'.$filters['search'].'%')
                     ->orWhere('payee', $likeOp, '%'.$filters['search'].'%')
-                    ->orWhere('reference', $likeOp, '%'.$filters['search'].'%');
+                    ->orWhere('reference', $likeOp, '%'.$filters['search'].'%')
+                    ->orWhere('notes', $likeOp, '%'.$filters['search'].'%')
+                    ->orWhereHas('category', fn ($cq) => $cq->where('name', $likeOp, '%'.$filters['search'].'%'));
             });
         }
 
