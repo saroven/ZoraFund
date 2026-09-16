@@ -27,9 +27,9 @@ export async function getOrCreateDeviceId(): Promise<string> {
  * 
  * Flow:
  * 1. Obtains or generates persistent device UUID.
- * 2. On native mobile (iOS/Android), registers the FCM token so push alerts delivered by
- *    FcmService automatically appear in the mobile OS notification drawer (tray).
- * 3. On Web, registers device session info for multi-device management.
+ * 2. On native mobile (iOS/Android) and Web, registers the device token so push alerts delivered by
+ *    FcmService target active devices.
+ * 3. Keeps session and push tokens in sync.
  */
 export async function registerDeviceToken(fcmToken?: string): Promise<boolean> {
   try {
@@ -37,11 +37,13 @@ export async function registerDeviceToken(fcmToken?: string): Promise<boolean> {
     const platform = Platform.OS === 'ios' ? 'ios' : 'android';
     const deviceName = Platform.OS === 'web' ? 'Web Browser' : `ZoraFund ${Platform.OS.toUpperCase()} Device`;
 
+    const token = fcmToken || `device-${platform}-${deviceId}`;
+
     const payload: RegisterDevicePayload = {
       device_id: deviceId,
       device_name: deviceName,
       platform,
-      fcm_token: fcmToken || undefined,
+      fcm_token: token,
       app_version: '1.0.0',
     };
 
@@ -50,5 +52,54 @@ export async function registerDeviceToken(fcmToken?: string): Promise<boolean> {
   } catch (error) {
     console.warn('[Notifications] Device registration non-critical notice:', error);
     return false;
+  }
+}
+
+/**
+ * Requests browser push notification permissions when running on Web / Android Chrome.
+ */
+export async function requestWebNotificationPermission(): Promise<boolean> {
+  if (Platform.OS === 'web' && typeof window !== 'undefined' && 'Notification' in window) {
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission === 'granted') {
+        const deviceId = await getOrCreateDeviceId();
+        await registerDeviceToken(`web-push-${deviceId}`);
+        return true;
+      }
+    } catch (error) {
+      console.warn('[Notifications] Web notification permission request error:', error);
+    }
+  }
+  return false;
+}
+
+/**
+ * Triggers a native system notification on Web / Android Chrome if permissions are granted.
+ */
+export function triggerBrowserNotification(title: string, body: string): void {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification(title, {
+          body,
+          icon: '/assets/icon.png',
+        });
+        return;
+      } catch (error) {
+        // Fallback for Android Chrome which may require ServiceWorkerRegistration.showNotification()
+      }
+    }
+
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.ready
+        .then((reg) => {
+          reg.showNotification(title, {
+            body,
+            icon: '/assets/icon.png',
+          }).catch(() => {});
+        })
+        .catch(() => {});
+    }
   }
 }

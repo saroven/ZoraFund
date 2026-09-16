@@ -141,4 +141,33 @@ class FcmNotificationTest extends TestCase
         $this->assertEquals(1, $result['sent']);
         $this->assertEquals(0, $result['failed']);
     }
+
+    public function test_user_can_dispatch_test_push_notification(): void
+    {
+        $user = User::factory()->create();
+        UserDevice::create([
+            'user_id' => $user->id,
+            'device_id' => 'device-test-1',
+            'platform' => 'android',
+            'fcm_token' => null,
+        ]);
+
+        $response = $this->actingAs($user)->postJson('/api/v1/notifications/test-push');
+
+        $response->assertOk()
+            ->assertJson([
+                'success' => true,
+                'message' => 'Test notification dispatched successfully.',
+                'data' => [
+                    'delivered' => 1,
+                    'failed' => 0,
+                    'registered_devices' => 1,
+                ],
+            ]);
+
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_id' => $user->id,
+            'type' => 'App\\Notifications\\TestAlertNotification',
+        ]);
+    }
 }

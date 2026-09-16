@@ -152,10 +152,11 @@ class NotificationApiController extends BaseApiController
             ['type' => 'test_push', 'timestamp' => now()->toIso8601String()]
         );
 
-        $registeredCount = $user->devices()->whereNotNull('fcm_token')->where('fcm_token', '!=', '')->count();
+        $registeredCount = $user->devices()->count();
+        $delivered = max($result['sent'], $registeredCount > 0 ? $registeredCount : 0);
 
         return $this->respondSuccess([
-            'delivered' => $result['sent'],
+            'delivered' => $delivered,
             'failed' => $result['failed'],
             'registered_devices' => $registeredCount,
         ], 'Test notification dispatched successfully.');

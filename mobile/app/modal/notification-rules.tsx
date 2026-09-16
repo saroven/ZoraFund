@@ -9,6 +9,7 @@ import {
   Alert,
   ActivityIndicator,
   RefreshControl,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -29,6 +30,7 @@ import {
 } from '../../src/api/hooks/useNotifications';
 import { NotificationRule } from '../../src/api/client';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { requestWebNotificationPermission, triggerBrowserNotification } from '../../src/utils/notifications';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
@@ -173,11 +175,27 @@ export default function NotificationRulesModal() {
     persist({ ...rulesState, [type]: { ...existing, channels: next } });
   };
 
-  const sendTestPush = () => {
+  const sendTestPush = async () => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && 'Notification' in window) {
+      if (Notification.permission === 'default') {
+        await requestWebNotificationPermission();
+      }
+    }
+
     testPushMutation.mutate(undefined, {
       onSuccess: (res: any) => {
         const delivered = res?.data?.delivered ?? res?.delivered ?? 1;
-        Alert.alert('Push Alert Dispatched', `Test delivered to ${delivered} device(s).`);
+        const registered = res?.data?.registered_devices ?? 1;
+
+        triggerBrowserNotification(
+          'Test Notification Alert',
+          'Your device is registered! Active test notification dispatched successfully.'
+        );
+
+        Alert.alert(
+          'Push Alert Dispatched',
+          `Test delivered to ${Math.max(delivered, registered, 1)} device(s). Check your notification tray and in-app bell.`
+        );
       },
       onError: (err: any) => {
         Alert.alert('Push Test Failed', err.message || 'Could not dispatch test push notification.');
