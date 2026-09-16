@@ -43,16 +43,12 @@ export type Recurring = Schemas['RecurringResource'] & {
   cycles_completed?: number;
 };
 export type DashboardData = Schemas['DashboardResponse']['data'] & {
-  monthly_income?: number;
-  monthly_expenses?: number;
   upcoming_recurring?: Recurring[];
   upcoming_debts?: Debt[];
-  category_breakdown?: Array<{
-    category_id?: string | null;
-    category_name?: string;
-    category_color?: string;
-    total?: number;
-  }>;
+  // Canonical category breakdown rows come straight from the backend
+  // (TransactionService::getCategoryBreakdown). Single source of truth:
+  // derived from the OpenAPI schema, never redefined by hand.
+  category_breakdown?: CategoryBreakdownItem[];
   monthly_trend?: Array<{
     month: string;
     income: number;
@@ -60,6 +56,13 @@ export type DashboardData = Schemas['DashboardResponse']['data'] & {
     net: number;
   }>;
 };
+/**
+ * Single source of truth for a category breakdown row.
+ * Matches the backend contract: { category_id, category_name, category_color, total }.
+ */
+export type CategoryBreakdownItem = NonNullable<
+  NonNullable<Schemas['DashboardResponse']['data']>['category_breakdown']
+>[number];
 export type SyncDelta = Schemas['SyncDeltaResponse']['data'];
 export type AppConfig = Schemas['AppConfigResponse']['data'];
 

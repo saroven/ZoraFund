@@ -328,13 +328,27 @@ class TransactionService
 
     /**
      * Get spending by category for a given period.
+     *
+     * SINGLE SOURCE OF TRUTH for the category breakdown shape consumed by
+     * the web dashboard, the reports page, and the mobile dashboard API.
+     * Every row is guaranteed to have:
+     *   - category_id: string|null (null = uncategorized / deleted category)
+     *   - category_name: non-empty string ('Uncategorized' fallback)
+     *   - category_color: hex color string ('#6B7280' fallback)
+     *   - total: float (>= 0), rows sorted desc by total
+     *
+     * Callers must pass rows through untouched — no renaming, no fallbacks.
      */
     public function getCategoryBreakdown(?string $from = null, ?string $to = null, mixed $userId = null): Collection
     {
         $from = $from ?? now()->startOfMonth()->toDateString();
         $to = $to ?? now()->endOfMonth()->toDateString();
 
-        return Transaction::with('category')
+        // Aggregate first (no eager loads on a GROUP BY query), then resolve
+        // category names/colors in one bulk lookup. This avoids hydrating
+        // partial Transaction models and keeps deleted-category rows visible
+        // as "Uncategorized" instead of dropping them or N+1 loading them.
+        $totals = Transaction::query()
             ->select('category_id')
             ->selectRaw('SUM(amount) as total')
             ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
@@ -343,15 +357,38 @@ class TransactionService
             ->where('transaction_date', '<', Carbon::parse($to)->addDay()->toDateString())
             ->groupBy('category_id')
             ->orderByDesc('total')
-            ->get()
-            ->map(function ($item) {
-                return [
-                    'category_id' => $item->category_id,
-                    'category_name' => $item->category?->name ?? 'Uncategorized',
-                    'category_color' => $item->category?->color ?? '#6B7280',
-                    'total' => (float) $item->total,
-                ];
-            });
+            ->get();
+
+        if ($totals->isEmpty()) {
+            return collect();
+        }
+
+        $effectiveUserId = $userId ?? auth()->id();
+
+        $categories = collect();
+        $ids = $totals->pluck('category_id')->filter()->unique()->values();
+        if ($ids->isNotEmpty() && $effectiveUserId) {
+            $categories = Category::userCategories((string) $effectiveUserId)
+                ->whereIn('id', $ids->all())
+                ->get(['id', 'name', 'color'])
+                ->keyBy('id');
+        }
+
+        return $totals->map(function ($row) use ($categories) {
+            $category = $row->category_id ? $categories->get($row->category_id) : null;
+
+            $name = trim((string) ($category?->name ?? ''));
+            $color = $category?->color;
+
+            return [
+                'category_id' => $row->category_id,
+                'category_name' => $name !== '' ? $name : 'Uncategorized',
+                'category_color' => is_string($color) && preg_match('/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/', $color)
+                    ? $color
+                    : '#6B7280',
+                'total' => (float) $row->total,
+            ];
+        })->values();
     }
 
     /**

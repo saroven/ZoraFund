@@ -36,10 +36,8 @@ export function HeroBalanceCard({
 
   return (
     <View style={styles.cardContainer}>
-      {/* Glow background accent line */}
       <View style={styles.topAccentBar} />
 
-      {/* Header Row */}
       <View style={styles.cardHeader}>
         <View style={styles.titleRow}>
           <Text style={styles.monoTag}>NET POSITION</Text>
@@ -73,7 +71,6 @@ export function HeroBalanceCard({
         ) : null}
       </View>
 
-      {/* Main Net Worth Amount Display */}
       <View style={styles.balanceContainer}>
         <Text
           style={styles.netWorthText}
@@ -91,7 +88,6 @@ export function HeroBalanceCard({
         )}
       </View>
 
-      {/* Quick Cashflow Mini Bar */}
       <View style={styles.cashflowBar}>
         <View style={styles.cashflowItem}>
           <Text style={styles.cashflowLabel}>INFLOW</Text>
@@ -119,7 +115,6 @@ export function HeroBalanceCard({
         </View>
       </View>
 
-      {/* Quick Action Buttons Row embedded inside Hero Card */}
       <View style={styles.actionRow}>
         <TouchableOpacity
           style={styles.actionBtnPrimary}

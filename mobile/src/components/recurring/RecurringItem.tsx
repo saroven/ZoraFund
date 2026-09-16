@@ -71,12 +71,10 @@ export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSet
       onPress={handleRowPress}
       activeOpacity={0.75}
     >
-      {/* Icon mark — identical to TransactionItem */}
       <View style={[styles.iconMark, { backgroundColor: `${amountColor}18` }]}>
         <Icon size={14} color={amountColor} />
       </View>
 
-      {/* Description + meta details */}
       <View style={styles.details}>
         <View style={styles.titleRow}>
           <Text style={styles.description} numberOfLines={1}>
@@ -112,7 +110,6 @@ export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSet
         </View>
       </View>
 
-      {/* Right Group: Amount + Account/Cycles + Actions */}
       <View style={styles.rightGroup}>
         <View style={styles.rightInfo}>
           <Text style={[styles.amount, { color: amountColor }]}>

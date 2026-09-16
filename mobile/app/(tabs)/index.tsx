@@ -58,7 +58,6 @@ export default function DashboardScreen() {
           />
         }
       >
-        {/* ── Page Header ───────────────────────────────────────────── */}
         <View style={styles.pageHeader}>
           <View style={styles.pageHeaderLeft}>
             <View style={styles.logoMark}>
@@ -100,35 +99,31 @@ export default function DashboardScreen() {
           </View>
         ) : (
           <>
-            {/* ── Modern Hero Balance & Quick Action Card ───────────── */}
             <HeroBalanceCard
-              netWorth={dashboard?.net_worth || 0}
-              liquidAssets={dashboard?.liquid_assets || 0}
-              monthlyIncome={dashboard?.monthly_income || 0}
-              monthlyExpenses={dashboard?.monthly_expenses || 0}
+              netWorth={dashboard?.net_worth ?? 0}
+              liquidAssets={dashboard?.liquid_assets ?? 0}
+              monthlyIncome={dashboard?.monthly_totals?.income ?? 0}
+              monthlyExpenses={dashboard?.monthly_totals?.expense ?? 0}
               currency={user?.currency || 'BDT'}
               userName={user?.name}
               healthScore={dashboard?.health_score}
             />
 
-            {/* ── Segmented Visual Analytics Hub (Trajectory / Cashflow / Breakdown) ── */}
             <AnalyticsSegmentHub
-              netWorth={dashboard?.net_worth || 0}
-              monthlyIncome={dashboard?.monthly_income || 0}
-              monthlyExpenses={dashboard?.monthly_expenses || 0}
+              netWorth={dashboard?.net_worth ?? 0}
+              monthlyIncome={dashboard?.monthly_totals?.income ?? 0}
+              monthlyExpenses={dashboard?.monthly_totals?.expense ?? 0}
               categoryBreakdown={dashboard?.category_breakdown || []}
               monthlyTrend={dashboard?.monthly_trend || []}
               periodLabel={periodLabel}
               currency={user?.currency || 'BDT'}
             />
 
-            {/* ── Upcoming & Due Soon Commitments Widget ────────────── */}
             <UpcomingCommitmentsWidget
               items={dashboard?.upcoming_recurring}
               debts={dashboard?.upcoming_debts}
             />
 
-            {/* ── Recent Transactions Ledger ───────────────────────── */}
             <View style={styles.sectionHeader}>
               <View>
                 <View style={styles.labelRow}>
@@ -145,7 +140,6 @@ export default function DashboardScreen() {
               </TouchableOpacity>
             </View>
 
-            {/* Hard-bordered ledger container — matches web's ledger widget */}
             <View style={styles.ledgerContainer}>
               {dashboard?.recent_transactions && dashboard.recent_transactions.length > 0 ? (
                 dashboard.recent_transactions.map((tx, index) => (

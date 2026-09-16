@@ -18,17 +18,12 @@ interface TransactionItemProps {
   showActions?: boolean;
 }
 
-// Transaction type schema is: 'income' | 'expense' | 'transfer'
 function getTransactionKind(type?: string): 'income' | 'expense' | 'transfer' {
   if (type === 'income' || type === 'credit') return 'income';
   if (type === 'expense' || type === 'debit') return 'expense';
   return 'transfer';
 }
 
-/**
- * ZoraFund TransactionItem — aligned with the web's TransactionLedgerWidget row.
- * Style: mono uppercase type pill, mono amount, hard bottom border row, side-by-side actions.
- */
 export function TransactionItem({
   transaction,
   isLast,
@@ -102,12 +97,10 @@ export function TransactionItem({
 
   return (
     <TouchableOpacity style={[styles.row, isLast && { borderBottomWidth: 0 }]} onPress={handlePress} activeOpacity={0.75}>
-      {/* Icon mark */}
       <View style={[styles.iconMark, { backgroundColor: `${amountColor}18` }]}>
         <Icon size={14} color={amountColor} />
       </View>
 
-      {/* Description + meta */}
       <View style={styles.details}>
         <View style={styles.titleRow}>
           <Text style={styles.description} numberOfLines={1}>
@@ -118,7 +111,6 @@ export function TransactionItem({
           )}
         </View>
         <View style={styles.metaRow}>
-          {/* Type pill — matches web's StatusPill */}
           <View style={[styles.typePill, pillStyle]}>
             <Text style={[styles.typePillText, pillTextStyle]}>{kind}</Text>
           </View>
@@ -129,7 +121,6 @@ export function TransactionItem({
         </View>
       </View>
 
-      {/* Right Group: Amount + Account + Actions */}
       <View style={styles.rightGroup}>
         <View style={styles.rightInfo}>
           <Text style={[styles.amount, { color: amountColor }]}>

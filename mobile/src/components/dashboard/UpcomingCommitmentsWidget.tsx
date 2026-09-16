@@ -2,7 +2,6 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Clock, AlertTriangle, Scale } from 'lucide-react-native';
-import { useDashboard } from '../../api/hooks/useDashboard';
 import { RecurringItem } from '../recurring/RecurringItem';
 import { DebtItem } from '../debts/DebtItem';
 import { colors } from '../../theme/colors';
@@ -15,21 +14,20 @@ interface UpcomingCommitmentsWidgetProps {
   debts?: Debt[];
 }
 
-export function UpcomingCommitmentsWidget({ items, debts }: UpcomingCommitmentsWidgetProps) {
+export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCommitmentsWidgetProps) {
   const router = useRouter();
-  const { data: dashboard } = useDashboard();
-  const upcomingItems = items ?? dashboard?.upcoming_recurring ?? [];
-  const upcomingDebts = debts ?? dashboard?.upcoming_debts ?? [];
+  const upcomingItems = items;
+  const upcomingDebts = debts;
 
-  if ((!upcomingItems || upcomingItems.length === 0) && (!upcomingDebts || upcomingDebts.length === 0)) {
+  if (upcomingItems.length === 0 && upcomingDebts.length === 0) {
     return null;
   }
 
-  const overdueCount = upcomingItems.filter((i: Recurring) => i.is_overdue).length;
-  const overdueDebts = upcomingDebts.filter((d: any) => d.is_overdue).length;
-  const attentionCount = overdueCount + overdueDebts;
+  const attentionCount =
+    upcomingItems.filter((i) => i.is_overdue).length +
+    upcomingDebts.filter((d) => d.is_overdue).length;
   const debtMinDueTotal = upcomingDebts.reduce(
-    (sum: number, d: any) => sum + Number(d.minimum_payment ?? 0),
+    (sum, d) => sum + Number(d.minimum_payment ?? 0),
     0
   );
 
@@ -64,7 +62,7 @@ export function UpcomingCommitmentsWidget({ items, debts }: UpcomingCommitmentsW
 
       {upcomingItems.length > 0 && (
         <View style={styles.ledgerContainer}>
-          {upcomingItems.map((item: Recurring, index: number) => (
+          {upcomingItems.map((item, index) => (
             <RecurringItem
               key={item.id}
               item={item}
@@ -93,7 +91,7 @@ export function UpcomingCommitmentsWidget({ items, debts }: UpcomingCommitmentsW
             </TouchableOpacity>
           </View>
           <View style={styles.ledgerContainer}>
-            {upcomingDebts.map((debt: any, index: number) => (
+            {upcomingDebts.map((debt, index) => (
               <DebtItem
                 key={debt.id}
                 item={debt}

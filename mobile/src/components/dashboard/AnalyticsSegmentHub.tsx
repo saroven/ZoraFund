@@ -4,6 +4,7 @@ import { TrendingUp, BarChart2, PieChart } from 'lucide-react-native';
 import { NetWorthChart } from './NetWorthChart';
 import { CashflowComparisonChart } from './CashflowComparisonChart';
 import { CategoryDistributionWidget } from './CategoryDistributionWidget';
+import type { CategoryBreakdownItem } from '../../api/client';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 
@@ -11,7 +12,8 @@ interface AnalyticsSegmentHubProps {
   netWorth: number;
   monthlyIncome: number;
   monthlyExpenses: number;
-  categoryBreakdown?: any[];
+  // Canonical backend rows — forwarded to CategoryDistributionWidget untouched.
+  categoryBreakdown?: CategoryBreakdownItem[];
   monthlyTrend?: Array<{ month: string; income: number; expense: number; net: number }>;
   periodLabel?: string;
   currency?: string;
@@ -82,11 +84,7 @@ export function AnalyticsSegmentHub({
 
         {activeTab === 'breakdown' && (
           <CategoryDistributionWidget
-            items={categoryBreakdown.map((c: any) => ({
-              category: c.category_name || c.name || 'Category',
-              amount: Number(c.total ?? c.spent ?? c.amount ?? 0),
-              color: c.category_color || c.color,
-            }))}
+            items={categoryBreakdown}
             periodLabel={periodLabel}
             currency={currency}
           />

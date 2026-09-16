@@ -8,20 +8,11 @@ import { formatCurrency } from '../../utils/currency';
 import { formatDate } from '../../utils/dates';
 
 interface DebtItemProps {
-  item: Debt & {
-    is_overdue?: boolean;
-    days_until_due?: number | null;
-    next_payment_date?: string | null;
-    lender?: string | null;
-  };
+  item: Debt;
   isLast?: boolean;
   onPress?: (item: Debt) => void;
 }
 
-/**
- * Ledger-style debt row — mirrors RecurringItem / TransactionItem geometry:
- * 32px icon mark, title + pill meta row, right-aligned amount + lender.
- */
 export function DebtItem({ item, isLast, onPress }: DebtItemProps) {
   const amount = Number(item.minimum_payment ?? 0);
   const days = item.days_until_due;
@@ -33,12 +24,10 @@ export function DebtItem({ item, isLast, onPress }: DebtItemProps) {
       onPress={() => onPress?.(item)}
       activeOpacity={0.75}
     >
-      {/* Icon mark — identical to RecurringItem */}
       <View style={[styles.iconMark, { backgroundColor: `${colors.expense}18` }]}>
         <ArrowUpRight size={14} color={colors.expense} />
       </View>
 
-      {/* Name + meta details */}
       <View style={styles.details}>
         <View style={styles.titleRow}>
           <Text style={styles.description} numberOfLines={1}>
@@ -70,7 +59,6 @@ export function DebtItem({ item, isLast, onPress }: DebtItemProps) {
         </View>
       </View>
 
-      {/* Right group: min-due amount + lender */}
       <View style={styles.rightGroup}>
         <View style={styles.rightInfo}>
           <Text style={[styles.amount, { color: colors.expense }]}>

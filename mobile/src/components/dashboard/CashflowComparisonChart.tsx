@@ -48,7 +48,6 @@ export function CashflowComparisonChart({
 
   return (
     <View style={styles.container}>
-      {/* ── Header ───────────────────────────────────────────── */}
       <View style={styles.header}>
         <View>
           <Text style={styles.monoLabel}>
@@ -63,11 +62,9 @@ export function CashflowComparisonChart({
         </View>
       </View>
 
-      {/* ── Donut ────────────────────────────────────────────── */}
       <View style={styles.donutRow}>
         <View style={styles.donutWrap}>
           <Svg width={SIZE} height={SIZE}>
-            {/* Track */}
             <Circle
               cx={SIZE / 2}
               cy={SIZE / 2}
@@ -76,7 +73,6 @@ export function CashflowComparisonChart({
               strokeWidth={STROKE}
               fill="none"
             />
-            {/* Inflow arc */}
             {incomeArc > 0.5 && (
               <Circle
                 cx={SIZE / 2}
@@ -91,7 +87,6 @@ export function CashflowComparisonChart({
                 origin={`${SIZE / 2}, ${SIZE / 2}`}
               />
             )}
-            {/* Outflow arc */}
             {expenseArc > 0.5 && (
               <Circle
                 cx={SIZE / 2}
@@ -116,7 +111,6 @@ export function CashflowComparisonChart({
           </View>
         </View>
 
-        {/* Legend */}
         <View style={styles.legend}>
           <View style={styles.legendItem}>
             <View style={styles.legendDotRow}>

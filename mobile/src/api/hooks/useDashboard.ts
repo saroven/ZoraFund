@@ -9,16 +9,10 @@ export function useDashboard() {
     queryKey: ['dashboard'],
     queryFn: async (): Promise<DashboardData | null> => {
       const response = await api.getDashboard();
-      const raw = response.data as any;
-      if (!raw) return null;
-      return {
-        ...raw,
-        monthly_income: raw.monthly_income ?? raw.monthly_totals?.income ?? 0,
-        monthly_expenses: raw.monthly_expenses ?? raw.monthly_totals?.expense ?? 0,
-      } as DashboardData;
+      return (response.data as DashboardData) ?? null;
     },
     enabled: isAuthenticated,
-    staleTime: 1000 * 30, // 30 seconds
+    staleTime: 1000 * 30,
     refetchOnWindowFocus: true,
   });
 }

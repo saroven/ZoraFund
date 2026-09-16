@@ -38,8 +38,6 @@ export function NetWorthChart({
   currency = 'BDT',
   height = 180,
 }: NetWorthChartProps) {
-  // Prefer caller-supplied points, then real monthly flows back-cast from
-  // current net worth; straight-line estimate is the last resort.
   const chartData: DataPoint[] = React.useMemo(() => {
     if (propData && propData.length >= 2) return propData;
 
@@ -77,7 +75,6 @@ export function NetWorthChart({
     chartData.length > 0 ? chartData.length - 1 : 0
   );
 
-  // Sync selected index when chartData length changes
   React.useEffect(() => {
     if (chartData.length > 0) {
       setSelectedIndex(chartData.length - 1);
@@ -85,7 +82,14 @@ export function NetWorthChart({
   }, [chartData.length]);
 
   if (!chartData || chartData.length < 2) {
-    return null;
+    return (
+      <View style={styles.container}>
+        <Text style={styles.monoTitle}>NET WORTH TRAJECTORY</Text>
+        <Text style={styles.emptyText}>
+          Not enough history yet. Record transactions to build your trajectory.
+        </Text>
+      </View>
+    );
   }
 
   const data = chartData;
@@ -103,24 +107,20 @@ export function NetWorthChart({
   const maxVal = Math.max(...values) * 1.05;
   const range = maxVal - minVal || 1;
 
-  // Calculate coordinates for points
   const points = data.map((d, index) => {
     const x = paddingLeft + (index / (data.length - 1)) * (chartWidth - paddingLeft - paddingRight);
     const y = paddingTop + chartHeight - ((d.value - minVal) / range) * chartHeight;
     return { x, y, ...d };
   });
 
-  // Construct SVG Path
   const pathD = points.reduce((acc, pt, idx) => {
     return idx === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`;
   }, '');
 
-  // Construct closed Area Path for Gradient
   const areaD = `${pathD} L ${points[points.length - 1].x} ${height - paddingBottom} L ${points[0].x} ${height - paddingBottom} Z`;
 
   const selectedPoint = points[selectedIndex] || points[points.length - 1];
 
-  // Calculate percentage change
   const firstVal = data[0]?.value || 1;
   const lastVal = data[data.length - 1]?.value || 1;
   const pctChange = (((lastVal - firstVal) / firstVal) * 100).toFixed(1);
@@ -128,7 +128,6 @@ export function NetWorthChart({
 
   return (
     <View style={styles.container}>
-      {/* ── Chart Top Header ───────────────────────────────────── */}
       <View style={styles.chartHeader}>
         <View>
           <Text style={styles.monoTitle}>NET WORTH TRAJECTORY</Text>
@@ -143,7 +142,6 @@ export function NetWorthChart({
         </View>
       </View>
 
-      {/* ── Interactive SVG Canvas ─────────────────────────────── */}
       <View style={{ height }}>
         <Svg width={chartWidth} height={height}>
           <Defs>
@@ -153,7 +151,6 @@ export function NetWorthChart({
             </LinearGradient>
           </Defs>
 
-          {/* Grid lines */}
           {[0, 0.5, 1].map((ratio, i) => {
             const y = paddingTop + ratio * chartHeight;
             return (
@@ -170,13 +167,10 @@ export function NetWorthChart({
             );
           })}
 
-          {/* Gradient Fill */}
           <Path d={areaD} fill="url(#chartGradient)" />
 
-          {/* Main Line */}
           <Path d={pathD} stroke={colors.primary} strokeWidth={2.5} fill="none" />
 
-          {/* Selected Point Indicator Line */}
           <Line
             x1={selectedPoint.x}
             y1={paddingTop}
@@ -187,7 +181,6 @@ export function NetWorthChart({
             strokeDasharray="2 2"
           />
 
-          {/* Data Points Circles */}
           {points.map((pt, idx) => {
             const isSelected = idx === selectedIndex;
             return (
@@ -204,7 +197,6 @@ export function NetWorthChart({
           })}
         </Svg>
 
-        {/* Touch overlay targets */}
         <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
           {points.map((pt, idx) => (
             <TouchableOpacity
@@ -217,7 +209,6 @@ export function NetWorthChart({
         </View>
       </View>
 
-      {/* ── X-Axis Labels ───────────────────────────────────────── */}
       <View style={styles.xAxisRow}>
         {points.map((pt, idx) => (
           <Text
@@ -299,5 +290,13 @@ const styles = StyleSheet.create({
   xLabelActive: {
     color: colors.primary,
     fontWeight: '700',
+  },
+  emptyText: {
+    ...typography.body.sm,
+    color: colors.textMuted,
+    marginTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 12,
   },
 });

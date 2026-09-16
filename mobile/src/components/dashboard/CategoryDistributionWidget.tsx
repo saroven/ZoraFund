@@ -1,29 +1,44 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 import { formatCurrency } from '../../utils/currency';
-
-interface CategorySpendItem {
-  category: string;
-  amount: number;
-  color?: string;
-}
+import type { CategoryBreakdownItem } from '../../api/client';
 
 interface CategoryDistributionWidgetProps {
-  items?: CategorySpendItem[];
+  items?: CategoryBreakdownItem[];
   periodLabel?: string;
   currency?: string;
 }
+
+interface DisplaySlice {
+  key: string;
+  name: string;
+  amount: number;
+  color: string;
+}
+
+const DEFAULT_COLORS = [colors.primary, '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4'];
 
 export function CategoryDistributionWidget({
   items = [],
   periodLabel,
   currency = 'BDT',
 }: CategoryDistributionWidgetProps) {
-  const totalSpent = (items ?? []).reduce((sum, item) => sum + (item.amount || 0), 0);
+  const slices = useMemo<DisplaySlice[]>(
+    () =>
+      (items ?? []).map((c, idx) => ({
+        key: c.category_id ?? `row-${idx}`,
+        name: (c.category_name ?? '').trim() || 'Uncategorized',
+        amount: typeof c.total === 'number' ? c.total : Number(c.total ?? 0) || 0,
+        color: c.category_color || DEFAULT_COLORS[idx % DEFAULT_COLORS.length],
+      })),
+    [items]
+  );
 
-  if (!items || items.length === 0 || totalSpent <= 0) {
+  const totalSpent = slices.reduce((sum, item) => sum + (item.amount || 0), 0);
+
+  if (slices.length === 0 || totalSpent <= 0) {
     return (
       <View style={styles.container}>
         <Text style={styles.monoLabel}>
@@ -37,20 +52,18 @@ export function CategoryDistributionWidget({
     );
   }
 
-  const defaultColors = [colors.primary, '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4'];
-
   // Collapse the long tail into a single "Other" bucket so the card
   // stays scannable no matter how many categories exist.
   const MAX_SLICES = 7;
-  const sorted = [...items].sort((a, b) => (b.amount || 0) - (a.amount || 0));
-  let displayItems: CategorySpendItem[] = sorted;
+  const sorted = [...slices].sort((a, b) => (b.amount || 0) - (a.amount || 0));
+  let displayItems: DisplaySlice[] = sorted;
   if (sorted.length > MAX_SLICES) {
     const top = sorted.slice(0, MAX_SLICES - 1);
     const rest = sorted.slice(MAX_SLICES - 1);
     const restTotal = rest.reduce((sum, item) => sum + (item.amount || 0), 0);
     displayItems = [
       ...top,
-      { category: `Other (${rest.length} more)`, amount: restTotal, color: colors.textMuted },
+      { key: '__other', name: `Other (${rest.length} more)`, amount: restTotal, color: colors.textMuted },
     ];
   }
 
@@ -66,7 +79,7 @@ export function CategoryDistributionWidget({
         </View>
         <View style={styles.badge}>
           <Text style={styles.badgeText}>
-            {items.length} CATEGOR{items.length === 1 ? 'Y' : 'IES'}
+            {slices.length} CATEGOR{slices.length === 1 ? 'Y' : 'IES'}
           </Text>
         </View>
       </View>
@@ -74,16 +87,15 @@ export function CategoryDistributionWidget({
       {/* ── Stacked bar ────────────────────────────────────────── */}
       <View style={styles.vizBlock}>
         <View style={styles.stackedBar}>
-          {displayItems.map((item, idx) => {
+          {displayItems.map((item) => {
             const pct = ((item.amount / totalSpent) * 100).toFixed(1);
-            const barColor = item.color || defaultColors[idx % defaultColors.length];
             return (
               <View
-                key={idx}
+                key={item.key}
                 style={{
                   width: `${pct}%` as any,
                   height: '100%',
-                  backgroundColor: barColor,
+                  backgroundColor: item.color,
                 }}
               />
             );
@@ -91,19 +103,19 @@ export function CategoryDistributionWidget({
         </View>
 
         {/* ── Ledger rows (same geometry as RecurringItem) ─────── */}
-        {displayItems.map((item, idx) => {
+        {displayItems.map((item) => {
           const pct = Math.round((item.amount / totalSpent) * 100);
-          const itemColor = item.color || defaultColors[idx % defaultColors.length];
-          const isLast = idx === displayItems.length - 1;
+          const itemColor = item.color;
+          const isLast = item.key === displayItems[displayItems.length - 1].key;
 
           return (
-            <View key={idx} style={[styles.row, isLast && { borderBottomWidth: 0 }]}>
+            <View key={item.key} style={[styles.row, isLast && { borderBottomWidth: 0 }]}>
               <View style={[styles.iconMark, { backgroundColor: `${itemColor}18` }]}>
                 <View style={[styles.iconDot, { backgroundColor: itemColor }]} />
               </View>
               <View style={styles.details}>
                 <Text style={styles.description} numberOfLines={1}>
-                  {item.category}
+                  {item.name}
                 </Text>
                 <View style={styles.metaRow}>
                   <View style={styles.sharePill}>
