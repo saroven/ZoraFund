@@ -148,10 +148,9 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 - Cause: Hero+charts+commitments+recent in one `ScrollView.map`; `upcomingItems.map` unbounded; `useTransactions` + `useTransactionSummary` per keystroke then client `.filter` repeats server `search`; totals `filter+reduce` inline per render; `filteredCategories` new array per render in deps; chart selection via effect.
 - Fix: `SectionList/FlashList` with `ListHeaderComponent`; one source (server OR client filter) + `CLEAR SEARCH` CTA; `useMemo` totals/categories; `key={trendKey}` clamp.
 
-### M8. Images: no fallback, no validation [ ]
-- Files: `mobile/app/modal/add-transaction.tsx:628,643`, `mobile/app/modal/transaction-detail.tsx:351-363`, `mobile/src/utils/imageUrl.ts:9-25`, `mobile/src/utils/receiptPicker.ts:27,44-50,74-97`, `mobile/app/modal/camera-capture.tsx:36-40`
-- Cause: `resolveMediaUrl('')→''` into `<Image>` (warning); no `onError/placeholder/retry`; only rewrites `http://localhost` (misses `https`, `10.0.2.2`, staging); `fileSize` undefined on Android bypasses 10MB check; `mimeType` trusted; `skipProcessing:true, exif:false` risks rotated receipts.
-- Fix: guard `uri ? <Image/> : <FileText/>`, `expo-image` `memory-disk` + `onError` state; `new URL(pathname)+apiBase`, reject non-`/storage/`; `FileSystem.getInfoAsync` fallback; allowlist `jpeg/png/webp/pdf`; EXIF normalize.
+### M8. Images: no fallback, no validation [x] (fixed 2026-09-16)
+- Files: `mobile/src/utils/imageUrl.ts`, `mobile/src/utils/imageUrl.test.ts` (new), `mobile/src/utils/receiptPicker.ts`, `mobile/app/modal/add-transaction.tsx`, `mobile/app/modal/transaction-detail.tsx`, `mobile/app/modal/camera-capture.tsx`
+- Fix applied: fortified `resolveMediaUrl()` with empty/whitespace guards, relative path prepending, and Android emulator (`10.0.2.2`) loopback rewriting; added MIME type allowlist (`ALLOWED_MIME_TYPES`) and client-side blob size check fallback for Android when `asset.fileSize` is undefined in `promptReceiptPicker()`; routed receipt picker prompts and errors through `useToastStore`; enabled `exif: true` and `skipProcessing: false` on `takePictureAsync` to preserve camera orientation; guarded `Image` components across `add-transaction.tsx` and `transaction-detail.tsx` with non-empty URI checks and fallback views. Covered by 5 unit tests in `imageUrl.test.ts`.
 
 ### M9. Destructive/loading/session UX inconsistency [x] (fixed 2026-09-16)
 - Files: `mobile/src/components/transactions/TransactionItem.tsx`, `mobile/app/(tabs)/debts.tsx`, `mobile/app/(tabs)/goals.tsx`, `mobile/app/(tabs)/accounts.tsx`, `mobile/app/(tabs)/recurring.tsx`, `mobile/app/(tabs)/more.tsx`, `mobile/app/modal/*.tsx`

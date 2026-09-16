@@ -34,9 +34,9 @@ export default function CameraCaptureModal() {
     setCapturing(true);
     try {
       const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.7,
-        exif: false,
-        skipProcessing: true,
+        quality: 0.8,
+        exif: true,
+        skipProcessing: false,
       });
       if (photo?.uri) setPhotoUri(photo.uri);
     } finally {

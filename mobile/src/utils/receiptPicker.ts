@@ -1,6 +1,7 @@
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useNetworkStore } from '../store/networkStore';
+import { useToastStore } from '../store/toastStore';
 
 export interface ReceiptFile {
   uri: string;
@@ -25,6 +26,14 @@ export interface PromptReceiptPickerOptions {
 }
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB limit (matches backend validation)
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+  'application/pdf',
+]);
 
 /**
  * Standard receipt attachment prompt across all screens.
@@ -33,30 +42,102 @@ const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB limit (matches backend val
 export async function promptReceiptPicker(options: PromptReceiptPickerOptions): Promise<void> {
   // 1. Connectivity check
   if (!useNetworkStore.getState().isConnected) {
-    Alert.alert(
-      'Offline Mode',
-      'Receipt image upload requires an active internet connection. You can attach a receipt anytime once reconnected.'
-    );
+    useToastStore.getState().showToast({
+      type: 'warning',
+      title: 'Offline Mode',
+      message: 'Receipt image upload requires an active internet connection. You can attach a receipt anytime once reconnected.',
+    });
     return;
   }
 
   // 2. Pro entitlement check
   if (options.canUploadReceipt === false) {
-    Alert.alert(
-      'Pro Feature Required',
-      'Receipt and invoice attachment is a Pro tier feature. Please upgrade your subscription to attach receipts.'
-    );
+    useToastStore.getState().showToast({
+      type: 'warning',
+      title: 'Pro Feature Required',
+      message: 'Receipt and invoice attachment is a Pro tier feature. Please upgrade your subscription to attach receipts.',
+    });
     return;
   }
 
   // 3. Selection prompt
-  Alert.alert(
-    options.title || 'Attach Receipt / Invoice',
-    options.message || 'Choose an option to attach your receipt:',
-    [
+  useToastStore.getState().showConfirm({
+    title: options.title || 'Attach Receipt / Invoice',
+    message: options.message || 'Choose an option to attach your receipt:',
+    confirmText: 'Choose from Photo Library',
+    cancelText: 'Cancel',
+    onConfirm: async () => {
+      try {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) {
+          useToastStore.getState().showToast({
+            type: 'error',
+            title: 'Permission Required',
+            message: 'Photo library permission is required to choose a receipt image.',
+          });
+          return;
+        }
+
+        const res = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          allowsEditing: true,
+          quality: 0.8,
+        });
+
+        if (!res.canceled && res.assets?.[0]) {
+          const asset = res.assets[0];
+
+          let fileSize = asset.fileSize;
+          if (fileSize == null && asset.uri) {
+            try {
+              const resp = await fetch(asset.uri);
+              const blob = await resp.blob();
+              fileSize = blob.size;
+            } catch {
+              // fallback
+            }
+          }
+
+          // Client-side file size pre-check
+          if (fileSize && fileSize > MAX_FILE_SIZE_BYTES) {
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'File Too Large',
+              message: 'Selected image exceeds the 10MB limit. Please choose a smaller photo.',
+            });
+            return;
+          }
+
+          const filename = asset.fileName || asset.uri.split('/').pop() || 'receipt.jpg';
+          const mimeType = asset.mimeType || 'image/jpeg';
+
+          if (!ALLOWED_MIME_TYPES.has(mimeType.toLowerCase())) {
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Unsupported File Format',
+              message: 'Only JPG, PNG, WEBP, and PDF receipts are supported.',
+            });
+            return;
+          }
+
+          options.onSelect({
+            uri: asset.uri,
+            filename,
+            mimeType,
+            fileSize,
+          });
+        }
+      } catch (e: any) {
+        useToastStore.getState().showToast({
+          type: 'error',
+          title: 'Error',
+          message: e.message || 'Could not access photo library.',
+        });
+      }
+    },
+    options: [
       {
         text: 'Take Photo',
-        // Directs to in-app camera (expo-camera) avoiding OEM camera intent freeze
         onPress: () => {
           options.onCameraPress();
         },
@@ -67,7 +148,11 @@ export async function promptReceiptPicker(options: PromptReceiptPickerOptions): 
           try {
             const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
             if (!perm.granted) {
-              Alert.alert('Permission Required', 'Photo library permission is required to choose a receipt image.');
+              useToastStore.getState().showToast({
+                type: 'error',
+                title: 'Permission Required',
+                message: 'Photo library permission is required to choose a receipt image.',
+              });
               return;
             }
 
@@ -80,30 +165,58 @@ export async function promptReceiptPicker(options: PromptReceiptPickerOptions): 
             if (!res.canceled && res.assets?.[0]) {
               const asset = res.assets[0];
 
+              let fileSize = asset.fileSize;
+              if (fileSize == null && asset.uri) {
+                try {
+                  const resp = await fetch(asset.uri);
+                  const blob = await resp.blob();
+                  fileSize = blob.size;
+                } catch {
+                  // fallback
+                }
+              }
+
               // Client-side file size pre-check
-              if (asset.fileSize && asset.fileSize > MAX_FILE_SIZE_BYTES) {
-                Alert.alert('File Too Large', 'Selected image exceeds the 10MB limit. Please choose a smaller photo.');
+              if (fileSize && fileSize > MAX_FILE_SIZE_BYTES) {
+                useToastStore.getState().showToast({
+                  type: 'error',
+                  title: 'File Too Large',
+                  message: 'Selected image exceeds the 10MB limit. Please choose a smaller photo.',
+                });
                 return;
               }
 
               const filename = asset.fileName || asset.uri.split('/').pop() || 'receipt.jpg';
               const mimeType = asset.mimeType || 'image/jpeg';
 
+              if (!ALLOWED_MIME_TYPES.has(mimeType.toLowerCase())) {
+                useToastStore.getState().showToast({
+                  type: 'error',
+                  title: 'Unsupported File Format',
+                  message: 'Only JPG, PNG, WEBP, and PDF receipts are supported.',
+                });
+                return;
+              }
+
               options.onSelect({
                 uri: asset.uri,
                 filename,
                 mimeType,
-                fileSize: asset.fileSize,
+                fileSize,
               });
             }
           } catch (e: any) {
-            Alert.alert('Error', e.message || 'Could not access photo library.');
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Error',
+              message: e.message || 'Could not access photo library.',
+            });
           }
         },
       },
       { text: 'Cancel', style: 'cancel' },
-    ]
-  );
+    ],
+  });
 }
 
 /**

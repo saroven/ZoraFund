@@ -375,7 +375,7 @@ export default function TransactionDetailModal() {
                 </View>
                 <ExternalLink size={16} color={colors.textMuted} />
               </TouchableOpacity>
-            ) : (
+            ) : resolveMediaUrl(transaction.receipt_url) ? (
               <TouchableOpacity onPress={() => setPreviewVisible(true)} activeOpacity={0.9}>
                 <View style={styles.imageWrapper}>
                   <Image
@@ -389,6 +389,14 @@ export default function TransactionDetailModal() {
                   </View>
                 </View>
               </TouchableOpacity>
+            ) : (
+              <View style={styles.pdfBox}>
+                <Paperclip size={24} color={colors.primary} />
+                <View style={styles.pdfDetails}>
+                  <Text style={styles.pdfTitle}>RECEIPT ATTACHED</Text>
+                  <Text style={styles.pdfSubtext}>Unable to preview image</Text>
+                </View>
+              </View>
             )
           ) : (
             <TouchableOpacity
@@ -441,11 +449,13 @@ export default function TransactionDetailModal() {
                 </TouchableOpacity>
               </View>
               <View style={styles.previewImageContainer}>
-                <Image
-                  source={{ uri: resolveMediaUrl(transaction.receipt_url), cache: 'force-cache' }}
-                  style={styles.fullScreenImage}
-                  resizeMode="contain"
-                />
+                {resolveMediaUrl(transaction.receipt_url) ? (
+                  <Image
+                    source={{ uri: resolveMediaUrl(transaction.receipt_url), cache: 'force-cache' }}
+                    style={styles.fullScreenImage}
+                    resizeMode="contain"
+                  />
+                ) : null}
               </View>
             </SafeAreaView>
           </View>

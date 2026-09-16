@@ -666,8 +666,16 @@ export default function AddTransactionModal() {
                     <View style={styles.pdfPreviewIcon}>
                       <FileText size={20} color={colors.primary} />
                     </View>
+                  ) : resolveMediaUrl(existingReceiptUrl) ? (
+                    <Image
+                      source={{ uri: resolveMediaUrl(existingReceiptUrl) }}
+                      style={styles.receiptPreviewImage}
+                      resizeMode="cover"
+                    />
                   ) : (
-                    <Image source={{ uri: resolveMediaUrl(existingReceiptUrl) }} style={styles.receiptPreviewImage} resizeMode="cover" />
+                    <View style={styles.pdfPreviewIcon}>
+                      <Paperclip size={20} color={colors.primary} />
+                    </View>
                   )}
                   <View style={styles.receiptPreviewInfo}>
                     <Text style={styles.receiptFileName} numberOfLines={1}>Attached Receipt</Text>
