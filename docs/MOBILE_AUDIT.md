@@ -131,7 +131,7 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 - Files: `mobile/src/api/hooks/useAuth.ts:14,29,44,84`, `mobile/src/services/syncWorker.ts:56-58`
 - Fix: targeted `invalidateQueries({queryKey:['dashboard']})` etc.; after sync only affected entities from `BatchSyncResponse.results[].entity`; `refetchType:'active'`.
 
-### M5. 401-only handling; fire-and-forget logout races [ ]
+### M5. 401-only handling; fire-and-forget logout races [x] (fixed 2026-09-16; per-screen 403/429/5xx copy still open)
 - Files: `mobile/src/api/client.ts:314-339`, `mobile/app/_layout.tsx:146-151` (`retry:2` retries 4xx)
 - Cause: no 403/429/`Retry-After`/5xx distinction; every 401 fires `POST /auth/logout` + `unauthorizedHandler()` → toast storm; blind `retry:2` hammers server.
 - Fix: idempotent-only exponential backoff + `Retry-After`; surface `err.status` (403 upgrade vs 429 cooldown vs 5xx retry); dedupe logout, skip server logout offline, call handler once.

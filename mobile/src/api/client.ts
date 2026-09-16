@@ -14,10 +14,23 @@ type UnauthorizedHandler = () => void;
 export interface ApiError extends Error {
   status?: number;
   errors?: Record<string, string[]> | null;
+  retryAfterMs?: number;
 }
 
 let tokenProvider: TokenProvider = () => null;
 let unauthorizedHandler: UnauthorizedHandler = () => {};
+let lastUnauthorizedAt = 0;
+const UNAUTHORIZED_DEDUPE_MS = 10 * 1000;
+
+function retryAfterMs(response: Response): number | undefined {
+  const raw = response.headers?.get?.('Retry-After');
+  if (!raw) return undefined;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const dateMs = Date.parse(raw);
+  if (Number.isFinite(dateMs)) return Math.max(0, dateMs - Date.now());
+  return undefined;
+}
 
 export function setAuthTokenProvider(fn: TokenProvider): void {
   tokenProvider = fn;
@@ -328,19 +341,21 @@ export class ZoraFundApiClient {
     }
 
     if (response.status === 401) {
-      // Fire-and-forget server token revocation (best-effort; network may be down)
-      fetch(`${this.baseUrl}/api/v1/auth/logout`, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-          ...(tokenProvider()
-            ? { Authorization: `Bearer ${tokenProvider()}` }
-            : {}),
-        },
-      }).catch(() => {});
-      // Clear local session
-      unauthorizedHandler();
+      const now = Date.now();
+      if (now - lastUnauthorizedAt > UNAUTHORIZED_DEDUPE_MS) {
+        lastUnauthorizedAt = now;
+        fetch(`${this.baseUrl}/api/v1/auth/logout`, {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            ...(tokenProvider()
+              ? { Authorization: `Bearer ${tokenProvider()}` }
+              : {}),
+          },
+        }).catch(() => {});
+        unauthorizedHandler();
+      }
       throw new Error('Your session has expired. Please log in again.');
     }
 
@@ -351,6 +366,10 @@ export class ZoraFundApiClient {
       const err = new Error(message) as ApiError;
       err.status = response.status;
       err.errors = data?.errors || null;
+      if (response.status === 429) {
+        const waitMs = retryAfterMs(response);
+        if (waitMs !== undefined) err.retryAfterMs = waitMs;
+      }
       throw err;
     }
 

@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthStore } from '../src/store/authStore';
 import { useNetworkStore } from '../src/store/networkStore';
 import { useSecurityStore } from '../src/store/securityStore';
-import { api } from '../src/api/client';
+import { api, type ApiError } from '../src/api/client';
 import { OfflineBanner } from '../src/components/common/OfflineBanner';
 import { AppLockScreen } from '../src/components/common/AppLockScreen';
 import { ForceUpdateModal } from '../src/components/common/ForceUpdateModal';
@@ -139,7 +139,13 @@ export default function RootLayout() {
       new QueryClient({
         defaultOptions: {
           queries: {
-            retry: 2,
+            retry: (failureCount, error) => {
+              const status = (error as ApiError | null)?.status;
+              if (status && status >= 400 && status < 500 && status !== 408 && status !== 429) {
+                return false;
+              }
+              return failureCount < 2;
+            },
             staleTime: 1000 * 30,
           },
         },
