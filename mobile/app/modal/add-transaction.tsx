@@ -1,4 +1,3 @@
-import React, { useState, useEffect, useCallback } from 'react';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
@@ -48,7 +47,6 @@ import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { formatCurrency } from '../../src/utils/currency';
 import { resolveMediaUrl } from '../../src/utils/imageUrl';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type TransactionKind = 'expense' | 'income' | 'transfer';
 
@@ -140,30 +138,16 @@ export default function AddTransactionModal() {
     }
   }, [existingTx, isEdit]);
 
-  // Set default selection when accounts/categories load
-  useEffect(() => {
-    if (accounts.length > 0 && !selectedAccountId) {
-      setSelectedAccountId(accounts[0].id || '');
-    }
-  }, [accounts, selectedAccountId]);
-
   const filteredCategories = categories.filter((c) => {
     if (type === 'expense') return c.type === 'expense' || !c.type;
     if (type === 'income') return c.type === 'income' || !c.type;
     return true;
   });
 
-  useEffect(() => {
-    if (filteredCategories.length > 0 && !selectedCategoryId) {
-      setSelectedCategoryId(filteredCategories[0].id || '');
-    }
-  }, [filteredCategories, selectedCategoryId]);
-
-  const currency = accounts.find((a) => a.id === (selectedAccountId || accounts[0]?.id))?.currency || 'BDT';
-
-  const selectedAccount = accounts.find((a) => a.id === (selectedAccountId || accounts[0]?.id));
+  const selectedAccount = accounts.find((a) => a.id === selectedAccountId);
+  const currency = selectedAccount?.currency || accounts[0]?.currency || 'BDT';
   const selectedToAccount = accounts.find((a) => a.id === selectedToAccountId);
-  const selectedCategory = filteredCategories.find((c) => c.id === (selectedCategoryId || filteredCategories[0]?.id));
+  const selectedCategory = filteredCategories.find((c) => c.id === selectedCategoryId);
 
   const accountSubtext = (acc: any) => {
     const provider = acc?.institution_name || acc?.provider || acc?.type?.toUpperCase() || 'ACCOUNT';
@@ -203,13 +187,13 @@ export default function AddTransactionModal() {
       return;
     }
 
-    const accountId = selectedAccountId || accounts[0]?.id;
+    const accountId = selectedAccountId;
     if (!accountId) {
-      setGeneralError('Please select a valid account.');
+      setGeneralError('Please select an account.');
       return;
     }
 
-    const catId = selectedCategoryId || filteredCategories[0]?.id;
+    const catId = selectedCategoryId || undefined;
     const selectedCategory = categories.find((c) => c.id === catId);
     const selectedToAccount = accounts.find((a) => a.id === selectedToAccountId);
 
@@ -279,7 +263,6 @@ export default function AddTransactionModal() {
       if (isEdit && params.id) {
         await updateMutation.mutateAsync({ id: params.id, payload: requestPayload });
       } else {
-        await createMutation.mutateAsync(requestPayload);
         await createMutation.mutateAsync({
           payload: requestPayload,
           idempotencyKey: idempotencyKeyRef.current,
@@ -324,14 +307,6 @@ export default function AddTransactionModal() {
 
   return (
     <ModalSheet style={styles.container}>
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={{ flex: 1 }}
-    >
-      <View style={styles.header}>
-        <View>
-          <HeaderTag label={isEdit ? 'EDIT ENTRY' : 'QUICK ENTRY'} />
-          <Text style={styles.title}>{isEdit ? 'Edit Transaction' : 'New Transaction'}</Text>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
@@ -352,12 +327,7 @@ export default function AddTransactionModal() {
             <X size={22} color={colors.textPrimary} />
           </TouchableOpacity>
         </View>
-        <TouchableOpacity style={styles.closeButton} onPress={() => router.back()}>
-          <X size={22} color={colors.textPrimary} />
-        </TouchableOpacity>
-      </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
@@ -461,7 +431,7 @@ export default function AddTransactionModal() {
                   {selectedAccount?.name || 'Select Account'}
                 </Text>
                 <Text style={styles.dropdownSubtext}>
-                  {selectedAccount ? accountSubtext(selectedAccount) : 'Tap to select account'}
+                  {selectedAccount ? accountSubtext(selectedAccount) : 'ACCOUNT • TAP TO SELECT'}
                 </Text>
               </View>
             </View>
@@ -488,7 +458,7 @@ export default function AddTransactionModal() {
                     {selectedToAccount?.name || 'Select Destination Account'}
                   </Text>
                   <Text style={styles.dropdownSubtext}>
-                    {selectedToAccount ? accountSubtext(selectedToAccount) : 'Tap to select account'}
+                    {selectedToAccount ? accountSubtext(selectedToAccount) : 'DESTINATION • TAP TO SELECT'}
                   </Text>
                 </View>
               </View>
@@ -815,7 +785,7 @@ export default function AddTransactionModal() {
             <ScrollView style={{ maxHeight: 320 }}>
               {activePicker === 'category'
                 ? filteredCategories.map((cat) => {
-                    const isSelected = (selectedCategoryId || filteredCategories[0]?.id) === cat.id;
+                    const isSelected = selectedCategoryId === cat.id;
                     return (
                       <TouchableOpacity
                         key={`picker-cat-${cat.id}`}
@@ -843,13 +813,13 @@ export default function AddTransactionModal() {
                     );
                   })
                 : (activePicker === 'toAccount'
-                    ? accounts.filter((acc) => acc.id !== (selectedAccountId || accounts[0]?.id))
+                    ? accounts.filter((acc) => !selectedAccountId || acc.id !== selectedAccountId)
                     : accounts
                   ).map((acc) => {
                     const isSelected =
                       activePicker === 'toAccount'
                         ? acc.id === selectedToAccountId
-                        : (selectedAccountId || accounts[0]?.id) === acc.id;
+                        : selectedAccountId === acc.id;
                     return (
                       <TouchableOpacity
                         key={`picker-acc-${acc.id}`}

@@ -12,9 +12,11 @@ interface DebtCardProps {
   onPress?: (debt: Debt) => void;
   onEdit?: (debt: Debt) => void;
   onDelete?: (debt: Debt) => void;
+  currency?: string;
 }
 
-export function DebtCard({ debt, onPress, onEdit, onDelete }: DebtCardProps) {
+export function DebtCard({ debt, onPress, onEdit, onDelete, currency }: DebtCardProps) {
+  const debtCurrency = currency || (debt as any).currency || (debt as any).account?.currency || 'BDT';
   const balance = Number(debt.current_balance ?? 0);
   const original = Number(debt.total_amount ?? debt.original_balance ?? balance);
 
@@ -68,7 +70,7 @@ export function DebtCard({ debt, onPress, onEdit, onDelete }: DebtCardProps) {
       <View style={styles.statsRow}>
         <View style={styles.stat}>
           <Text style={styles.statLabel}>BALANCE</Text>
-          <Text style={[styles.statValue, { color: colors.expense }]}>{formatCurrency(balance)}</Text>
+          <Text style={[styles.statValue, { color: colors.expense }]}>{formatCurrency(balance, debtCurrency)}</Text>
         </View>
         <View style={styles.stat}>
           <Text style={styles.statLabel}>APR</Text>
@@ -79,7 +81,7 @@ export function DebtCard({ debt, onPress, onEdit, onDelete }: DebtCardProps) {
         {debt.minimum_payment != null && (
           <View style={styles.stat}>
             <Text style={styles.statLabel}>MIN. PAY</Text>
-            <Text style={styles.statValue}>{formatCurrency(Number(debt.minimum_payment))}</Text>
+            <Text style={styles.statValue}>{formatCurrency(Number(debt.minimum_payment), debtCurrency)}</Text>
           </View>
         )}
         <View style={styles.stat}>

@@ -1,8 +1,6 @@
-import React, { useState } from "react";
 import React, { useState, useEffect } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
-  TouchableOpacity, Alert, KeyboardAvoidingView, Platform,
   TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ActivityIndicator,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -40,7 +38,6 @@ export default function DebtFormModal() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEdit = id != null && id !== "";
 
-  const { data: debts = [] } = useDebts();
   const { data: debts = [], isLoading: debtsLoading } = useDebts();
   const existing = debts.find((d) => d.id === id);
 
@@ -107,10 +104,6 @@ export default function DebtFormModal() {
 
   const handleSubmit = () => {
     if (isPending) return;
-    if (!name.trim()) return Alert.alert("Validation", "Name is required.");
-    if (!currentBalance || isNaN(Number(currentBalance))) {
-      return Alert.alert("Validation", "Enter a valid current balance.");
-    }
     if (!validate()) return;
 
     const basePayload: any = {
@@ -174,14 +167,6 @@ export default function DebtFormModal() {
 
   return (
     <ModalSheet style={styles.container}>
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={{ flex: 1 }}
-    >
-      <View style={styles.header}>
-        <View>
-          <HeaderTag label={isEdit ? "EDIT DEBT" : "ADD DEBT"} />
-          <Text style={styles.headerTitle}>{isEdit ? "Update Debt Account" : "New Debt Account"}</Text>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
@@ -201,19 +186,7 @@ export default function DebtFormModal() {
             <X size={22} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <X size={22} color={colors.textMuted} />
-        </TouchableOpacity>
-      </View>
 
-      <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
-        <Input
-          label="Creditor / Debt Name"
-          placeholder="e.g. BRAC Bank Credit Card, Student Loan"
-          value={name}
-          onChangeText={setName}
-          autoFocus={!isEdit}
-        />
         {isEdit && debtsLoading && !existing ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -273,7 +246,6 @@ export default function DebtFormModal() {
           label="Current Balance Owed"
           placeholder="150000"
           value={currentBalance}
-          onChangeText={setCurrentBalance}
           onChangeText={(v) => {
             setCurrentBalance(v);
             if (errors.currentBalance) setErrors((prev) => ({ ...prev, currentBalance: undefined }));

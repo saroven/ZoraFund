@@ -70,7 +70,7 @@ export default function MoreScreen() {
     setIsSyncing(true);
     try {
       const res = await api.syncDelta();
-      await queryClient.invalidateQueries();
+      await queryClient.invalidateQueries({ refetchType: 'active' });
       const formattedTime = formatDateTime(res.data.server_timestamp);
       Alert.alert(
         'Sync Complete',

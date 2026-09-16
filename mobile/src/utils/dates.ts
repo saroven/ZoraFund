@@ -37,9 +37,32 @@ export function formatDateTime(dateString?: string | null): string {
 export function formatRelativeTime(dateString: string): string {
   try {
     const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString;
     const now = new Date();
     const diffSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
 
+    // Future dates
+    if (diffSeconds < 0) {
+      const futureSeconds = Math.abs(diffSeconds);
+      if (futureSeconds < 60) {
+        return 'In a moment';
+      }
+      const futureMinutes = Math.floor(futureSeconds / 60);
+      if (futureMinutes < 60) {
+        return `In ${futureMinutes}m`;
+      }
+      const futureHours = Math.floor(futureMinutes / 60);
+      if (futureHours < 24) {
+        return `In ${futureHours}h`;
+      }
+      const futureDays = Math.floor(futureHours / 24);
+      if (futureDays < 7) {
+        return `In ${futureDays}d`;
+      }
+      return formatDate(dateString);
+    }
+
+    // Past dates
     if (diffSeconds < 60) {
       return 'Just now';
     }

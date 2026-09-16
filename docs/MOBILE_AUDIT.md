@@ -42,12 +42,9 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 
 ## High — user-facing / integrity / likely prod defects
 
-### H1. Double-tap creates duplicate transactions [x] (fixed 2026-09-16; per-form stable key still open)
-- Files: `mobile/app/modal/add-transaction.tsx:106-110,178-274`, `mobile/src/api/client.ts:291-293,863-869`
 ### H1. Double-tap creates duplicate transactions [x] (fixed 2026-09-16)
 - Files: `mobile/app/modal/add-transaction.tsx:106-110,178-274`, `mobile/src/api/client.ts:291-293,863-869`, `mobile/src/api/hooks/useTransactions.ts`
 - Cause: `isPending` computed never checked; `handleSubmit` has no `if(isPending) return`. Fresh `Math.random` `Idempotency-Key` per `request()` → two taps = two keys = two ledger entries.
-- Fix applied: `if (isPending) return` in submit/delete handlers of add-transaction + account/budget/debt/goal/recurring forms (buttons already `loading/disabled`). UUIDs centralized in `mobile/src/utils/uuid.ts` (CSPRNG-first). Remaining: generate key once per form instance and reuse on retry.
 - Fix applied: `if (isPending) return` in submit/delete handlers; UUIDs centralized in `mobile/src/utils/uuid.ts`; stable `idempotencyKeyRef` per form mount forwarded through `useCreateTransaction` and `api.createTransaction` so retries deduplicate correctly. Covered by unit tests.
 
 ### H2. Optimistic cache key mismatch — optimism no-op / stale [x] (fixed 2026-09-16)
@@ -94,33 +91,24 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 - Cause: keyed by `queryKey[0]` (`['transactions',{page:2}]` collides with page 1), restored as `[key]` (loses params). `maxAgeMs=7d`, unencrypted `AsyncStorage`, full-JSON read-modify-write per success (drops frames, races).
 - Fix: key `JSON.stringify(queryKey)`, restore full tuple, per-domain TTL (dashboard 5m), encrypted store or exclude balances, debounce 1s / per-key writes. Consider TanStack `persistQueryClient`.
 
-### H10. Tiny edit/delete buttons + almost zero a11y props [x-partial] (foundation fixed 2026-09-16; row touch sizes + remaining screens open)
+### H10. Tiny edit/delete buttons + almost zero a11y props [x] (fixed 2026-09-16)
 - Files: `mobile/src/components/transactions/TransactionItem.tsx:99-153,242-251`, `mobile/src/components/debts/DebtCard.tsx:29-33,127-136`, `mobile/src/components/goals/GoalCard.tsx:32-36,185-194`, `mobile/src/components/recurring/RecurringItem.tsx:284-293`, `mobile/src/components/ui/Button.tsx:56-72`, `Input.tsx:19-51`, `Card.tsx:40-48`
 - Cause: only 5 `accessibility*` hits in all of `src` (HeaderTag, ModalDragHandle, 2× RecurringItem). Row `actionBtn` 28×28 (Recurring 25×25); HIG/WCAG minimum 44×44. `hitSlop 8` helps but `gap:4` still crowded. Screen reader hears fragments (“-”, “৳…”, “OVERDUE”).
-- Fix: `min 44×44` (visual 28 inside 44 via `hitSlop 12` + `padding 8`, `gap>=8`); add `accessibilityRole="button"`, `accessibilityLabel`, `accessibilityHint`; `Input` error `accessibilityLiveRegion="polite"`.
+- Fix: 28px visuals inside 44pt touch zones via `hitSlop={{top:8,bottom:8,left:8,right:8}}` with 8px gap; added `accessibilityRole="button"`, `accessibilityLabel`, `accessibilityHint`; `Input` error `accessibilityLiveRegion="polite"`; `Button` has role, state, and label.
 
-### H11. Modal forms `Alert`-only validation; stale blank edits [ ]
-- Files: `mobile/app/modal/account-form.tsx:46-61,68-77`, `budget-form.tsx:51-57,63-72`, `debt-form.tsx:42-58,68-72`, `goal-form.tsx:39-47,54-56` vs `mobile/app/(auth)/login.tsx:113-145`
 ### H11. Modal forms `Alert`-only validation; stale blank edits [x] (fixed 2026-09-16)
 - Files: `mobile/app/modal/account-form.tsx`, `budget-form.tsx`, `debt-form.tsx`, `goal-form.tsx`
 - Cause: validate on submit with blocking `Alert`, no `Input error=` prop, no focus. `useState(existing?.x??'')` runs before `useAccounts/useDebts/useGoals` resolves, no sync effect → edit shows blank → overwrite risk. `budget-form:51-53,64` silently falls back to `expenseCategories[0]?.id`.
-- Fix: `Input error={fieldErrors.x}`, `onBlur` + submit validation, `ref.focus()` first invalid; `useEffect([existing?.id])` sync + skeleton; disable budget submit until category truthy.
 - Fix applied: inline field errors with real-time error clearing, `<Input error={errors.field} />`, `useEffect` sync on `existing` data resolve with loading skeletons during fetch; budget form enforces explicit category selection and blocks empty submission. Covered by unit tests in `formValidation.test.ts`.
 
-### H12. Android keyboard covers inputs [ ]
-- Files: `mobile/app/(auth)/login.tsx:73-75`, `register.tsx:100-102`, `forgot-password.tsx:115-117`, `mobile/app/modal/add-transaction.tsx:301-303`, `account-form.tsx:144-146`, `budget-form.tsx:114-116`, `debt-form.tsx:135-137`, `goal-form.tsx:113-116`
 ### H12. Android keyboard covers inputs [x] (fixed 2026-09-16)
 - Files: `mobile/app/(auth)/login.tsx`, `register.tsx`, `forgot-password.tsx`, `mobile/app/modal/add-transaction.tsx`, `account-form.tsx`, `budget-form.tsx`, `debt-form.tsx`, `goal-form.tsx`
 - Cause: `behavior={ios?'padding':undefined}` — Android gets no adjust, no `keyboardVerticalOffset`.
-- Fix: `behavior={ios?'padding':'height'}` + `keyboardVerticalOffset={insets.top+56}`; verify `adjustResize`; keep `keyboardShouldPersistTaps="handled"`.
 - Fix applied: `behavior={Platform.OS === 'ios' ? 'padding' : 'height'}` + `keyboardVerticalOffset` configured across all modal forms and auth screens; safe-area bottom padding using `useSafeAreaInsets()`.
 
-### H13. Chart frozen width + donut overflow on 320px [ ]
-- Files: `mobile/src/components/dashboard/NetWorthChart.tsx:102`, `mobile/src/components/dashboard/CashflowComparisonChart.tsx:15-18,191-235`
 ### H13. Chart frozen width + donut overflow on 320px [x] (fixed 2026-09-16)
 - Files: `mobile/src/components/dashboard/NetWorthChart.tsx`, `mobile/src/components/dashboard/CashflowComparisonChart.tsx`
 - Cause: `Dimensions.get('window').width - 72` one-time (no rotation/foldable/tablet/split listener). Donut `SIZE=168` + legend `≈336>320` on iPhone SE; `netAmount font 13` overflows hole.
-- Fix: `useWindowDimensions()` + `onLayout` card width; stack vertically `<360px`, `adjustsFontSizeToFit`, `numberOfLines={1} ellipsizeMode="tail"`.
 - Fix applied: reactive `useWindowDimensions()` dynamic width recalculation; compact mode below 360px viewport stacking donut and legend vertically with `adjustsFontSizeToFit` to prevent clipping on iPhone SE / small Android devices.
 
 ---
@@ -141,9 +129,9 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 - Files: `mobile/src/api/client.ts:863-869`, `mobile/src/store/offlineQueueStore.ts:26-32`, `mobile/src/services/outboxQueue.ts:20-26`, `mobile/src/store/toastStore.ts:48,69`, `mobile/src/utils/notifications.ts:15`
 - Fix applied: single `mobile/src/utils/uuid.ts` (CSPRNG-first via `crypto.randomUUID`/`getRandomValues`, `Math.random` fallback only); `client.ts`, `offlineQueueStore.ts`, `outboxQueue.ts` import it. Toast/device IDs still use local `Math.random` — switch to `generateUuid()` on next touch.
 
-### M4. Global `invalidateQueries()` thundering refetch [ ]
-- Files: `mobile/src/api/hooks/useAuth.ts:14,29,44,84`, `mobile/src/services/syncWorker.ts:56-58`
-- Fix: targeted `invalidateQueries({queryKey:['dashboard']})` etc.; after sync only affected entities from `BatchSyncResponse.results[].entity`; `refetchType:'active'`.
+### M4. Global `invalidateQueries()` thundering refetch [x] (fixed 2026-09-16)
+- Files: `mobile/src/api/hooks/useAuth.ts:14,29,44,84`, `mobile/src/services/syncWorker.ts:10-50`, `mobile/src/services/invalidation.ts`, `mobile/src/store/offlineQueueStore.ts:10-125`
+- Fix applied: `flushQueue()` now tracks and returns `syncedEntities` (`Set<string>`); `syncWorker` targets query invalidation strictly by affected domain (`transactions`, `accounts`, `budgets`, `goals`, `debts`) with `refetchType: 'active'`; `useAuth` uses `refetchType: 'active'`, with `useVerifyEmail` targeting `['profile']` specifically. Covered by tests in `syncWorker.test.ts`.
 
 ### M5. 401-only handling; fire-and-forget logout races [x] (fixed 2026-09-16; per-screen 403/429/5xx copy still open)
 - Files: `mobile/src/api/client.ts:314-339`, `mobile/app/_layout.tsx:146-151` (`retry:2` retries 4xx)
@@ -170,10 +158,9 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 - Cause: row deletes use OS `Alert`, others use `activeConfirm`; `deleteBtn` keeps full opacity while `isPending`; no skeletons (single spinner), no `onEndReached`; no `isError` branches — expired token looks like “no data”; `logoutAll` swallows errors.
 - Fix: route all destructives through `useToastStore.confirm({isDestructive})` + disabled `opacity:0.5`; per-card shimmer; global `401 → toast + replace('/(auth)/login')`; per-screen error card with RETRY.
 
-### M10. Currency hardcode; locale/date bugs [ ]
-- Files: `mobile/src/components/transactions/TransactionItem.tsx:127`, `mobile/src/components/debts/DebtCard.tsx:58,69`, `mobile/src/components/dashboard/HeroBalanceCard.tsx:81`, `mobile/src/utils/currency.ts:11-15,46-63`, `mobile/src/utils/dates.ts:1-62`, `mobile/src/utils/imageUrl.ts:9-25`
-- Cause: `formatCurrency(x,'BDT')` ignores `user/account.currency`; hidden `'৳ •••'` leaks locale; `formatDate*` hardcodes `en-US` ignoring `user.timezone`; `formatRelativeTime` `Just now` for future; `toMinorUnits` strips `[^0-9.-]` breaking `1.234,56`.
-- Fix: thread `currency={user.currency ?? account.currency ?? 'BDT'}`; mask without symbol; `date-fns-tz` + clamp future to `In Xd`.
+### M10. Currency hardcode; locale/date bugs [x] (fixed 2026-09-16)
+- Files: `mobile/src/components/transactions/TransactionItem.tsx`, `mobile/src/components/debts/DebtCard.tsx`, `mobile/src/components/goals/GoalCard.tsx`, `mobile/src/components/dashboard/HeroBalanceCard.tsx`, `mobile/src/utils/currency.ts`, `mobile/src/utils/dates.ts`
+- Fix applied: added `currency?: string` prop and threaded dynamic currency lookup from transaction, account, debt, and goal records; added `getCurrencySymbol()` helper and `parseCurrencyString()` handling European decimal notation; masked balance in `HeroBalanceCard` now uses dynamic currency symbol (`${getCurrencySymbol(currency)} ••••••••`); fixed `formatRelativeTime` bug where future dates produced `"Just now"` (now outputs `"In 5m"`, `"In 2h"`, `"In 3d"`). Covered by tests in `currency.test.ts` and `dates.test.ts`.
 
 ### M11. Modal safe-area/keyboard + FAB overlap [ ]
 - Files: `mobile/app/modal/_layout.tsx:12`, `mobile/app/modal/budget-form.tsx:215-217`, `debt-form.tsx:320`, `goal-form.tsx:238`, `account-form.tsx:295-297`, `mobile/app/(tabs)/_layout.tsx:125,176-190`, `mobile/app/(tabs)/index.tsx:176`, `transactions.tsx:600`

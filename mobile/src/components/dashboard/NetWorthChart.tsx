@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
 import { View, Text, StyleSheet, useWindowDimensions, TouchableOpacity } from 'react-native';
 import Svg, { Path, Defs, LinearGradient, Stop, Line, Circle, Rect } from 'react-native-svg';
 import { colors } from '../../theme/colors';
@@ -101,7 +100,6 @@ export function NetWorthChart({
   const paddingTop = 20;
   const paddingBottom = 30;
 
-  const chartWidth = Dimensions.get('window').width - 72; // Padding from card
   const chartWidth = Math.max(windowWidth - 72, 200); // Padding from card, min 200
   const chartHeight = height - paddingTop - paddingBottom;
 

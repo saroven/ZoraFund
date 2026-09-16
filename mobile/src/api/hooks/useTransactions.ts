@@ -59,7 +59,6 @@ export function useCreateTransaction() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (payload: Schemas['StoreTransactionRequest'] | FormData) => {
     mutationFn: async (args: CreateTransactionInput) => {
       const isWrapped = typeof args === 'object' && args !== null && !(args instanceof FormData) && 'payload' in args;
       const payload = isWrapped ? args.payload : args;
@@ -83,10 +82,8 @@ export function useCreateTransaction() {
           } as unknown as Transaction,
         };
       }
-      return api.createTransaction(payload);
       return api.createTransaction(payload, idempotencyKey);
     },
-    onMutate: async (newPayload) => {
     onMutate: async (args) => {
       await queryClient.cancelQueries({ queryKey: ['transactions'] });
       const previousEntries = queryClient.getQueriesData<TxPages>({ queryKey: ['transactions'] });

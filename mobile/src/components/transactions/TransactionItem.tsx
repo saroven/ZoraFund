@@ -16,6 +16,7 @@ interface TransactionItemProps {
   onEdit?: (transaction: Transaction) => void;
   onDelete?: (transaction: Transaction) => void;
   showActions?: boolean;
+  currency?: string;
 }
 
 function getTransactionKind(type?: string): 'income' | 'expense' | 'transfer' {
@@ -31,6 +32,7 @@ export function TransactionItem({
   onEdit,
   onDelete,
   showActions = true,
+  currency,
 }: TransactionItemProps) {
   const router = useRouter();
   const deleteMutation = useDeleteTransaction();
@@ -95,7 +97,8 @@ export function TransactionItem({
     kind === 'expense' ? ArrowUpRight :
     Repeat;
 
-  const rowLabel = `${kind} ${transaction.description || transaction.category?.name || 'transaction'}`;
+  const itemCurrency = currency || (transaction as any).currency || (transaction.account as any)?.currency || 'BDT';
+  const rowLabel = `${kind} ${transaction.description || transaction.category?.name || 'transaction'} ${formatCurrency(transaction.amount || 0, itemCurrency)}`;
 
   return (
     <TouchableOpacity
@@ -135,7 +138,7 @@ export function TransactionItem({
       <View style={styles.rightGroup}>
         <View style={styles.rightInfo}>
           <Text style={[styles.amount, { color: amountColor }]}>
-            {prefix}{formatCurrency(transaction.amount || 0, 'BDT')}
+            {prefix}{formatCurrency(transaction.amount || 0, itemCurrency)}
           </Text>
           {transaction.account?.name && (
             <Text style={styles.account} numberOfLines={1}>{transaction.account.name}</Text>

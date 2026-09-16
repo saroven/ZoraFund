@@ -1,4 +1,3 @@
-import React, { useState } from 'react';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -37,7 +36,6 @@ export default function BudgetFormModal() {
   const currentMonth = new Date().getMonth() + 1;
   const currentYear = new Date().getFullYear();
 
-  const { data: overview } = useBudgets(currentMonth, currentYear);
   const { data: overview, isLoading: isOverviewLoading } = useBudgets(currentMonth, currentYear);
   const { data: categories } = useCategories();
 
@@ -54,7 +52,6 @@ export default function BudgetFormModal() {
 
   const isEdit = Boolean(existingBudget?.id || params.id);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>(
-    existingBudget?.category_id || params.categoryId || expenseCategories[0]?.id || ''
     existingBudget?.category_id || params.categoryId || ''
   );
   const [amount, setAmount] = useState<string>(
@@ -75,20 +72,13 @@ export default function BudgetFormModal() {
   const deleteMutation = useDeleteBudget();
   const isPending = setMutation.isPending || deleteMutation.isPending;
 
-  const handleSubmit = () => {
-    if (isPending) return;
-    const categoryId = selectedCategoryId || expenseCategories[0]?.id;
-    if (!categoryId) {
-      return Alert.alert('Validation Error', 'Please select an expense category.');
   const validate = () => {
     const newErrors: { categoryId?: string; amount?: string } = {};
     if (!selectedCategoryId) {
       newErrors.categoryId = 'Please select an expense category.';
     }
-
     const amountNum = parseFloat(amount);
     if (isNaN(amountNum) || amountNum <= 0) {
-      return Alert.alert('Validation Error', 'Please enter a valid monthly budget amount greater than zero.');
       newErrors.amount = 'Please enter a valid monthly budget amount greater than zero.';
     }
     setErrors(newErrors);
@@ -103,7 +93,6 @@ export default function BudgetFormModal() {
 
     setMutation.mutate(
       {
-        category_id: categoryId,
         category_id: selectedCategoryId,
         amount: amountNum,
         month: currentMonth,
@@ -142,14 +131,6 @@ export default function BudgetFormModal() {
 
   return (
     <ModalSheet style={styles.container}>
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={{ flex: 1 }}
-    >
-      <View style={styles.header}>
-        <View>
-          <HeaderTag label={isEdit ? 'EDIT BUDGET' : 'NEW BUDGET'} />
-          <Text style={styles.headerTitle}>{isEdit ? 'Edit Budget Limit' : 'Set Category Budget'}</Text>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
@@ -169,29 +150,7 @@ export default function BudgetFormModal() {
             <X size={22} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <X size={22} color={colors.textMuted} />
-        </TouchableOpacity>
-      </View>
 
-      <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
-        <Text style={styles.label}>Select Category</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
-          {expenseCategories.map((cat) => {
-            const isSelected = selectedCategoryId === cat.id;
-            return (
-              <TouchableOpacity
-                key={cat.id}
-                style={[styles.pill, isSelected && styles.pillActive]}
-                onPress={() => setSelectedCategoryId(cat.id || '')}
-              >
-                <Text style={[styles.pillText, isSelected && styles.pillTextActive]}>
-                  {(cat.name ?? '').toUpperCase()}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
         {isEdit && isOverviewLoading && !existingBudget ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -231,14 +190,6 @@ export default function BudgetFormModal() {
               </Text>
             )}
 
-        <Input
-          label="Monthly Spending Limit"
-          placeholder="e.g. 15000"
-          value={amount}
-          onChangeText={setAmount}
-          keyboardType="decimal-pad"
-          autoFocus={!isEdit}
-        />
             <Input
               label="Monthly Spending Limit"
               placeholder="e.g. 15000"
@@ -252,14 +203,6 @@ export default function BudgetFormModal() {
               autoFocus={!isEdit}
             />
 
-        <Input
-          label="Notes / Strategy (optional)"
-          placeholder="Add budget notes or guidelines..."
-          value={notes}
-          onChangeText={setNotes}
-          multiline
-          numberOfLines={2}
-        />
             <Input
               label="Notes / Strategy (optional)"
               placeholder="Add budget notes or guidelines..."
@@ -269,12 +212,6 @@ export default function BudgetFormModal() {
               numberOfLines={2}
             />
 
-        <View style={styles.buttonStack}>
-          <Button
-            title={isEdit ? 'UPDATE BUDGET' : 'SET BUDGET LIMIT'}
-            onPress={handleSubmit}
-            loading={isPending}
-          />
             <View style={styles.buttonStack}>
               <Button
                 title={isEdit ? 'UPDATE BUDGET' : 'SET BUDGET LIMIT'}
@@ -282,16 +219,6 @@ export default function BudgetFormModal() {
                 loading={isPending}
               />
 
-          {isEdit && (
-            <TouchableOpacity
-              style={styles.deleteBtn}
-              onPress={handleDelete}
-              disabled={isPending}
-            >
-              <Trash2 size={16} color={colors.danger} />
-              <Text style={styles.deleteBtnText}>DELETE BUDGET LIMIT</Text>
-            </TouchableOpacity>
-          )}
               {isEdit && (
                 <TouchableOpacity
                   style={styles.deleteBtn}
@@ -303,10 +230,6 @@ export default function BudgetFormModal() {
                 </TouchableOpacity>
               )}
 
-          <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
               <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
             </View>
           </ScrollView>

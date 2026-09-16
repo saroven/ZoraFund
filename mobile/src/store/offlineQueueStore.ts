@@ -7,11 +7,16 @@ import { useNetworkStore } from './networkStore';
 
 export type { QueuedMutation };
 
+export interface FlushResult {
+  processedCount: number;
+  syncedEntities: string[];
+}
+
 interface OfflineQueueState {
   queue: QueuedMutation[];
   isFlushing: boolean;
   enqueueMutation: (mutation: Omit<QueuedMutation, 'client_id' | 'createdAt'>) => Promise<string>;
-  flushQueue: () => Promise<number>;
+  flushQueue: () => Promise<FlushResult>;
   loadQueue: () => Promise<void>;
   clearQueue: () => Promise<void>;
 }
@@ -51,8 +56,8 @@ export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({
 
   flushQueue: async () => {
     const { queue, isFlushing } = get();
-    if (queue.length === 0 || isFlushing) return 0;
-    if (!useNetworkStore.getState().isConnected) return 0;
+    if (queue.length === 0 || isFlushing) return { processedCount: 0, syncedEntities: [] };
+    if (!useNetworkStore.getState().isConnected) return { processedCount: 0, syncedEntities: [] };
 
     set({ isFlushing: true });
 
@@ -110,11 +115,19 @@ export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({
         }
       }
 
-      return processedCount;
+      const syncedEntities = Array.from(
+        new Set(
+          queue
+            .filter((q) => !remaining.some((r) => r.client_id === q.client_id))
+            .map((q) => q.entity)
+        )
+      );
+
+      return { processedCount, syncedEntities };
     } catch (e) {
       console.warn('Batch sync flush failed:', e);
       set({ isFlushing: false });
-      return 0;
+      return { processedCount: 0, syncedEntities: [] };
     }
   },
 

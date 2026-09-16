@@ -546,7 +546,6 @@ export class ZoraFundApiClient {
     return this.request<Schemas['BaseApiResponse']>('/api/v1/transactions/tags');
   }
 
-  createTransaction(payload: Schemas['StoreTransactionRequest'] | FormData) {
   createTransaction(payload: Schemas['StoreTransactionRequest'] | FormData, idempotencyKey?: string) {
     const isFormData = payload instanceof FormData;
     return this.request<Schemas['TransactionSingleResponse']>(

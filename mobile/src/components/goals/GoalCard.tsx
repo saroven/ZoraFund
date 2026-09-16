@@ -13,9 +13,11 @@ interface GoalCardProps {
   onPress?: (goal: Goal) => void;
   onEdit?: (goal: Goal) => void;
   onDelete?: (goal: Goal) => void;
+  currency?: string;
 }
 
-export function GoalCard({ goal, onPress, onEdit, onDelete }: GoalCardProps) {
+export function GoalCard({ goal, onPress, onEdit, onDelete, currency }: GoalCardProps) {
+  const goalCurrency = currency || (goal as any).currency || (goal as any).account?.currency || 'BDT';
   const current = Number(goal.current_amount ?? 0);
   const target = Number(goal.target_amount ?? 1);
   const remaining = Math.max(0, target - current);
@@ -104,14 +106,14 @@ export function GoalCard({ goal, onPress, onEdit, onDelete }: GoalCardProps) {
       {/* High-Density Figures Row */}
       <View style={styles.footerRow}>
         <Text style={styles.amountText} numberOfLines={1}>
-          <Text style={{ color: colors.primary, fontWeight: '700' }}>{formatCurrency(current)}</Text>
-          <Text style={{ color: colors.textMuted }}> / {formatCurrency(target)}</Text>
+          <Text style={{ color: colors.primary, fontWeight: '700' }}>{formatCurrency(current, goalCurrency)}</Text>
+          <Text style={{ color: colors.textMuted }}> / {formatCurrency(target, goalCurrency)}</Text>
         </Text>
 
         <View style={styles.footerRight}>
           {!isComplete && (
             <Text style={styles.remainingText} numberOfLines={1}>
-              {formatCurrency(remaining)} left
+              {formatCurrency(remaining, goalCurrency)} left
             </Text>
           )}
 

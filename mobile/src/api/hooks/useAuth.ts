@@ -13,7 +13,7 @@ export function useLogin() {
     onSuccess: async (res) => {
       if (res.data?.token && res.data?.user) {
         await setSession(res.data.token, res.data.user);
-        queryClient.invalidateQueries();
+        void queryClient.invalidateQueries({ refetchType: 'active' });
         registerDeviceToken().catch(() => {});
       }
     },
@@ -29,7 +29,7 @@ export function useRegister() {
     onSuccess: async (res) => {
       if (res.data?.token && res.data?.user) {
         await setSession(res.data.token, res.data.user);
-        queryClient.invalidateQueries();
+        void queryClient.invalidateQueries({ refetchType: 'active' });
         registerDeviceToken().catch(() => {});
       }
     },
@@ -45,7 +45,7 @@ export function useVerifyEmail() {
     onSuccess: (res) => {
       if (res.data) {
         updateUser(res.data as any);
-        queryClient.invalidateQueries();
+        void queryClient.invalidateQueries({ queryKey: ['profile'], refetchType: 'active' });
       }
     },
   });
@@ -86,7 +86,7 @@ export function useResetPassword() {
     onSuccess: async (res) => {
       if (res.data?.token && res.data?.user) {
         await setSession(res.data.token, res.data.user);
-        queryClient.invalidateQueries();
+        void queryClient.invalidateQueries({ refetchType: 'active' });
         registerDeviceToken().catch(() => {});
       }
     },

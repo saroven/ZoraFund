@@ -1,4 +1,3 @@
-import React, { useState } from 'react';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -43,7 +42,6 @@ export default function AccountFormModal() {
   const isEdit = Boolean(id);
 
   const user = useAuthStore((state) => state.user);
-  const { data: accountsData } = useAccounts();
   const { data: accountsData, isLoading: accountsLoading } = useAccounts();
   const accounts = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
   const existing = accounts.find((a) => a.id === id);
@@ -88,19 +86,14 @@ export default function AccountFormModal() {
   const deleteMutation = useDeleteAccount();
   const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
-  const handleSubmit = () => {
-    if (isPending) return;
   const validate = () => {
     const newErrors: { name?: string; initialBalance?: string } = {};
     if (!name.trim()) {
-      return Alert.alert('Validation Error', 'Account name is required.');
       newErrors.name = 'Account name is required.';
     }
-
     if (!isEdit) {
       const balanceNum = parseFloat(initialBalance);
       if (isNaN(balanceNum) || balanceNum < 0) {
-        return Alert.alert('Validation Error', 'Please enter a valid initial balance (0 or more).');
         newErrors.initialBalance = 'Please enter a valid initial balance (0 or more).';
       }
     }
@@ -180,14 +173,6 @@ export default function AccountFormModal() {
 
   return (
     <ModalSheet style={styles.container}>
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={{ flex: 1 }}
-    >
-      <View style={styles.header}>
-        <View>
-          <HeaderTag label={isEdit ? 'EDIT ACCOUNT' : 'NEW ACCOUNT'} />
-          <Text style={styles.headerTitle}>{isEdit ? 'Edit Account' : 'Add New Account'}</Text>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
@@ -207,19 +192,7 @@ export default function AccountFormModal() {
             <X size={22} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <X size={22} color={colors.textMuted} />
-        </TouchableOpacity>
-      </View>
 
-      <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
-        <Input
-          label="Account Name"
-          placeholder="e.g. Main Checking, Savings, Cash"
-          value={name}
-          onChangeText={setName}
-          autoFocus={!isEdit}
-        />
         {isEdit && accountsLoading && !existing ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -268,7 +241,6 @@ export default function AccountFormModal() {
             label="Initial Balance"
             placeholder="0.00"
             value={initialBalance}
-            onChangeText={setInitialBalance}
             onChangeText={(v) => {
               setInitialBalance(v);
               if (errors.initialBalance) setErrors((prev) => ({ ...prev, initialBalance: undefined }));

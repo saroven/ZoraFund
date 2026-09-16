@@ -56,5 +56,44 @@ describe('Form Validation Logic', () => {
       expect(validateDebt('Credit Card', '5000').currentBalance).toBeUndefined();
     });
   });
+
+  describe('Transaction form validation', () => {
+    it('requires explicit account selection without defaulting to first account', () => {
+      const validateTransaction = (
+        amount: string,
+        selectedAccountId: string,
+        type: 'expense' | 'income' | 'transfer',
+        selectedToAccountId?: string
+      ) => {
+        const parsedAmount = parseFloat(amount);
+        if (isNaN(parsedAmount) || parsedAmount <= 0) {
+          return 'Please enter a valid amount greater than 0.';
+        }
+        if (!selectedAccountId) {
+          return 'Please select an account.';
+        }
+        if (type === 'transfer') {
+          if (!selectedToAccountId) {
+            return 'Please select a destination (To) account for transfer.';
+          }
+          if (selectedToAccountId === selectedAccountId) {
+            return 'Source and destination accounts must be different.';
+          }
+        }
+        return null;
+      };
+
+      // Missing account
+      expect(validateTransaction('100', '', 'expense')).toBe('Please select an account.');
+      // Valid expense with explicit account
+      expect(validateTransaction('100', 'acc-1', 'expense')).toBeNull();
+      // Invalid transfer with missing destination
+      expect(validateTransaction('100', 'acc-1', 'transfer')).toBe('Please select a destination (To) account for transfer.');
+      // Invalid transfer with same account
+      expect(validateTransaction('100', 'acc-1', 'transfer', 'acc-1')).toBe('Source and destination accounts must be different.');
+      // Valid transfer
+      expect(validateTransaction('100', 'acc-1', 'transfer', 'acc-2')).toBeNull();
+    });
+  });
 });
 

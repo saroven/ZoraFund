@@ -1,5 +1,4 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
 import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { colors } from '../../theme/colors';
@@ -66,7 +65,6 @@ export function CashflowComparisonChart({
         </View>
       </View>
 
-      <View style={styles.donutRow}>
       <View style={[styles.donutRow, isCompact && styles.donutRowCompact]}>
         <View style={styles.donutWrap}>
           <Svg width={SIZE} height={SIZE}>
@@ -109,7 +107,6 @@ export function CashflowComparisonChart({
             )}
           </Svg>
           <View style={styles.donutCenter}>
-            <Text style={[styles.netAmount, { color: isPositive ? colors.income : colors.expense }]}>
             <Text
               style={[styles.netAmount, { color: isPositive ? colors.income : colors.expense }]}
               numberOfLines={1}
@@ -117,34 +114,28 @@ export function CashflowComparisonChart({
             >
               {formatCurrency(Math.abs(net), currency)}
             </Text>
-            <Text style={styles.netLabel}>NET {isPositive ? 'SURPLUS' : 'DEFICIT'}</Text>
             <Text style={styles.netLabel} numberOfLines={1}>
               NET {isPositive ? 'SURPLUS' : 'DEFICIT'}
             </Text>
           </View>
         </View>
 
-        <View style={styles.legend}>
-          <View style={styles.legendItem}>
         <View style={[styles.legend, isCompact && styles.legendCompact]}>
           <View style={[styles.legendItem, isCompact && styles.legendItemCompact]}>
             <View style={styles.legendDotRow}>
               <View style={[styles.dot, { backgroundColor: colors.income }]} />
               <Text style={styles.legendName}>INFLOW</Text>
             </View>
-            <Text style={[styles.legendAmount, { color: colors.income }]}>
             <Text style={[styles.legendAmount, { color: colors.income }]} numberOfLines={1}>
               {formatCurrency(monthlyIncome, currency)}
             </Text>
             <Text style={styles.legendPct}>{Math.round(incomeFrac * 100)}% of flow</Text>
           </View>
-          <View style={styles.legendItem}>
           <View style={[styles.legendItem, isCompact && styles.legendItemCompact]}>
             <View style={styles.legendDotRow}>
               <View style={[styles.dot, { backgroundColor: colors.expense }]} />
               <Text style={styles.legendName}>OUTFLOW</Text>
             </View>
-            <Text style={[styles.legendAmount, { color: colors.expense }]}>
             <Text style={[styles.legendAmount, { color: colors.expense }]} numberOfLines={1}>
               {formatCurrency(monthlyExpenses, currency)}
             </Text>

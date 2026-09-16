@@ -1,8 +1,6 @@
-import React, { useState } from "react";
 import React, { useState, useEffect } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
-  TouchableOpacity, Alert, KeyboardAvoidingView, Platform,
   TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ActivityIndicator,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -37,7 +35,6 @@ export default function GoalFormModal() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEdit = id != null && id !== "";
 
-  const { data: goals = [] } = useGoals();
   const { data: goals = [], isLoading: goalsLoading } = useGoals();
   const existing = goals.find((g) => g.id === id);
 
@@ -82,8 +79,6 @@ export default function GoalFormModal() {
 
   const handleSubmit = () => {
     if (isPending) return;
-    if (!name.trim()) return Alert.alert("Validation", "Goal name is required.");
-    if (!targetAmount || isNaN(Number(targetAmount))) return Alert.alert("Validation", "Enter a valid target amount.");
     if (!validate()) return;
 
     const payload: any = {
@@ -143,14 +138,9 @@ export default function GoalFormModal() {
     <ModalSheet style={styles.container}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
       >
-      <View style={styles.header}>
-        <View>
-          <HeaderTag label={isEdit ? "EDIT GOAL" : "NEW GOAL"} />
-          <Text style={styles.headerTitle}>{isEdit ? "Update Savings Goal" : "New Savings Goal"}</Text>
         <View style={styles.header}>
           <View>
             <HeaderTag label={isEdit ? "EDIT GOAL" : "NEW GOAL"} />
@@ -165,19 +155,7 @@ export default function GoalFormModal() {
             <X size={22} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <X size={22} color={colors.textMuted} />
-        </TouchableOpacity>
-      </View>
 
-      <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
-        <Input
-          label="Goal Name"
-          placeholder="e.g. Emergency Fund, New Car, Vacation"
-          value={name}
-          onChangeText={setName}
-          autoFocus={!isEdit}
-        />
         {isEdit && goalsLoading && !existing ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -203,14 +181,6 @@ export default function GoalFormModal() {
               autoFocus={!isEdit}
             />
 
-        <Input
-          label="Description (optional)"
-          placeholder="What are you saving for?"
-          value={description}
-          onChangeText={setDescription}
-          multiline
-          numberOfLines={2}
-        />
             <Input
               label="Description (optional)"
               placeholder="What are you saving for?"
@@ -220,13 +190,6 @@ export default function GoalFormModal() {
               numberOfLines={2}
             />
 
-        <Input
-          label="Target Amount"
-          placeholder="50000"
-          value={targetAmount}
-          onChangeText={setTargetAmount}
-          keyboardType="decimal-pad"
-        />
             <Input
               label="Target Amount"
               placeholder="50000"

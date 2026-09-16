@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { Eye, EyeOff, Plus, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react-native';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
-import { formatCurrency } from '../../utils/currency';
+import { formatCurrency, getCurrencySymbol } from '../../utils/currency';
 
 interface HeroBalanceCardProps {
   netWorth: number;
@@ -78,7 +78,7 @@ export function HeroBalanceCard({
           adjustsFontSizeToFit={true}
           minimumFontScale={0.6}
         >
-          {hideBalance ? '৳ ••••••••' : formatCurrency(netWorth, currency)}
+          {hideBalance ? `${getCurrencySymbol(currency)} ••••••••` : formatCurrency(netWorth, currency)}
         </Text>
         {!hideBalance && isPositiveCashflow && (
           <View style={styles.trendPill}>

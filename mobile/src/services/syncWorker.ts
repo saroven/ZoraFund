@@ -7,12 +7,16 @@ import { useOfflineQueueStore } from '../store/offlineQueueStore';
 let isSyncingWorkerRunning = false;
 let unsubscribeNetInfo: (() => void) | null = null;
 
+import { resolveInvalidationQueryKeys } from './invalidation';
+
+export { resolveInvalidationQueryKeys };
+
 export async function flushOutboxQueue(queryClient?: any): Promise<{ processed: number; failed: number }> {
   if (isSyncingWorkerRunning) return { processed: 0, failed: 0 };
   isSyncingWorkerRunning = true;
 
   try {
-    const processedCount = await useOfflineQueueStore.getState().flushQueue();
+    const { processedCount, syncedEntities } = await useOfflineQueueStore.getState().flushQueue();
 
     if (processedCount > 0) {
       useToastStore.getState().showToast({
@@ -22,7 +26,17 @@ export async function flushOutboxQueue(queryClient?: any): Promise<{ processed: 
       });
 
       if (queryClient) {
-        await queryClient.invalidateQueries();
+        const queryKeysToInvalidate = resolveInvalidationQueryKeys(syncedEntities);
+
+        if (queryKeysToInvalidate.length === 0) {
+          await queryClient.invalidateQueries({ refetchType: 'active' });
+        } else {
+          await Promise.all(
+            queryKeysToInvalidate.map((key) =>
+              queryClient.invalidateQueries({ queryKey: [key], refetchType: 'active' })
+            )
+          );
+        }
       }
     }
 
