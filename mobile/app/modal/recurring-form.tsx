@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, Alert, KeyboardAvoidingView, Platform, Switch,
@@ -55,6 +55,30 @@ export default function RecurringFormModal() {
   const [toAccountId, setToAccountId] = useState((existing as any)?.to_account_id ?? "");
   const [categoryId, setCategoryId] = useState((existing as any)?.category_id ?? existing?.category?.id ?? "");
 
+  // `existing` resolves async from useRecurring() — the useState initializers
+  // above run once (usually before it loads). Hydrate once per loaded rule so
+  // edit mode shows real values; the id guard keeps later refetches from
+  // clobbering in-progress user edits.
+  const hydratedId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isEdit || !existing || hydratedId.current === existing.id) return;
+    hydratedId.current = existing.id ?? null;
+    setName(existing.name ?? "");
+    setType(existing.type ?? "expense");
+    setDescription(existing.description ?? "");
+    setAmount(String(existing.amount ?? ""));
+    setFrequency((existing.frequency === 'fortnightly' ? 'biweekly' : existing.frequency) ?? "monthly");
+    setNextDueDate(existing.next_due_date ? existing.next_due_date.split('T')[0] : new Date().toISOString().split('T')[0]);
+    setEndDate(existing.end_date ? existing.end_date.split('T')[0] : "");
+    setReminderDays(String((existing as any)?.reminder_days ?? "3"));
+    setBillingDay(String((existing as any)?.billing_day ?? ""));
+    setTotalCycles(String((existing as any)?.total_cycles ?? ""));
+    setAutoRecord((existing as any)?.auto_record ?? false);
+    setAccountId((existing as any)?.account_id ?? existing?.account?.id ?? "");
+    setToAccountId((existing as any)?.to_account_id ?? "");
+    setCategoryId((existing as any)?.category_id ?? existing?.category?.id ?? "");
+  }, [isEdit, existing]);
+
   const createMutation = useCreateRecurring();
   const updateMutation = useUpdateRecurring();
   const deleteMutation = useDeleteRecurring();
@@ -87,6 +111,27 @@ export default function RecurringFormModal() {
     if (!name.trim()) return Alert.alert("Validation", "Rule name is required.");
     if (!amount || isNaN(Number(amount))) return Alert.alert("Validation", "Enter a valid amount.");
     if (!nextDueDate) return Alert.alert("Validation", "Next due date is required.");
+
+    // Mirror backend limits (Store/UpdateRecurringTransactionRequest) so users
+    // get a clear message instead of a raw 422.
+    if (reminderDays.trim() !== "") {
+      const n = Number(reminderDays);
+      if (!Number.isInteger(n) || n < 0 || n > 30) {
+        return Alert.alert("Validation", "Reminder days must be a whole number between 0 and 30.");
+      }
+    }
+    if (billingDay.trim() !== "") {
+      const n = Number(billingDay);
+      if (!Number.isInteger(n) || n < 1 || n > 31) {
+        return Alert.alert("Validation", "Billing day must be a whole number between 1 and 31.");
+      }
+    }
+    if (totalCycles.trim() !== "") {
+      const n = Number(totalCycles);
+      if (!Number.isInteger(n) || n < 1) {
+        return Alert.alert("Validation", "Total cycles must be a whole number of 1 or more.");
+      }
+    }
 
     const selectedAccId = accountId || accounts[0]?.id;
     const selectedCatId = type !== 'transfer' ? (categoryId || filteredCategories[0]?.id) : undefined;

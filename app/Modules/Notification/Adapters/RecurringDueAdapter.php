@@ -9,7 +9,11 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Bill adapter: active recurring schedules with a next_due_date in window.
+ * Bill adapter: active recurring schedules with a next_due_date at or before
+ * the window end (covers overdue + upcoming, mirroring DebtDueAdapter).
+ * Overdue manual bills keep their past next_due_date until settled, so a
+ * lower window bound would silently drop them from reminders even though
+ * ReminderService::applyRules() explicitly keeps overdue items.
  * Paused / cancelled / completed schedules never produce due items.
  */
 class RecurringDueAdapter implements Remindable
@@ -25,7 +29,6 @@ class RecurringDueAdapter implements Remindable
             ->where('user_id', $userId)
             ->where('status', 'active')
             ->whereNotNull('next_due_date')
-            ->whereDate('next_due_date', '>=', $from->toDateString())
             ->whereDate('next_due_date', '<=', $to->toDateString())
             ->with(['account:id,name', 'category:id,name'])
             ->orderBy('next_due_date')

@@ -63,6 +63,29 @@ class RemindersTest extends TestCase
         $this->assertSame('Due Soon', $due->first()->title);
     }
 
+    public function test_overdue_manual_bill_is_not_dropped_from_reminders(): void
+    {
+        // Manual (non-auto) bills keep a past next_due_date until settled —
+        // they must still surface so applyRules() can keep them as overdue.
+        $this->createRecurring([
+            'name' => 'Overdue Rent',
+            'next_due_date' => now()->subDays(5)->toDateString(),
+            'auto_record' => false,
+        ]);
+
+        $service = app(ReminderService::class);
+        $due = $service->dueForUser($this->user->id, 14)->where('type', 'bill_due');
+
+        $this->assertCount(1, $due);
+        $this->assertTrue($due->first()->isOverdue());
+
+        $service->ensureDefaultRules($this->user->id);
+        $kept = $service->applyRules($this->user->id, $due);
+        $this->assertCount(1, $kept);
+
+        $this->assertSame(1, $service->buildAndNotify($this->user->id));
+    }
+
     public function test_debt_due_adapter_surfaces_emi_and_ignores_paid_off(): void
     {
         Debt::create([
