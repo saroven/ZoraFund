@@ -576,6 +576,7 @@ class DemoDataSeeder extends Seeder
                         'reference' => $ref,
                         'metadata' => ['recurring_transaction_id' => $rt->id],
                     ]);
+                    $tx->id = Str::uuid()->toString();
                     $tx->user_id = $user->id;
                     $tx->save();
                 }
@@ -595,6 +596,7 @@ class DemoDataSeeder extends Seeder
                     'reference' => $ref,
                     'metadata' => ['recurring_transaction_id' => $rt->id],
                 ]);
+                $tx->id = Str::uuid()->toString();
                 $tx->user_id = $user->id;
                 $tx->save();
             }
