@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ActivityIndicator,
   StyleSheet,
@@ -17,6 +16,7 @@ import { useVerifyEmail, useResendVerification } from '../../src/api/hooks/useAu
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
+import { OtpInput } from '../../src/components/ui/OtpInput';
 
 export default function VerifyEmailScreen() {
   const router = useRouter();
@@ -26,15 +26,13 @@ export default function VerifyEmailScreen() {
   
   const targetEmail = params.email || storeUser?.email || 'user@example.com';
   
-  const [code, setCode] = useState<string[]>(['', '', '', '', '', '']);
+  const [code, setCode] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
 
   const verifyMutation = useVerifyEmail();
   const resendMutation = useResendVerification();
-
-  const inputRefs = useRef<Array<TextInput | null>>([]);
 
   // Check if user is already verified
   useEffect(() => {
@@ -52,29 +50,8 @@ export default function VerifyEmailScreen() {
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
-  const handleDigitChange = (text: string, index: number) => {
-    const cleaned = text.replace(/[^0-9]/g, '');
-    const newCode = [...code];
-    newCode[index] = cleaned;
-    setCode(newCode);
-
-    setErrorMessage('');
-    setSuccessMessage('');
-
-    // Auto-advance cursor to next digit
-    if (cleaned && index < 5) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleKeyPress = (e: any, index: number) => {
-    if (e.nativeEvent.key === 'Backspace' && !code[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  };
-
-  const handleVerify = () => {
-    const fullCode = code.join('');
+  const handleVerify = (providedCode?: string) => {
+    const fullCode = (providedCode || code).trim();
     if (fullCode.length < 6) {
       setErrorMessage('Please enter the full 6-digit verification code.');
       return;
@@ -185,30 +162,23 @@ export default function VerifyEmailScreen() {
 
           {/* 6-Digit OTP Boxes */}
           <Text style={styles.inputLabel}>6-DIGIT VERIFICATION CODE</Text>
-          <View style={styles.otpRow}>
-            {code.map((digit, index) => (
-              <TextInput
-                key={index}
-                ref={(el) => (inputRefs.current[index] = el)}
-                style={[
-                  styles.otpInput,
-                  digit ? styles.otpInputActive : null,
-                ]}
-                value={digit}
-                onChangeText={(text) => handleDigitChange(text, index)}
-                onKeyPress={(e) => handleKeyPress(e, index)}
-                keyboardType="number-pad"
-                maxLength={1}
-                selectTextOnFocus
-                accessibilityLabel={`Digit ${index + 1}`}
-              />
-            ))}
-          </View>
+          <OtpInput
+            value={code}
+            onChange={(next) => {
+              setCode(next);
+              setErrorMessage('');
+              setSuccessMessage('');
+            }}
+            onComplete={(fullCode) => handleVerify(fullCode)}
+            error={Boolean(errorMessage)}
+            disabled={verifyMutation.isPending}
+            autoFocus
+          />
 
           {/* Verification CTA */}
           <TouchableOpacity
             style={[styles.submitButton, verifyMutation.isPending && styles.buttonDisabled]}
-            onPress={handleVerify}
+            onPress={() => handleVerify()}
             disabled={verifyMutation.isPending}
             activeOpacity={0.85}
           >
@@ -386,42 +356,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     textAlign: 'center',
   },
-  otpRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 24,
-    width: '100%',
-  },
-  otpInput: {
-    flex: 1,
-    minWidth: 0,
-    height: 48,
-    backgroundColor: '#070B12',
-    borderWidth: 1.5,
-    borderColor: '#1E293B',
-    borderRadius: 8,
-    textAlign: 'center',
-    fontSize: 18,
-    fontWeight: '800',
-    color: colors.textPrimary,
-    fontFamily: typography.mono,
-    paddingHorizontal: 0,
-    paddingVertical: 0,
-  },
-  otpInputActive: {
-    borderColor: colors.primary,
-    backgroundColor: 'rgba(16, 185, 129, 0.08)',
-  },
   submitButton: {
     height: 48,
     backgroundColor: colors.primary,
-    borderRadius: 8,
+    borderRadius: 2,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: `0px 4px 8px ${colors.primary}40`,
-    elevation: 4,
   },
   buttonDisabled: {
     opacity: 0.6,

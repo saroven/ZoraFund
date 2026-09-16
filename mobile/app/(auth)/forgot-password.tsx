@@ -7,13 +7,14 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, KeyRound, Mail, AlertCircle, Eye, EyeOff, Shield, CheckCircle2 } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
+import { OtpInput } from '../../src/components/ui/OtpInput';
 import { useForgotPassword, useResetPassword } from '../../src/api/hooks/useAuth';
+import { useToastStore } from '../../src/store/toastStore';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
@@ -35,8 +36,9 @@ export default function ForgotPasswordScreen() {
   const handleRequestOtp = () => {
     setFieldErrors({});
     setGeneralError(null);
+
     if (!email.trim()) {
-      setFieldErrors({ email: 'Please enter your account email address.' });
+      setFieldErrors({ email: 'Please enter your account email.' });
       return;
     }
 
@@ -44,7 +46,11 @@ export default function ForgotPasswordScreen() {
       { email: email.trim() },
       {
         onSuccess: (res) => {
-          Alert.alert('Code Sent', res.message || 'Check your email for the 6-digit OTP code.');
+          useToastStore.getState().showToast({
+            type: 'success',
+            title: 'Code Sent',
+            message: res.message || 'Check your email for the 6-digit OTP code.',
+          });
           if (res.data?.dev_otp) {
             setCode(res.data.dev_otp);
           }
@@ -53,9 +59,11 @@ export default function ForgotPasswordScreen() {
         onError: (err: any) => {
           const msg = err.message || 'Could not send reset code.';
           setGeneralError(msg);
-          if (Platform.OS !== 'web') {
-            Alert.alert('Request Failed', msg);
-          }
+          useToastStore.getState().showToast({
+            type: 'error',
+            title: 'Request Failed',
+            message: msg,
+          });
         },
       }
     );
@@ -88,10 +96,13 @@ export default function ForgotPasswordScreen() {
       },
       {
         onSuccess: () => {
-          Alert.alert('Password Reset Successful', 'Your password has been updated. Please sign in with your new credentials.', [
-            { text: 'Later', style: 'cancel' },
-            { text: 'Sign In Now', onPress: () => router.replace('/(auth)/login') },
-          ]);
+          useToastStore.getState().showConfirm({
+            title: 'Password Reset Successful',
+            message: 'Your password has been updated. Please sign in with your new credentials.',
+            confirmText: 'Sign In Now',
+            cancelText: 'Later',
+            onConfirm: () => router.replace('/(auth)/login'),
+          });
         },
         onError: (err: any) => {
           if (err.errors) {
@@ -103,9 +114,11 @@ export default function ForgotPasswordScreen() {
           }
           const msg = err.message || 'Invalid verification code or password.';
           setGeneralError(msg);
-          if (Platform.OS !== 'web') {
-            Alert.alert('Reset Failed', msg);
-          }
+          useToastStore.getState().showToast({
+            type: 'error',
+            title: 'Reset Failed',
+            message: msg,
+          });
         },
       }
     );
@@ -187,15 +200,23 @@ export default function ForgotPasswordScreen() {
             </>
           ) : (
             <>
-              <Input
-                label="6-Digit Verification Code"
-                placeholder="123456"
-                keyboardType="number-pad"
-                maxLength={6}
+              <Text style={styles.inputLabel}>6-DIGIT VERIFICATION CODE</Text>
+              <OtpInput
                 value={code}
-                onChangeText={setCode}
-                error={fieldErrors.code}
+                onChange={(next) => {
+                  setCode(next);
+                  if (fieldErrors.code) {
+                    setFieldErrors((prev) => ({ ...prev, code: '' }));
+                  }
+                }}
+                error={Boolean(fieldErrors.code)}
+                autoFocus
               />
+              {fieldErrors.code ? (
+                <Text style={styles.errorText} accessibilityLiveRegion="polite">
+                  {fieldErrors.code}
+                </Text>
+              ) : null}
 
               <Input
                 label="New Password"
@@ -340,14 +361,24 @@ const styles = StyleSheet.create({
 
   // ── Form Card ──────────────────────────────────────────────────────
   formCard: {
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.surface,
     borderWidth: 1.5,
-    borderColor: '#1E293B',
-    borderRadius: 4,
+    borderColor: colors.borderStrong,
+    borderRadius: 2,
     padding: 22,
     marginBottom: 20,
-    boxShadow: '0px 10px 16px #00000066',
-    elevation: 10,
+  },
+  inputLabel: {
+    ...typography.monoPrimary.label,
+    color: colors.textMuted,
+    marginBottom: 6,
+    letterSpacing: 1.2,
+  },
+  errorText: {
+    ...typography.body.sm,
+    color: colors.danger,
+    marginTop: -4,
+    marginBottom: 12,
   },
   errorBanner: {
     flexDirection: 'row',

@@ -165,10 +165,9 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 - Files: `mobile/src/theme/layout.ts` (new), `mobile/app/(tabs)/*.tsx`, `mobile/app/modal/*.tsx`
 - Fix applied: created centralized `layout.ts` defining canonical tab bar, FAB, and `TAB_SCROLL_PADDING_BOTTOM` constants; standardized bottom scroll padding across all 8 tab screens to eliminate FAB overlap; added `useSafeAreaInsets` dynamic padding (`paddingBottom: Math.max(insets.bottom + 20, 32)` or bottom bar safe insets) across all modal forms and detail sheets; standardized `KeyboardAvoidingView` behavior (`behavior={Platform.OS === 'ios' ? 'padding' : 'height'}` with vertical offset).
 
-### M12. OTP split + search double-narrow [ ]
-- Files: `mobile/app/(auth)/verify-email.tsx:55-68,188-206,308-417`, `mobile/app/(auth)/forgot-password.tsx:189-197`, `mobile/app/(tabs)/transactions.tsx:95-124,379-390`
-- Cause: 6-box vs 1-box; `newCode[index]=cleaned` drops paste (`"123456"` into one box); no `autoFocus`/`textContentType='oneTimeCode'`/auto-verify; radius `8` vs system `2`. Transactions sends `search` to API AND filters locally.
-- Fix: unify 6-box with paste-split, autofocus, `oneTimeCode`, auto-verify at 6; server OR client filter + `CLEAR/RESET` CTA.
+### M12. OTP split + search double-narrow [x] (fixed 2026-09-16)
+- Files: `mobile/src/utils/otp.ts` (new), `mobile/src/utils/otp.test.ts` (new), `mobile/src/components/ui/OtpInput.tsx` (new), `mobile/app/(auth)/verify-email.tsx`, `mobile/app/(auth)/forgot-password.tsx`, `mobile/app/(tabs)/transactions.tsx`
+- Fix applied: created unified neobrutalist `OtpInput` component with automatic paste detection and digit distribution (e.g. pasting `"123456"` or formatted `"849-201"` distributes cleanly across all 6 boxes instead of filling a single box), backspace retreat, `textContentType="oneTimeCode"` + `autoComplete="one-time-code"` for SMS autofill, and automatic submit on completion; unified `verify-email.tsx` and `forgot-password.tsx` to use `OtpInput` with system design tokens; verified `transactions.tsx` uses single-source server pagination without client double-filtering, with one-tap search clearing and empty state reset CTA. Covered by 9 unit tests in `otp.test.ts`.
 
 ### M13. Platform divergence [ ]
 - Files: `mobile/src/components/ui/DatePicker.tsx:247-289,313-330`, `mobile/app/modal/add-transaction.tsx:1304-1312`, `mobile/app/(auth)/login.tsx:266-267`, `mobile/app/modal/camera-capture.tsx:97,125`, `mobile/src/components/ui/Dropdown.tsx:91-93`
