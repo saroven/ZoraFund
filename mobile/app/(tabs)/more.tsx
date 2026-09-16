@@ -60,7 +60,7 @@ export default function MoreScreen() {
   const logoutMutation = useLogout();
   const deleteAccountMutation = useDeleteAccount();
 
-  const { isBiometricsEnabled, setBiometricsEnabled, isBiometricsSupported, userPin, setUserPin } = useSecurityStore();
+  const { isBiometricsEnabled, setBiometricsEnabled, isBiometricsSupported, hasPin, setUserPin } = useSecurityStore();
 
   const [isSyncing, setIsSyncing] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -283,7 +283,7 @@ export default function MoreScreen() {
               <View>
                 <Text style={styles.menuItemText}>Security PIN Code</Text>
                 <Text style={styles.menuItemSubtext}>
-                  {userPin ? '4-digit PIN configured' : 'Not configured'}
+                  {hasPin ? '4-digit PIN configured' : 'Not configured'}
                 </Text>
               </View>
             </View>

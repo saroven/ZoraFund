@@ -2,13 +2,17 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
+import * as Crypto from 'expo-crypto';
+import { generateUuid } from '../utils/uuid';
 
 interface SecurityState {
   isBiometricsEnabled: boolean;
   isBiometricsSupported: boolean;
   isAppLocked: boolean;
   isAuthenticating: boolean;
-  userPin: string | null;
+  hasPin: boolean;
+  failedPinAttempts: number;
+  pinLockedUntil: number | null;
   initializeSecurity: () => Promise<void>;
   setBiometricsEnabled: (enabled: boolean) => Promise<void>;
   setUserPin: (pin: string | null) => Promise<void>;
@@ -16,11 +20,30 @@ interface SecurityState {
   unlockApp: () => void;
   resetSecurity: () => Promise<void>;
   authenticateWithBiometrics: () => Promise<boolean>;
-  verifyPin: (enteredPin: string) => boolean;
+  verifyPin: (enteredPin: string) => Promise<boolean>;
 }
 
 const BIOMETRICS_KEY = 'zorafund_biometrics_enabled';
 const PIN_KEY = 'zorafund_user_pin';
+const PIN_SALT_PREFIX = 'v1';
+
+const MAX_PIN_ATTEMPTS = 10;
+const BASE_PIN_LOCK_MS = 30 * 1000;
+const MAX_PIN_LOCK_MS = 5 * 60 * 1000;
+
+type PinCredential = string | null;
+
+async function hashPin(pin: string, salt: string): Promise<string> {
+  const digest = await Crypto.digestStringAsync(
+    Crypto.CryptoDigestAlgorithm.SHA256,
+    `${salt}:${pin}`
+  );
+  return `${PIN_SALT_PREFIX}$${salt}$${digest}`;
+}
+
+function isHashedCredential(credential: PinCredential): boolean {
+  return Boolean(credential && credential.split('$').length === 3);
+}
 
 const storage = {
   async getItem(key: string): Promise<string | null> {
@@ -69,12 +92,16 @@ const storage = {
   },
 };
 
+let cachedPinCredential: PinCredential = null;
+
 export const useSecurityStore = create<SecurityState>((set, get) => ({
   isBiometricsEnabled: false,
   isBiometricsSupported: false,
   isAppLocked: false,
   isAuthenticating: false,
-  userPin: null,
+  hasPin: false,
+  failedPinAttempts: 0,
+  pinLockedUntil: null,
 
   initializeSecurity: async () => {
     try {
@@ -84,6 +111,7 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
 
       const enabledStr = await storage.getItem(BIOMETRICS_KEY);
       const savedPin = await storage.getItem(PIN_KEY);
+      cachedPinCredential = savedPin;
 
       // A stale ON flag can exist from before (toggle had no hardware guard):
       // treat as disabled and persist the correction on unsupported devices.
@@ -95,7 +123,9 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       set({
         isBiometricsSupported: supported,
         isBiometricsEnabled: isEnabled,
-        userPin: savedPin,
+        hasPin: Boolean(savedPin),
+        failedPinAttempts: 0,
+        pinLockedUntil: null,
         // Only lock when an unlock method actually exists — otherwise a
         // stale biometric flag (e.g. fingerprints removed from OS settings)
         // with no PIN would brick the app with no way to unlock.
@@ -112,17 +142,21 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
   },
 
   setUserPin: async (pin: string | null) => {
-    set({ userPin: pin });
     if (pin) {
-      await storage.setItem(PIN_KEY, pin);
+      const credential = await hashPin(pin, generateUuid());
+      cachedPinCredential = credential;
+      await storage.setItem(PIN_KEY, credential);
+      set({ hasPin: true, failedPinAttempts: 0, pinLockedUntil: null });
     } else {
+      cachedPinCredential = null;
       await storage.deleteItem(PIN_KEY);
+      set({ hasPin: false, failedPinAttempts: 0, pinLockedUntil: null });
     }
   },
 
   lockApp: () => {
-    const { isBiometricsEnabled, isBiometricsSupported, userPin } = get();
-    if ((isBiometricsEnabled && isBiometricsSupported) || userPin) {
+    const { isBiometricsEnabled, isBiometricsSupported, hasPin } = get();
+    if ((isBiometricsEnabled && isBiometricsSupported) || hasPin) {
       set({ isAppLocked: true });
     }
   },
@@ -137,12 +171,15 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
     // (old PIN) would still guard — and unlock — the next account.
     await storage.deleteItem(BIOMETRICS_KEY);
     await storage.deleteItem(PIN_KEY);
+    cachedPinCredential = null;
     set({
       isBiometricsEnabled: false,
       isBiometricsSupported: false,
       isAppLocked: false,
       isAuthenticating: false,
-      userPin: null,
+      hasPin: false,
+      failedPinAttempts: 0,
+      pinLockedUntil: null,
     });
   },
 
@@ -198,12 +235,46 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
     }
   },
 
-  verifyPin: (enteredPin: string) => {
-    const { userPin } = get();
-    if (userPin && enteredPin === userPin) {
-      set({ isAppLocked: false });
+  verifyPin: async (enteredPin: string) => {
+    const { pinLockedUntil, failedPinAttempts } = get();
+    if (pinLockedUntil && Date.now() < pinLockedUntil) return false;
+
+    let credential = cachedPinCredential;
+    if (credential === null) {
+      credential = await storage.getItem(PIN_KEY);
+      cachedPinCredential = credential;
+    }
+    if (!credential) return false;
+
+    let matched = false;
+    if (isHashedCredential(credential)) {
+      const [, salt, expected] = credential.split('$');
+      const digest = await Crypto.digestStringAsync(
+        Crypto.CryptoDigestAlgorithm.SHA256,
+        `${salt}:${enteredPin}`
+      );
+      matched = digest === expected;
+    } else if (enteredPin === credential) {
+      matched = true;
+      const migrated = await hashPin(enteredPin, generateUuid());
+      cachedPinCredential = migrated;
+      await storage.setItem(PIN_KEY, migrated);
+    }
+
+    if (matched) {
+      set({ isAppLocked: false, failedPinAttempts: 0, pinLockedUntil: null });
       return true;
     }
+
+    const attempts = failedPinAttempts + 1;
+    if (attempts >= MAX_PIN_ATTEMPTS) {
+      await get().resetSecurity();
+      return false;
+    }
+    set({
+      failedPinAttempts: attempts,
+      pinLockedUntil: Date.now() + Math.min(BASE_PIN_LOCK_MS * 2 ** (attempts - 1), MAX_PIN_LOCK_MS),
+    });
     return false;
   },
 }));

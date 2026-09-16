@@ -3,14 +3,7 @@ import { useToastStore } from '../store/toastStore';
 import { useNetworkStore } from '../store/networkStore';
 import { useOfflineQueueStore } from '../store/offlineQueueStore';
 
-/**
- * Sync worker — single-queue delegation.
- *
- * There is exactly one offline queue: `useOfflineQueueStore` (AsyncStorage,
- * `BatchSyncRequest {mutations}` shape matching the backend contract).
- * The legacy SQLite `outboxQueue` (`{transactions}` payload) is deprecated
- * and has no writers; this worker never sends that shape.
- */
+/** Single offline queue: `useOfflineQueueStore`. The SQLite outbox is deprecated. */
 let isSyncingWorkerRunning = false;
 let unsubscribeNetInfo: (() => void) | null = null;
 
@@ -47,10 +40,8 @@ export function initSyncWorker(queryClient?: any): () => void {
   // 1. Initial attempt to flush queue on app start
   void flushOutboxQueue(queryClient);
 
-  // 2. NetInfo network reconnection listener. Refreshes the network store
-  // from the fresh event first so the flush below never reads a stale
-  // `isConnected` value (listener ordering vs `networkStore` is not
-  // guaranteed).
+  // 2. NetInfo reconnection listener. Syncs the network store first so the
+  // flush below never reads a stale `isConnected` value.
   if (!unsubscribeNetInfo) {
     unsubscribeNetInfo = NetInfo.addEventListener((state) => {
       useNetworkStore

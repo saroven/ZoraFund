@@ -8,11 +8,7 @@ import { typography } from '../../theme/typography';
 const ALLOWED_HOSTS = ['play.google.com', 'apps.apple.com', 'zorafund.com'];
 const FALLBACK_URL = 'https://zorafund.com';
 
-/**
- * Mandatory-update gate. Rendered directly — never via `Alert.alert` — so
- * the `Alert` polyfill (`utils/alertPolyfill`) cannot downgrade it to a
- * dismissible toast. Non-dismissable: no cancel, Android back is ignored.
- */
+/** Mandatory-update gate. Never route through `Alert.alert` (see alertPolyfill). */
 export function sanitizeUpdateUrl(rawUrl: string | null | undefined): string {
   try {
     if (!rawUrl) return FALLBACK_URL;

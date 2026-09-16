@@ -1,8 +1,4 @@
-/**
- * Single UUID helper — replaces the 3+ copy-pasted `Math.random` v4 snippets.
- * Uses CSPRNG when available (`crypto.randomUUID` / `crypto.getRandomValues`),
- * falls back to `Math.random` only on engines without WebCrypto (old Hermes).
- */
+/** CSPRNG-first UUID; `Math.random` fallback only without WebCrypto. */
 export function generateUuid(): string {
   try {
     const g = globalThis as unknown as {

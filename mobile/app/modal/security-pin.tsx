@@ -21,10 +21,10 @@ import { typography } from '../../src/theme/typography';
 
 export default function SecurityPinModal() {
   const router = useRouter();
-  const { userPin, setUserPin } = useSecurityStore();
+  const { hasPin, setUserPin } = useSecurityStore();
 
-  const [pin, setPin] = useState(userPin || '');
-  const [confirmPin, setConfirmPin] = useState(userPin || '');
+  const [pin, setPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const handleSave = async () => {
@@ -81,7 +81,7 @@ export default function SecurityPinModal() {
       <View style={styles.header}>
         <View>
           <HeaderTag label="SECURITY & PRIVACY" />
-          <Text style={styles.headerTitle}>{userPin ? 'Update Security PIN' : 'Set Security PIN'}</Text>
+          <Text style={styles.headerTitle}>{hasPin ? 'Update Security PIN' : 'Set Security PIN'}</Text>
         </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <X size={22} color={colors.textMuted} />
@@ -130,12 +130,12 @@ export default function SecurityPinModal() {
         />
 
         <Button
-          title={userPin ? 'UPDATE SECURITY PIN' : 'SAVE SECURITY PIN'}
+          title={hasPin ? 'UPDATE SECURITY PIN' : 'SAVE SECURITY PIN'}
           onPress={handleSave}
           style={{ marginTop: 8 }}
         />
 
-        {userPin ? (
+        {hasPin ? (
           <Button
             title="DISABLE & REMOVE PIN"
             variant="danger"

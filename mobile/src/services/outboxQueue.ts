@@ -4,12 +4,7 @@ import { generateUuid } from '../utils/uuid';
 
 export { generateUuid };
 
-/**
- * @deprecated No writers remain. The single offline queue is
- * `useOfflineQueueStore` (AsyncStorage, `BatchSyncRequest {mutations}`
- * shape). `syncWorker` delegates to that store. This SQLite outbox is kept
- * only until a DB migration drops `outbox_mutations` — do not enqueue here.
- */
+/** @deprecated No writers remain. Use `useOfflineQueueStore`. Pending DB migration. */
 
 export interface OutboxItem {
   id: string;

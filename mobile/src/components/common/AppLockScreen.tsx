@@ -15,10 +15,13 @@ import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 
 export function AppLockScreen() {
-  const { isAppLocked, isBiometricsEnabled, isBiometricsSupported, isAuthenticating, userPin, authenticateWithBiometrics, verifyPin, unlockApp } = useSecurityStore();
+  const { isAppLocked, isBiometricsEnabled, isBiometricsSupported, isAuthenticating, hasPin, pinLockedUntil, authenticateWithBiometrics, verifyPin, unlockApp } = useSecurityStore();
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
   const promptTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const verifying = useRef(false);
+  const locked = pinLockedUntil !== null && Date.now() < pinLockedUntil;
 
   useEffect(() => {
     if (!isAppLocked || !isBiometricsEnabled || Platform.OS === 'web') return;
@@ -42,25 +45,29 @@ export function AppLockScreen() {
 
     return () => {
       if (promptTimer.current) clearTimeout(promptTimer.current);
+      if (clearTimer.current) clearTimeout(clearTimer.current);
       sub.remove();
     };
   }, [isAppLocked, isBiometricsEnabled]);
 
   if (!isAppLocked) return null;
 
-  const handleKeyPress = (num: string) => {
-    if (pinInput.length < 4) {
-      const nextPin = pinInput + num;
-      setPinInput(nextPin);
-      setPinError(false);
+  const handleKeyPress = async (num: string) => {
+    if (pinInput.length >= 4 || verifying.current || locked) return;
+    const nextPin = pinInput + num;
+    setPinInput(nextPin);
+    setPinError(false);
 
-      if (nextPin.length === 4) {
-        if (verifyPin(nextPin)) {
-          setPinInput('');
-        } else {
-          setPinError(true);
-          setTimeout(() => setPinInput(''), 400);
-        }
+    if (nextPin.length === 4) {
+      verifying.current = true;
+      const ok = await verifyPin(nextPin).catch(() => false);
+      verifying.current = false;
+      if (ok) {
+        setPinInput('');
+      } else {
+        setPinError(true);
+        if (clearTimer.current) clearTimeout(clearTimer.current);
+        clearTimer.current = setTimeout(() => setPinInput(''), 400);
       }
     }
   };
@@ -89,8 +96,7 @@ export function AppLockScreen() {
         <Text style={styles.title}>Authentication Required</Text>
         <Text style={styles.subtitle}>Confirm your identity to access financial records</Text>
 
-        {/* PIN Dot Indicators if PIN is configured */}
-        {userPin ? (
+        {hasPin ? (
           <View style={styles.pinSection}>
             <View style={styles.pinDotsRow}>
               {[0, 1, 2, 3].map((idx) => (
@@ -104,7 +110,11 @@ export function AppLockScreen() {
                 />
               ))}
             </View>
-            {pinError && <Text style={styles.errorText}>INCORRECT PIN — TRY AGAIN</Text>}
+            {pinError && (
+              <Text style={styles.errorText}>
+                {locked ? 'TOO MANY ATTEMPTS — TRY AGAIN SOON' : 'INCORRECT PIN — TRY AGAIN'}
+              </Text>
+            )}
 
             {/* Keypad */}
             <View style={styles.keypadGrid}>
