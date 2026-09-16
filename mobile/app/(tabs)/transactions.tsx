@@ -21,6 +21,7 @@ import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
+import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 import { formatCurrency } from '../../src/utils/currency';
 import { DatePicker } from '../../src/components/ui/DatePicker';
 
@@ -613,7 +614,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
   },
-  listContent: { padding: 16, paddingBottom: 110 },
+  listContent: { padding: 16, paddingBottom: TAB_SCROLL_PADDING_BOTTOM },
   summaryCard: {
     padding: 12,
     marginBottom: 12,

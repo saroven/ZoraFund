@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
-  TouchableOpacity, Alert, KeyboardAvoidingView, Platform,
+  TouchableOpacity, KeyboardAvoidingView, Platform,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
 import { useUpdateProfile, useProfile } from "../../src/api/hooks/useProfile";
 import { getErrorMessage } from "../../src/utils/errorMessage";
@@ -12,11 +13,13 @@ import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from "../../src/theme/colors";
+import { useToastStore } from "../../src/store/toastStore";
 
 const CURRENCIES = ["BDT", "USD", "EUR", "GBP", "INR", "SGD", "AED"];
 
 export default function EditProfileModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const userFromStore = useAuthStore((s) => s.user);
   const { data: liveProfile } = useProfile();
   const user = liveProfile || userFromStore;
@@ -33,33 +36,55 @@ export default function EditProfileModal() {
   }, [user?.name, (user as any)?.currency]);
 
   const handleSubmit = () => {
-    if (!name.trim()) return Alert.alert("Validation", "Name is required.");
+    if (!name.trim()) {
+      return useToastStore.getState().showToast({
+        type: "warning",
+        title: "Validation",
+        message: "Name is required.",
+      });
+    }
     updateMutation.mutate(
       { name: name.trim(), currency },
       {
         onSuccess: () => {
-          Alert.alert("Success", "Profile updated.");
+          useToastStore.getState().showToast({
+            type: "success",
+            title: "Profile Updated",
+            message: "Profile was updated successfully.",
+          });
           router.back();
         },
-        onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to update profile.")),
+        onError: (e: any) =>
+          useToastStore.getState().showToast({
+            type: "error",
+            title: "Update Failed",
+            message: getErrorMessage(e, "Failed to update profile."),
+          }),
       }
     );
   };
 
   return (
     <ModalSheet style={styles.container}>
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={{ flex: 1 }}
-    >
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Edit Profile</Text>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <X size={22} color={colors.textMuted} />
-        </TouchableOpacity>
-      </View>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
+        style={{ flex: 1 }}
+      >
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Edit Profile</Text>
+          <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <X size={22} color={colors.textMuted} />
+          </TouchableOpacity>
+        </View>
 
-      <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[
+            styles.form,
+            { paddingBottom: Math.max(insets.bottom + 20, 32) },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
         <Input
           label="Full Name"
           placeholder="Your name"

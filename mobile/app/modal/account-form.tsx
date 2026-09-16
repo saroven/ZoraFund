@@ -23,6 +23,7 @@ import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { useToastStore } from '../../src/store/toastStore';
 
 type AccountType = 'bank' | 'wallet' | 'cash' | 'credit_card' | string;
 
@@ -152,23 +153,30 @@ export default function AccountFormModal() {
 
   const handleDelete = () => {
     if (!id || isPending) return;
-    Alert.alert(
-      'Delete Account',
-      'Are you sure you want to delete this account? All associated transaction records will be preserved.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            deleteMutation.mutate(id, {
-              onSuccess: () => router.back(),
-              onError: (err: any) => Alert.alert('Error', err.message || 'Failed to delete account.'),
+    useToastStore.getState().showConfirm({
+      title: 'Delete Account',
+      message: 'Are you sure you want to delete this account? All associated transaction records will be preserved.',
+      confirmText: 'DELETE',
+      isDestructive: true,
+      onConfirm: () => {
+        deleteMutation.mutate(id, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: 'success',
+              title: 'Account Deleted',
+              message: 'Account was moved to trash.',
             });
+            router.back();
           },
-        },
-      ]
-    );
+          onError: (err: any) =>
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Delete Failed',
+              message: err.message || 'Failed to delete account.',
+            }),
+        });
+      },
+    });
   };
 
   return (
@@ -309,7 +317,7 @@ export default function AccountFormModal() {
 
           {isEdit && (
             <TouchableOpacity
-              style={styles.deleteBtn}
+              style={[styles.deleteBtn, isPending && { opacity: 0.5 }]}
               onPress={handleDelete}
               disabled={isPending}
             >

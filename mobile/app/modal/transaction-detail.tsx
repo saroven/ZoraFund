@@ -46,14 +46,17 @@ import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
 import { formatDate } from '../../src/utils/dates';
 import { resolveMediaUrl } from '../../src/utils/imageUrl';
+import { useToastStore } from '../../src/store/toastStore';
 
 export default function TransactionDetailModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { hasFeature } = useEntitlements();
   const canUploadReceipt = hasFeature('receipt_upload');
@@ -139,39 +142,57 @@ export default function TransactionDetailModal() {
 
   const handleDeleteReceipt = () => {
     if (!id) return;
-    Alert.alert('Remove Receipt', 'Are you sure you want to remove this attached receipt?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: () => {
-          deleteReceiptMutation.mutate(id, {
-            onError: (err: any) => Alert.alert('Error', err.message || 'Failed to remove receipt.'),
-          });
-        },
+    useToastStore.getState().showConfirm({
+      title: 'Remove Receipt',
+      message: 'Are you sure you want to remove this attached receipt?',
+      confirmText: 'REMOVE',
+      isDestructive: true,
+      onConfirm: () => {
+        deleteReceiptMutation.mutate(id, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: 'success',
+              title: 'Receipt Removed',
+              message: 'Attached receipt was removed.',
+            });
+          },
+          onError: (err: any) =>
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Removal Failed',
+              message: err.message || 'Failed to remove receipt.',
+            }),
+        });
       },
-    ]);
+    });
   };
 
   const handleDeleteTransaction = () => {
     if (!id) return;
-    Alert.alert(
-      'Delete Record',
-      'Remove this transaction record? Account balances will be recalculated.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            deleteTxMutation.mutate(id, {
-              onSuccess: () => router.back(),
-              onError: (err: any) => Alert.alert('Error', err.message || 'Failed to delete transaction.'),
+    useToastStore.getState().showConfirm({
+      title: 'Delete Record',
+      message: 'Remove this transaction record? Account balances will be recalculated.',
+      confirmText: 'DELETE',
+      isDestructive: true,
+      onConfirm: () => {
+        deleteTxMutation.mutate(id, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: 'success',
+              title: 'Transaction Deleted',
+              message: 'Transaction record was removed.',
             });
+            router.back();
           },
-        },
-      ]
-    );
+          onError: (err: any) =>
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Delete Failed',
+              message: err.message || 'Failed to delete transaction.',
+            }),
+        });
+      },
+    });
   };
 
   return (
@@ -181,7 +202,7 @@ export default function TransactionDetailModal() {
         <View style={{ flex: 1, paddingRight: 12 }}>
           <HeaderTag label="TRANSACTION RECORD" />
           <Text style={styles.headerTitle} numberOfLines={1}>
-            {transaction.description || 'Transaction Details'}
+            {transaction.description || transaction.category?.name || 'Transaction Details'}
           </Text>
         </View>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -189,7 +210,13 @@ export default function TransactionDetailModal() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 20, 32) },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Amount & Type Banner Card */}
         <Card style={styles.amountCard}>
           <View style={[styles.typeIconBox, { backgroundColor: `${amountColor}15` }]}>
@@ -307,6 +334,7 @@ export default function TransactionDetailModal() {
               title="DELETE"
               onPress={handleDeleteTransaction}
               variant="danger"
+              loading={deleteTxMutation.isPending}
               style={styles.flexBtn}
             />
           </View>

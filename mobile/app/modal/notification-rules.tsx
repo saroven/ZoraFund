@@ -12,6 +12,7 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   X,
   Bell,
@@ -31,6 +32,7 @@ import {
 import { NotificationRule } from '../../src/api/client';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { requestWebNotificationPermission, triggerBrowserNotification } from '../../src/utils/notifications';
+import { useToastStore } from '../../src/store/toastStore';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
@@ -112,6 +114,7 @@ function buildDefaults(): Record<string, NotificationRule> {
 
 export default function NotificationRulesModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const {
     data: serverRules = [],
     isFetching,
@@ -192,13 +195,18 @@ export default function NotificationRulesModal() {
           'Your device is registered! Active test notification dispatched successfully.'
         );
 
-        Alert.alert(
-          'Push Alert Dispatched',
-          `Test delivered to ${Math.max(delivered, registered, 1)} device(s). Check your notification tray and in-app bell.`
-        );
+        useToastStore.getState().showToast({
+          type: 'success',
+          title: 'Push Alert Dispatched',
+          message: `Test delivered to ${Math.max(delivered, registered, 1)} device(s). Check notification tray.`,
+        });
       },
       onError: (err: any) => {
-        Alert.alert('Push Test Failed', err.message || 'Could not dispatch test push notification.');
+        useToastStore.getState().showToast({
+          type: 'error',
+          title: 'Push Test Failed',
+          message: err.message || 'Could not dispatch test push notification.',
+        });
       },
     });
   };
@@ -248,7 +256,10 @@ export default function NotificationRulesModal() {
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: Math.max(insets.bottom + 20, 48) },
+        ]}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
@@ -376,7 +387,7 @@ export default function NotificationRulesModal() {
             </View>
           </View>
           <TouchableOpacity
-            style={styles.testButton}
+            style={[styles.testButton, testPushMutation.isPending && { opacity: 0.5 }]}
             onPress={sendTestPush}
             disabled={testPushMutation.isPending}
             activeOpacity={0.8}

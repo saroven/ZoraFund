@@ -20,12 +20,15 @@ import {
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatDate } from '../../src/utils/dates';
+import { useToastStore } from '../../src/store/toastStore';
 
 export default function InsightsModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [filterSeverity, setFilterSeverity] = useState<string>('all');
 
   const { data, isLoading, refetch, isRefetching } = useInsights();
@@ -45,7 +48,19 @@ export default function InsightsModal() {
   const handleMarkAllRead = () => {
     if (unreadCount === 0) return;
     markAllReadMutation.mutate(undefined, {
-      onError: (err: any) => Alert.alert('Error', err.message || 'Could not mark insights as read.'),
+      onSuccess: () => {
+        useToastStore.getState().showToast({
+          type: 'success',
+          title: 'Insights Updated',
+          message: 'All insights marked as read.',
+        });
+      },
+      onError: (err: any) =>
+        useToastStore.getState().showToast({
+          type: 'error',
+          title: 'Update Failed',
+          message: err.message || 'Could not mark insights as read.',
+        }),
     });
   };
 
@@ -57,7 +72,12 @@ export default function InsightsModal() {
 
   const handleDelete = (id: string) => {
     deleteMutation.mutate(id, {
-      onError: (err: any) => Alert.alert('Error', err.message || 'Could not dismiss insight.'),
+      onError: (err: any) =>
+        useToastStore.getState().showToast({
+          type: 'error',
+          title: 'Dismiss Failed',
+          message: err.message || 'Could not dismiss insight.',
+        }),
     });
   };
 
@@ -155,7 +175,10 @@ export default function InsightsModal() {
         <FlatList
           data={filteredInsights}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: Math.max(insets.bottom + 20, 32) },
+          ]}
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}

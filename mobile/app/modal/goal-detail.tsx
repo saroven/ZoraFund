@@ -28,13 +28,16 @@ import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
 import { formatDate } from '../../src/utils/dates';
+import { useToastStore } from '../../src/store/toastStore';
 
 export default function GoalDetailModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [depositAmount, setDepositAmount] = useState('');
   const [depositAccountId, setDepositAccountId] = useState('');
@@ -106,11 +109,19 @@ export default function GoalDetailModal() {
   const handleDeposit = () => {
     const amountToAdd = Number(depositAmount);
     if (!amountToAdd || isNaN(amountToAdd) || amountToAdd <= 0) {
-      return Alert.alert('Validation Error', 'Please enter a valid deposit amount.');
+      return useToastStore.getState().showToast({
+        type: 'warning',
+        title: 'Validation Error',
+        message: 'Please enter a valid deposit amount.',
+      });
     }
     const accountId = depositAccountId || accounts[0]?.id;
     if (!accountId) {
-      return Alert.alert('Validation Error', 'Please select a funding account.');
+      return useToastStore.getState().showToast({
+        type: 'warning',
+        title: 'Validation Error',
+        message: 'Please select a funding account.',
+      });
     }
     const cappedAmount = Math.min(amountToAdd, remaining || amountToAdd);
 
@@ -122,45 +133,57 @@ export default function GoalDetailModal() {
       {
         onSuccess: () => {
           setDepositAmount('');
-          Alert.alert(
-            'Savings Logged!',
-            `Successfully added ${formatCurrency(cappedAmount)} to ${title}.${
+          useToastStore.getState().showToast({
+            type: 'success',
+            title: 'Savings Logged!',
+            message: `Successfully added ${formatCurrency(cappedAmount)} to ${title}.${
               cappedAmount < amountToAdd ? ` Capped at remaining ${formatCurrency(remaining)}.` : ''
-            }${cappedAmount >= remaining ? ' Goal Achieved!' : ''}`
-          );
+            }${cappedAmount >= remaining ? ' Goal Achieved!' : ''}`,
+          });
         },
         onError: (e: any) =>
-          Alert.alert('Error', getErrorMessage(e, 'Failed to update goal deposit.')),
+          useToastStore.getState().showToast({
+            type: 'error',
+            title: 'Deposit Failed',
+            message: getErrorMessage(e, 'Failed to update goal deposit.'),
+          }),
       }
     );
   };
 
   const handleDelete = () => {
-    Alert.alert(
-      'Delete Goal',
-      `Are you sure you want to remove "${title}"?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            deleteMutation.mutate(goal.id!, {
-              onSuccess: () => router.back(),
-              onError: (e: any) =>
-                Alert.alert('Error', getErrorMessage(e, 'Failed to delete goal.')),
+    useToastStore.getState().showConfirm({
+      title: 'Delete Goal',
+      message: `Are you sure you want to remove "${title}"?`,
+      confirmText: 'DELETE',
+      isDestructive: true,
+      onConfirm: () => {
+        deleteMutation.mutate(goal.id!, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: 'success',
+              title: 'Goal Deleted',
+              message: `"${title}" was removed.`,
             });
+            router.back();
           },
-        },
-      ]
-    );
+          onError: (e: any) =>
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Delete Failed',
+              message: getErrorMessage(e, 'Failed to delete goal.'),
+            }),
+        });
+      },
+    });
   };
 
   return (
     <ModalSheet style={styles.container}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
       >
 
       {/* Header */}
@@ -180,7 +203,13 @@ export default function GoalDetailModal() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: Math.max(insets.bottom + 20, 32) },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Status Badges Row */}
         <View style={styles.badgeRow}>
           <View
@@ -377,7 +406,7 @@ export default function GoalDetailModal() {
           />
 
           <TouchableOpacity
-            style={styles.deleteBtn}
+            style={[styles.deleteBtn, isPending && { opacity: 0.5 }]}
             onPress={handleDelete}
             disabled={isPending}
           >

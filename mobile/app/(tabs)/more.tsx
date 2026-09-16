@@ -41,7 +41,9 @@ import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
+import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 import { formatDateTime } from '../../src/utils/dates';
+import { useToastStore } from '../../src/store/toastStore';
 
 function subscriptionPlan(user: { subscription?: unknown } | null | undefined): string | undefined {
   const sub = user?.subscription as { plan?: unknown; slug?: unknown } | undefined;
@@ -72,69 +74,80 @@ export default function MoreScreen() {
       const res = await api.syncDelta();
       await queryClient.invalidateQueries({ refetchType: 'active' });
       const formattedTime = formatDateTime(res.data.server_timestamp);
-      Alert.alert(
-        'Sync Complete',
-        `Successfully synced latest financial state.\nServer timestamp: ${formattedTime}`
-      );
+      useToastStore.getState().showToast({
+        type: 'success',
+        title: 'Sync Complete',
+        message: `Synced with server as of ${formattedTime}.`,
+      });
     } catch (e: any) {
-      Alert.alert('Sync Failed', e.message || 'Could not sync with server.');
+      useToastStore.getState().showToast({
+        type: 'error',
+        title: 'Sync Failed',
+        message: e.message || 'Could not sync with server.',
+      });
     } finally {
       setIsSyncing(false);
     }
   };
 
   const handleLogout = () => {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out of this device?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign Out',
-        style: 'destructive',
-        onPress: () => logoutMutation.mutate(),
-      },
-    ]);
+    useToastStore.getState().showConfirm({
+      title: 'Sign Out',
+      message: 'Are you sure you want to sign out of this device?',
+      confirmText: 'SIGN OUT',
+      isDestructive: true,
+      onConfirm: () => logoutMutation.mutate(),
+    });
   };
 
   const handleLogoutAll = () => {
-    Alert.alert('Sign Out All Devices', 'Are you sure you want to revoke sessions across all your devices?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign Out Everywhere',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await api.logoutAll();
-          } catch {}
-          useAuthStore.getState().logout();
-        },
+    useToastStore.getState().showConfirm({
+      title: 'Sign Out All Devices',
+      message: 'Are you sure you want to revoke sessions across all your devices?',
+      confirmText: 'SIGN OUT EVERYWHERE',
+      isDestructive: true,
+      onConfirm: async () => {
+        try {
+          await api.logoutAll();
+        } catch (e: any) {
+          useToastStore.getState().showToast({
+            type: 'warning',
+            title: 'Session Warning',
+            message: e?.message || 'Remote session revocation encountered an issue, signing out locally.',
+          });
+        }
+        useAuthStore.getState().logout();
       },
-    ]);
+    });
   };
-
 
   const handleDeleteAccount = () => {
     if (!deletePassword) {
-      Alert.alert('Password Required', 'Please enter your password to confirm account deletion.');
+      useToastStore.getState().showToast({
+        type: 'warning',
+        title: 'Password Required',
+        message: 'Please enter your password to confirm account deletion.',
+      });
       return;
     }
 
-    Alert.alert(
-      'Permanent Deletion',
-      'This will permanently delete your account, personal data, and revoke all active mobile sessions. This action cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Permanently Delete',
-          style: 'destructive',
-          onPress: () => {
-            deleteAccountMutation.mutate(deletePassword, {
-              onError: (err: any) => {
-                Alert.alert('Deletion Failed', err.message || 'Incorrect password.');
-              },
+    useToastStore.getState().showConfirm({
+      title: 'Permanent Deletion',
+      message: 'This will permanently delete your account, personal data, and revoke all active mobile sessions. This action cannot be undone.',
+      confirmText: 'PERMANENTLY DELETE',
+      isDestructive: true,
+      onConfirm: () => {
+        deleteAccountMutation.mutate(deletePassword, {
+          onError: (err: any) => {
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Deletion Failed',
+              message: err.message || 'Incorrect password.',
             });
           },
-        },
-      ]
-    );
+        });
+      },
+    });
   };
 
   return (
@@ -429,7 +442,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 110,
+    paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
   },
   profileCard: {
     flexDirection: 'row',

@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import {
   View, Text, StyleSheet,
-  TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ScrollView,
+  TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X, ShieldCheck } from "lucide-react-native";
 import { useChangePassword } from "../../src/api/hooks/useProfile";
 import { getErrorMessage } from "../../src/utils/errorMessage";
@@ -11,9 +12,11 @@ import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from "../../src/theme/colors";
+import { useToastStore } from "../../src/store/toastStore";
 
 export default function ChangePasswordModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const changeMutation = useChangePassword();
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -21,9 +24,27 @@ export default function ChangePasswordModal() {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const handleSubmit = () => {
-    if (!currentPassword) return Alert.alert("Validation", "Enter your current password.");
-    if (newPassword.length < 8) return Alert.alert("Validation", "New password must be at least 8 characters.");
-    if (newPassword !== confirmPassword) return Alert.alert("Validation", "Passwords do not match.");
+    if (!currentPassword) {
+      return useToastStore.getState().showToast({
+        type: "warning",
+        title: "Validation",
+        message: "Enter your current password.",
+      });
+    }
+    if (newPassword.length < 8) {
+      return useToastStore.getState().showToast({
+        type: "warning",
+        title: "Validation",
+        message: "New password must be at least 8 characters.",
+      });
+    }
+    if (newPassword !== confirmPassword) {
+      return useToastStore.getState().showToast({
+        type: "warning",
+        title: "Validation",
+        message: "Passwords do not match.",
+      });
+    }
 
     changeMutation.mutate(
       {
@@ -33,28 +54,44 @@ export default function ChangePasswordModal() {
       },
       {
         onSuccess: () => {
-          Alert.alert("Success", "Password changed successfully.");
+          useToastStore.getState().showToast({
+            type: "success",
+            title: "Password Changed",
+            message: "Your password has been updated successfully.",
+          });
           router.back();
         },
-        onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Incorrect current password.")),
+        onError: (e: any) =>
+          useToastStore.getState().showToast({
+            type: "error",
+            title: "Change Password Failed",
+            message: getErrorMessage(e, "Incorrect current password."),
+          }),
       }
     );
   };
 
   return (
     <ModalSheet style={styles.container}>
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={{ flex: 1 }}
-    >
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Change Password</Text>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <X size={22} color={colors.textMuted} />
-        </TouchableOpacity>
-      </View>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
+        style={{ flex: 1 }}
+      >
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Change Password</Text>
+          <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <X size={22} color={colors.textMuted} />
+          </TouchableOpacity>
+        </View>
 
-      <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[
+            styles.form,
+            { paddingBottom: Math.max(insets.bottom + 20, 32) },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
         <View style={styles.iconWrap}>
           <ShieldCheck size={40} color={colors.primary} />
         </View>

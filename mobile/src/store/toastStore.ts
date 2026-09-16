@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { generateUuid } from '../utils/uuid';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -45,7 +46,7 @@ export const useToastStore = create<ToastStoreState>((set, get) => ({
   activeConfirm: null,
 
   showToast: ({ type, title, message, duration = 4000 }) => {
-    const id = 'toast-' + Math.random().toString(36).substring(2, 9) + '-' + Date.now();
+    const id = generateUuid();
     const newItem: ToastItem = { id, type, title, message, duration };
 
     set((state) => ({
@@ -66,7 +67,7 @@ export const useToastStore = create<ToastStoreState>((set, get) => ({
   },
 
   showConfirm: (dialog) => {
-    const id = 'confirm-' + Math.random().toString(36).substring(2, 9);
+    const id = generateUuid();
     set({
       activeConfirm: { ...dialog, id },
     });

@@ -17,9 +17,11 @@ import { Dropdown } from "../../src/components/ui/Dropdown";
 import { DatePicker } from "../../src/components/ui/DatePicker";
 import { Button } from "../../src/components/ui/Button";
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
 import { formatDate } from "../../src/utils/dates";
+import { useToastStore } from "../../src/store/toastStore";
 
 const FREQUENCIES = ["daily", "weekly", "biweekly", "monthly", "quarterly", "yearly"] as const;
 
@@ -33,6 +35,7 @@ const DEFAULT_CHANNELS = ["database", "mail", "fcm"];
 
 export default function RecurringFormModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEdit = id != null && id !== "";
 
@@ -223,30 +226,38 @@ export default function RecurringFormModal() {
 
   const handleDelete = () => {
     if (!id || isPending) return;
-    Alert.alert(
-      "Delete Recurring Rule",
-      "Are you sure you want to delete this recurring transaction schedule?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => {
-            deleteMutation.mutate(id, {
-              onSuccess: () => router.back(),
-              onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to delete rule.")),
+    useToastStore.getState().showConfirm({
+      title: "Delete Recurring Rule",
+      message: "Are you sure you want to delete this recurring transaction schedule?",
+      confirmText: "DELETE",
+      isDestructive: true,
+      onConfirm: () => {
+        deleteMutation.mutate(id, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: "success",
+              title: "Rule Deleted",
+              message: "Recurring schedule was removed.",
             });
+            router.back();
           },
-        },
-      ]
-    );
+          onError: (e: any) =>
+            useToastStore.getState().showToast({
+              type: "error",
+              title: "Delete Failed",
+              message: getErrorMessage(e, "Failed to delete rule."),
+            }),
+        });
+      },
+    });
   };
 
   return (
     <ModalSheet style={styles.container}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
       >
       <View style={styles.header}>
         <View>
@@ -258,7 +269,13 @@ export default function RecurringFormModal() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.form,
+          { paddingBottom: Math.max(insets.bottom + 20, 32) },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         <Input
           label="Rule / Subcription Name"
           placeholder="e.g. Netflix, Apartment Rent, Salary"
@@ -461,7 +478,7 @@ export default function RecurringFormModal() {
 
           {isEdit && (
             <TouchableOpacity
-              style={styles.deleteBtn}
+              style={[styles.deleteBtn, isPending && { opacity: 0.5 }]}
               onPress={handleDelete}
               disabled={isPending}
             >

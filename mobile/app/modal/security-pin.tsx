@@ -4,12 +4,12 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, KeyRound, ShieldCheck } from 'lucide-react-native';
 import { useSecurityStore } from '../../src/store/securityStore';
 import { Input } from '../../src/components/ui/Input';
@@ -18,9 +18,11 @@ import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
+import { useToastStore } from '../../src/store/toastStore';
 
 export default function SecurityPinModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { hasPin, setUserPin } = useSecurityStore();
 
   const [pin, setPin] = useState('');
@@ -33,7 +35,11 @@ export default function SecurityPinModal() {
 
     if (!trimmedPin) {
       await setUserPin(null);
-      Alert.alert('PIN Removed', 'Security PIN code has been disabled.');
+      useToastStore.getState().showToast({
+        type: 'info',
+        title: 'PIN Removed',
+        message: 'Security PIN code has been disabled.',
+      });
       router.back();
       return;
     }
@@ -49,34 +55,38 @@ export default function SecurityPinModal() {
     }
 
     await setUserPin(trimmedPin);
-    Alert.alert('PIN Saved', '4-digit Security PIN code enabled for app lock.');
+    useToastStore.getState().showToast({
+      type: 'success',
+      title: 'PIN Saved',
+      message: '4-digit Security PIN code enabled for app lock.',
+    });
     router.back();
   };
 
   const handleRemove = async () => {
-    Alert.alert(
-      'Remove Security PIN',
-      'Are you sure you want to disable 4-digit PIN lock?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove PIN',
-          style: 'destructive',
-          onPress: async () => {
-            await setUserPin(null);
-            Alert.alert('PIN Removed', 'Security PIN has been disabled.');
-            router.back();
-          },
-        },
-      ]
-    );
+    useToastStore.getState().showConfirm({
+      title: 'Remove Security PIN',
+      message: 'Are you sure you want to disable 4-digit PIN lock?',
+      confirmText: 'REMOVE PIN',
+      isDestructive: true,
+      onConfirm: async () => {
+        await setUserPin(null);
+        useToastStore.getState().showToast({
+          type: 'info',
+          title: 'PIN Removed',
+          message: 'Security PIN has been disabled.',
+        });
+        router.back();
+      },
+    });
   };
 
   return (
     <ModalSheet style={styles.container}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
       >
       <View style={styles.header}>
         <View>
@@ -88,7 +98,13 @@ export default function SecurityPinModal() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.form,
+          { paddingBottom: Math.max(insets.bottom + 20, 32) },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.iconWrap}>
           <KeyRound size={36} color={colors.primary} />
         </View>

@@ -14,7 +14,9 @@ import { HeaderTag } from "../../src/components/ui/HeaderTag";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
+import { TAB_SCROLL_PADDING_BOTTOM } from "../../src/theme/layout";
 import { formatCurrency } from "../../src/utils/currency";
+import { useToastStore } from "../../src/store/toastStore";
 import type { Goal } from "../../src/api/client";
 
 export default function GoalsScreen() {
@@ -35,21 +37,29 @@ export default function GoalsScreen() {
   }).length;
 
   const handleDelete = (goal: Goal) => {
-    Alert.alert(
-      "Delete Goal",
-      "Are you sure you want to remove " + (goal.name ?? "this goal") + "?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () =>
-            deleteMutation.mutate(goal.id!, {
-              onError: (e: any) => Alert.alert("Error", e.message || "Failed to delete goal."),
+    if (!goal.id) return;
+    useToastStore.getState().showConfirm({
+      title: "Delete Goal",
+      message: "Are you sure you want to remove " + (goal.name ?? "this goal") + "?",
+      confirmText: "DELETE",
+      isDestructive: true,
+      onConfirm: () =>
+        deleteMutation.mutate(goal.id!, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: "success",
+              title: "Goal Deleted",
+              message: `"${goal.name || 'Goal'}" was deleted.`,
+            });
+          },
+          onError: (e: any) =>
+            useToastStore.getState().showToast({
+              type: "error",
+              title: "Delete Failed",
+              message: e.message || "Failed to delete goal.",
             }),
-        },
-      ]
-    );
+        }),
+    });
   };
 
   const handleEdit = (goal: Goal) => {
@@ -212,7 +222,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    paddingBottom: 80,
+    paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
   },
   summaryCard: {
     padding: 12,

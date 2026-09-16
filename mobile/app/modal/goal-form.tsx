@@ -15,6 +15,7 @@ import { Button } from "../../src/components/ui/Button";
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
+import { useToastStore } from "../../src/store/toastStore";
 
 const PRIORITIES = [
   { label: 'LOW', value: 'low' },
@@ -115,23 +116,30 @@ export default function GoalFormModal() {
 
   const handleDelete = () => {
     if (!id || isPending) return;
-    Alert.alert(
-      "Delete Goal",
-      "Are you sure you want to delete this savings goal?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => {
-            deleteMutation.mutate(id, {
-              onSuccess: () => router.back(),
-              onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to delete goal.")),
+    useToastStore.getState().showConfirm({
+      title: "Delete Goal",
+      message: "Are you sure you want to delete this savings goal?",
+      confirmText: "DELETE",
+      isDestructive: true,
+      onConfirm: () => {
+        deleteMutation.mutate(id, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: "success",
+              title: "Goal Deleted",
+              message: "Savings goal was deleted.",
             });
+            router.back();
           },
-        },
-      ]
-    );
+          onError: (e: any) =>
+            useToastStore.getState().showToast({
+              type: "error",
+              title: "Delete Failed",
+              message: getErrorMessage(e, "Failed to delete goal."),
+            }),
+        });
+      },
+    });
   };
 
   return (
@@ -265,7 +273,7 @@ export default function GoalFormModal() {
 
           {isEdit && (
             <TouchableOpacity
-              style={styles.deleteBtn}
+              style={[styles.deleteBtn, isPending && { opacity: 0.5 }]}
               onPress={handleDelete}
               disabled={isPending}
             >

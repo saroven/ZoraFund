@@ -14,7 +14,9 @@ import { HeaderTag } from "../../src/components/ui/HeaderTag";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
+import { TAB_SCROLL_PADDING_BOTTOM } from "../../src/theme/layout";
 import { formatCurrency } from "../../src/utils/currency";
+import { useToastStore } from "../../src/store/toastStore";
 import type { Debt } from "../../src/api/client";
 
 export default function DebtsScreen() {
@@ -30,17 +32,29 @@ export default function DebtsScreen() {
     : 0;
 
   const handleDelete = (debt: Debt) => {
-    Alert.alert("Delete Debt", "Remove " + debt.name + "?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () =>
-          deleteMutation.mutate(debt.id!, {
-            onError: (e: any) => Alert.alert("Error", e.message),
-          }),
-      },
-    ]);
+    if (!debt.id) return;
+    useToastStore.getState().showConfirm({
+      title: "Delete Debt",
+      message: "Remove " + (debt.name ?? "this debt") + "?",
+      confirmText: "DELETE",
+      isDestructive: true,
+      onConfirm: () =>
+        deleteMutation.mutate(debt.id!, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: "success",
+              title: "Debt Deleted",
+              message: `"${debt.name || 'Debt'}" was deleted.`,
+            });
+          },
+          onError: (e: any) =>
+            useToastStore.getState().showToast({
+              type: "error",
+              title: "Delete Failed",
+              message: e.message || "Failed to delete debt.",
+            }),
+        }),
+    });
   };
 
   const handleEdit = (debt: Debt) => {
@@ -233,7 +247,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 16,
-    paddingBottom: 80,
+    paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
   },
   summaryCard: {
     padding: 12,

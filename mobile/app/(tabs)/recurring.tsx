@@ -1,7 +1,7 @@
 import React from "react";
 import {
   View, Text, FlatList, StyleSheet, Platform,
-  TouchableOpacity, Alert, RefreshControl, ActivityIndicator,
+  TouchableOpacity, RefreshControl, ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
@@ -14,7 +14,9 @@ import { HeaderTag } from "../../src/components/ui/HeaderTag";
 import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
+import { TAB_SCROLL_PADDING_BOTTOM } from "../../src/theme/layout";
 import { formatCurrency } from "../../src/utils/currency";
+import { useToastStore } from "../../src/store/toastStore";
 import type { Recurring } from "../../src/api/client";
 
 const MULTIPLIERS: Record<string, number> = {
@@ -46,28 +48,31 @@ export default function RecurringScreen() {
 
   const handlePauseAllStale = () => {
     if (!audit?.stale_count) return;
-    Alert.alert(
-      "Pause Stale Subscriptions",
-      `Pause all ${audit.stale_count} dormant subscription(s)? You can resume any rule later.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Pause All",
-          style: "default",
-          onPress: () => {
-            pauseStaleMutation.mutate(undefined, {
-              onSuccess: (res) => {
-                const count = res?.data?.paused_count ?? audit.stale_count;
-                Alert.alert("Success", `Paused ${count} dormant subscription(s).`);
-              },
-              onError: (e: any) => {
-                Alert.alert("Error", e.message || "Failed to pause stale subscriptions.");
-              },
+    useToastStore.getState().showConfirm({
+      title: "Pause Stale Subscriptions",
+      message: `Pause all ${audit.stale_count} dormant subscription(s)? You can resume any rule later.`,
+      confirmText: "Pause All",
+      cancelText: "Cancel",
+      onConfirm: () => {
+        pauseStaleMutation.mutate(undefined, {
+          onSuccess: (res) => {
+            const count = res?.data?.paused_count ?? audit.stale_count;
+            useToastStore.getState().showToast({
+              type: "success",
+              title: "Subscriptions Paused",
+              message: `Paused ${count} dormant subscription(s).`,
             });
           },
-        },
-      ]
-    );
+          onError: (e: any) => {
+            useToastStore.getState().showToast({
+              type: "error",
+              title: "Error",
+              message: e.message || "Failed to pause stale subscriptions.",
+            });
+          },
+        });
+      },
+    });
   };
 
   const filterTabs = [
@@ -96,17 +101,29 @@ export default function RecurringScreen() {
   const pausedCount = summary?.paused_count ?? items.filter((i) => i.status === 'paused').length;
 
   const handleDelete = (item: Recurring) => {
-    Alert.alert("Delete Rule", "Remove " + (item.name ?? "this rule") + "?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () =>
-          deleteMutation.mutate(item.id!, {
-            onError: (e: any) => Alert.alert("Error", e.message || "Failed to delete recurring rule."),
-          }),
-      },
-    ]);
+    if (!item.id) return;
+    useToastStore.getState().showConfirm({
+      title: "Delete Rule",
+      message: "Remove " + (item.name ?? "this rule") + "?",
+      confirmText: "DELETE",
+      isDestructive: true,
+      onConfirm: () =>
+        deleteMutation.mutate(item.id!, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: "success",
+              title: "Rule Deleted",
+              message: `"${item.name || 'Rule'}" was removed.`,
+            });
+          },
+          onError: (e: any) =>
+            useToastStore.getState().showToast({
+              type: "error",
+              title: "Delete Failed",
+              message: e.message || "Failed to delete recurring rule.",
+            }),
+        }),
+    });
   };
 
   const handleEdit = (item: Recurring) => {
@@ -118,32 +135,38 @@ export default function RecurringScreen() {
   };
 
   const handleSettle = (item: Recurring) => {
-    Alert.alert(
-      "Settle Schedule",
-      `Record settlement for ${item.name ?? "this schedule"}?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Settle Now",
-          onPress: () => {
-            const accountId = item.account?.id || undefined;
-            return settleMutation.mutate(
-              {
-                id: item.id!,
-                payload: {
-                  record_transaction: true,
-                  ...(accountId ? { account_id: accountId } : {}),
-                },
-              },
-              {
-                onSuccess: () => Alert.alert("Success", "Settlement recorded successfully."),
-                onError: (e: any) => Alert.alert("Error", e.message || "Failed to settle item."),
-              }
-            );
+    useToastStore.getState().showConfirm({
+      title: "Settle Schedule",
+      message: `Record settlement for ${item.name ?? "this schedule"}?`,
+      confirmText: "Settle Now",
+      cancelText: "Cancel",
+      onConfirm: () => {
+        const accountId = item.account?.id || undefined;
+        settleMutation.mutate(
+          {
+            id: item.id!,
+            payload: {
+              record_transaction: true,
+              ...(accountId ? { account_id: accountId } : {}),
+            },
           },
-        },
-      ]
-    );
+          {
+            onSuccess: () =>
+              useToastStore.getState().showToast({
+                type: "success",
+                title: "Settlement Recorded",
+                message: "Settlement recorded successfully.",
+              }),
+            onError: (e: any) =>
+              useToastStore.getState().showToast({
+                type: "error",
+                title: "Error",
+                message: e.message || "Failed to settle item.",
+              }),
+          }
+        );
+      },
+    });
   };
 
   return (
@@ -479,7 +502,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  listContent: { padding: 16, paddingBottom: 110 },
+  listContent: { padding: 16, paddingBottom: TAB_SCROLL_PADDING_BOTTOM },
   loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 
   // ── Summary Card — Identical to Transactions & Accounts page ──────

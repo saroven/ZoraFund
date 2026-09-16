@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, ShieldAlert, ShieldCheck, Plus, TrendingUp, AlertCircle, Sparkles } from 'lucide-react-native';
 import { useHealthDiagnostics } from '../../src/api/hooks/useHealthDiagnostics';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
@@ -19,6 +20,7 @@ import { typography } from '../../src/theme/typography';
 
 export default function HealthDiagnosticsModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { data, isLoading, isError, error, refetch } = useHealthDiagnostics();
 
   if (isLoading && !data) {
@@ -45,7 +47,12 @@ export default function HealthDiagnosticsModal() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 20, 60) },
+        ]}
+      >
         {isPlanRestricted ? (
           /* Pro Tier Restriction Card */
           <Card style={styles.emptyCard}>

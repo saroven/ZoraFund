@@ -22,6 +22,7 @@ import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { useToastStore } from '../../src/store/toastStore';
 
 export default function BudgetFormModal() {
   const router = useRouter();
@@ -110,23 +111,30 @@ export default function BudgetFormModal() {
     const budgetId = existingBudget?.id || params.id;
     if (!budgetId || isPending) return;
 
-    Alert.alert(
-      'Delete Budget',
-      'Are you sure you want to remove this category budget?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            deleteMutation.mutate(budgetId, {
-              onSuccess: () => router.back(),
-              onError: (err: any) => Alert.alert('Error', getErrorMessage(err, 'Failed to delete budget.')),
+    useToastStore.getState().showConfirm({
+      title: 'Delete Budget',
+      message: 'Are you sure you want to remove this category budget?',
+      confirmText: 'DELETE',
+      isDestructive: true,
+      onConfirm: () => {
+        deleteMutation.mutate(budgetId, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: 'success',
+              title: 'Budget Deleted',
+              message: 'Category budget limit was removed.',
             });
+            router.back();
           },
-        },
-      ]
-    );
+          onError: (err: any) =>
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Delete Failed',
+              message: getErrorMessage(err, 'Failed to delete budget.'),
+            }),
+        });
+      },
+    });
   };
 
   return (
@@ -221,7 +229,7 @@ export default function BudgetFormModal() {
 
               {isEdit && (
                 <TouchableOpacity
-                  style={styles.deleteBtn}
+                  style={[styles.deleteBtn, isPending && { opacity: 0.5 }]}
                   onPress={handleDelete}
                   disabled={isPending}
                 >

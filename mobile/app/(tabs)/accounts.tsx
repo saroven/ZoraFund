@@ -19,7 +19,9 @@ import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
+import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 import { formatCurrency } from '../../src/utils/currency';
+import { useToastStore } from '../../src/store/toastStore';
 
 export default function AccountsScreen() {
   const router = useRouter();
@@ -74,40 +76,56 @@ export default function AccountsScreen() {
 
   const handleDelete = (id?: string, name?: string) => {
     if (!id) return;
-    Alert.alert(
-      'Delete Account',
-      `Are you sure you want to delete "${name || 'this account'}"? Historical transactions will remain preserved.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => deleteMutation.mutate(id),
-        },
-      ]
-    );
+    useToastStore.getState().showConfirm({
+      title: 'Delete Account',
+      message: `Are you sure you want to delete "${name || 'this account'}"? Historical transactions will remain preserved.`,
+      confirmText: 'DELETE',
+      isDestructive: true,
+      onConfirm: () =>
+        deleteMutation.mutate(id, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: 'success',
+              title: 'Account Deleted',
+              message: `"${name || 'Account'}" was moved to trash.`,
+            });
+          },
+          onError: (err: any) => {
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Delete Failed',
+              message: err?.message || 'Failed to delete account.',
+            });
+          },
+        }),
+    });
   };
 
   const handleRestore = (id?: string, name?: string) => {
     if (!id) return;
-    Alert.alert(
-      'Restore Account',
-      `Restore "${name || 'this account'}" to your portfolio?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Restore',
-          onPress: () =>
-            restoreMutation.mutate(id, {
-              onSuccess: () => {
-                refetchTrashed();
-                Alert.alert('Restored', `"${name || 'Account'}" is back in your portfolio.`);
-              },
-              onError: (e: any) => Alert.alert('Error', e?.message || 'Failed to restore account.'),
+    useToastStore.getState().showConfirm({
+      title: 'Restore Account',
+      message: `Restore "${name || 'this account'}" to your portfolio?`,
+      confirmText: 'RESTORE',
+      isDestructive: false,
+      onConfirm: () =>
+        restoreMutation.mutate(id, {
+          onSuccess: () => {
+            refetchTrashed();
+            useToastStore.getState().showToast({
+              type: 'success',
+              title: 'Restored',
+              message: `"${name || 'Account'}" is back in your portfolio.`,
+            });
+          },
+          onError: (e: any) =>
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Restore Failed',
+              message: e?.message || 'Failed to restore account.',
             }),
-        },
-      ]
-    );
+        }),
+    });
   };
 
   return (
@@ -359,11 +377,12 @@ export default function AccountsScreen() {
                           <Edit2 size={16} color={colors.textMuted} />
                         </TouchableOpacity>
                         <TouchableOpacity
-                          style={styles.actionBtn}
+                          style={[styles.actionBtn, deleteMutation.isPending && { opacity: 0.5 }]}
                           onPress={(e) => {
                             e.stopPropagation();
                             handleDelete(item.id, item.name);
                           }}
+                          disabled={deleteMutation.isPending}
                           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                           accessibilityRole="button"
                           accessibilityLabel={`Delete ${item.name ?? 'account'}`}
@@ -483,7 +502,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  listContent: { padding: 16, paddingBottom: 110 },
+  listContent: { padding: 16, paddingBottom: TAB_SCROLL_PADDING_BOTTOM },
   loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 
   // ── Summary Card — Identical to Transactions page ────────────────

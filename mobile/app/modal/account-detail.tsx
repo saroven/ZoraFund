@@ -25,12 +25,15 @@ import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
+import { useToastStore } from '../../src/store/toastStore';
 
 export default function AccountDetailModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
 
   const { data: account, isLoading } = useAccount(id);
@@ -66,25 +69,31 @@ export default function AccountDetailModal() {
   };
 
   const handleDelete = () => {
-    if (!id) return;
-    Alert.alert(
-      'Delete Account',
-      `Are you sure you want to delete "${acc.name}"? Historical transactions will remain recorded.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            deleteMutation.mutate(id, {
-              onSuccess: () => router.back(),
-              onError: (err: any) =>
-                Alert.alert('Error', err.message || 'Failed to delete account.'),
+    if (!id || deleteMutation.isPending) return;
+    useToastStore.getState().showConfirm({
+      title: 'Delete Account',
+      message: `Are you sure you want to delete "${acc.name}"? Historical transactions will remain recorded.`,
+      confirmText: 'DELETE',
+      isDestructive: true,
+      onConfirm: () => {
+        deleteMutation.mutate(id, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: 'success',
+              title: 'Account Deleted',
+              message: `"${acc.name}" was moved to trash.`,
             });
+            router.back();
           },
-        },
-      ]
-    );
+          onError: (err: any) =>
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Delete Failed',
+              message: err.message || 'Failed to delete account.',
+            }),
+        });
+      },
+    });
   };
 
   const handleEdit = () => {
@@ -107,7 +116,13 @@ export default function AccountDetailModal() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: 80 + Math.max(insets.bottom, 16) },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Hero Card */}
         <Card style={styles.heroCard}>
           <View style={styles.heroHeader}>
@@ -208,7 +223,7 @@ export default function AccountDetailModal() {
       </ScrollView>
 
       {/* Pinned Bottom Action Bar */}
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom + 12, 20) }]}>
         <Button
           title="EDIT ACCOUNT"
           onPress={handleEdit}
@@ -219,6 +234,7 @@ export default function AccountDetailModal() {
           title="DELETE ACCOUNT"
           onPress={handleDelete}
           variant="danger"
+          loading={deleteMutation.isPending}
           style={styles.flexBtn}
         />
       </View>

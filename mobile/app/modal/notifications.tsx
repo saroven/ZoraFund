@@ -7,9 +7,9 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, Bell, CheckCheck, Trash2, AlertCircle, Info, CheckCircle2, ChevronRight } from 'lucide-react-native';
 import {
   useNotifications,
@@ -21,12 +21,14 @@ import type { InAppNotification } from '../../src/api/client';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { useToastStore } from '../../src/store/toastStore';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatDate } from '../../src/utils/dates';
 
 export default function NotificationsModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { data, isLoading, refetch, isRefetching } = useNotifications();
   const markReadMutation = useMarkNotificationRead();
   const markAllReadMutation = useMarkAllNotificationsRead();
@@ -38,7 +40,12 @@ export default function NotificationsModal() {
   const handleMarkAllRead = () => {
     if (unreadCount === 0) return;
     markAllReadMutation.mutate(undefined, {
-      onError: (err: any) => Alert.alert('Error', err.message || 'Could not mark all as read.'),
+      onError: (err: any) =>
+        useToastStore.getState().showToast({
+          type: 'error',
+          title: 'Error',
+          message: err.message || 'Could not mark all as read.',
+        }),
     });
   };
 
@@ -69,7 +76,12 @@ export default function NotificationsModal() {
 
   const handleDelete = (id: string) => {
     deleteMutation.mutate(id, {
-      onError: (err: any) => Alert.alert('Error', err.message || 'Could not delete notification.'),
+      onError: (err: any) =>
+        useToastStore.getState().showToast({
+          type: 'error',
+          title: 'Error',
+          message: err.message || 'Could not delete notification.',
+        }),
     });
   };
 
@@ -101,7 +113,7 @@ export default function NotificationsModal() {
         <View style={styles.headerRight}>
           {unreadCount > 0 && (
             <TouchableOpacity
-              style={styles.markAllBtn}
+              style={[styles.markAllBtn, markAllReadMutation.isPending && { opacity: 0.5 }]}
               onPress={handleMarkAllRead}
               disabled={markAllReadMutation.isPending}
             >
@@ -123,7 +135,10 @@ export default function NotificationsModal() {
         <FlatList
           data={notifications}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: Math.max(insets.bottom + 20, 60) },
+          ]}
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}

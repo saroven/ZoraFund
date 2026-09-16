@@ -19,6 +19,7 @@ import { UpcomingCommitmentsWidget } from '../../src/components/dashboard/Upcomi
 import { TransactionItem } from '../../src/components/transactions/TransactionItem';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
+import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 
 function formatFreshness(updatedAt: number): string {
   const secs = Math.max(0, Math.floor((Date.now() - updatedAt) / 1000));
@@ -173,7 +174,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingBottom: 110,
+    paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
   },
 
   // ── Page Header ──────────────────────────────────────────────────

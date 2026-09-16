@@ -153,19 +153,17 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 - Cause: `resolveMediaUrl('')→''` into `<Image>` (warning); no `onError/placeholder/retry`; only rewrites `http://localhost` (misses `https`, `10.0.2.2`, staging); `fileSize` undefined on Android bypasses 10MB check; `mimeType` trusted; `skipProcessing:true, exif:false` risks rotated receipts.
 - Fix: guard `uri ? <Image/> : <FileText/>`, `expo-image` `memory-disk` + `onError` state; `new URL(pathname)+apiBase`, reject non-`/storage/`; `FileSystem.getInfoAsync` fallback; allowlist `jpeg/png/webp/pdf`; EXIF normalize.
 
-### M9. Destructive/loading/session UX inconsistency [ ]
-- Files: `mobile/src/components/transactions/TransactionItem.tsx:70-82`, `mobile/app/(tabs)/debts.tsx:32-44`, `goals.tsx:37-53`, `mobile/src/components/ui/ToastContainer.tsx:103-207`, `mobile/app/modal/add-transaction.tsx:726-734`, `account-form.tsx:253-261`, `mobile/app/(tabs)/index.tsx:39,96-99`, `more.tsx:86-111`
-- Cause: row deletes use OS `Alert`, others use `activeConfirm`; `deleteBtn` keeps full opacity while `isPending`; no skeletons (single spinner), no `onEndReached`; no `isError` branches — expired token looks like “no data”; `logoutAll` swallows errors.
-- Fix: route all destructives through `useToastStore.confirm({isDestructive})` + disabled `opacity:0.5`; per-card shimmer; global `401 → toast + replace('/(auth)/login')`; per-screen error card with RETRY.
+### M9. Destructive/loading/session UX inconsistency [x] (fixed 2026-09-16)
+- Files: `mobile/src/components/transactions/TransactionItem.tsx`, `mobile/app/(tabs)/debts.tsx`, `mobile/app/(tabs)/goals.tsx`, `mobile/app/(tabs)/accounts.tsx`, `mobile/app/(tabs)/recurring.tsx`, `mobile/app/(tabs)/more.tsx`, `mobile/app/modal/*.tsx`
+- Fix applied: routed all destructive deletions, removals, sign-outs, pause-all, and settlements through `useToastStore.getState().showConfirm({ isDestructive: true })`; replaced native `Alert.alert` with non-blocking toast/inline feedback; added mutation disabled states and `opacity: 0.5` / loading indicators to mutation buttons; upgraded `toastStore.ts` ID generation to `generateUuid()`.
 
 ### M10. Currency hardcode; locale/date bugs [x] (fixed 2026-09-16)
 - Files: `mobile/src/components/transactions/TransactionItem.tsx`, `mobile/src/components/debts/DebtCard.tsx`, `mobile/src/components/goals/GoalCard.tsx`, `mobile/src/components/dashboard/HeroBalanceCard.tsx`, `mobile/src/utils/currency.ts`, `mobile/src/utils/dates.ts`
 - Fix applied: added `currency?: string` prop and threaded dynamic currency lookup from transaction, account, debt, and goal records; added `getCurrencySymbol()` helper and `parseCurrencyString()` handling European decimal notation; masked balance in `HeroBalanceCard` now uses dynamic currency symbol (`${getCurrencySymbol(currency)} ••••••••`); fixed `formatRelativeTime` bug where future dates produced `"Just now"` (now outputs `"In 5m"`, `"In 2h"`, `"In 3d"`). Covered by tests in `currency.test.ts` and `dates.test.ts`.
 
-### M11. Modal safe-area/keyboard + FAB overlap [ ]
-- Files: `mobile/app/modal/_layout.tsx:12`, `mobile/app/modal/budget-form.tsx:215-217`, `debt-form.tsx:320`, `goal-form.tsx:238`, `account-form.tsx:295-297`, `mobile/app/(tabs)/_layout.tsx:125,176-190`, `mobile/app/(tabs)/index.tsx:176`, `transactions.tsx:600`
-- Cause: global top pad only; forms `paddingBottom:60` ignoring `insets.bottom`; FAB `bottom:TAB_HEIGHT+12` (76/64 fixed) ignoring insets; lists `paddingBottom:110` magic; `ENTRY` clips at 200% font scale.
-- Fix: `useSafeAreaInsets` every modal, `paddingBottom:max(insets.bottom+16,32)`; FAB `bottom:insets.bottom+TAB_HEIGHT+12`; derive list pad from same constant; `maxFontSizeMultiplier`.
+### M11. Modal safe-area/keyboard + FAB overlap [x] (fixed 2026-09-16)
+- Files: `mobile/src/theme/layout.ts` (new), `mobile/app/(tabs)/*.tsx`, `mobile/app/modal/*.tsx`
+- Fix applied: created centralized `layout.ts` defining canonical tab bar, FAB, and `TAB_SCROLL_PADDING_BOTTOM` constants; standardized bottom scroll padding across all 8 tab screens to eliminate FAB overlap; added `useSafeAreaInsets` dynamic padding (`paddingBottom: Math.max(insets.bottom + 20, 32)` or bottom bar safe insets) across all modal forms and detail sheets; standardized `KeyboardAvoidingView` behavior (`behavior={Platform.OS === 'ios' ? 'padding' : 'height'}` with vertical offset).
 
 ### M12. OTP split + search double-narrow [ ]
 - Files: `mobile/app/(auth)/verify-email.tsx:55-68,188-206,308-417`, `mobile/app/(auth)/forgot-password.tsx:189-197`, `mobile/app/(tabs)/transactions.tsx:95-124,379-390`

@@ -284,25 +284,30 @@ export default function AddTransactionModal() {
 
   const handleDelete = () => {
     if (!params.id || isPending) return;
-    Alert.alert(
-      'Delete Transaction',
-      'Are you sure you want to delete this transaction record?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteMutation.mutateAsync(params.id!);
-              router.back();
-            } catch (err: any) {
-              setGeneralError(getErrorMessage(err, 'Failed to delete transaction.'));
-            }
-          },
-        },
-      ]
-    );
+    useToastStore.getState().showConfirm({
+      title: 'Delete Transaction',
+      message: 'Are you sure you want to delete this transaction record?',
+      confirmText: 'DELETE',
+      isDestructive: true,
+      onConfirm: async () => {
+        try {
+          await deleteMutation.mutateAsync(params.id!);
+          useToastStore.getState().showToast({
+            type: 'success',
+            title: 'Transaction Deleted',
+            message: 'Transaction was removed.',
+          });
+          router.back();
+        } catch (err: any) {
+          useToastStore.getState().showToast({
+            type: 'error',
+            title: 'Delete Failed',
+            message: getErrorMessage(err, 'Failed to delete transaction.'),
+          });
+          setGeneralError(getErrorMessage(err, 'Failed to delete transaction.'));
+        }
+      },
+    });
   };
 
   return (
@@ -668,19 +673,18 @@ export default function AddTransactionModal() {
                     <Text style={styles.receiptFileName} numberOfLines={1}>Attached Receipt</Text>
                     <TouchableOpacity
                       onPress={() => {
-                        Alert.alert('Remove Receipt', 'Are you sure you want to remove this attached receipt?', [
-                          { text: 'Cancel', style: 'cancel' },
-                          {
-                            text: 'Remove',
-                            style: 'destructive',
-                            onPress: () => {
-                              if (params.id) {
-                                deleteReceiptMutation.mutate(params.id);
-                              }
-                              setExistingReceiptUrl(null);
-                            },
+                        useToastStore.getState().showConfirm({
+                          title: 'Remove Receipt',
+                          message: 'Are you sure you want to remove this attached receipt?',
+                          confirmText: 'REMOVE',
+                          isDestructive: true,
+                          onConfirm: () => {
+                            if (params.id) {
+                              deleteReceiptMutation.mutate(params.id);
+                            }
+                            setExistingReceiptUrl(null);
                           },
-                        ]);
+                        });
                       }}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     >
@@ -746,7 +750,7 @@ export default function AddTransactionModal() {
 
         {isEdit && (
           <TouchableOpacity
-            style={styles.deleteBtn}
+            style={[styles.deleteBtn, isPending && { opacity: 0.5 }]}
             onPress={handleDelete}
             disabled={isPending}
           >

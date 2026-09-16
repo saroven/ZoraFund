@@ -18,6 +18,7 @@ import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
@@ -95,6 +96,7 @@ function StrategyCard({
 
 export default function DebtSimulatorModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [extraInput, setExtraInput] = useState('0');
   const [appliedExtra, setAppliedExtra] = useState(0);
   const { data, isLoading, isError, error, refetch, isRefetching } = useDebtSimulation(appliedExtra);
@@ -107,21 +109,28 @@ export default function DebtSimulatorModal() {
 
   return (
     <ModalSheet style={styles.container}>
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={{ flex: 1 }}
-    >
-      <View style={styles.header}>
-        <View>
-          <HeaderTag label="PAYOFF SIMULATOR" />
-          <Text style={styles.headerTitle}>Debt Payoff Plan</Text>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+        style={{ flex: 1 }}
+      >
+        <View style={styles.header}>
+          <View>
+            <HeaderTag label="PAYOFF SIMULATOR" />
+            <Text style={styles.headerTitle}>Debt Payoff Plan</Text>
+          </View>
+          <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <X size={22} color={colors.textMuted} />
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <X size={22} color={colors.textMuted} />
-        </TouchableOpacity>
-      </View>
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: Math.max(insets.bottom + 20, 32) },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
         <Card style={styles.inputCard}>
           <View style={styles.cardHeader}>
             <Calculator size={14} color={colors.primary} />

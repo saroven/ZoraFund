@@ -30,12 +30,15 @@ import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
+import { useToastStore } from '../../src/store/toastStore';
 
 export default function DebtDetailModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentAccountId, setPaymentAccountId] = useState('');
@@ -93,12 +96,20 @@ export default function DebtDetailModal() {
   const handleRepayment = () => {
     const amountToPay = Number(paymentAmount);
     if (!amountToPay || isNaN(amountToPay) || amountToPay <= 0) {
-      return Alert.alert('Validation Error', 'Please enter a valid payment amount.');
+      return useToastStore.getState().showToast({
+        type: 'warning',
+        title: 'Validation Error',
+        message: 'Please enter a valid payment amount.',
+      });
     }
     const accountId =
       paymentAccountId || (debt as any).linked_account_id || (debt as any).account_id || accounts[0]?.id;
     if (!accountId) {
-      return Alert.alert('Validation Error', 'Please select a pay-from account.');
+      return useToastStore.getState().showToast({
+        type: 'warning',
+        title: 'Validation Error',
+        message: 'Please select a pay-from account.',
+      });
     }
     const cappedAmount = Math.min(amountToPay, currentBalance || amountToPay);
 
@@ -110,45 +121,57 @@ export default function DebtDetailModal() {
       {
         onSuccess: () => {
           setPaymentAmount('');
-          Alert.alert(
-            'Repayment Logged!',
-            `Successfully applied ${formatCurrency(cappedAmount)} to ${debt.name}.${
+          useToastStore.getState().showToast({
+            type: 'success',
+            title: 'Repayment Logged!',
+            message: `Successfully applied ${formatCurrency(cappedAmount)} to ${debt.name}.${
               cappedAmount < amountToPay ? ` Capped at outstanding ${formatCurrency(currentBalance)}.` : ''
-            }${cappedAmount >= currentBalance ? ' Debt Fully Paid Off!' : ''}`
-          );
+            }${cappedAmount >= currentBalance ? ' Debt Fully Paid Off!' : ''}`,
+          });
         },
         onError: (e: any) =>
-          Alert.alert('Error', getErrorMessage(e, 'Failed to log debt payment.')),
+          useToastStore.getState().showToast({
+            type: 'error',
+            title: 'Repayment Failed',
+            message: getErrorMessage(e, 'Failed to log debt payment.'),
+          }),
       }
     );
   };
 
   const handleDelete = () => {
-    Alert.alert(
-      'Delete Debt Record',
-      `Are you sure you want to remove "${debt.name}"?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            deleteMutation.mutate(debt.id!, {
-              onSuccess: () => router.back(),
-              onError: (e: any) =>
-                Alert.alert('Error', getErrorMessage(e, 'Failed to delete debt record.')),
+    useToastStore.getState().showConfirm({
+      title: 'Delete Debt Record',
+      message: `Are you sure you want to remove "${debt.name}"?`,
+      confirmText: 'DELETE',
+      isDestructive: true,
+      onConfirm: () => {
+        deleteMutation.mutate(debt.id!, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: 'success',
+              title: 'Debt Deleted',
+              message: `"${debt.name}" was deleted.`,
             });
+            router.back();
           },
-        },
-      ]
-    );
+          onError: (e: any) =>
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Delete Failed',
+              message: getErrorMessage(e, 'Failed to delete debt record.'),
+            }),
+        });
+      },
+    });
   };
 
   return (
     <ModalSheet style={styles.container}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
       >
 
       {/* Header */}
@@ -168,7 +191,13 @@ export default function DebtDetailModal() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: Math.max(insets.bottom + 20, 32) },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Status & APR Badges Row */}
         <View style={styles.badgeRow}>
           <View
@@ -369,7 +398,7 @@ export default function DebtDetailModal() {
           />
 
           <TouchableOpacity
-            style={styles.deleteBtn}
+            style={[styles.deleteBtn, isPending && { opacity: 0.5 }]}
             onPress={handleDelete}
             disabled={isPending}
           >

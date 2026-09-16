@@ -21,13 +21,16 @@ import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { DatePicker } from '../../src/components/ui/DatePicker';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { useToastStore } from '../../src/store/toastStore';
 
 export default function AccountTransferModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { data: accountsData, isLoading: isLoadingAccounts } = useAccounts();
   const createTxMutation = useCreateTransaction();
 
@@ -84,45 +87,50 @@ export default function AccountTransferModal() {
     const toName = toAccount?.name || 'Destination Account';
     const formattedAmountStr = formatCurrency(transferVal);
 
-    Alert.alert(
-      'Confirm Inter-Account Transfer',
-      `Are you sure you want to transfer ${formattedAmountStr} from "${fromName}" to "${toName}"?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm Transfer',
-          onPress: () => {
-            createTxMutation.mutate(
-              {
-                type: 'transfer',
-                account_id: fromAccountId,
-                to_account_id: toAccountId,
-                amount: transferVal,
-                transaction_date: transferDate,
-                description: description.trim() || `Transfer to ${toName}`,
-              } as any,
-              {
-                onSuccess: () => {
-                  Alert.alert('Transfer Successful', `Successfully transferred ${formattedAmountStr} to ${toName}.`);
-                  router.back();
-                },
-                onError: (e: any) => {
-                  Alert.alert('Transfer Failed', getErrorMessage(e, 'Failed to complete account transfer.'));
-                },
-              }
-            );
-          },
-        },
-      ]
-    );
+    useToastStore.getState().showConfirm({
+      title: 'Confirm Transfer',
+      message: `Are you sure you want to transfer ${formattedAmountStr} from "${fromName}" to "${toName}"?`,
+      confirmText: 'CONFIRM TRANSFER',
+      isDestructive: false,
+      onConfirm: () => {
+        createTxMutation.mutate(
+          {
+            type: 'transfer',
+            account_id: fromAccountId,
+            to_account_id: toAccountId,
+            amount: transferVal,
+            transaction_date: transferDate,
+            description: description.trim() || `Transfer to ${toName}`,
+          } as any,
+          {
+            onSuccess: () => {
+              useToastStore.getState().showToast({
+                type: 'success',
+                title: 'Transfer Completed',
+                message: `Successfully transferred ${formattedAmountStr} to ${toName}.`,
+              });
+              router.back();
+            },
+            onError: (e: any) => {
+              useToastStore.getState().showToast({
+                type: 'error',
+                title: 'Transfer Failed',
+                message: getErrorMessage(e, 'Failed to complete account transfer.'),
+              });
+            },
+          }
+        );
+      },
+    });
   };
 
   return (
     <ModalSheet style={styles.container}>
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={{ flex: 1 }}
-    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
+        style={{ flex: 1 }}
+      >
 
       {/* Header */}
       <View style={styles.header}>
@@ -144,7 +152,13 @@ export default function AccountTransferModal() {
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: Math.max(insets.bottom + 20, 32) },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
           {/* Account Pickers Section */}
           <Card style={styles.sectionCard}>
             <Text style={styles.sectionTitle}>1. SELECT ACCOUNTS</Text>

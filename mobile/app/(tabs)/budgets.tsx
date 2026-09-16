@@ -18,6 +18,7 @@ import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
+import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 import { formatCurrency } from '../../src/utils/currency';
 
 export default function BudgetsScreen() {
@@ -304,7 +305,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
-    paddingBottom: 80,
+    paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
   },
   loaderContainer: {
     flex: 1,

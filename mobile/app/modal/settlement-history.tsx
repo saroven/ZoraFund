@@ -30,14 +30,17 @@ import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
 import { formatDate } from '../../src/utils/dates';
+import { useToastStore } from '../../src/store/toastStore';
 import type { SettlementTransaction } from '../../src/api/client';
 
 export default function SettlementHistoryModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const recurringId = id || null;
 
@@ -57,67 +60,75 @@ export default function SettlementHistoryModal() {
 
   const handleSettleNow = () => {
     if (!recurringId) return;
-    Alert.alert(
-      "Settle Schedule",
-      `Record settlement for ${schedule?.name || 'this schedule'}?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Settle Now",
-          onPress: () => {
-            const accountId = (schedule as any)?.account_id || (schedule as any)?.account?.id || undefined;
-            const toAccountId =
-              (schedule as any)?.to_account_id || (schedule as any)?.to_account?.id || undefined;
-            return settleMutation.mutate(
-              {
-                id: recurringId,
-                payload: {
-                  record_transaction: true,
-                  ...(accountId ? { account_id: accountId } : {}),
-                  ...(toAccountId ? { to_account_id: toAccountId } : {}),
-                },
-              },
-              {
-                onSuccess: () => {
-                  Alert.alert("Success", "Settlement recorded successfully.");
-                  refetch();
-                },
-                onError: (e: any) => {
-                  Alert.alert("Error", e.message || "Failed to settle item.");
-                },
-              }
-            );
+    useToastStore.getState().showConfirm({
+      title: "Settle Schedule",
+      message: `Record settlement for ${schedule?.name || 'this schedule'}?`,
+      confirmText: "SETTLE NOW",
+      isDestructive: false,
+      onConfirm: () => {
+        const accountId = (schedule as any)?.account_id || (schedule as any)?.account?.id || undefined;
+        const toAccountId =
+          (schedule as any)?.to_account_id || (schedule as any)?.to_account?.id || undefined;
+        return settleMutation.mutate(
+          {
+            id: recurringId,
+            payload: {
+              record_transaction: true,
+              ...(accountId ? { account_id: accountId } : {}),
+              ...(toAccountId ? { to_account_id: toAccountId } : {}),
+            },
           },
-        },
-      ]
-    );
+          {
+            onSuccess: () => {
+              useToastStore.getState().showToast({
+                type: "success",
+                title: "Settlement Recorded",
+                message: "Settlement recorded successfully.",
+              });
+              refetch();
+            },
+            onError: (e: any) => {
+              useToastStore.getState().showToast({
+                type: "error",
+                title: "Settlement Failed",
+                message: e.message || "Failed to settle item.",
+              });
+            },
+          }
+        );
+      },
+    });
   };
 
   const handleToggleStatus = () => {
     if (!recurringId || !schedule) return;
     const isCurrentlyActive = schedule.status === 'active';
     const actionLabel = isCurrentlyActive ? "Pause Schedule" : "Resume Schedule";
-    Alert.alert(
-      `${actionLabel}?`,
-      `Are you sure you want to ${isCurrentlyActive ? 'pause' : 'resume'} "${schedule.name}"?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: actionLabel,
-          onPress: () => {
-            toggleMutation.mutate(recurringId, {
-              onSuccess: () => {
-                Alert.alert("Success", `Schedule ${isCurrentlyActive ? 'paused' : 'resumed'}.`);
-                refetch();
-              },
-              onError: (e: any) => {
-                Alert.alert("Error", e.message || "Failed to update schedule status.");
-              },
+    useToastStore.getState().showConfirm({
+      title: `${actionLabel}?`,
+      message: `Are you sure you want to ${isCurrentlyActive ? 'pause' : 'resume'} "${schedule.name}"?`,
+      confirmText: isCurrentlyActive ? "PAUSE" : "RESUME",
+      isDestructive: false,
+      onConfirm: () => {
+        toggleMutation.mutate(recurringId, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: "success",
+              title: "Schedule Updated",
+              message: `Schedule ${isCurrentlyActive ? 'paused' : 'resumed'}.`,
+            });
+            refetch();
+          },
+          onError: (e: any) => {
+            useToastStore.getState().showToast({
+              type: "error",
+              title: "Update Failed",
+              message: e.message || "Failed to update schedule status.",
             });
           },
-        },
-      ]
-    );
+        });
+      },
+    });
   };
 
   const handleEdit = () => {
@@ -127,23 +138,31 @@ export default function SettlementHistoryModal() {
 
   const handleDelete = () => {
     if (!recurringId) return;
-    Alert.alert("Delete Rule", `Remove schedule "${schedule?.name || 'this rule'}"?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => {
-          deleteMutation.mutate(recurringId, {
-            onSuccess: () => {
-              router.back();
-            },
-            onError: (e: any) => {
-              Alert.alert("Error", e.message || "Failed to delete recurring rule.");
-            },
-          });
-        },
+    useToastStore.getState().showConfirm({
+      title: "Delete Rule",
+      message: `Remove schedule "${schedule?.name || 'this rule'}"?`,
+      confirmText: "DELETE",
+      isDestructive: true,
+      onConfirm: () => {
+        deleteMutation.mutate(recurringId, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: "success",
+              title: "Rule Deleted",
+              message: `Schedule "${schedule?.name || 'Rule'}" was removed.`,
+            });
+            router.back();
+          },
+          onError: (e: any) => {
+            useToastStore.getState().showToast({
+              type: "error",
+              title: "Delete Failed",
+              message: e.message || "Failed to delete recurring rule.",
+            });
+          },
+        });
       },
-    ]);
+    });
   };
 
   if (isLoading && !schedule) {
@@ -169,7 +188,13 @@ export default function SettlementHistoryModal() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 20, 32) },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         {isError ? (
           <Card style={styles.errorCard}>
             <AlertCircle size={20} color={colors.danger} />
@@ -288,6 +313,7 @@ export default function SettlementHistoryModal() {
                     title="DELETE"
                     onPress={handleDelete}
                     variant="danger"
+                    loading={deleteMutation.isPending}
                     style={styles.flexBtn}
                   />
                 </View>

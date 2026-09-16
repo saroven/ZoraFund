@@ -1,9 +1,10 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowDownLeft, ArrowUpRight, Repeat, Paperclip, Edit2, Trash2 } from 'lucide-react-native';
 import type { Transaction } from '../../api/client';
 import { useDeleteTransaction } from '../../api/hooks/useTransactions';
+import { useToastStore } from '../../store/toastStore';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 import { formatCurrency } from '../../utils/currency';
@@ -69,18 +70,31 @@ export function TransactionItem({
     if (onDelete) {
       onDelete(transaction);
     } else if (transaction.id) {
-      Alert.alert(
-        'Delete Transaction',
-        'Are you sure you want to delete this transaction record?',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Delete',
-            style: 'destructive',
-            onPress: () => deleteMutation.mutate(transaction.id!),
-          },
-        ]
-      );
+      useToastStore.getState().showConfirm({
+        title: 'Delete Transaction',
+        message: 'Are you sure you want to delete this transaction record?',
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        isDestructive: true,
+        onConfirm: () => {
+          deleteMutation.mutate(transaction.id!, {
+            onSuccess: () => {
+              useToastStore.getState().showToast({
+                type: 'success',
+                title: 'Transaction Deleted',
+                message: 'Transaction deleted.',
+              });
+            },
+            onError: (err: any) => {
+              useToastStore.getState().showToast({
+                type: 'error',
+                title: 'Error',
+                message: err.message || 'Could not delete transaction.',
+              });
+            },
+          });
+        },
+      });
     }
   };
 
@@ -157,8 +171,9 @@ export function TransactionItem({
               <Edit2 size={16} color={colors.textMuted} />
             </TouchableOpacity>
             <TouchableOpacity
-              style={styles.actionBtn}
+              style={[styles.actionBtn, deleteMutation.isPending && { opacity: 0.5 }]}
               onPress={handleDeletePress}
+              disabled={deleteMutation.isPending}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
               accessibilityLabel={`Delete ${rowLabel}`}
