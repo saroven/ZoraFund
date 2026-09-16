@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Trash2, AlertCircle, ChevronDown, ChevronUp, Paperclip, Camera, Lock, FileText, Wallet, Check } from 'lucide-react-native';
-import * as ImagePicker from 'expo-image-picker';
+import { promptReceiptPicker, appendReceiptToFormData, ReceiptFile } from '../../src/utils/receiptPicker';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import {
   useCategories,
@@ -167,59 +167,12 @@ export default function AddTransactionModal() {
       : provider;
   };
 
-  const handlePickReceipt = async () => {
-    if (!useNetworkStore.getState().isConnected) {
-      Alert.alert(
-        'Offline Mode',
-        'Receipt image upload requires an active internet connection. You can attach a receipt anytime once reconnected.'
-      );
-      return;
-    }
-
-    if (!canUploadReceipt) {
-      Alert.alert('Pro Feature Required', 'Receipt upload is a Pro feature. Please upgrade your subscription to attach receipts.');
-      return;
-    }
-
-    Alert.alert('Attach Receipt / Invoice', 'Choose an option to attach your receipt:', [
-      {
-        text: 'Take Photo',
-        // In-app camera: the system camera intent freezes on several OEM
-        // devices (photo taken, result never returns). Capture happens in
-        // camera-capture and the URI comes back via the capture store.
-        onPress: () => {
-          router.push('/modal/camera-capture');
-        },
-      },
-      {
-        text: 'Choose from Photo Library',
-        onPress: async () => {
-          try {
-            const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-            if (!perm.granted) {
-              Alert.alert('Permission Required', 'Photo library permission is required to choose a receipt image.');
-              return;
-            }
-            const res = await ImagePicker.launchImageLibraryAsync({
-              mediaTypes: ['images'],
-              allowsEditing: true,
-              quality: 0.8,
-            });
-            if (!res.canceled && res.assets?.[0]) {
-              const asset = res.assets[0];
-              setReceiptFile({
-                uri: asset.uri,
-                filename: asset.fileName || 'receipt.jpg',
-                mimeType: asset.mimeType || 'image/jpeg',
-              });
-            }
-          } catch (e: any) {
-            Alert.alert('Error', e.message || 'Could not access photo library.');
-          }
-        },
-      },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+  const handlePickReceipt = () => {
+    promptReceiptPicker({
+      canUploadReceipt,
+      onSelect: (file) => setReceiptFile(file),
+      onCameraPress: () => router.push('/modal/camera-capture'),
+    });
   };
 
   const handleSubmit = async () => {
@@ -303,27 +256,7 @@ export default function AddTransactionModal() {
         }
       });
 
-      if (Platform.OS === 'web') {
-        try {
-          const response = await fetch(receiptFile.uri);
-          const blob = await response.blob();
-          const file = new File([blob], receiptFile.filename, { type: receiptFile.mimeType || blob.type || 'image/jpeg' });
-          formData.append('receipt', file);
-        } catch {
-          formData.append('receipt', {
-            uri: receiptFile.uri,
-            name: receiptFile.filename,
-            type: receiptFile.mimeType,
-          } as any);
-        }
-      } else {
-        formData.append('receipt', {
-          uri: receiptFile.uri,
-          name: receiptFile.filename,
-          type: receiptFile.mimeType,
-        } as any);
-      }
-
+      await appendReceiptToFormData(formData, receiptFile, 'receipt');
       requestPayload = formData;
     }
 
@@ -713,10 +646,19 @@ export default function AddTransactionModal() {
                     <Text style={styles.receiptFileName} numberOfLines={1}>Attached Receipt</Text>
                     <TouchableOpacity
                       onPress={() => {
-                        if (params.id) {
-                          deleteReceiptMutation.mutate(params.id);
-                        }
-                        setExistingReceiptUrl(null);
+                        Alert.alert('Remove Receipt', 'Are you sure you want to remove this attached receipt?', [
+                          { text: 'Cancel', style: 'cancel' },
+                          {
+                            text: 'Remove',
+                            style: 'destructive',
+                            onPress: () => {
+                              if (params.id) {
+                                deleteReceiptMutation.mutate(params.id);
+                              }
+                              setExistingReceiptUrl(null);
+                            },
+                          },
+                        ]);
                       }}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     >

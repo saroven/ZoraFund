@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { appendReceiptToFormData } from '../utils/receiptPicker';
 import type { paths, components } from './schema';
 
 /**
@@ -539,27 +540,7 @@ export class ZoraFundApiClient {
 
   async uploadReceipt(transactionId: string, fileUri: string, filename = 'receipt.jpg', mimeType = 'image/jpeg') {
     const formData = new FormData();
-
-    if (Platform.OS === 'web') {
-      try {
-        const response = await fetch(fileUri);
-        const blob = await response.blob();
-        const file = new File([blob], filename, { type: mimeType || blob.type || 'image/jpeg' });
-        formData.append('receipt', file);
-      } catch {
-        formData.append('receipt', {
-          uri: fileUri,
-          name: filename,
-          type: mimeType,
-        } as any);
-      }
-    } else {
-      formData.append('receipt', {
-        uri: fileUri,
-        name: filename,
-        type: mimeType,
-      } as any);
-    }
+    await appendReceiptToFormData(formData, { uri: fileUri, filename, mimeType }, 'receipt');
 
     return this.request<Schemas['TransactionSingleResponse']>(
       `/api/v1/transactions/${transactionId}/receipt`,

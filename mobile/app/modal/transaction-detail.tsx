@@ -32,10 +32,10 @@ import {
   ExternalLink,
   Maximize2,
 } from 'lucide-react-native';
-import * as ImagePicker from 'expo-image-picker';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
 import { useNetworkStore } from '../../src/store/networkStore';
 import { useEntitlements } from '../../src/hooks/useEntitlements';
+import { promptReceiptPicker, ReceiptFile } from '../../src/utils/receiptPicker';
 import {
   useTransaction,
   useDeleteTransaction,
@@ -72,14 +72,14 @@ export default function TransactionDetailModal() {
     deleteReceiptMutation.isPending;
 
   const handleUploadMediaAsset = useCallback(
-    (asset: ImagePicker.ImagePickerAsset) => {
+    (file: { uri: string; filename?: string; mimeType?: string }) => {
       if (!id) return;
       uploadReceiptMutation.mutate(
         {
           transactionId: id,
-          fileUri: asset.uri,
-          filename: asset.fileName || 'receipt.jpg',
-          mimeType: asset.mimeType || 'image/jpeg',
+          fileUri: file.uri,
+          filename: file.filename || 'receipt.jpg',
+          mimeType: file.mimeType || 'image/jpeg',
         },
         {
           onSuccess: () => setReceiptError(null),
@@ -102,9 +102,9 @@ export default function TransactionDetailModal() {
       if (uri) {
         handleUploadMediaAsset({
           uri,
-          fileName: uri.split('/').pop() || 'receipt.jpg',
+          filename: uri.split('/').pop() || 'receipt.jpg',
           mimeType: 'image/jpeg',
-        } as ImagePicker.ImagePickerAsset);
+        });
       }
     }, [handleUploadMediaAsset])
   );
@@ -127,57 +127,14 @@ export default function TransactionDetailModal() {
     router.replace({ pathname: '/modal/add-transaction', params: { id } });
   };
 
-  const handlePickReceipt = async () => {
+  const handlePickReceipt = () => {
     if (!id) return;
     setReceiptError(null);
-
-    if (!useNetworkStore.getState().isConnected) {
-      const msg = 'Receipt upload requires an active internet connection. You can attach a receipt anytime once reconnected.';
-      setReceiptError(msg);
-      Alert.alert('Offline Mode', msg);
-      return;
-    }
-
-    if (!canUploadReceipt) {
-      const msg = 'Receipt and invoice attachment is a Pro tier feature. Please upgrade your subscription.';
-      setReceiptError(msg);
-      Alert.alert('Pro Feature Required', msg);
-      return;
-    }
-
-    Alert.alert('Attach Receipt / Invoice', 'Choose how you would like to attach your receipt:', [
-      {
-        text: 'Take Photo',
-        // In-app camera (see receiptCaptureStore): the system camera intent
-        // freezes on several OEM devices.
-        onPress: () => {
-          router.push('/modal/camera-capture');
-        },
-      },
-      {
-        text: 'Choose from Photo Library',
-        onPress: async () => {
-          try {
-            const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-            if (!perm.granted) {
-              Alert.alert('Permission Required', 'Photo library permission is required to choose a receipt image.');
-              return;
-            }
-            const res = await ImagePicker.launchImageLibraryAsync({
-              mediaTypes: ['images'],
-              allowsEditing: true,
-              quality: 0.8,
-            });
-            if (!res.canceled && res.assets?.[0]) {
-              handleUploadMediaAsset(res.assets[0]);
-            }
-          } catch (e: any) {
-            Alert.alert('Error', e.message || 'Could not access photo library.');
-          }
-        },
-      },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    promptReceiptPicker({
+      canUploadReceipt,
+      onSelect: (file) => handleUploadMediaAsset(file),
+      onCameraPress: () => router.push('/modal/camera-capture'),
+    });
   };
 
   const handleDeleteReceipt = () => {
