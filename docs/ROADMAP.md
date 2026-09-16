@@ -87,3 +87,10 @@ timeline
 #### 2. Predictive Cashflow Forecasting (`app/Modules/Forecast`)
 - Time-series machine learning forecasting for future net worth and cash balances.
 - Early warning alerts for predicted cash deficits.
+
+---
+
+## Technical Specifications & Deep Dives
+
+For detailed implementation specifications of upcoming mobile and subscription intelligence features, refer to:
+- [FUTURE_SCOPE.md](file:///home/saroven/projects/personal-wealth/docs/FUTURE_SCOPE.md): Technical specs for Universal Deep Linking, Subscription Price Drift Detection, One-Tap Settle, Offline Queue Sync, and Pre-Upload Image Optimization.
