@@ -1,6 +1,6 @@
 import React from "react";
 import {
-  View, Text, ScrollView, StyleSheet,
+  View, Text, FlatList, StyleSheet, Platform,
   TouchableOpacity, Alert, RefreshControl, ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -82,77 +82,84 @@ export default function GoalsScreen() {
       </View>
       <View style={styles.headerRule} />
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} colors={[colors.primary]} />}
-      >
-        {goals && goals.length > 0 ? (
-          <Card style={styles.summaryCard}>
-            <View style={styles.summaryTopRow}>
-              <View style={styles.summaryTitleGroup}>
-                <Target size={14} color={colors.primary} />
-                <Text style={styles.summaryTitle}>TOTAL SAVINGS PROGRESS</Text>
-              </View>
-              <View style={[styles.summaryBadge, { borderColor: `${colors.primary}60`, backgroundColor: `${colors.primary}15` }]}>
-                <Text style={[styles.summaryBadgeText, { color: colors.primary }]}>
-                  {overallPct}% SAVED
-                </Text>
-              </View>
-            </View>
+      {isLoading && goals.length === 0 ? (
+        <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
+      ) : (
+        <FlatList
+          data={goals}
+          keyExtractor={(goal) => goal.id ?? `goal-${goal.name}`}
+          contentContainerStyle={styles.content}
+          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} colors={[colors.primary]} />}
+          ListHeaderComponent={
+            goals && goals.length > 0 ? (
+              <Card style={styles.summaryCard}>
+                <View style={styles.summaryTopRow}>
+                  <View style={styles.summaryTitleGroup}>
+                    <Target size={14} color={colors.primary} />
+                    <Text style={styles.summaryTitle}>TOTAL SAVINGS PROGRESS</Text>
+                  </View>
+                  <View style={[styles.summaryBadge, { borderColor: `${colors.primary}60`, backgroundColor: `${colors.primary}15` }]}>
+                    <Text style={[styles.summaryBadgeText, { color: colors.primary }]}>
+                      {overallPct}% SAVED
+                    </Text>
+                  </View>
+                </View>
 
-            <View style={styles.poolTrack}>
-              <View
-                style={[
-                  styles.poolFill,
-                  {
-                    width: `${overallPct}%`,
-                  },
-                ]}
+                <View style={styles.poolTrack}>
+                  <View
+                    style={[
+                      styles.poolFill,
+                      {
+                        width: `${overallPct}%`,
+                      },
+                    ]}
+                  />
+                </View>
+
+                <View style={styles.summaryMetricsGrid}>
+                  <View style={styles.metricCol}>
+                    <Text style={styles.metricLabel}>CURRENT SAVED</Text>
+                    <Text style={[styles.metricValue, { color: colors.primary }]}>{formatCurrency(totalSaved)}</Text>
+                  </View>
+                  <View style={styles.metricDivider} />
+                  <View style={styles.metricCol}>
+                    <Text style={styles.metricLabel}>TARGET POOL</Text>
+                    <Text style={styles.metricValue}>{formatCurrency(totalTarget)}</Text>
+                  </View>
+                  <View style={styles.metricDivider} />
+                  <View style={styles.metricCol}>
+                    <Text style={styles.metricLabel}>COMPLETED</Text>
+                    <Text style={styles.metricValue}>{completed}/{goals.length}</Text>
+                  </View>
+                </View>
+              </Card>
+            ) : null
+          }
+          renderItem={({ item: goal }) => (
+            <GoalCard goal={goal} onPress={handlePress} onEdit={handleEdit} onDelete={handleDelete} />
+          )}
+          ListEmptyComponent={
+            <Card style={styles.emptyCard}>
+              <View style={styles.emptyIconBox}>
+                <Target size={36} color={colors.primary} />
+              </View>
+              <Text style={styles.emptyTitle}>No Savings Goals Created</Text>
+              <Text style={styles.emptyDesc}>
+                Set up dedicated targets for your emergency funds, big purchases, or long-term financial milestones.
+              </Text>
+              <Button
+                title="SET FIRST SAVINGS GOAL"
+                onPress={() => router.push("/modal/goal-form")}
+                style={{ marginTop: 12 }}
               />
-            </View>
-
-            <View style={styles.summaryMetricsGrid}>
-              <View style={styles.metricCol}>
-                <Text style={styles.metricLabel}>CURRENT SAVED</Text>
-                <Text style={[styles.metricValue, { color: colors.primary }]}>{formatCurrency(totalSaved)}</Text>
-              </View>
-              <View style={styles.metricDivider} />
-              <View style={styles.metricCol}>
-                <Text style={styles.metricLabel}>TARGET POOL</Text>
-                <Text style={styles.metricValue}>{formatCurrency(totalTarget)}</Text>
-              </View>
-              <View style={styles.metricDivider} />
-              <View style={styles.metricCol}>
-                <Text style={styles.metricLabel}>COMPLETED</Text>
-                <Text style={styles.metricValue}>{completed}/{goals.length}</Text>
-              </View>
-            </View>
-          </Card>
-        ) : null}
-
-        {isLoading && goals.length === 0 ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
-        ) : goals.length === 0 ? (
-          <Card style={styles.emptyCard}>
-            <View style={styles.emptyIconBox}>
-              <Target size={36} color={colors.primary} />
-            </View>
-            <Text style={styles.emptyTitle}>No Savings Goals Created</Text>
-            <Text style={styles.emptyDesc}>
-              Set up dedicated targets for your emergency funds, big purchases, or long-term financial milestones.
-            </Text>
-            <Button
-              title="SET FIRST SAVINGS GOAL"
-              onPress={() => router.push("/modal/goal-form")}
-              style={{ marginTop: 12 }}
-            />
-          </Card>
-        ) : (
-          goals.map((goal) => (
-            <GoalCard key={goal.id} goal={goal} onPress={handlePress} onEdit={handleEdit} onDelete={handleDelete} />
-          ))
-        )}
-      </ScrollView>
+            </Card>
+          }
+          removeClippedSubviews={Platform.OS !== 'web'}
+          initialNumToRender={12}
+          maxToRenderPerBatch={15}
+          windowSize={7}
+        />
+      )}
     </View>
   );
 }
@@ -210,14 +217,6 @@ const styles = StyleSheet.create({
   summaryCard: {
     padding: 12,
     marginBottom: 12,
-  },
-  ledgerContainer: {
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderRadius: 2,
-    paddingHorizontal: 12,
-    overflow: 'hidden',
   },
   summaryTopRow: {
     flexDirection: 'row',

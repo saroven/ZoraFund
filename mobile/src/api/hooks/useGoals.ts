@@ -8,8 +8,12 @@ export function useGoals() {
     queryKey: GOALS_KEY,
     queryFn: () => api.getGoals(),
     select: (res): Goal[] => {
-      const raw = res.data;
-      return Array.isArray(raw) ? raw : [];
+      const raw = res.data as unknown;
+      if (Array.isArray(raw)) return raw;
+      if (raw && Array.isArray((raw as { goals?: unknown }).goals)) {
+        return (raw as { goals: Goal[] }).goals;
+      }
+      return [];
     },
   });
 }

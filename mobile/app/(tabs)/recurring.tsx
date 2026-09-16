@@ -1,6 +1,6 @@
 import React from "react";
 import {
-  View, Text, ScrollView, StyleSheet,
+  View, Text, FlatList, StyleSheet, Platform,
   TouchableOpacity, Alert, RefreshControl, ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -197,7 +197,9 @@ export default function RecurringScreen() {
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
-        <ScrollView
+        <FlatList
+          data={filteredItems}
+          keyExtractor={(item) => item.id ?? `recurring-${item.name}`}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
@@ -210,172 +212,177 @@ export default function RecurringScreen() {
               colors={[colors.primary]}
             />
           }
-        >
-          {items.length > 0 && (
-            <Card style={styles.summaryCard}>
-              <View style={styles.summaryTopRow}>
-                <View style={styles.summaryTitleGroup}>
-                  <Clock size={14} color={colors.primary} />
-                  <Text style={styles.summaryTitle}>SCHEDULE SUMMARY</Text>
-                </View>
-                <View style={[styles.summaryBadge, { borderColor: `${colors.expense}60`, backgroundColor: `${colors.expense}15` }]}>
-                  <Text style={[styles.summaryBadgeText, { color: colors.expense }]}>
-                    {formatCurrency(totalMonthly)} / MO
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.summaryMetricsGrid}>
-                <View style={styles.metricCol}>
-                  <Text style={styles.metricLabel}>EST. MONTHLY</Text>
-                  <Text style={[styles.metricValue, { color: colors.expense }]}>{formatCurrency(totalMonthly)}</Text>
-                </View>
-                <View style={styles.metricDivider} />
-                <View style={styles.metricCol}>
-                  <Text style={styles.metricLabel}>ACTIVE</Text>
-                  <Text style={[styles.metricValue, { color: colors.primary }]}>{activeCount}</Text>
-                </View>
-                <View style={styles.metricDivider} />
-                <View style={styles.metricCol}>
-                  <Text style={styles.metricLabel}>PAUSED</Text>
-                  <Text style={[styles.metricValue, { color: pausedCount > 0 ? colors.warning : colors.textPrimary }]}>{pausedCount}</Text>
-                </View>
-              </View>
-            </Card>
-          )}
-
-          {/* Subscription Audit Card */}
-          {audit && audit.subscription_count > 0 && (
-            <Card style={styles.auditCard}>
-              <View style={styles.summaryTopRow}>
-                <View style={styles.summaryTitleGroup}>
-                  <Flame size={14} color={colors.warning} />
-                  <Text style={styles.summaryTitle}>SUBSCRIPTION AUDIT</Text>
-                  {audit.stale_count > 0 && (
-                    <View style={styles.staleIndicatorBadge}>
-                      <AlertTriangle size={10} color={colors.warning} />
-                      <Text style={styles.staleIndicatorText}>{audit.stale_count} STALE</Text>
+          ListHeaderComponent={
+            <>
+              {items.length > 0 && (
+                <Card style={styles.summaryCard}>
+                  <View style={styles.summaryTopRow}>
+                    <View style={styles.summaryTitleGroup}>
+                      <Clock size={14} color={colors.primary} />
+                      <Text style={styles.summaryTitle}>SCHEDULE SUMMARY</Text>
                     </View>
-                  )}
-                </View>
-                <TouchableOpacity
-                  onPress={() => setIsAuditExpanded(!isAuditExpanded)}
-                  style={styles.expandAuditButton}
-                  activeOpacity={0.7}
-                  accessibilityLabel={isAuditExpanded ? "Collapse audit details" : "Expand audit details"}
-                >
-                  <Text style={styles.expandAuditText}>
-                    {isAuditExpanded ? 'LESS' : 'DETAILS'}
-                  </Text>
-                  {isAuditExpanded ? (
-                    <ChevronUp size={12} color={colors.textSecondary} />
-                  ) : (
-                    <ChevronDown size={12} color={colors.textSecondary} />
-                  )}
-                </TouchableOpacity>
-              </View>
+                    <View style={[styles.summaryBadge, { borderColor: `${colors.expense}60`, backgroundColor: `${colors.expense}15` }]}>
+                      <Text style={[styles.summaryBadgeText, { color: colors.expense }]}>
+                        {formatCurrency(totalMonthly)} / MO
+                      </Text>
+                    </View>
+                  </View>
 
-              <View style={styles.summaryMetricsGrid}>
-                <View style={styles.metricCol}>
-                  <Text style={styles.metricLabel}>EST. ANNUAL BURN</Text>
-                  <Text style={[styles.metricValue, { color: colors.expense }]}>
-                    {formatCurrency(audit.annual_burn)}
-                  </Text>
-                </View>
-                <View style={styles.metricDivider} />
-                <View style={styles.metricCol}>
-                  <Text style={styles.metricLabel}>PAID (90D)</Text>
-                  <Text style={[styles.metricValue, { color: colors.income }]}>
-                    {formatCurrency(audit.paid_last_90d)}
-                  </Text>
-                </View>
-                <View style={styles.metricDivider} />
-                <View style={styles.metricCol}>
-                  <Text style={styles.metricLabel}>STALE RULES</Text>
-                  <Text style={[styles.metricValue, { color: audit.stale_count > 0 ? colors.warning : colors.primary }]}>
-                    {audit.stale_count}
-                  </Text>
-                </View>
-              </View>
-
-              {audit.stale_count > 0 && (
-                <View style={styles.auditStaleAlert}>
-                  <TouchableOpacity
-                    style={styles.auditStaleAlertLeft}
-                    onPress={() => setSelectedFilter('stale')}
-                    activeOpacity={0.8}
-                  >
-                    <AlertTriangle size={12} color={colors.warning} />
-                    <Text style={styles.auditStaleAlertText}>
-                      {audit.stale_count} rule(s) without payment in 90d.
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.pauseAllStaleBtn}
-                    onPress={handlePauseAllStale}
-                    disabled={pauseStaleMutation.isPending}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.pauseAllStaleBtnText}>
-                      {pauseStaleMutation.isPending ? "PAUSING..." : "PAUSE ALL"}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
+                  <View style={styles.summaryMetricsGrid}>
+                    <View style={styles.metricCol}>
+                      <Text style={styles.metricLabel}>EST. MONTHLY</Text>
+                      <Text style={[styles.metricValue, { color: colors.expense }]}>{formatCurrency(totalMonthly)}</Text>
+                    </View>
+                    <View style={styles.metricDivider} />
+                    <View style={styles.metricCol}>
+                      <Text style={styles.metricLabel}>ACTIVE</Text>
+                      <Text style={[styles.metricValue, { color: colors.primary }]}>{activeCount}</Text>
+                    </View>
+                    <View style={styles.metricDivider} />
+                    <View style={styles.metricCol}>
+                      <Text style={styles.metricLabel}>PAUSED</Text>
+                      <Text style={[styles.metricValue, { color: pausedCount > 0 ? colors.warning : colors.textPrimary }]}>{pausedCount}</Text>
+                    </View>
+                  </View>
+                </Card>
               )}
 
-              {isAuditExpanded && (
-                <View style={styles.auditExpandedContent}>
-                  <Text style={styles.auditExpandedHeader}>TOP ANNUAL COMMITMENTS</Text>
-                  {audit.subscriptions.slice(0, 3).map((sub) => (
-                    <View key={sub.id} style={styles.auditSubRow}>
-                      <View style={styles.auditSubInfo}>
-                        <View style={styles.auditSubNameRow}>
-                          <Text style={styles.auditSubName} numberOfLines={1}>{sub.name}</Text>
-                          {sub.top_spend && (
-                            <View style={styles.topSpendBadge}>
-                              <Text style={styles.topSpendBadgeText}>TOP</Text>
-                            </View>
-                          )}
-                          {sub.stale && (
-                            <View style={styles.staleBadge}>
-                              <Text style={styles.staleBadgeText}>STALE</Text>
-                            </View>
-                          )}
+              {audit && audit.subscription_count > 0 && (
+                <Card style={styles.auditCard}>
+                  <View style={styles.summaryTopRow}>
+                    <View style={styles.summaryTitleGroup}>
+                      <Flame size={14} color={colors.warning} />
+                      <Text style={styles.summaryTitle}>SUBSCRIPTION AUDIT</Text>
+                      {audit.stale_count > 0 && (
+                        <View style={styles.staleIndicatorBadge}>
+                          <AlertTriangle size={10} color={colors.warning} />
+                          <Text style={styles.staleIndicatorText}>{audit.stale_count} STALE</Text>
                         </View>
-                        <Text style={styles.auditSubMeta}>
-                          {formatCurrency(sub.amount)} / {sub.frequency}
-                        </Text>
-                      </View>
-                      <View style={styles.auditSubAmountCol}>
-                        <Text style={styles.auditSubBurn}>
-                          {formatCurrency(sub.yearly_amount)}/yr
-                        </Text>
-                        <Text style={styles.auditSubPaid}>
-                          {formatCurrency(sub.paid_90d)} (90d)
-                        </Text>
-                      </View>
+                      )}
                     </View>
-                  ))}
-                </View>
-              )}
-            </Card>
-          )}
+                    <TouchableOpacity
+                      onPress={() => setIsAuditExpanded(!isAuditExpanded)}
+                      style={styles.expandAuditButton}
+                      activeOpacity={0.7}
+                      accessibilityLabel={isAuditExpanded ? "Collapse audit details" : "Expand audit details"}
+                    >
+                      <Text style={styles.expandAuditText}>
+                        {isAuditExpanded ? 'LESS' : 'DETAILS'}
+                      </Text>
+                      {isAuditExpanded ? (
+                        <ChevronUp size={12} color={colors.textSecondary} />
+                      ) : (
+                        <ChevronDown size={12} color={colors.textSecondary} />
+                      )}
+                    </TouchableOpacity>
+                  </View>
 
-          {filteredItems.length > 0 ? (
-            <View style={styles.ledgerContainer}>
-              {filteredItems.map((item, index) => (
-                <RecurringItem
-                  key={item.id}
-                  item={item}
-                  isLast={index === filteredItems.length - 1}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
-                  onHistory={handleHistory}
-                  onSettle={handleSettle}
-                />
-              ))}
+                  <View style={styles.summaryMetricsGrid}>
+                    <View style={styles.metricCol}>
+                      <Text style={styles.metricLabel}>EST. ANNUAL BURN</Text>
+                      <Text style={[styles.metricValue, { color: colors.expense }]}>
+                        {formatCurrency(audit.annual_burn)}
+                      </Text>
+                    </View>
+                    <View style={styles.metricDivider} />
+                    <View style={styles.metricCol}>
+                      <Text style={styles.metricLabel}>PAID (90D)</Text>
+                      <Text style={[styles.metricValue, { color: colors.income }]}>
+                        {formatCurrency(audit.paid_last_90d)}
+                      </Text>
+                    </View>
+                    <View style={styles.metricDivider} />
+                    <View style={styles.metricCol}>
+                      <Text style={styles.metricLabel}>STALE RULES</Text>
+                      <Text style={[styles.metricValue, { color: audit.stale_count > 0 ? colors.warning : colors.primary }]}>
+                        {audit.stale_count}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {audit.stale_count > 0 && (
+                    <View style={styles.auditStaleAlert}>
+                      <TouchableOpacity
+                        style={styles.auditStaleAlertLeft}
+                        onPress={() => setSelectedFilter('stale')}
+                        activeOpacity={0.8}
+                      >
+                        <AlertTriangle size={12} color={colors.warning} />
+                        <Text style={styles.auditStaleAlertText}>
+                          {audit.stale_count} rule(s) without payment in 90d.
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.pauseAllStaleBtn}
+                        onPress={handlePauseAllStale}
+                        disabled={pauseStaleMutation.isPending}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={styles.pauseAllStaleBtnText}>
+                          {pauseStaleMutation.isPending ? "PAUSING..." : "PAUSE ALL"}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+
+                  {isAuditExpanded && (
+                    <View style={styles.auditExpandedContent}>
+                      <Text style={styles.auditExpandedHeader}>TOP ANNUAL COMMITMENTS</Text>
+                      {audit.subscriptions.slice(0, 3).map((sub) => (
+                        <View key={sub.id} style={styles.auditSubRow}>
+                          <View style={styles.auditSubInfo}>
+                            <View style={styles.auditSubNameRow}>
+                              <Text style={styles.auditSubName} numberOfLines={1}>{sub.name}</Text>
+                              {sub.top_spend && (
+                                <View style={styles.topSpendBadge}>
+                                  <Text style={styles.topSpendBadgeText}>TOP</Text>
+                                </View>
+                              )}
+                              {sub.stale && (
+                                <View style={styles.staleBadge}>
+                                  <Text style={styles.staleBadgeText}>STALE</Text>
+                                </View>
+                              )}
+                            </View>
+                            <Text style={styles.auditSubMeta}>
+                              {formatCurrency(sub.amount)} / {sub.frequency}
+                            </Text>
+                          </View>
+                          <View style={styles.auditSubAmountCol}>
+                            <Text style={styles.auditSubBurn}>
+                              {formatCurrency(sub.yearly_amount)}/yr
+                            </Text>
+                            <Text style={styles.auditSubPaid}>
+                              {formatCurrency(sub.paid_90d)} (90d)
+                            </Text>
+                          </View>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                </Card>
+              )}
+            </>
+          }
+          renderItem={({ item, index }) => (
+            <View
+              style={[
+                styles.ledgerRow,
+                index === 0 && styles.ledgerRowFirst,
+                index === filteredItems.length - 1 && styles.ledgerRowLast,
+              ]}
+            >
+              <RecurringItem
+                item={item}
+                isLast={index === filteredItems.length - 1}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                onHistory={handleHistory}
+                onSettle={handleSettle}
+              />
             </View>
-          ) : (
+          )}
+          ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Text style={styles.emptyTitle}>No recurring rules found</Text>
               <Text style={styles.emptySubtitle}>
@@ -391,8 +398,12 @@ export default function RecurringScreen() {
                 />
               )}
             </View>
-          )}
-        </ScrollView>
+          }
+          removeClippedSubviews={Platform.OS !== 'web'}
+          initialNumToRender={12}
+          maxToRenderPerBatch={15}
+          windowSize={7}
+        />
       )}
     </View>
   );
@@ -530,14 +541,24 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  // ── Ledger Container — Identical to Transactions & Accounts page ──
-  ledgerContainer: {
+  // ── Ledger rows — segments join into one bordered container ──
+  ledgerRow: {
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
+    borderLeftWidth: 1.5,
+    borderRightWidth: 1.5,
     borderColor: colors.borderStrong,
-    borderRadius: 2,
     paddingHorizontal: 12,
     overflow: 'hidden',
+  },
+  ledgerRowFirst: {
+    borderTopWidth: 1.5,
+    borderTopLeftRadius: 2,
+    borderTopRightRadius: 2,
+  },
+  ledgerRowLast: {
+    borderBottomWidth: 1.5,
+    borderBottomLeftRadius: 2,
+    borderBottomRightRadius: 2,
   },
 
   emptyContainer: { paddingVertical: 60, alignItems: 'center' },

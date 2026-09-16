@@ -1,6 +1,6 @@
 import React from "react";
 import {
-  View, Text, ScrollView, StyleSheet,
+  View, Text, FlatList, StyleSheet, Platform,
   TouchableOpacity, Alert, RefreshControl, ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -87,76 +87,84 @@ export default function DebtsScreen() {
       </View>
       <View style={styles.headerRule} />
 
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} colors={[colors.primary]} />}
-      >
-        {/* Ultra-Compact Debt Summary Card */}
-        {debts && debts.length > 0 ? (
-          <Card style={styles.summaryCard}>
-            <View style={styles.summaryTopRow}>
-              <View style={styles.summaryTitleGroup}>
-                <TrendingDown size={14} color={colors.expense} />
-                <Text style={styles.summaryTitle}>TOTAL DEBT OUTSTANDING</Text>
-              </View>
-              <View style={[styles.summaryBadge, { borderColor: `${colors.expense}60`, backgroundColor: `${colors.expense}15` }]}>
-                <Text style={[styles.summaryBadgeText, { color: colors.expense }]}>
-                  {formatCurrency(totalBalance)}
-                </Text>
-              </View>
-            </View>
+      {isLoading && debts.length === 0 ? (
+        <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
+      ) : (
+        <FlatList
+          data={debts}
+          keyExtractor={(debt) => debt.id ?? `debt-${debt.name}`}
+          contentContainerStyle={styles.content}
+          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} colors={[colors.primary]} />}
+          ListHeaderComponent={
+            <>
+              {debts && debts.length > 0 ? (
+                <Card style={styles.summaryCard}>
+                  <View style={styles.summaryTopRow}>
+                    <View style={styles.summaryTitleGroup}>
+                      <TrendingDown size={14} color={colors.expense} />
+                      <Text style={styles.summaryTitle}>TOTAL DEBT OUTSTANDING</Text>
+                    </View>
+                    <View style={[styles.summaryBadge, { borderColor: `${colors.expense}60`, backgroundColor: `${colors.expense}15` }]}>
+                      <Text style={[styles.summaryBadgeText, { color: colors.expense }]}>
+                        {formatCurrency(totalBalance)}
+                      </Text>
+                    </View>
+                  </View>
 
-            <View style={styles.summaryMetricsGrid}>
-              <View style={styles.metricCol}>
-                <Text style={styles.metricLabel}>AVG. APR</Text>
-                <Text style={styles.metricValue}>{avgRate.toFixed(1)}%</Text>
-              </View>
-              <View style={styles.metricDivider} />
-              <View style={styles.metricCol}>
-                <Text style={styles.metricLabel}>HIGH INTEREST</Text>
-                <Text style={[styles.metricValue, highInterestCount > 0 ? { color: colors.warning } : {}]}>{highInterestCount}</Text>
-              </View>
-              <View style={styles.metricDivider} />
-              <View style={styles.metricCol}>
-                <Text style={styles.metricLabel}>TOTAL DEBTS</Text>
-                <Text style={styles.metricValue}>{debts.length}</Text>
-              </View>
-            </View>
-          </Card>
-        ) : null}
+                  <View style={styles.summaryMetricsGrid}>
+                    <View style={styles.metricCol}>
+                      <Text style={styles.metricLabel}>AVG. APR</Text>
+                      <Text style={styles.metricValue}>{avgRate.toFixed(1)}%</Text>
+                    </View>
+                    <View style={styles.metricDivider} />
+                    <View style={styles.metricCol}>
+                      <Text style={styles.metricLabel}>HIGH INTEREST</Text>
+                      <Text style={[styles.metricValue, highInterestCount > 0 ? { color: colors.warning } : {}]}>{highInterestCount}</Text>
+                    </View>
+                    <View style={styles.metricDivider} />
+                    <View style={styles.metricCol}>
+                      <Text style={styles.metricLabel}>TOTAL DEBTS</Text>
+                      <Text style={styles.metricValue}>{debts.length}</Text>
+                    </View>
+                  </View>
+                </Card>
+              ) : null}
 
-        {highInterestCount > 0 && (
-          <View style={styles.warningBanner}>
-            <AlertTriangle size={12} color={colors.warning} />
-            <Text style={styles.warningText}>
-              {highInterestCount} debt{highInterestCount > 1 ? "s" : ""} with 15%+ interest - consider prioritizing payoff.
-            </Text>
-          </View>
-        )}
-
-        {isLoading && debts.length === 0 ? (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
-        ) : debts.length === 0 ? (
-          <Card style={styles.emptyCard}>
-            <View style={styles.emptyIconBox}>
-              <Scale size={36} color={colors.primary} />
-            </View>
-            <Text style={styles.emptyTitle}>No Debts Tracked</Text>
-            <Text style={styles.emptySubtitle}>
-              Track loans, credit cards, and other obligations to plan your payoff strategy.
-            </Text>
-            <Button
-              title="ADD FIRST DEBT"
-              onPress={() => router.push("/modal/debt-form")}
-              style={{ marginTop: 12 }}
-            />
-          </Card>
-        ) : (
-          debts.map((debt) => (
-            <DebtCard key={debt.id} debt={debt} onPress={handlePress} onEdit={handleEdit} onDelete={handleDelete} />
-          ))
-        )}
-      </ScrollView>
+              {highInterestCount > 0 && (
+                <View style={styles.warningBanner}>
+                  <AlertTriangle size={12} color={colors.warning} />
+                  <Text style={styles.warningText}>
+                    {highInterestCount} debt{highInterestCount > 1 ? "s" : ""} with 15%+ interest - consider prioritizing payoff.
+                  </Text>
+                </View>
+              )}
+            </>
+          }
+          renderItem={({ item: debt }) => (
+            <DebtCard debt={debt} onPress={handlePress} onEdit={handleEdit} onDelete={handleDelete} />
+          )}
+          ListEmptyComponent={
+            <Card style={styles.emptyCard}>
+              <View style={styles.emptyIconBox}>
+                <Scale size={36} color={colors.primary} />
+              </View>
+              <Text style={styles.emptyTitle}>No Debts Tracked</Text>
+              <Text style={styles.emptySubtitle}>
+                Track loans, credit cards, and other obligations to plan your payoff strategy.
+              </Text>
+              <Button
+                title="ADD FIRST DEBT"
+                onPress={() => router.push("/modal/debt-form")}
+                style={{ marginTop: 12 }}
+              />
+            </Card>
+          }
+          removeClippedSubviews={Platform.OS !== 'web'}
+          initialNumToRender={12}
+          maxToRenderPerBatch={15}
+          windowSize={7}
+        />
+      )}
     </View>
   );
 }
@@ -230,14 +238,6 @@ const styles = StyleSheet.create({
   summaryCard: {
     padding: 12,
     marginBottom: 12,
-  },
-  ledgerContainer: {
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderRadius: 2,
-    paddingHorizontal: 12,
-    overflow: 'hidden',
   },
   summaryTopRow: {
     flexDirection: 'row',

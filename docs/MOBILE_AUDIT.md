@@ -58,7 +58,9 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 - Effect: user thinks receipt attached offline; syncs without receipt, no error/retry.
 - Fix: persist `receiptFile.uri` in outbox row; explicit “will upload on reconnect” flow.
 
-### H4. No pagination — ledgers truncated [x] (fixed 2026-09-16 for transactions; other ledgers still ScrollView)
+### H4. No pagination — ledgers truncated [x] (fixed 2026-09-16; all ledgers virtualized)
+- Transactions use `useInfiniteQuery` + `onEndReached`; debts/goals/recurring/accounts/budgets use `FlatList` with shared-container segment rows.
+- Contract fix 2026-09-16: debts/goals lists were permanently empty — backend returns `{debts,summary}` / `{goals}`, mobile `select` expected a bare array. Fixed via tested `unwrapList` (`mobile/src/utils/lists.ts`); proven live (4 debts, 5 goals).
 - Files: `mobile/src/api/hooks/useTransactions.ts:7-21`, `mobile/app/(tabs)/transactions.tsx:310-394`, `mobile/app/(tabs)/debts.tsx:90`, `accounts.tsx:176`, `recurring.tsx:200`, `goals.tsx:85`, `budgets.tsx:71-81`
 - Cause: plain `useQuery`, ignores `meta.pagination.has_more`; `FlatList` no `onEndReached`; other ledgers use `ScrollView.map`. `recordCount` falls back to `items.length:143`. `budgets.tsx:6` imports `FlatList` but never uses it.
 - Fix: `useInfiniteQuery` + `getNextPageParam` + `onEndReachedThreshold:0.5` + footer loader; `FlatList/FlashList` with `getItemLayout`, `initialNumToRender={12}`.

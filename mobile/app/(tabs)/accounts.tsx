@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  ScrollView,
+  FlatList,
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
   StyleSheet,
   Alert,
+  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -173,86 +174,87 @@ export default function AccountsScreen() {
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
-        <ScrollView
+        <FlatList
+          data={(isTrashedView ? trashedAccounts : filteredAccounts) as any[]}
+          keyExtractor={(item: any, idx: number) => item.id ?? `account-${idx}`}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
-              refreshing={isRefetching}
-              onRefresh={refetch}
+              refreshing={isTrashedView ? isTrashedLoading : isRefetching}
+              onRefresh={isTrashedView ? refetchTrashed : refetch}
               tintColor={colors.primary}
               colors={[colors.primary]}
             />
           }
-        >
-          {/* Summary Card — matches Transactions page summary widget */}
-          <Card style={styles.summaryCard}>
-            <View style={styles.summaryTopRow}>
-              <View style={styles.summaryTitleGroup}>
-                <Wallet size={14} color={colors.primary} />
-                <Text style={styles.summaryTitle}>PORTFOLIO SUMMARY</Text>
-              </View>
-              <View style={[styles.summaryBadge, { borderColor: `${colors.primary}60`, backgroundColor: `${colors.primary}15` }]}>
-                <Text style={[styles.summaryBadgeText, { color: colors.primary }]}>
-                  NET {formatCurrency(totalBalance, 'BDT')}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.summaryMetricsGrid}>
-              <View style={styles.metricCol}>
-                <Text style={styles.metricLabel}>TOTAL BALANCE</Text>
-                <Text style={[styles.metricValue, { color: totalBalance >= 0 ? colors.income : colors.expense }]}>{formatCurrency(totalBalance, 'BDT')}</Text>
-              </View>
-              <View style={styles.metricDivider} />
-              <View style={styles.metricCol}>
-                <Text style={styles.metricLabel}>FILTERED</Text>
-                <Text style={[styles.metricValue, { color: colors.primary }]}>{filteredAccounts.length}</Text>
-              </View>
-              <View style={styles.metricDivider} />
-              <View style={styles.metricCol}>
-                <Text style={styles.metricLabel}>TOTAL ACCOUNTS</Text>
-                <Text style={styles.metricValue}>{accounts.length}</Text>
-              </View>
-            </View>
-
-            {/* Asset Distribution Bar */}
-            {accounts.length > 0 && (
-              <View style={styles.distributionBox}>
-                <Text style={styles.distributionLabel}>ASSET ALLOCATION DISTRIBUTIONS</Text>
-                <View style={styles.distributionTrack}>
-                  {bankTotal > 0 && <View style={{ flex: Math.max(1, bankTotal), backgroundColor: colors.primary, height: '100%' }} />}
-                  {walletTotal > 0 && <View style={{ flex: Math.max(1, walletTotal), backgroundColor: colors.secondary, height: '100%' }} />}
-                  {cashTotal > 0 && <View style={{ flex: Math.max(1, cashTotal), backgroundColor: colors.textPrimary, height: '100%' }} />}
+          ListHeaderComponent={
+            <Card style={styles.summaryCard}>
+              <View style={styles.summaryTopRow}>
+                <View style={styles.summaryTitleGroup}>
+                  <Wallet size={14} color={colors.primary} />
+                  <Text style={styles.summaryTitle}>PORTFOLIO SUMMARY</Text>
                 </View>
-
-                <View style={styles.distributionLegend}>
-                  <Text style={styles.legendItem}>
-                    <Text style={{ color: colors.primary }}>■</Text> BANK ({formatCurrency(bankTotal)})
-                  </Text>
-                  <Text style={styles.legendItem}>
-                    <Text style={{ color: colors.secondary }}>■</Text> WALLET ({formatCurrency(walletTotal)})
-                  </Text>
-                  <Text style={styles.legendItem}>
-                    <Text style={{ color: colors.textPrimary }}>■</Text> CASH ({formatCurrency(cashTotal)})
+                <View style={[styles.summaryBadge, { borderColor: `${colors.primary}60`, backgroundColor: `${colors.primary}15` }]}>
+                  <Text style={[styles.summaryBadgeText, { color: colors.primary }]}>
+                    NET {formatCurrency(totalBalance, 'BDT')}
                   </Text>
                 </View>
               </View>
-            )}
-          </Card>
 
-          {/* Ledger-style grouped container — identical to Transactions page ledgerContainer */}
-          {isTrashedView ? (
-            isTrashedLoading ? (
-              <View style={styles.emptyContainer}>
-                <ActivityIndicator size="large" color={colors.primary} />
+              <View style={styles.summaryMetricsGrid}>
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>TOTAL BALANCE</Text>
+                  <Text style={[styles.metricValue, { color: totalBalance >= 0 ? colors.income : colors.expense }]}>{formatCurrency(totalBalance, 'BDT')}</Text>
+                </View>
+                <View style={styles.metricDivider} />
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>FILTERED</Text>
+                  <Text style={[styles.metricValue, { color: colors.primary }]}>{filteredAccounts.length}</Text>
+                </View>
+                <View style={styles.metricDivider} />
+                <View style={styles.metricCol}>
+                  <Text style={styles.metricLabel}>TOTAL ACCOUNTS</Text>
+                  <Text style={styles.metricValue}>{accounts.length}</Text>
+                </View>
               </View>
-            ) : trashedAccounts.length > 0 ? (
-              <View style={styles.ledgerContainer}>
-                {trashedAccounts.map((item: any, index: number) => (
-                  <View
-                    key={item.id ?? `trashed-${item.name}`}
-                    style={[styles.row, index === trashedAccounts.length - 1 && { borderBottomWidth: 0 }]}
-                  >
+
+              {accounts.length > 0 && (
+                <View style={styles.distributionBox}>
+                  <Text style={styles.distributionLabel}>ASSET ALLOCATION DISTRIBUTIONS</Text>
+                  <View style={styles.distributionTrack}>
+                    {bankTotal > 0 && <View style={{ flex: Math.max(1, bankTotal), backgroundColor: colors.primary, height: '100%' }} />}
+                    {walletTotal > 0 && <View style={{ flex: Math.max(1, walletTotal), backgroundColor: colors.secondary, height: '100%' }} />}
+                    {cashTotal > 0 && <View style={{ flex: Math.max(1, cashTotal), backgroundColor: colors.textPrimary, height: '100%' }} />}
+                  </View>
+
+                  <View style={styles.distributionLegend}>
+                    <Text style={styles.legendItem}>
+                      <Text style={{ color: colors.primary }}>■</Text> BANK ({formatCurrency(bankTotal)})
+                    </Text>
+                    <Text style={styles.legendItem}>
+                      <Text style={{ color: colors.secondary }}>■</Text> WALLET ({formatCurrency(walletTotal)})
+                    </Text>
+                    <Text style={styles.legendItem}>
+                      <Text style={{ color: colors.textPrimary }}>■</Text> CASH ({formatCurrency(cashTotal)})
+                    </Text>
+                  </View>
+                </View>
+              )}
+            </Card>
+          }
+          renderItem={({ item, index }: { item: any; index: number }) => {
+            const list = (isTrashedView ? trashedAccounts : filteredAccounts) as any[];
+            const first = index === 0;
+            const last = index === list.length - 1;
+            return (
+              <View
+                style={[
+                  styles.ledgerRow,
+                  first && styles.ledgerRowFirst,
+                  last && styles.ledgerRowLast,
+                ]}
+              >
+                {isTrashedView ? (
+                  <View style={[styles.row, last && { borderBottomWidth: 0 }]}>
                     <View
                       style={[
                         styles.iconMark,
@@ -278,120 +280,133 @@ export default function AccountsScreen() {
                         style={styles.restoreButton}
                         onPress={() => handleRestore(item.id, item.name)}
                         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Restore ${item.name ?? 'account'}`}
                       >
                         <RotateCcw size={12} color={colors.primary} />
                         <Text style={styles.restoreButtonText}>RESTORE</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
-                ))}
+                ) : (
+                  <TouchableOpacity
+                    style={[styles.row, last && { borderBottomWidth: 0 }]}
+                    activeOpacity={0.75}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/modal/account-detail',
+                        params: { id: item.id },
+                      })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`Account ${item.name ?? ''}`}
+                    accessibilityHint="Opens account details"
+                  >
+                    <View
+                      style={[
+                        styles.iconMark,
+                        { backgroundColor: `${colors.primary}20` },
+                      ]}
+                      accessible={false}
+                    >
+                      {getAccountIcon(item.type)}
+                    </View>
+
+                    <View style={styles.details}>
+                      <View style={styles.titleRow}>
+                        <Text style={styles.accountName} numberOfLines={1}>
+                          {item.name}
+                        </Text>
+                        {item.is_active === false && (
+                          <View style={styles.inactiveBadge}>
+                            <Text style={styles.inactiveBadgeText}>INACTIVE</Text>
+                          </View>
+                        )}
+                      </View>
+                      <Text style={styles.institutionName} numberOfLines={1}>
+                        {item.provider || item.type?.toUpperCase()}
+                        {item.account_number ? ` • **** ${String(item.account_number).slice(-4)}` : ''}
+                      </Text>
+                    </View>
+
+                    <View style={styles.rightGroup}>
+                      <View style={styles.rightInfo}>
+                        <Text
+                          style={[
+                            styles.balance,
+                            { color: (item.balance || 0) < 0 ? colors.danger : colors.textPrimary },
+                          ]}
+                        >
+                          {formatCurrency(item.balance || 0, item.currency || 'BDT')}
+                        </Text>
+                        <Text style={styles.currencyTag}>{item.currency || 'BDT'}</Text>
+                      </View>
+
+                      <View style={styles.actions}>
+                        <TouchableOpacity
+                          style={styles.actionBtn}
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            router.push({
+                              pathname: '/modal/account-form',
+                              params: { id: item.id },
+                            });
+                          }}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Edit ${item.name ?? 'account'}`}
+                        >
+                          <Edit2 size={12} color={colors.textMuted} />
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={styles.actionBtn}
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            handleDelete(item.id, item.name);
+                          }}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Delete ${item.name ?? 'account'}`}
+                          accessibilityHint="Asks for confirmation"
+                        >
+                          <Trash2 size={12} color={colors.danger} />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                )}
               </View>
-            ) : (
+            );
+          }}
+          ListEmptyComponent={
+            isTrashedView ? (
               <View style={styles.emptyContainer}>
                 <Text style={styles.emptyTitle}>Trash is empty</Text>
                 <Text style={styles.emptySubtitle}>
                   Deleted accounts will appear here for restore.
                 </Text>
               </View>
+            ) : (
+              <View style={styles.emptyContainer}>
+                <Text style={styles.emptyTitle}>No accounts found</Text>
+                <Text style={styles.emptySubtitle}>
+                  {selectedFilter === 'all'
+                    ? 'Add your bank, cash, or mobile wallet accounts to start tracking your finances.'
+                    : `No ${selectedFilter.replace('_', ' ')} accounts added yet.`}
+                </Text>
+                <Button
+                  title="ADD FIRST ACCOUNT"
+                  onPress={() => router.push('/modal/account-form')}
+                  style={styles.emptyButton}
+                />
+              </View>
             )
-          ) : filteredAccounts.length > 0 ? (
-            <View style={styles.ledgerContainer}>
-              {filteredAccounts.map((item, index) => (
-                <TouchableOpacity
-                  key={item.id ?? `account-${item.name}`}
-                  style={[styles.row, index === filteredAccounts.length - 1 && { borderBottomWidth: 0 }]}
-                  activeOpacity={0.75}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/modal/account-detail',
-                      params: { id: item.id },
-                    })
-                  }
-                >
-                  <View
-                    style={[
-                      styles.iconMark,
-                      { backgroundColor: `${colors.primary}20` },
-                    ]}
-                  >
-                    {getAccountIcon(item.type)}
-                  </View>
-
-                  <View style={styles.details}>
-                    <View style={styles.titleRow}>
-                      <Text style={styles.accountName} numberOfLines={1}>
-                        {item.name}
-                      </Text>
-                      {item.is_active === false && (
-                        <View style={styles.inactiveBadge}>
-                          <Text style={styles.inactiveBadgeText}>INACTIVE</Text>
-                        </View>
-                      )}
-                    </View>
-                    <Text style={styles.institutionName} numberOfLines={1}>
-                      {item.provider || item.type?.toUpperCase()}
-                      {(item as any).account_number ? ` • **** ${(item as any).account_number.slice(-4)}` : ''}
-                    </Text>
-                  </View>
-
-                  <View style={styles.rightGroup}>
-                    <View style={styles.rightInfo}>
-                      <Text
-                        style={[
-                          styles.balance,
-                          { color: (item.balance || 0) < 0 ? colors.danger : colors.textPrimary },
-                        ]}
-                      >
-                        {formatCurrency(item.balance || 0, item.currency || 'BDT')}
-                      </Text>
-                      <Text style={styles.currencyTag}>{item.currency || 'BDT'}</Text>
-                    </View>
-
-                    <View style={styles.actions}>
-                      <TouchableOpacity
-                        style={styles.actionBtn}
-                        onPress={(e) => {
-                          e.stopPropagation();
-                          router.push({
-                            pathname: '/modal/account-form',
-                            params: { id: item.id },
-                          });
-                        }}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        <Edit2 size={12} color={colors.textMuted} />
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={styles.actionBtn}
-                        onPress={(e) => {
-                          e.stopPropagation();
-                          handleDelete(item.id, item.name);
-                        }}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        <Trash2 size={12} color={colors.danger} />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : (
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyTitle}>No accounts found</Text>
-              <Text style={styles.emptySubtitle}>
-                {selectedFilter === 'all'
-                  ? 'Add your bank, cash, or mobile wallet accounts to start tracking your finances.'
-                  : `No ${selectedFilter.replace('_', ' ')} accounts added yet.`}
-              </Text>
-              <Button
-                title="ADD FIRST ACCOUNT"
-                onPress={() => router.push('/modal/account-form')}
-                style={styles.emptyButton}
-              />
-            </View>
-          )}
-        </ScrollView>
+          }
+          removeClippedSubviews={Platform.OS !== 'web'}
+          initialNumToRender={12}
+          maxToRenderPerBatch={15}
+          windowSize={7}
+        />
       )}
     </View>
   );
@@ -530,14 +545,23 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  // ── Ledger Container — Identical to Transactions page ────────────
-  ledgerContainer: {
+  ledgerRow: {
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
+    borderLeftWidth: 1.5,
+    borderRightWidth: 1.5,
     borderColor: colors.borderStrong,
-    borderRadius: 2,
     paddingHorizontal: 12,
     overflow: 'hidden',
+  },
+  ledgerRowFirst: {
+    borderTopWidth: 1.5,
+    borderTopLeftRadius: 2,
+    borderTopRightRadius: 2,
+  },
+  ledgerRowLast: {
+    borderBottomWidth: 1.5,
+    borderBottomLeftRadius: 2,
+    borderBottomRightRadius: 2,
   },
   row: {
     flexDirection: 'row',
