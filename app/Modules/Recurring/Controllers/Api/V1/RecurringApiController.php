@@ -147,4 +147,16 @@ class RecurringApiController extends BaseApiController
     {
         return $this->respondSuccess($this->recurringService->getAudit());
     }
+
+    /**
+     * Batch pause all stale subscription schedules.
+     */
+    public function pauseStale(): JsonResponse
+    {
+        $count = $this->recurringService->pauseStale();
+
+        return $this->respondSuccess([
+            'paused_count' => $count,
+        ], "Successfully paused {$count} stale subscription(s).");
+    }
 }

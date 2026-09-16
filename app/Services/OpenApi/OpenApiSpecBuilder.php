@@ -1226,6 +1226,22 @@ class OpenApiSpecBuilder
                     ],
                 ],
             ],
+            '/api/v1/recurring/audit/pause-stale' => [
+                'post' => [
+                    'tags' => ['Recurring'],
+                    'summary' => 'Batch pause all stale subscription schedules',
+                    'description' => 'Automatically updates all active expense schedules flagged as stale to paused status.',
+                    'operationId' => 'recurringPauseStale',
+                    'security' => [['bearerAuth' => []]],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Stale schedules paused',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/PauseStaleSubscriptionsResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                    ],
+                ],
+            ],
             '/api/v1/recurring/{recurring}' => [
                 'get' => [
                     'tags' => ['Recurring'],
@@ -2596,6 +2612,19 @@ class OpenApiSpecBuilder
                                     ],
                                 ],
                             ],
+                        ],
+                    ],
+                ],
+            ],
+            'PauseStaleSubscriptionsResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'success' => ['type' => 'boolean', 'example' => true],
+                    'message' => ['type' => 'string', 'example' => 'Successfully paused 2 stale subscription(s).'],
+                    'data' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'paused_count' => ['type' => 'integer', 'example' => 2],
                         ],
                     ],
                 ],

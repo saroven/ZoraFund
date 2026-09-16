@@ -730,6 +730,14 @@ export class ZoraFundApiClient {
     );
   }
 
+  pauseStaleRecurring() {
+    return this.request<Schemas['BaseApiResponse'] & { data?: { paused_count: number } }>(
+      '/api/v1/recurring/audit/pause-stale',
+      { method: 'POST' },
+      true
+    );
+  }
+
   getRecurringItem(recurringId: string) {
     return this.request<Schemas['RecurringSingleResponse']>(`/api/v1/recurring/${recurringId}`);
   }

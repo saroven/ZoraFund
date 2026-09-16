@@ -137,3 +137,15 @@ export function useRecurringAudit() {
   });
 }
 
+export function usePauseStaleRecurring() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.pauseStaleRecurring(),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: RECURRING_KEY });
+      qc.invalidateQueries({ queryKey: ['recurring', 'audit'] });
+    },
+  });
+}
+
+

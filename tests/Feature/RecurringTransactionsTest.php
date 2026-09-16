@@ -6,10 +6,12 @@ use App\Models\User;
 use App\Modules\Account\Models\Account;
 use App\Modules\Recurring\Jobs\ProcessRecurringTransactionsJob;
 use App\Modules\Recurring\Models\RecurringTransaction;
+use App\Modules\Recurring\Notifications\StaleSubscriptionDigestNotification;
 use App\Modules\Recurring\Services\RecurringTransactionService;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class RecurringTransactionsTest extends TestCase
@@ -907,5 +909,99 @@ class RecurringTransactionsTest extends TestCase
         $subItem = $audit['subscriptions'][0];
         $this->assertSame(2, $subItem['settlements_90d']);
         $this->assertEquals(4000.00, $subItem['paid_90d']);
+    }
+
+    public function test_user_can_batch_pause_all_stale_subscriptions(): void
+    {
+        // 1. Stale: paid >90d ago
+        $stale1 = $this->createRecurring([
+            'name' => 'Old Gym Sub',
+            'amount' => 1500,
+            'status' => 'active',
+            'last_paid_date' => now()->subDays(100)->toDateString(),
+        ]);
+
+        // 2. Stale: never paid, created >60d ago
+        $stale2 = $this->createRecurring([
+            'name' => 'Unused Streaming',
+            'amount' => 800,
+            'status' => 'active',
+            'last_paid_date' => null,
+        ]);
+        $stale2->created_at = now()->subDays(70);
+        $stale2->saveQuietly();
+
+        // 3. Healthy active: paid recently
+        $healthy = $this->createRecurring([
+            'name' => 'Active Fiber',
+            'amount' => 2000,
+            'status' => 'active',
+            'last_paid_date' => now()->subDays(10)->toDateString(),
+        ]);
+
+        // Web route test
+        $response = $this->actingAs($this->user)
+            ->post(route('recurring.audit.pause-stale'));
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+
+        $this->assertSame('paused', $stale1->fresh()->status);
+        $this->assertSame('paused', $stale2->fresh()->status);
+        $this->assertSame('active', $healthy->fresh()->status);
+    }
+
+    public function test_send_stale_subscription_digest_dispatches_notification_and_throttles(): void
+    {
+        Notification::fake();
+
+        // Create stale subscription
+        $stale = $this->createRecurring([
+            'name' => 'Forgotten Hosting',
+            'amount' => 1200,
+            'status' => 'active',
+            'last_paid_date' => now()->subDays(95)->toDateString(),
+        ]);
+
+        $service = app(RecurringTransactionService::class);
+
+        // First call sends notification
+        $sent = $service->sendStaleSubscriptionDigest($this->user);
+        $this->assertTrue($sent);
+
+        Notification::assertSentTo(
+            $this->user,
+            StaleSubscriptionDigestNotification::class,
+            function (StaleSubscriptionDigestNotification $notification) {
+                return count($notification->staleSubscriptions) === 1
+                    && $notification->staleSubscriptions[0]['name'] === 'Forgotten Hosting'
+                    && $notification->totalAnnualBurn == 14400.00;
+            }
+        );
+
+        // Immediate second call should be throttled (returns false)
+        $this->assertFalse($service->sendStaleSubscriptionDigest($this->user));
+
+        // Forced call bypasses throttle
+        $this->assertTrue($service->sendStaleSubscriptionDigest($this->user, true));
+    }
+
+    public function test_artisan_command_sends_stale_subscription_digest(): void
+    {
+        Notification::fake();
+
+        $this->createRecurring([
+            'name' => 'Dormant SaaS',
+            'amount' => 500,
+            'status' => 'active',
+            'last_paid_date' => now()->subDays(100)->toDateString(),
+        ]);
+
+        $this->artisan('recurring:stale-audit-digest', [
+            '--user' => $this->user->id,
+            '--force' => true,
+        ])->assertExitCode(0);
+
+        Notification::assertSentTo($this->user, StaleSubscriptionDigestNotification::class);
     }
 }

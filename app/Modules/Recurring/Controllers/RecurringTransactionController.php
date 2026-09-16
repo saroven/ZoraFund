@@ -126,4 +126,14 @@ class RecurringTransactionController extends Controller
             'transactions' => $transactions,
         ]);
     }
+
+    /**
+     * Batch pause all stale subscription schedules.
+     */
+    public function pauseStale(): RedirectResponse
+    {
+        $count = $this->recurringTransactionService->pauseStale();
+
+        return back()->with('success', "Successfully paused {$count} stale subscription(s).");
+    }
 }

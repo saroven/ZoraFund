@@ -38,3 +38,9 @@ Schedule::command('model:prune', [
 Schedule::job(new PruneNotificationsJob)->dailyAt('03:30')
     ->name('prune-notifications')
     ->withoutOverlapping();
+
+// Dispatch monthly stale subscription audit digest at 8 AM on the 1st of the month
+Schedule::command('recurring:stale-audit-digest')->monthlyOn(1, '08:00')
+    ->name('dispatch-stale-subscription-audit')
+    ->withoutOverlapping();
+

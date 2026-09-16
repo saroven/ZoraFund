@@ -6,7 +6,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
 import { Plus, RefreshCw, Clock, Flame, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react-native";
-import { useRecurringData, useDeleteRecurring, useSettleRecurring, useRecurringAudit } from "../../src/api/hooks/useRecurring";
+import { useRecurringData, useDeleteRecurring, useSettleRecurring, useRecurringAudit, usePauseStaleRecurring } from "../../src/api/hooks/useRecurring";
 import { RecurringItem } from "../../src/components/recurring/RecurringItem";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
 import { Card } from "../../src/components/ui/Card";
@@ -37,11 +37,38 @@ export default function RecurringScreen() {
 
   const deleteMutation = useDeleteRecurring();
   const settleMutation = useSettleRecurring();
+  const pauseStaleMutation = usePauseStaleRecurring();
 
   const staleSubIds = React.useMemo(
     () => new Set(audit?.subscriptions?.filter((s) => s.stale).map((s) => s.id) ?? []),
     [audit]
   );
+
+  const handlePauseAllStale = () => {
+    if (!audit?.stale_count) return;
+    Alert.alert(
+      "Pause Stale Subscriptions",
+      `Pause all ${audit.stale_count} dormant subscription(s)? You can resume any rule later.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Pause All",
+          style: "destructive",
+          onPress: () => {
+            pauseStaleMutation.mutate(undefined, {
+              onSuccess: (res) => {
+                const count = res?.data?.paused_count ?? audit.stale_count;
+                Alert.alert("Success", `Paused ${count} dormant subscription(s).`);
+              },
+              onError: (e: any) => {
+                Alert.alert("Error", e.message || "Failed to pause stale subscriptions.");
+              },
+            });
+          },
+        },
+      ]
+    );
+  };
 
   const filterTabs = [
     { label: 'All', value: 'all' },
@@ -272,16 +299,28 @@ export default function RecurringScreen() {
               </View>
 
               {audit.stale_count > 0 && (
-                <TouchableOpacity
-                  style={styles.auditStaleAlert}
-                  onPress={() => setSelectedFilter('stale')}
-                  activeOpacity={0.8}
-                >
-                  <AlertTriangle size={12} color={colors.warning} />
-                  <Text style={styles.auditStaleAlertText}>
-                    {audit.stale_count} rule(s) without payment in 90d. Tap to view.
-                  </Text>
-                </TouchableOpacity>
+                <View style={styles.auditStaleAlert}>
+                  <TouchableOpacity
+                    style={styles.auditStaleAlertLeft}
+                    onPress={() => setSelectedFilter('stale')}
+                    activeOpacity={0.8}
+                  >
+                    <AlertTriangle size={12} color={colors.warning} />
+                    <Text style={styles.auditStaleAlertText}>
+                      {audit.stale_count} rule(s) without payment in 90d.
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.pauseAllStaleBtn}
+                    onPress={handlePauseAllStale}
+                    disabled={pauseStaleMutation.isPending}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.pauseAllStaleBtnText}>
+                      {pauseStaleMutation.isPending ? "PAUSING..." : "PAUSE ALL"}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               )}
 
               {isAuditExpanded && (
@@ -550,7 +589,8 @@ const styles = StyleSheet.create({
   auditStaleAlert: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    justifyContent: 'space-between',
+    gap: 8,
     marginTop: 10,
     padding: 8,
     backgroundColor: `${colors.warning}15`,
@@ -558,12 +598,31 @@ const styles = StyleSheet.create({
     borderColor: `${colors.warning}50`,
     borderRadius: 2,
   },
+  auditStaleAlertLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
   auditStaleAlertText: {
     ...typography.monoPrimary.tiny,
     fontSize: 9.5,
     color: colors.warning,
     fontWeight: '600',
     flex: 1,
+  },
+  pauseAllStaleBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    backgroundColor: colors.warning,
+    borderRadius: 2,
+  },
+  pauseAllStaleBtnText: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 8.5,
+    color: colors.textInverse,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   auditExpandedContent: {
     marginTop: 10,

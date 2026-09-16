@@ -184,6 +184,29 @@ export default function Index({
         [audit]
     );
 
+    const [isPausingStale, setIsPausingStale] = useState(false);
+
+    const handlePauseAllStale = () => {
+        if (!audit?.stale_count) return;
+        if (
+            !window.confirm(
+                `Are you sure you want to pause all ${audit.stale_count} dormant/stale subscription(s)? You can reactivate them at any time.`
+            )
+        ) {
+            return;
+        }
+
+        setIsPausingStale(true);
+        router.post(
+            route('recurring.audit.pause-stale'),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setIsPausingStale(false),
+            }
+        );
+    };
+
     const openHistoryModal = (item: RecurringItem) => {
         setHistoryItem(item);
         setIsHistoryModalOpen(true);
@@ -814,6 +837,18 @@ export default function Index({
                                 </div>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
+                                {audit.stale_count > 0 && (
+                                    <button
+                                        type="button"
+                                        disabled={isPausingStale}
+                                        onClick={handlePauseAllStale}
+                                        className="px-2.5 py-2 border-2 border-amber-500 bg-amber-50 hover:bg-amber-100 text-amber-900 font-mono text-xs font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                                        title="Pause all dormant subscriptions"
+                                    >
+                                        <Pause className="h-3.5 w-3.5 text-amber-700" />
+                                        <span>{isPausingStale ? 'Pausing...' : `Pause Stale (${audit.stale_count})`}</span>
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     onClick={() => setIsAuditExpanded(!isAuditExpanded)}
@@ -897,15 +932,26 @@ export default function Index({
                                                 </p>
                                             </div>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setAuditSubFilter('stale');
-                                            }}
-                                            className="px-2.5 py-1 bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold uppercase text-[10px] border border-amber-400 transition-colors shrink-0 cursor-pointer"
-                                        >
-                                            View Stale
-                                        </button>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setAuditSubFilter('stale');
+                                                }}
+                                                className="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-900 font-bold uppercase text-[10px] border border-slate-300 transition-colors cursor-pointer"
+                                            >
+                                                View Stale
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={isPausingStale}
+                                                onClick={handlePauseAllStale}
+                                                className="px-2.5 py-1 bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold uppercase text-[10px] border border-amber-400 transition-colors cursor-pointer inline-flex items-center gap-1 disabled:opacity-50"
+                                            >
+                                                <Pause className="h-3 w-3 text-amber-900" />
+                                                <span>{isPausingStale ? 'Pausing...' : `Pause All Stale (${audit.stale_count})`}</span>
+                                            </button>
+                                        </div>
                                     </div>
                                 )}
 

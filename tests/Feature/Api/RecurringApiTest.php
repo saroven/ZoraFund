@@ -164,4 +164,71 @@ class RecurringApiTest extends TestCase
         $this->assertTrue($subscriptions[0]['top_spend']);
         $this->assertTrue($subscriptions[1]['top_spend']);
     }
+
+    public function test_user_can_batch_pause_stale_subscriptions_via_api(): void
+    {
+        $user = User::factory()->create();
+
+        $account = Account::create([
+            'user_id' => $user->id,
+            'name' => 'Main Checking',
+            'type' => 'bank',
+            'initial_balance' => 50000,
+            'balance' => 50000,
+            'currency' => 'BDT',
+            'is_active' => true,
+        ]);
+
+        $category = Category::create([
+            'user_id' => $user->id,
+            'name' => 'Entertainment',
+            'type' => 'expense',
+        ]);
+
+        // Unauthenticated check
+        $this->postJson('/api/v1/recurring/audit/pause-stale')->assertStatus(401);
+
+        // Create a stale subscription (last paid >90d ago)
+        $stale = \App\Modules\Recurring\Models\RecurringTransaction::create([
+            'user_id' => $user->id,
+            'account_id' => $account->id,
+            'category_id' => $category->id,
+            'name' => 'Dormant Gym Membership',
+            'type' => 'expense',
+            'amount' => 2500,
+            'frequency' => 'monthly',
+            'status' => 'active',
+            'next_due_date' => now()->addDays(5)->toDateString(),
+            'last_paid_date' => now()->subDays(100)->toDateString(),
+        ]);
+
+        // Create an active fresh subscription
+        $active = \App\Modules\Recurring\Models\RecurringTransaction::create([
+            'user_id' => $user->id,
+            'account_id' => $account->id,
+            'category_id' => $category->id,
+            'name' => 'Active Fiber',
+            'type' => 'expense',
+            'amount' => 1500,
+            'frequency' => 'monthly',
+            'status' => 'active',
+            'next_due_date' => now()->addDays(5)->toDateString(),
+            'last_paid_date' => now()->subDays(10)->toDateString(),
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/v1/recurring/audit/pause-stale');
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'paused_count' => 1,
+                ],
+            ]);
+
+        $this->assertSame('paused', $stale->fresh()->status);
+        $this->assertSame('active', $active->fresh()->status);
+    }
 }
+

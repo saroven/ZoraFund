@@ -2,12 +2,15 @@
 
 namespace App\Modules\Recurring\Services;
 
+use App\Models\User;
 use App\Modules\Account\Models\Account;
 use App\Modules\Notification\Services\ReminderService;
 use App\Modules\Recurring\Models\RecurringTransaction;
+use App\Modules\Recurring\Notifications\StaleSubscriptionDigestNotification;
 use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class RecurringTransactionService
@@ -34,31 +37,34 @@ class RecurringTransactionService
     public function getSummary(): array
     {
         $all = RecurringTransaction::where('user_id', auth()->id())->get();
+
         $active = $all->where('status', 'active');
+        $paused = $all->where('status', 'paused');
+        $completed = $all->where('status', 'completed');
 
-        $monthlyInflow = $active->where('type', 'income')->sum('monthly_amount');
-        $monthlyExpenses = $active->where('type', 'expense')->sum('monthly_amount');
-        $monthlyTransfers = $active->where('type', 'transfer')->sum('monthly_amount');
-        $monthlyOutflow = $monthlyExpenses + $monthlyTransfers;
+        $expenses = $active->where('type', 'expense');
+        $incomes = $active->where('type', 'income');
+        $transfers = $active->where('type', 'transfer');
 
-        $overdue = $active->filter->is_overdue;
-        $dueSoon = $active->filter->is_due_soon;
+        $monthlyExpense = $expenses->sum('monthly_amount');
+        $monthlyIncome = $incomes->sum('monthly_amount');
+        $monthlyTransfer = $transfers->sum('monthly_amount');
 
         return [
-            'active_count' => $active->count(),
-            'overdue_count' => $overdue->count(),
-            'due_soon_count' => $dueSoon->count(),
-            'monthly_inflow' => round($monthlyInflow, 2),
-            'monthly_outflow' => round($monthlyOutflow, 2),
-            'monthly_expense' => round($monthlyExpenses, 2),
-            'monthly_transfer' => round($monthlyTransfers, 2),
-            'net_monthly' => round($monthlyInflow - $monthlyOutflow, 2),
             'total_count' => $all->count(),
+            'active_count' => $active->count(),
+            'paused_count' => $paused->count(),
+            'completed_count' => $completed->count(),
             'expense_count' => $all->where('type', 'expense')->count(),
             'income_count' => $all->where('type', 'income')->count(),
             'transfer_count' => $all->where('type', 'transfer')->count(),
-            'paused_count' => $all->where('status', 'paused')->count(),
-            'completed_count' => $all->where('status', 'completed')->count(),
+            'overdue_count' => $active->filter->is_overdue->count(),
+            'due_soon_count' => $active->filter->is_due_soon->count(),
+            'monthly_outflow' => round($monthlyExpense + $monthlyTransfer, 2),
+            'monthly_inflow' => round($monthlyIncome, 2),
+            'monthly_expense' => round($monthlyExpense, 2),
+            'monthly_transfer' => round($monthlyTransfer, 2),
+            'net_monthly' => round($monthlyIncome - $monthlyExpense, 2),
         ];
     }
 
@@ -70,9 +76,9 @@ class RecurringTransactionService
      * the schedule itself is older than 60 days (brand-new rules get a
      * grace period). `top_spend` marks the 3 costliest yearly amounts.
      */
-    public function getAudit(): array
+    public function getAudit(?string $userId = null): array
     {
-        $userId = auth()->id();
+        $userId = $userId ?? auth()->id();
         $cutoff = now()->subDays(90)->toDateString();
 
         $schedules = RecurringTransaction::where('user_id', $userId)
@@ -129,6 +135,63 @@ class RecurringTransactionService
             'stale_count' => $items->where('stale', true)->count(),
             'subscriptions' => $items->all(),
         ];
+    }
+
+    /**
+     * Batch pause all active expense subscriptions flagged as stale.
+     */
+    public function pauseStale(?string $userId = null): int
+    {
+        $userId = $userId ?? auth()->id();
+        if (! $userId) {
+            return 0;
+        }
+
+        $audit = $this->getAudit($userId);
+        $staleIds = collect($audit['subscriptions'])
+            ->where('stale', true)
+            ->pluck('id')
+            ->all();
+
+        if (empty($staleIds)) {
+            return 0;
+        }
+
+        return RecurringTransaction::where('user_id', $userId)
+            ->whereIn('id', $staleIds)
+            ->where('status', 'active')
+            ->update(['status' => 'paused']);
+    }
+
+    /**
+     * Send monthly subscription audit digest notification if dormant rules exist.
+     * Rate-limited to once every 30 days unless forced.
+     */
+    public function sendStaleSubscriptionDigest(User|string $user, bool $force = false): bool
+    {
+        $userModel = is_string($user) ? User::find($user) : $user;
+        if (! $userModel || ! $userModel->email) {
+            return false;
+        }
+
+        $audit = $this->getAudit($userModel->id);
+        $stale = collect($audit['subscriptions'])->where('stale', true)->values()->all();
+
+        if (empty($stale)) {
+            return false;
+        }
+
+        $cacheKey = "stale_audit_digest:{$userModel->id}:".now()->format('Y-m');
+        if (! $force && Cache::has($cacheKey)) {
+            return false;
+        }
+
+        $totalAnnualBurn = (float) collect($stale)->sum('yearly_amount');
+
+        $userModel->notify(new StaleSubscriptionDigestNotification($stale, $totalAnnualBurn));
+        Cache::put($cacheKey, true, now()->addDays(30));
+
+        return true;
     }
 
     public function create(array $data): RecurringTransaction
