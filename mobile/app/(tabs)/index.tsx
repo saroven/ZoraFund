@@ -142,23 +142,26 @@ export default function DashboardScreen() {
             </View>
 
             <View style={styles.ledgerContainer}>
-              {dashboard?.recent_transactions && dashboard.recent_transactions.length > 0 ? (
-                dashboard.recent_transactions.map((tx, index) => (
+              {React.useMemo(() => {
+                if (!dashboard?.recent_transactions || dashboard.recent_transactions.length === 0) {
+                  return (
+                    <View style={styles.emptyState}>
+                      <Text style={styles.emptyLabel}>NO TRANSACTIONS YET</Text>
+                      <Text style={styles.emptySubtext}>
+                        Tap ENTRY below to log your first transaction.
+                      </Text>
+                    </View>
+                  );
+                }
+                return dashboard.recent_transactions.map((tx, index) => (
                   <TransactionItem
                     key={tx.id ?? `tx-${tx.created_at}`}
                     transaction={tx}
                     isLast={index === (dashboard.recent_transactions?.length ?? 0) - 1}
                     showActions={false}
                   />
-                ))
-              ) : (
-                <View style={styles.emptyState}>
-                  <Text style={styles.emptyLabel}>NO TRANSACTIONS YET</Text>
-                  <Text style={styles.emptySubtext}>
-                    Tap ENTRY below to log your first transaction.
-                  </Text>
-                </View>
-              )}
+                ));
+              }, [dashboard?.recent_transactions])}
             </View>
           </>
         )}

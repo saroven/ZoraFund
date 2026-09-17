@@ -33,11 +33,14 @@ export function AnalyticsSegmentHub({
 }: AnalyticsSegmentHubProps) {
   const [activeTab, setActiveTab] = useState<TabType>('trajectory');
 
-  const tabs: Array<{ id: TabType; label: string; icon: LucideIcon }> = [
-    { id: 'trajectory', label: 'TRAJECTORY', icon: TrendingUp },
-    { id: 'cashflow', label: 'CASHFLOW', icon: BarChart2 },
-    { id: 'breakdown', label: 'BREAKDOWN', icon: PieChart },
-  ];
+  const tabs = React.useMemo(
+    () => [
+      { id: 'trajectory' as TabType, label: 'TRAJECTORY', icon: TrendingUp },
+      { id: 'cashflow' as TabType, label: 'CASHFLOW', icon: BarChart2 },
+      { id: 'breakdown' as TabType, label: 'BREAKDOWN', icon: PieChart },
+    ],
+    []
+  );
 
   return (
     <View style={styles.container}>
