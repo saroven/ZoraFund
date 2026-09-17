@@ -42,31 +42,11 @@ export function initDatabase(): void {
       );
     `);
 
-    // 2. Local Accounts Table
-    db.execSync(`
-      CREATE TABLE IF NOT EXISTS local_accounts (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        type TEXT NOT NULL,
-        balance REAL DEFAULT 0,
-        currency TEXT DEFAULT 'BDT',
-        updated_at TEXT
-      );
-    `);
+    // 2. Local Accounts Table (deprecated — hydration via outbox only)
+    // db.execSync(`CREATE TABLE IF NOT EXISTS local_accounts ...`);
 
-    // 3. Local Transactions Table
-    db.execSync(`
-      CREATE TABLE IF NOT EXISTS local_transactions (
-        id TEXT PRIMARY KEY,
-        account_id TEXT NOT NULL,
-        category_id TEXT,
-        type TEXT NOT NULL,
-        amount REAL NOT NULL,
-        description TEXT,
-        transaction_date TEXT NOT NULL,
-        updated_at TEXT
-      );
-    `);
+    // 3. Local Transactions Table (deprecated — hydration via outbox only)
+    // db.execSync(`CREATE TABLE IF NOT EXISTS local_transactions ...`);
   } catch (err) {
     console.error('[Database] Failed to initialize SQLite tables:', err);
   }

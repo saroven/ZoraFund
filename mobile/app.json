@@ -20,7 +20,7 @@
       "package": "com.zorafund.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#080F23"
+      "backgroundColor": "#090D16"
       },
       "permissions": [
         "android.permission.INTERNET",

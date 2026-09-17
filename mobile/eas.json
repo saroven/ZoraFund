@@ -32,7 +32,7 @@
         "gradleCommand": ":app:assembleRelease"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://expense.faruqe.app/"
+        "EXPO_PUBLIC_API_URL": "https://expense.faruqe.app"
       }
     },
     "production": {
@@ -41,7 +41,7 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://expense.faruqe.app/"
+        "EXPO_PUBLIC_API_URL": "https://expense.faruqe.app"
       }
     },
     "production-apk": {
@@ -50,7 +50,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://expense.faruqe.app/"
+        "EXPO_PUBLIC_API_URL": "https://expense.faruqe.app"
       }
     }
   },
@@ -61,9 +61,9 @@
         "track": "internal"
       },
       "ios": {
-        "appleId": "your-apple-id@example.com",
-        "ascAppId": "YOUR_ASC_APP_ID",
-        "appleTeamId": "YOUR_TEAM_ID"
+        "appleId": "PLACEHOLDER_APPLE_ID",
+        "ascAppId": "PLACEHOLDER_ASC_APP_ID",
+        "appleTeamId": "PLACEHOLDER_TEAM_ID"
       }
     }
   }

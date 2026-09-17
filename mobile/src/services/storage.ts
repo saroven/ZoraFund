@@ -8,6 +8,8 @@ interface MmkvLike {
   delete(key: string): void;
 }
 
+/** Deprecated MMKV wiring — no `react-native-mmkv` dependency installed (M14).
+ *  `fastAsyncStorage` falls back to AsyncStorage. Do not rely on sync MMKV path. */
 let mmkvInstance: MmkvLike | null = null;
 
 /**

@@ -489,6 +489,7 @@ export class ZoraFundApiClient {
     });
   }
 
+  // Auth: deletes the user account (requires password confirmation)
   deleteAccount(password: string) {
     return this.request<Schemas['BaseApiResponse']>('/api/v1/auth/me', {
       method: 'DELETE',
@@ -561,6 +562,7 @@ export class ZoraFundApiClient {
     });
   }
 
+  // Financial entity: deletes an account (not the auth user)
   deleteAccountEntity(accountId: string) {
     return this.request<Schemas['BaseApiResponse']>(`/api/v1/accounts/${accountId}`, {
       method: 'DELETE',
