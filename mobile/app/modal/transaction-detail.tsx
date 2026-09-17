@@ -213,15 +213,30 @@ export default function TransactionDetailModal() {
         <View style={{ flex: 1 }}>
           <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Transaction Details</Text>
         </View>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          style={styles.closeBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Close modal"
-        >
-          <X size={20} color={colors.textSecondary} />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            onPress={handleEdit}
+            style={[
+              styles.editBtn,
+              { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+            ]}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Edit transaction"
+          >
+            <Edit2 size={13} color={colors.textPrimary} />
+            <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>Edit</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={styles.closeBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Close modal"
+          >
+            <X size={20} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
@@ -262,33 +277,7 @@ export default function TransactionDetailModal() {
           </View>
         </View>
 
-        {/* ── Primary & Danger Action Buttons ─────────────────────────── */}
-        <View style={styles.actionRow}>
-          <TouchableOpacity
-            style={[styles.editBtn, { backgroundColor: colors.brandPrimary }]}
-            onPress={handleEdit}
-            activeOpacity={0.8}
-          >
-            <Edit2 size={14} color={colors.brandPrimaryText} />
-            <Text style={[styles.editBtnText, { color: colors.brandPrimaryText }]}>Edit Record</Text>
-          </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.deleteBtn, { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` }]}
-            onPress={handleDeleteTransaction}
-            disabled={deleteTxMutation.isPending}
-            activeOpacity={0.8}
-          >
-            {deleteTxMutation.isPending ? (
-              <ActivityIndicator size="small" color={colors.danger} />
-            ) : (
-              <>
-                <Trash2 size={14} color={colors.danger} />
-                <Text style={[styles.deleteBtnText, { color: colors.danger }]}>Delete</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
 
         {/* ── Details Ledger Card ─────────────────────────────────────── */}
         <View style={[styles.detailsCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
@@ -481,6 +470,19 @@ export default function TransactionDetailModal() {
             </TouchableOpacity>
           )}
         </View>
+
+        {/* ── Destructive Action ────────────────────────────────────── */}
+        <TouchableOpacity
+          style={[styles.deleteBtn, { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` }]}
+          onPress={handleDeleteTransaction}
+          disabled={isPending}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Delete transaction"
+        >
+          <Trash2 size={15} color={colors.danger} />
+          <Text style={[styles.deleteBtnText, { color: colors.danger }]}>Delete Transaction</Text>
+        </TouchableOpacity>
       </ScrollView>
 
       {/* ── Image Preview Modal ───────────────────────────────────────── */}
@@ -519,6 +521,40 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     padding: 4,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  editBtnText: {
+    ...typography.body.sm,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginTop: 16,
+  },
+  deleteBtnText: {
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '600',
   },
   scrollContent: {
     padding: 16,
@@ -568,38 +604,7 @@ const styles = StyleSheet.create({
     ...typography.body.xs,
     fontWeight: '600',
   },
-  actionRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 16,
-  },
-  editBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    borderRadius: 6,
-  },
-  editBtnText: {
-    ...typography.body.sm,
-    fontWeight: '600',
-  },
-  deleteBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderWidth: 1,
-    paddingVertical: 12,
-    borderRadius: 6,
-  },
-  deleteBtnText: {
-    ...typography.body.sm,
-    fontWeight: '600',
-  },
+
   detailsCard: {
     borderWidth: 1,
     borderRadius: 8,

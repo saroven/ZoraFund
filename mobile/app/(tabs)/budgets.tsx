@@ -191,8 +191,12 @@ export default function BudgetsScreen() {
                 <TouchableOpacity
                   onPress={() =>
                     router.push({
-                      pathname: '/modal/budget-form',
-                      params: { id: item.id || '', category_id: item.category_id || '' },
+                      pathname: '/modal/budget-detail',
+                      params: {
+                        id: item.id || '',
+                        categoryId: item.category_id || '',
+                        categoryName: item.category_name || '',
+                      },
                     })
                   }
                   activeOpacity={0.7}
@@ -204,7 +208,7 @@ export default function BudgetsScreen() {
                       ? `Unbudgeted, ${spent} spent`
                       : `$0 budget, ${spent} spent`
                   }`}
-                  accessibilityHint="Tap to edit budget"
+                  accessibilityHint="Tap to view budget details and breakdown"
                 >
                 {/* Header Row: Category & Amounts */}
                 <View style={styles.budgetHeader}>

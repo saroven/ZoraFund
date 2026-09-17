@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Edit2, Trash2, Calendar, CheckCircle2 } from 'lucide-react-native';
+import { Calendar, CheckCircle2 } from 'lucide-react-native';
 import { Card } from '../ui/Card';
 import { MoneyText } from '../ui/MoneyText';
 import { Progress } from '../ui/Progress';
@@ -37,120 +37,82 @@ export function GoalCard({ goal, onPress, onEdit, onDelete, currency }: GoalCard
   const handleMainPress = () => onPress?.(goal);
 
   return (
-    <View>
+    <TouchableOpacity
+      activeOpacity={0.8}
+      onPress={handleMainPress}
+      disabled={!onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Goal ${goal.name ?? ''}, ${pct}% saved`}
+      accessibilityHint="Opens goal details and contribution options"
+    >
       <Card style={[styles.card, { borderColor: colors.borderSubtle }]}>
         {/* Top Header Row */}
         <View style={styles.headerRow}>
-          <TouchableOpacity
-            style={styles.mainPressable}
-            activeOpacity={0.8}
-            onPress={handleMainPress}
-            disabled={!onPress}
-            accessibilityRole="button"
-            accessibilityLabel={`Goal ${goal.name ?? ''}, ${pct}% saved`}
-            accessibilityHint="Opens goal details"
-          >
-            <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
-              {goal.name}
-            </Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
+            {goal.name}
+          </Text>
 
-            <View style={styles.badgeGroup}>
+          <View style={styles.badgeGroup}>
+            <View
+              style={[
+                styles.priorityBadge,
+                { borderColor: priorityColor, backgroundColor: `${priorityColor}15` },
+              ]}
+            >
+              <Text style={[styles.priorityText, { color: priorityColor }]}>
+                {priority.charAt(0).toUpperCase() + priority.slice(1)}
+              </Text>
+            </View>
+
+            {isComplete && (
               <View
                 style={[
-                  styles.priorityBadge,
-                  { borderColor: priorityColor, backgroundColor: `${priorityColor}15` },
+                  styles.statusBadgeComplete,
+                  { borderColor: colors.primary, backgroundColor: `${colors.primary}15` },
                 ]}
               >
-                <Text style={[styles.priorityText, { color: priorityColor }]}>
-                  {priority.charAt(0).toUpperCase() + priority.slice(1)}
-                </Text>
+                <CheckCircle2 size={10} color={colors.primary} style={{ marginRight: 2 }} />
+                <Text style={[styles.statusTextComplete, { color: colors.primary }]}>Done</Text>
               </View>
-
-              {isComplete && (
-                <View
-                  style={[
-                    styles.statusBadgeComplete,
-                    { borderColor: colors.primary, backgroundColor: `${colors.primary}15` },
-                  ]}
-                >
-                  <CheckCircle2 size={10} color={colors.primary} style={{ marginRight: 2 }} />
-                  <Text style={[styles.statusTextComplete, { color: colors.primary }]}>Done</Text>
-                </View>
-              )}
-            </View>
-          </TouchableOpacity>
-
-          <View style={styles.actionRow}>
-            {onEdit != null && (
-              <TouchableOpacity
-                style={[styles.actionBtn, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
-                onPress={() => onEdit(goal)}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityRole="button"
-                accessibilityLabel={`Edit ${goal.name ?? 'goal'}`}
-              >
-                <Edit2 size={15} color={colors.textSecondary} />
-              </TouchableOpacity>
-            )}
-            {onDelete != null && (
-              <TouchableOpacity
-                style={[styles.actionBtn, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
-                onPress={() => onDelete(goal)}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityRole="button"
-                accessibilityLabel={`Delete ${goal.name ?? 'goal'}`}
-                accessibilityHint="Asks for confirmation"
-              >
-                <Trash2 size={15} color={colors.danger} />
-              </TouchableOpacity>
             )}
           </View>
         </View>
 
         {/* Progress + figures */}
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={handleMainPress}
-          disabled={!onPress}
-          accessibilityRole="button"
-          accessibilityLabel={`Goal ${goal.name ?? ''} figures`}
-          accessibilityHint="Opens goal details"
-        >
-          <Progress
-            value={current}
-            max={target}
-            tone={pctTone}
-            height={5}
-            style={styles.progressBar}
-          />
+        <Progress
+          value={current}
+          max={target}
+          tone={pctTone}
+          height={5}
+          style={styles.progressBar}
+        />
 
-          <View style={styles.footerRow}>
-            <View style={styles.amountContainer}>
-              <MoneyText value={current} currency={goalCurrency} variant="sm" tone="income" />
-              <Text style={[styles.dividerText, { color: colors.textMuted }]}> / </Text>
-              <MoneyText value={target} currency={goalCurrency} variant="sm" tone="muted" />
-            </View>
-
-            <View style={styles.footerRight}>
-              {!isComplete && (
-                <Text style={[styles.remainingText, { color: colors.textMuted }]} numberOfLines={1}>
-                  <MoneyText value={remaining} currency={goalCurrency} variant="sm" tone="muted" /> left
-                </Text>
-              )}
-
-              {goal.target_date ? (
-                <View style={styles.dateTag}>
-                  <Calendar size={11} color={colors.textMuted} />
-                  <Text style={[styles.dateText, { color: colors.textMuted }]} numberOfLines={1}>
-                    {formatDate(goal.target_date)}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
+        <View style={styles.footerRow}>
+          <View style={styles.amountContainer}>
+            <MoneyText value={current} currency={goalCurrency} variant="sm" tone="income" />
+            <Text style={[styles.dividerText, { color: colors.textMuted }]}> / </Text>
+            <MoneyText value={target} currency={goalCurrency} variant="sm" tone="muted" />
           </View>
-        </TouchableOpacity>
+
+          <View style={styles.footerRight}>
+            {!isComplete && (
+              <Text style={[styles.remainingText, { color: colors.textMuted }]} numberOfLines={1}>
+                <MoneyText value={remaining} currency={goalCurrency} variant="sm" tone="muted" /> left
+              </Text>
+            )}
+
+            {goal.target_date ? (
+              <View style={styles.dateTag}>
+                <Calendar size={11} color={colors.textMuted} />
+                <Text style={[styles.dateText, { color: colors.textMuted }]} numberOfLines={1}>
+                  {formatDate(goal.target_date)}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
       </Card>
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -207,19 +169,6 @@ const styles = StyleSheet.create({
   statusTextComplete: {
     ...typography.body.xs,
     fontWeight: '600',
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginLeft: 4,
-  },
-  actionBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 6,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   progressBar: {
     marginBottom: 8,

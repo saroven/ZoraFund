@@ -7,6 +7,7 @@ use App\Modules\Budget\Models\Budget;
 use App\Modules\Budget\Requests\StoreBudgetRequest;
 use App\Modules\Budget\Resources\V1\BudgetResource;
 use App\Modules\Budget\Services\BudgetService;
+use App\Modules\Transaction\Models\Category;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -38,6 +39,61 @@ class BudgetApiController extends BaseApiController
         $budget = $this->budgetService->setBudget($request->validated());
 
         return $this->respondCreated(new BudgetResource($budget), 'Budget set successfully.');
+    }
+
+    /**
+     * View detailed category budget performance by Budget ID or Category ID.
+     */
+    public function show(Request $request, string $id): JsonResponse
+    {
+        $userId = $request->user()->id;
+
+        // Check if $id is an existing Budget
+        $budget = Budget::find($id);
+        if ($budget) {
+            Gate::authorize('view', $budget);
+            $month = $request->query('month') ?? $budget->month;
+            $detail = $this->budgetService->getCategoryBudgetDetail(
+                $userId,
+                $budget->category_id,
+                $month
+            );
+
+            return $this->respondSuccess($detail);
+        }
+
+        // Otherwise check if $id is a Category
+        $category = Category::userCategories($userId)->find($id);
+        if ($category) {
+            $month = $request->query('month');
+            $detail = $this->budgetService->getCategoryBudgetDetail(
+                $userId,
+                $category->id,
+                $month
+            );
+
+            return $this->respondSuccess($detail);
+        }
+
+        return $this->respondNotFound('Budget or category record not found.');
+    }
+
+    /**
+     * View detailed category budget performance by Category ID directly.
+     */
+    public function showByCategory(Request $request, string $categoryId): JsonResponse
+    {
+        $userId = $request->user()->id;
+        $category = Category::userCategories($userId)->findOrFail($categoryId);
+
+        $month = $request->query('month');
+        $detail = $this->budgetService->getCategoryBudgetDetail(
+            $userId,
+            $category->id,
+            $month
+        );
+
+        return $this->respondSuccess($detail);
     }
 
     /**

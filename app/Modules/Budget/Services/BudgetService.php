@@ -154,4 +154,162 @@ class BudgetService
     {
         return $budget->delete();
     }
+
+    /**
+     * Get deep category budget performance, pacing, 6-month history, and contributing transactions.
+     */
+    public function getCategoryBudgetDetail(string $userId, string $categoryId, ?string $month = null): array
+    {
+        $targetMonth = $month ?? Carbon::today()->format('Y-m');
+
+        try {
+            $date = Carbon::createFromFormat('Y-m', $targetMonth);
+            if ($date->format('Y-m') !== $targetMonth) {
+                throw new \InvalidArgumentException('Invalid month.');
+            }
+        } catch (\Throwable) {
+            $targetMonth = Carbon::today()->format('Y-m');
+            $date = Carbon::createFromFormat('Y-m', $targetMonth);
+        }
+
+        $category = Category::userCategories($userId)
+            ->where('id', $categoryId)
+            ->firstOrFail();
+
+        $budget = Budget::where('user_id', $userId)
+            ->where('category_id', $categoryId)
+            ->where('month', $targetMonth)
+            ->first();
+
+        $spentAmount = (float) Transaction::where('user_id', $userId)
+            ->where('category_id', $categoryId)
+            ->where('type', 'debit')
+            ->whereYear('transaction_date', $date->year)
+            ->whereMonth('transaction_date', $date->month)
+            ->sum('amount');
+
+        $budgetAmount = $budget ? (float) $budget->amount : 0.0;
+        $remaining = $budgetAmount > 0 ? ($budgetAmount - $spentAmount) : 0.0;
+        $percentage = $budgetAmount > 0 ? round(($spentAmount / $budgetAmount) * 100, 1) : 0.0;
+
+        $status = 'unbudgeted';
+        if ($budgetAmount > 0) {
+            if ($spentAmount > $budgetAmount) {
+                $status = 'exceeded';
+            } elseif ($percentage >= 80) {
+                $status = 'warning';
+            } else {
+                $status = 'good';
+            }
+        }
+
+        // Pacing metrics
+        $now = Carbon::today();
+        $isCurrentMonth = ($date->year === $now->year && $date->month === $now->month);
+        $isPastMonth = $date->copy()->endOfMonth()->isBefore($now);
+
+        $daysInMonth = $date->daysInMonth;
+        if ($isCurrentMonth) {
+            $currentDay = $now->day;
+            $daysRemaining = max(1, $daysInMonth - $currentDay + 1);
+            $daysElapsed = max(1, $currentDay);
+        } elseif ($isPastMonth) {
+            $currentDay = $daysInMonth;
+            $daysRemaining = 0;
+            $daysElapsed = $daysInMonth;
+        } else {
+            $currentDay = 0;
+            $daysRemaining = $daysInMonth;
+            $daysElapsed = 0;
+        }
+
+        $isOverBudget = $budgetAmount > 0 && ($spentAmount > $budgetAmount);
+        $overAmount = $isOverBudget ? round($spentAmount - $budgetAmount, 2) : 0.0;
+        $safeDailySpend = ($budgetAmount > 0 && ! $isOverBudget && $daysRemaining > 0)
+            ? round(max(0, $budgetAmount - $spentAmount) / $daysRemaining, 2)
+            : 0.0;
+        $currentDailySpend = $daysElapsed > 0 ? round($spentAmount / $daysElapsed, 2) : 0.0;
+        $projectedSpend = $daysElapsed > 0 ? round(($spentAmount / $daysElapsed) * $daysInMonth, 2) : $spentAmount;
+
+        // 6-month historical trend
+        $historyMonths = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $historyMonths[] = $date->copy()->subMonths($i)->format('Y-m');
+        }
+
+        $historicalBudgets = Budget::where('user_id', $userId)
+            ->where('category_id', $categoryId)
+            ->whereIn('month', $historyMonths)
+            ->pluck('amount', 'month');
+
+        $startDate = $date->copy()->subMonths(5)->startOfMonth()->toDateString();
+        $endDate = $date->copy()->endOfMonth()->toDateString();
+
+        $historicalTxs = Transaction::where('user_id', $userId)
+            ->where('category_id', $categoryId)
+            ->where('type', 'debit')
+            ->whereBetween('transaction_date', [$startDate, $endDate])
+            ->get(['amount', 'transaction_date']);
+
+        $history = [];
+        foreach ($historyMonths as $mStr) {
+            $mDate = Carbon::createFromFormat('Y-m', $mStr);
+            $bAmount = isset($historicalBudgets[$mStr]) ? (float) $historicalBudgets[$mStr] : null;
+            $sAmount = (float) $historicalTxs->filter(function ($t) use ($mStr) {
+                return $t->transaction_date?->format('Y-m') === $mStr;
+            })->sum('amount');
+            $pct = ($bAmount && $bAmount > 0) ? round(($sAmount / $bAmount) * 100, 1) : null;
+
+            $history[] = [
+                'month' => $mStr,
+                'month_label' => $mDate->format('M Y'),
+                'budget_amount' => $bAmount,
+                'spent_amount' => $sAmount,
+                'percentage' => $pct,
+            ];
+        }
+
+        // Transactions in this category during the target month
+        $recentTxs = Transaction::with(['account', 'category'])
+            ->where('user_id', $userId)
+            ->where('category_id', $categoryId)
+            ->where('type', 'debit')
+            ->whereYear('transaction_date', $date->year)
+            ->whereMonth('transaction_date', $date->month)
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('created_at')
+            ->limit(25)
+            ->get();
+
+        return [
+            'id' => $budget?->id,
+            'category_id' => $category->id,
+            'category' => [
+                'id' => $category->id,
+                'name' => $category->name,
+                'color' => $category->color,
+                'type' => $category->type,
+            ],
+            'month' => $targetMonth,
+            'month_label' => $date->format('F Y'),
+            'budget_amount' => $budgetAmount,
+            'spent_amount' => $spentAmount,
+            'remaining' => $remaining,
+            'percentage' => $percentage,
+            'status' => $status,
+            'notes' => $budget?->notes,
+            'pacing' => [
+                'days_in_month' => $daysInMonth,
+                'current_day' => $currentDay,
+                'days_remaining' => $daysRemaining,
+                'safe_daily_spend' => $safeDailySpend,
+                'current_daily_spend' => $currentDailySpend,
+                'projected_spend' => $projectedSpend,
+                'is_over_budget' => $isOverBudget,
+                'over_amount' => $overAmount,
+            ],
+            'history' => $history,
+            'recent_transactions' => \App\Modules\Transaction\Resources\V1\TransactionResource::collection($recentTxs),
+        ];
+    }
 }

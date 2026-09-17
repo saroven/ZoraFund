@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type BudgetOverview, type SetBudgetPayload } from '../client';
+import { api, type BudgetOverview, type BudgetDetailData, type SetBudgetPayload } from '../client';
 import { useAuthStore } from '../../store/authStore';
 
 export function useBudgets(month?: number, year?: number) {
@@ -15,6 +15,20 @@ export function useBudgets(month?: number, year?: number) {
   });
 }
 
+export function useBudgetDetail(idOrCategoryId?: string, month?: string) {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  return useQuery({
+    queryKey: ['budget-detail', idOrCategoryId, month],
+    queryFn: async (): Promise<BudgetDetailData | null> => {
+      if (!idOrCategoryId) return null;
+      const response = await api.getBudgetDetail(idOrCategoryId, month);
+      return response.data ?? null;
+    },
+    enabled: isAuthenticated && Boolean(idOrCategoryId),
+  });
+}
+
 export function useSetBudget() {
   const queryClient = useQueryClient();
 
@@ -22,6 +36,7 @@ export function useSetBudget() {
     mutationFn: (payload: SetBudgetPayload) => api.setBudget(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['budgets'] });
+      queryClient.invalidateQueries({ queryKey: ['budget-detail'] });
     },
   });
 }
@@ -33,6 +48,7 @@ export function useDeleteBudget() {
     mutationFn: (budgetId: string | number) => api.deleteBudget(budgetId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['budgets'] });
+      queryClient.invalidateQueries({ queryKey: ['budget-detail'] });
     },
   });
 }

@@ -126,6 +126,51 @@ export type CategoryBreakdownItem = NonNullable<
  */
 export type BudgetOverview = NonNullable<Schemas['BudgetOverviewResponse']['data']>;
 export type BudgetCategoryItem = NonNullable<BudgetOverview['categories']>[number];
+
+export interface BudgetDetailPacing {
+  days_in_month: number;
+  current_day: number;
+  days_remaining: number;
+  safe_daily_spend: number;
+  current_daily_spend: number;
+  projected_spend: number;
+  is_over_budget: boolean;
+  over_amount: number;
+}
+
+export interface BudgetHistoryItem {
+  month: string;
+  month_label: string;
+  budget_amount: number | null;
+  spent_amount: number;
+  percentage: number | null;
+}
+
+export interface BudgetDetailData {
+  id: string | null;
+  category_id: string;
+  category: {
+    id: string;
+    name: string;
+    color: string | null;
+    type: string;
+  };
+  month: string;
+  month_label: string;
+  budget_amount: number;
+  spent_amount: number;
+  remaining: number;
+  percentage: number;
+  status: 'good' | 'warning' | 'exceeded' | 'unbudgeted';
+  notes: string | null;
+  pacing: BudgetDetailPacing;
+  history: BudgetHistoryItem[];
+  recent_transactions: Transaction[];
+}
+
+export type BudgetDetailResponse = Schemas['BaseApiResponse'] & {
+  data?: BudgetDetailData;
+};
 /**
  * Single source of truth for the recurring index payload.
  * Matches GET /api/v1/recurring ({ recurring, upcoming, summary }).
@@ -692,6 +737,11 @@ export class ZoraFundApiClient {
     return this.request<Schemas['BaseApiResponse']>(`/api/v1/budgets/${budgetId}`, {
       method: 'DELETE',
     });
+  }
+
+  getBudgetDetail(idOrCategoryId: string, month?: string) {
+    const query = month ? `?month=${encodeURIComponent(month)}` : '';
+    return this.request<BudgetDetailResponse>(`/api/v1/budgets/${idOrCategoryId}${query}`);
   }
 
   // ============================================================================

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Scale, Trash2, Edit2, AlertTriangle } from 'lucide-react-native';
+import { Scale, AlertTriangle } from 'lucide-react-native';
 import { Card } from '../ui/Card';
 import { MoneyText } from '../ui/MoneyText';
 import { Progress } from '../ui/Progress';
@@ -38,6 +38,7 @@ export function DebtCard({ debt, onPress, onEdit, onDelete, currency }: DebtCard
       disabled={!onPress}
       accessibilityRole="button"
       accessibilityLabel={`Debt ${debt.name ?? ''}, Balance ${balance}`}
+      accessibilityHint="Opens debt details and repayment"
     >
       <Card
         style={[
@@ -53,31 +54,6 @@ export function DebtCard({ debt, onPress, onEdit, onDelete, currency }: DebtCard
               {debt.name}
             </Text>
             {isHighInterest && <AlertTriangle size={14} color={colors.warning} />}
-          </View>
-          <View style={styles.actions}>
-            {onEdit != null && (
-              <TouchableOpacity
-                style={[styles.actionBtn, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
-                onPress={() => onEdit!(debt)}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityRole="button"
-                accessibilityLabel={`Edit ${debt.name ?? 'debt'}`}
-              >
-                <Edit2 size={15} color={colors.textSecondary} />
-              </TouchableOpacity>
-            )}
-            {onDelete != null && (
-              <TouchableOpacity
-                style={[styles.actionBtn, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
-                onPress={() => onDelete!(debt)}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityRole="button"
-                accessibilityLabel={`Delete ${debt.name ?? 'debt'}`}
-                accessibilityHint="Asks for confirmation"
-              >
-                <Trash2 size={15} color={colors.danger} />
-              </TouchableOpacity>
-            )}
           </View>
         </View>
 
@@ -150,19 +126,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     flex: 1,
-  },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  actionBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 6,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   statsRow: {
     flexDirection: 'row',

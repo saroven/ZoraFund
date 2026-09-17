@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { ArrowDownLeft, ArrowUpRight, Repeat, Edit2, Trash2 } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowUpRight, Repeat } from 'lucide-react-native';
 import type { Recurring } from '../../api/client';
 import { MoneyText } from '../ui/MoneyText';
 import { useTheme } from '../../theme/useTheme';
@@ -51,131 +51,93 @@ export function RecurringItem({
     }
   };
 
-  const handleEditPress = () => {
-    if (onEdit) onEdit(item);
-  };
-
-  const handleDeletePress = () => {
-    if (onDelete) onDelete(item);
-  };
-
   const rowLabel = `recurring rule ${item.name ?? ''}`.trim();
 
   return (
-    <View
+    <TouchableOpacity
       style={[
         styles.row,
         { borderBottomColor: colors.borderSubtle },
         isLast && { borderBottomWidth: 0 },
       ]}
+      onPress={handleRowPress}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={rowLabel}
+      accessibilityHint="Opens schedule details and actions"
     >
-      <TouchableOpacity
-        style={styles.mainPressable}
-        onPress={handleRowPress}
-        activeOpacity={0.75}
-        accessibilityRole="button"
-        accessibilityLabel={rowLabel}
-        accessibilityHint="Opens settlement history"
+      <View
+        style={[
+          styles.iconMark,
+          {
+            backgroundColor: `${colors[tone]}15`,
+            borderColor: `${colors[tone]}30`,
+          },
+        ]}
       >
-        <View
-          style={[
-            styles.iconMark,
-            {
-              backgroundColor: `${colors[tone]}15`,
-              borderColor: `${colors[tone]}30`,
-            },
-          ]}
-        >
-          <Icon size={14} color={colors[tone]} />
-        </View>
+        <Icon size={14} color={colors[tone]} />
+      </View>
 
-        <View style={styles.details}>
-          <View style={styles.titleRow}>
-            <Text style={[styles.description, { color: colors.textPrimary }]} numberOfLines={1}>
-              {item.name}
+      <View style={styles.details}>
+        <View style={styles.titleRow}>
+          <Text style={[styles.description, { color: colors.textPrimary }]} numberOfLines={1}>
+            {item.name}
+          </Text>
+        </View>
+        <View style={styles.metaRow}>
+          <View
+            style={[
+              styles.typePill,
+              {
+                borderColor: colors.borderSubtle,
+                backgroundColor: colors.surfaceElevated,
+              },
+            ]}
+          >
+            <Text style={[styles.typePillText, { color: colors.textSecondary }]}>
+              {FREQ_LABELS[item.frequency ?? 'monthly'] ?? item.frequency}
             </Text>
           </View>
-          <View style={styles.metaRow}>
-            <View
-              style={[
-                styles.typePill,
-                {
-                  borderColor: colors.borderSubtle,
-                  backgroundColor: colors.surfaceElevated,
-                },
-              ]}
-            >
-              <Text style={[styles.typePillText, { color: colors.textSecondary }]}>
-                {FREQ_LABELS[item.frequency ?? 'monthly'] ?? item.frequency}
-              </Text>
-            </View>
 
-            {item.next_due_date != null && (
-              <Text style={[styles.date, { color: colors.textMuted }]}>
-                Next: {formatDate(item.next_due_date)}
-              </Text>
-            )}
-
-            {item.status === 'paused' ? (
-              <View style={[styles.statusPill, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceDeep }]}>
-                <Text style={[styles.statusPillText, { color: colors.textMuted }]}>Paused</Text>
-              </View>
-            ) : item.is_overdue ? (
-              <View style={[styles.statusPill, { borderColor: colors.danger, backgroundColor: `${colors.danger}15` }]}>
-                <Text style={[styles.statusPillText, { color: colors.danger }]}>Overdue</Text>
-              </View>
-            ) : item.days_until_due === 0 ? (
-              <View style={[styles.statusPill, { borderColor: colors.warning, backgroundColor: `${colors.warning}15` }]}>
-                <Text style={[styles.statusPillText, { color: colors.warning }]}>Due today</Text>
-              </View>
-            ) : item.is_due_soon ? (
-              <View style={[styles.statusPill, { borderColor: colors.secondary, backgroundColor: `${colors.secondary}15` }]}>
-                <Text style={[styles.statusPillText, { color: colors.secondary }]}>Due soon</Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
-
-        <View style={styles.rightInfo}>
-          <MoneyText value={amount} currency={itemCurrency} variant="sm" tone={tone} />
-          {item.account?.name ? (
-            <Text style={[styles.account, { color: colors.textMuted }]} numberOfLines={1}>
-              {item.account.name}
-            </Text>
-          ) : (
-            <Text style={[styles.account, { color: colors.textMuted }]}>
-              {item.cycles_completed ?? 0} cycles
+          {item.next_due_date != null && (
+            <Text style={[styles.date, { color: colors.textMuted }]}>
+              Next: {formatDate(item.next_due_date)}
             </Text>
           )}
-        </View>
-      </TouchableOpacity>
 
-      <View style={styles.actions}>
-        {onEdit != null && (
-          <TouchableOpacity
-            style={styles.actionBtn}
-            onPress={handleEditPress}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            accessibilityRole="button"
-            accessibilityLabel={`Edit ${rowLabel}`}
-          >
-            <Edit2 size={13} color={colors.textMuted} />
-          </TouchableOpacity>
-        )}
-        {onDelete != null && (
-          <TouchableOpacity
-            style={styles.actionBtn}
-            onPress={handleDeletePress}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            accessibilityRole="button"
-            accessibilityLabel={`Delete ${rowLabel}`}
-            accessibilityHint="Asks for confirmation"
-          >
-            <Trash2 size={13} color={colors.textMuted} />
-          </TouchableOpacity>
+          {item.status === 'paused' ? (
+            <View style={[styles.statusPill, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceDeep }]}>
+              <Text style={[styles.statusPillText, { color: colors.textMuted }]}>Paused</Text>
+            </View>
+          ) : item.is_overdue ? (
+            <View style={[styles.statusPill, { borderColor: colors.danger, backgroundColor: `${colors.danger}15` }]}>
+              <Text style={[styles.statusPillText, { color: colors.danger }]}>Overdue</Text>
+            </View>
+          ) : item.days_until_due === 0 ? (
+            <View style={[styles.statusPill, { borderColor: colors.warning, backgroundColor: `${colors.warning}15` }]}>
+              <Text style={[styles.statusPillText, { color: colors.warning }]}>Due today</Text>
+            </View>
+          ) : item.is_due_soon ? (
+            <View style={[styles.statusPill, { borderColor: colors.secondary, backgroundColor: `${colors.secondary}15` }]}>
+              <Text style={[styles.statusPillText, { color: colors.secondary }]}>Due soon</Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
+
+      <View style={styles.rightInfo}>
+        <MoneyText value={amount} currency={itemCurrency} variant="sm" tone={tone} />
+        {item.account?.name ? (
+          <Text style={[styles.account, { color: colors.textMuted }]} numberOfLines={1}>
+            {item.account.name}
+          </Text>
+        ) : (
+          <Text style={[styles.account, { color: colors.textMuted }]}>
+            {item.cycles_completed ?? 0} cycles
+          </Text>
         )}
       </View>
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -254,16 +216,5 @@ const styles = StyleSheet.create({
   },
   account: {
     ...typography.body.xs,
-  },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  actionBtn: {
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

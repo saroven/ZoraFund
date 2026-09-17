@@ -14,6 +14,7 @@ export const Routes = {
   modalAddTransaction: '/modal/add-transaction',
   modalAccountForm: '/modal/account-form',
   modalAccountDetail: '/modal/account-detail',
+  modalBudgetDetail: '/modal/budget-detail',
   modalBudgetForm: '/modal/budget-form',
   modalDebtDetail: '/modal/debt-detail',
   modalDebtForm: '/modal/debt-form',
