@@ -34,14 +34,95 @@ export interface PromptReceiptPickerOptions {
 }
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB limit (matches backend validation)
+// NOTE: `application/pdf` is deliberately absent. The system photo library
+// picker (`mediaTypes: ['images']`) can only return images — listing PDF as
+// allowed would promise a flow that cannot be completed. If PDF upload is
+// needed, add a document picker (expo-document-picker) first.
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
   'image/png',
   'image/webp',
   'image/heic',
   'image/heif',
-  'application/pdf',
 ]);
+
+/**
+ * Single implementation of the "choose from library" flow: permission →
+ * pick → size probe → size/mime validation → onSelect. Called from both the
+ * dialog's confirm button and its options list (they are two entry points
+ * to the same action, not two implementations).
+ */
+async function pickFromLibrary(options: PromptReceiptPickerOptions): Promise<void> {
+  try {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      useToastStore.getState().showToast({
+        type: 'error',
+        title: 'Permission Required',
+        message: 'Photo library permission is required to choose a receipt image.',
+      });
+      return;
+    }
+
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      // No square crop: receipts are tall documents, cropping destroys data.
+      allowsEditing: false,
+      quality: 0.8,
+    });
+
+    if (res.canceled || !res.assets?.[0]) return;
+    const asset = res.assets[0];
+
+    let fileSize = asset.fileSize;
+    if (fileSize == null && asset.uri) {
+      try {
+        const resp = await fetch(asset.uri);
+        const blob = await resp.blob();
+        fileSize = blob.size;
+      } catch {
+        // Intentionally ignored: fileSize stays undefined and the
+        // client-side pre-check below is skipped; the backend still
+        // enforces the size limit on upload.
+      }
+    }
+
+    // Client-side file size pre-check
+    if (fileSize && fileSize > MAX_FILE_SIZE_BYTES) {
+      useToastStore.getState().showToast({
+        type: 'error',
+        title: 'File Too Large',
+        message: 'Selected image exceeds the 10MB limit. Please choose a smaller photo.',
+      });
+      return;
+    }
+
+    const filename = asset.fileName || asset.uri.split('/').pop() || 'receipt.jpg';
+    const mimeType = asset.mimeType || 'image/jpeg';
+
+    if (!ALLOWED_MIME_TYPES.has(mimeType.toLowerCase())) {
+      useToastStore.getState().showToast({
+        type: 'error',
+        title: 'Unsupported File Format',
+        message: 'Only JPG, PNG, WEBP, and HEIC receipt photos are supported.',
+      });
+      return;
+    }
+
+    options.onSelect({
+      uri: asset.uri,
+      filename,
+      mimeType,
+      fileSize,
+    });
+  } catch (e: unknown) {
+    useToastStore.getState().showToast({
+      type: 'error',
+      title: 'Error',
+      message: getErrorMessage(e, 'Could not access photo library.'),
+    });
+  }
+}
 
 /**
  * Standard receipt attachment prompt across all screens.
@@ -74,76 +155,8 @@ export async function promptReceiptPicker(options: PromptReceiptPickerOptions): 
     message: options.message || 'Choose an option to attach your receipt:',
     confirmText: 'Choose from Photo Library',
     cancelText: 'Cancel',
-    onConfirm: async () => {
-      try {
-        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (!perm.granted) {
-          useToastStore.getState().showToast({
-            type: 'error',
-            title: 'Permission Required',
-            message: 'Photo library permission is required to choose a receipt image.',
-          });
-          return;
-        }
-
-        const res = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ['images'],
-          allowsEditing: true,
-          quality: 0.8,
-        });
-
-        if (!res.canceled && res.assets?.[0]) {
-          const asset = res.assets[0];
-
-          let fileSize = asset.fileSize;
-          if (fileSize == null && asset.uri) {
-            try {
-              const resp = await fetch(asset.uri);
-              const blob = await resp.blob();
-              fileSize = blob.size;
-            } catch {
-              // Intentionally ignored: fileSize stays undefined and the
-              // client-side pre-check below is skipped; the backend still
-              // enforces the size limit on upload.
-            }
-          }
-
-          // Client-side file size pre-check
-          if (fileSize && fileSize > MAX_FILE_SIZE_BYTES) {
-            useToastStore.getState().showToast({
-              type: 'error',
-              title: 'File Too Large',
-              message: 'Selected image exceeds the 10MB limit. Please choose a smaller photo.',
-            });
-            return;
-          }
-
-          const filename = asset.fileName || asset.uri.split('/').pop() || 'receipt.jpg';
-          const mimeType = asset.mimeType || 'image/jpeg';
-
-          if (!ALLOWED_MIME_TYPES.has(mimeType.toLowerCase())) {
-            useToastStore.getState().showToast({
-              type: 'error',
-              title: 'Unsupported File Format',
-              message: 'Only JPG, PNG, WEBP, and PDF receipts are supported.',
-            });
-            return;
-          }
-
-          options.onSelect({
-            uri: asset.uri,
-            filename,
-            mimeType,
-            fileSize,
-          });
-        }
-      } catch (e: unknown) {
-        useToastStore.getState().showToast({
-          type: 'error',
-          title: 'Error',
-          message: getErrorMessage(e, 'Could not access photo library.'),
-        });
-      }
+    onConfirm: () => {
+      void pickFromLibrary(options);
     },
     options: [
       {
@@ -154,76 +167,8 @@ export async function promptReceiptPicker(options: PromptReceiptPickerOptions): 
       },
       {
         text: 'Choose from Photo Library',
-        onPress: async () => {
-          try {
-            const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-            if (!perm.granted) {
-              useToastStore.getState().showToast({
-                type: 'error',
-                title: 'Permission Required',
-                message: 'Photo library permission is required to choose a receipt image.',
-              });
-              return;
-            }
-
-            const res = await ImagePicker.launchImageLibraryAsync({
-              mediaTypes: ['images'],
-              allowsEditing: true,
-              quality: 0.8,
-            });
-
-            if (!res.canceled && res.assets?.[0]) {
-              const asset = res.assets[0];
-
-              let fileSize = asset.fileSize;
-              if (fileSize == null && asset.uri) {
-                try {
-                  const resp = await fetch(asset.uri);
-                  const blob = await resp.blob();
-                  fileSize = blob.size;
-                } catch {
-                  // Intentionally ignored: fileSize stays undefined and the
-                  // client-side pre-check below is skipped; the backend still
-                  // enforces the size limit on upload.
-                }
-              }
-
-              // Client-side file size pre-check
-              if (fileSize && fileSize > MAX_FILE_SIZE_BYTES) {
-                useToastStore.getState().showToast({
-                  type: 'error',
-                  title: 'File Too Large',
-                  message: 'Selected image exceeds the 10MB limit. Please choose a smaller photo.',
-                });
-                return;
-              }
-
-              const filename = asset.fileName || asset.uri.split('/').pop() || 'receipt.jpg';
-              const mimeType = asset.mimeType || 'image/jpeg';
-
-              if (!ALLOWED_MIME_TYPES.has(mimeType.toLowerCase())) {
-                useToastStore.getState().showToast({
-                  type: 'error',
-                  title: 'Unsupported File Format',
-                  message: 'Only JPG, PNG, WEBP, and PDF receipts are supported.',
-                });
-                return;
-              }
-
-              options.onSelect({
-                uri: asset.uri,
-                filename,
-                mimeType,
-                fileSize,
-              });
-            }
-          } catch (e: unknown) {
-            useToastStore.getState().showToast({
-              type: 'error',
-              title: 'Error',
-              message: getErrorMessage(e, 'Could not access photo library.'),
-            });
-          }
+        onPress: () => {
+          void pickFromLibrary(options);
         },
       },
       { text: 'Cancel', style: 'cancel' },
