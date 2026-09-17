@@ -3,6 +3,7 @@ import {
   View,
   Text,
   TouchableOpacity,
+  Pressable,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
@@ -776,9 +777,8 @@ export default function AddTransactionModal() {
         animationType="fade"
         onRequestClose={() => setActivePicker(null)}
       >
-        <TouchableOpacity
+        <Pressable
           style={styles.modalOverlay}
-          activeOpacity={1}
           onPress={() => setActivePicker(null)}
         >
           <Card style={styles.pickerModalCard}>
@@ -885,7 +885,7 @@ export default function AddTransactionModal() {
                   })}
             </ScrollView>
           </Card>
-        </TouchableOpacity>
+        </Pressable>
       </Modal>
     </KeyboardAvoidingView>
     </ModalSheet>

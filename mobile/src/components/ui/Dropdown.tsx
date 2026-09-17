@@ -3,6 +3,7 @@ import {
   View,
   Text,
   TouchableOpacity,
+  Pressable,
   ScrollView,
   StyleSheet,
   Modal,
@@ -80,9 +81,8 @@ export function Dropdown({
         animationType="fade"
         onRequestClose={() => setVisible(false)}
       >
-        <TouchableOpacity
+        <Pressable
           style={styles.modalOverlay}
-          activeOpacity={1}
           onPress={() => setVisible(false)}
         >
           <Card style={styles.modalCard}>
@@ -133,7 +133,7 @@ export function Dropdown({
               )}
             </ScrollView>
           </Card>
-        </TouchableOpacity>
+        </Pressable>
       </Modal>
     </>
   );

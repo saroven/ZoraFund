@@ -30,103 +30,121 @@ export function GoalCard({ goal, onPress, onEdit, onDelete, currency }: GoalCard
 
   const pctColor = isComplete ? colors.primary : pct >= 75 ? colors.primary : colors.warning;
 
+  const handleMainPress = () => onPress?.(goal);
+
   return (
-    <TouchableOpacity
-      activeOpacity={0.8}
-      onPress={() => onPress?.(goal)}
-      disabled={!onPress}
-    >
+    <View>
       <Card style={styles.card}>
-      {/* Top Header Row */}
+      {/* Top Header Row — main pressable and action buttons are siblings
+          so no <button> nests inside another <button> on web. */}
       <View style={styles.headerRow}>
-        <Text style={styles.title} numberOfLines={1}>
-          {goal.name}
-        </Text>
+        <TouchableOpacity
+          style={styles.mainPressable}
+          activeOpacity={0.8}
+          onPress={handleMainPress}
+          disabled={!onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`Goal ${goal.name ?? ''}, ${pct}% saved`}
+          accessibilityHint="Opens goal details"
+        >
+          <Text style={styles.title} numberOfLines={1}>
+            {goal.name}
+          </Text>
 
-
-        <View style={styles.badgeGroup}>
-          <View style={[styles.pctBadge, { borderColor: `${pctColor}60`, backgroundColor: `${pctColor}15` }]}>
-            <Text style={[styles.pctText, { color: pctColor }]}>{pct}%</Text>
-          </View>
-
-          <View style={[styles.priorityBadge, { borderColor: priorityColor }]}>
-            <Text style={[styles.priorityText, { color: priorityColor }]}>
-              {priority.toUpperCase()}
-            </Text>
-          </View>
-
-          {isComplete && (
-            <View style={styles.statusBadgeComplete}>
-              <CheckCircle2 size={10} color={colors.primary} style={{ marginRight: 2 }} />
-              <Text style={styles.statusTextComplete}>DONE</Text>
+          <View style={styles.badgeGroup}>
+            <View style={[styles.pctBadge, { borderColor: `${pctColor}60`, backgroundColor: `${pctColor}15` }]}>
+              <Text style={[styles.pctText, { color: pctColor }]}>{pct}%</Text>
             </View>
-          )}
 
-          <View style={styles.actionRow}>
-            {onEdit != null && (
-              <TouchableOpacity
-                style={styles.actionBtn}
-                onPress={() => onEdit(goal)}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityRole="button"
-                accessibilityLabel={`Edit ${goal.name ?? 'goal'}`}
-              >
-                <Edit2 size={16} color={colors.textSecondary} />
-              </TouchableOpacity>
-            )}
-            {onDelete != null && (
-              <TouchableOpacity
-                style={styles.actionBtn}
-                onPress={() => onDelete(goal)}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityRole="button"
-                accessibilityLabel={`Delete ${goal.name ?? 'goal'}`}
-                accessibilityHint="Asks for confirmation"
-              >
-                <Trash2 size={16} color={colors.danger} />
-              </TouchableOpacity>
+            <View style={[styles.priorityBadge, { borderColor: priorityColor }]}>
+              <Text style={[styles.priorityText, { color: priorityColor }]}>
+                {priority.toUpperCase()}
+              </Text>
+            </View>
+
+            {isComplete && (
+              <View style={styles.statusBadgeComplete}>
+                <CheckCircle2 size={10} color={colors.primary} style={{ marginRight: 2 }} />
+                <Text style={styles.statusTextComplete}>DONE</Text>
+              </View>
             )}
           </View>
+        </TouchableOpacity>
+
+        <View style={styles.actionRow}>
+          {onEdit != null && (
+            <TouchableOpacity
+              style={styles.actionBtn}
+              onPress={() => onEdit(goal)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${goal.name ?? 'goal'}`}
+            >
+              <Edit2 size={16} color={colors.textSecondary} />
+            </TouchableOpacity>
+          )}
+          {onDelete != null && (
+            <TouchableOpacity
+              style={styles.actionBtn}
+              onPress={() => onDelete(goal)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={`Delete ${goal.name ?? 'goal'}`}
+              accessibilityHint="Asks for confirmation"
+            >
+              <Trash2 size={16} color={colors.danger} />
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
-      {/* Progress Bar Track */}
-      <View style={styles.progressTrack}>
-        <View
-          style={[
-            styles.progressFill,
-            {
-              width: `${pct}%`,
-              backgroundColor: colors.primary,
-            },
-          ]}
-        />
-      </View>
-
-      {/* High-Density Figures Row */}
-      <View style={styles.footerRow}>
-        <Text style={styles.amountText} numberOfLines={1}>
-          <Text style={{ color: colors.primary, fontWeight: '700' }}>{formatCurrency(current, goalCurrency)}</Text>
-          <Text style={{ color: colors.textMuted }}> / {formatCurrency(target, goalCurrency)}</Text>
-        </Text>
-
-        <View style={styles.footerRight}>
-          {!isComplete && (
-            <Text style={styles.remainingText} numberOfLines={1}>
-              {formatCurrency(remaining, goalCurrency)} left
-            </Text>
-          )}
-
-          {goal.target_date ? (
-            <View style={styles.dateTag}>
-              <Calendar size={11} color={colors.textMuted} />
-              <Text style={styles.dateText} numberOfLines={1}>{formatDate(goal.target_date)}</Text>
-            </View>
-          ) : null}
+      {/* Progress + figures — second sibling pressable, same destination */}
+      <TouchableOpacity
+        activeOpacity={0.8}
+        onPress={handleMainPress}
+        disabled={!onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Goal ${goal.name ?? ''} figures`}
+        accessibilityHint="Opens goal details"
+      >
+        {/* Progress Bar Track */}
+        <View style={styles.progressTrack}>
+          <View
+            style={[
+              styles.progressFill,
+              {
+                width: `${pct}%`,
+                backgroundColor: colors.primary,
+              },
+            ]}
+          />
         </View>
-      </View>
+
+        {/* High-Density Figures Row */}
+        <View style={styles.footerRow}>
+          <Text style={styles.amountText} numberOfLines={1}>
+            <Text style={{ color: colors.primary, fontWeight: '700' }}>{formatCurrency(current, goalCurrency)}</Text>
+            <Text style={{ color: colors.textMuted }}> / {formatCurrency(target, goalCurrency)}</Text>
+          </Text>
+
+          <View style={styles.footerRight}>
+            {!isComplete && (
+              <Text style={styles.remainingText} numberOfLines={1}>
+                {formatCurrency(remaining, goalCurrency)} left
+              </Text>
+            )}
+
+            {goal.target_date ? (
+              <View style={styles.dateTag}>
+                <Calendar size={11} color={colors.textMuted} />
+                <Text style={styles.dateText} numberOfLines={1}>{formatDate(goal.target_date)}</Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </TouchableOpacity>
       </Card>
-    </TouchableOpacity>
+    </View>
   );
 }
 
@@ -144,6 +162,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 10,
+    gap: 4,
+  },
+  mainPressable: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+    minWidth: 0,
   },
   title: {
     ...typography.heading.card,

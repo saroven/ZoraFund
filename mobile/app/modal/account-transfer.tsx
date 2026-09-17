@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
+  Pressable,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -318,9 +319,8 @@ export default function AccountTransferModal() {
         animationType="fade"
         onRequestClose={() => setActivePickerModal(null)}
       >
-        <TouchableOpacity
+        <Pressable
           style={styles.modalOverlay}
-          activeOpacity={1}
           onPress={() => setActivePickerModal(null)}
         >
           <Card style={styles.pickerModalCard}>
@@ -374,7 +374,7 @@ export default function AccountTransferModal() {
                 })}
             </ScrollView>
           </Card>
-        </TouchableOpacity>
+        </Pressable>
       </Modal>
     </KeyboardAvoidingView>
     </ModalSheet>
