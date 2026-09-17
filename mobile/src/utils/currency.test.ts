@@ -68,7 +68,7 @@ describe('Financial Currency & Precision Utilities', () => {
     it('formats amounts with 2 decimal places and symbol', () => {
       const bdt = formatCurrency(1250.5, 'BDT');
       expect(bdt).toContain('1,250.50');
-      expect(bdt).toContain('BDT');
+      expect(bdt).toContain('৳');
 
       const usd = formatCurrency(1250.5, 'USD');
       expect(usd).toContain('1,250.50');

@@ -189,6 +189,7 @@ export function getCurrencySymbol(currencyCode = 'BDT', locale = 'en-US'): strin
     const parts = new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: currencyCode,
+      currencyDisplay: 'narrowSymbol',
     }).formatToParts(0);
     const symbolPart = parts.find((p) => p.type === 'currency');
     if (symbolPart?.value) return symbolPart.value;
@@ -220,12 +221,18 @@ export function formatCurrency(
   const locale = customLocale || config.locale || 'en-US';
 
   try {
-    return new Intl.NumberFormat(locale, {
+    const formatted = new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: currencyCode,
+      currencyDisplay: 'narrowSymbol',
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(numericVal);
+
+    if (currencyCode.toUpperCase() === 'BDT' && formatted.includes('BDT')) {
+      return formatted.replace(/BDT[\s\u00A0]?/g, '৳');
+    }
+    return formatted;
   } catch {
     const symbol = config.symbol || getCurrencySymbol(currencyCode, locale);
     return `${symbol}${numericVal.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

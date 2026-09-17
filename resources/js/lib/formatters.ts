@@ -3,7 +3,7 @@
  * Centralized formatting helpers for Currencies, Dates, Numbers, and Time.
  */
 
-import { getCurrencyConfig } from './currency';
+import { getCurrencyConfig, getCurrencySymbol } from './currency';
 
 export interface ParsedDateParts {
     year: number;
@@ -219,15 +219,21 @@ export function formatCurrency(
     fallback?: string
 ): string {
     const num = parseNumeric(val);
-    if (num === null) return fallback !== undefined ? fallback : `${currency} 0`;
+    if (num === null) return fallback !== undefined ? fallback : `${getCurrencySymbol(currency)} 0`;
 
     const effectiveLocale = locale || getCurrencyConfig(currency).locale;
 
-    return new Intl.NumberFormat(effectiveLocale, {
+    const formatted = new Intl.NumberFormat(effectiveLocale, {
         style: 'currency',
         currency: currency,
+        currencyDisplay: 'narrowSymbol',
         maximumFractionDigits: 0,
     }).format(num);
+
+    if (currency.toUpperCase() === 'BDT' && formatted.includes('BDT')) {
+        return formatted.replace(/BDT[\s\u00A0]?/g, '৳');
+    }
+    return formatted;
 }
 
 /**

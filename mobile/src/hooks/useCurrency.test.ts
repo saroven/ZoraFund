@@ -1,10 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { useCurrency } from './useCurrency';
 
-let mockUser: any = null;
+let mockUser: { id: string; name?: string; email?: string; currency?: string } | null = null;
 
 vi.mock('../store/authStore', () => ({
-  useAuthStore: (selector: any) => (selector ? selector({ user: mockUser }) : { user: mockUser }),
+  useAuthStore: (selector: (state: { user: typeof mockUser }) => unknown) =>
+    selector ? selector({ user: mockUser }) : { user: mockUser },
 }));
 
 vi.mock('../api/hooks/useProfile', () => ({
@@ -22,7 +23,7 @@ describe('useCurrency hook', () => {
     expect(currencyState.symbol).toBe('৳');
     expect(currencyState.compact).toBe('south-asian');
     expect(currencyState.format(100)).toContain('100.00');
-    expect(currencyState.format(100)).toContain('BDT');
+    expect(currencyState.format(100)).toContain('৳');
   });
 
   it('dynamically adapts to user preferred currency (e.g. USD)', () => {
