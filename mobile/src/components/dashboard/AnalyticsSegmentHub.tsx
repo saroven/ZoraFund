@@ -34,9 +34,9 @@ export function AnalyticsSegmentHub({
 
   const tabs = React.useMemo(
     () => [
-      { id: 'trajectory' as TabType, label: 'TRAJECTORY', icon: TrendingUp },
-      { id: 'cashflow' as TabType, label: 'CASHFLOW', icon: BarChart2 },
-      { id: 'breakdown' as TabType, label: 'BREAKDOWN', icon: PieChart },
+      { id: 'trajectory' as TabType, label: 'Net Worth', icon: TrendingUp },
+      { id: 'cashflow' as TabType, label: 'Cash Flow', icon: BarChart2 },
+      { id: 'breakdown' as TabType, label: 'Spending', icon: PieChart },
     ],
     []
   );
@@ -55,7 +55,7 @@ export function AnalyticsSegmentHub({
               onPress={() => setActiveTab(t.id)}
               activeOpacity={0.8}
             >
-              <Icon size={13} color={isActive ? colors.white : colors.textMuted} />
+              <Icon size={13} color={isActive ? colors.textPrimary : colors.textMuted} />
               <Text style={[styles.segmentTabText, isActive && styles.segmentTabTextActive]}>
                 {t.label}
               </Text>
@@ -99,14 +99,14 @@ export function AnalyticsSegmentHub({
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 16,
+    marginTop: 14,
   },
   segmentTabBar: {
     flexDirection: 'row',
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSubtle,
-    borderRadius: 4,
+    borderRadius: 6,
     padding: 3,
     gap: 4,
   },
@@ -115,22 +115,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
+    gap: 6,
     paddingVertical: 7,
-    borderRadius: 3,
+    borderRadius: 4,
   },
   segmentTabActive: {
     backgroundColor: colors.surfaceElevated,
   },
   segmentTabText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
+    ...typography.body.sm,
+    fontSize: 12,
     color: colors.textMuted,
-    letterSpacing: 0.6,
+    fontWeight: '500',
   },
   segmentTabTextActive: {
     color: colors.textPrimary,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   bodyContainer: {
     marginTop: 0,

@@ -25,13 +25,11 @@ import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 function formatFreshness(updatedAt: number): string {
   const diffMs = Date.now() - updatedAt;
   const mins = Math.floor(diffMs / 60000);
-  if (mins < 1) return 'JUST NOW';
-  if (mins < 60) return `${mins}M AGO`;
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} HR AGO`;
-  return new Date(updatedAt)
-    .toLocaleString('en-US', { month: 'short', day: 'numeric' })
-    .toUpperCase();
+  if (hours < 24) return `${hours}h ago`;
+  return new Date(updatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric' });
 }
 
 export default function DashboardScreen() {
@@ -42,9 +40,7 @@ export default function DashboardScreen() {
   const { data: dashboard, isLoading, refetch, isRefetching, dataUpdatedAt } = useDashboard();
   const periodLabel = React.useMemo(
     () =>
-      new Date()
-        .toLocaleString('en-US', { month: 'short', year: 'numeric' })
-        .toUpperCase(),
+      new Date().toLocaleString('en-US', { month: 'short', year: 'numeric' }),
     []
   );
 
@@ -52,9 +48,9 @@ export default function DashboardScreen() {
     if (!dashboard?.recent_transactions || dashboard.recent_transactions.length === 0) {
       return (
         <View style={styles.emptyState}>
-          <Text style={styles.emptyLabel}>NO TRANSACTIONS YET</Text>
+          <Text style={styles.emptyLabel}>No transactions yet</Text>
           <Text style={styles.emptySubtext}>
-            Tap ENTRY below to log your first transaction.
+            Tap Record Entry above to log your first transaction.
           </Text>
         </View>
       );
@@ -88,8 +84,12 @@ export default function DashboardScreen() {
               <Text style={styles.logoLetter}>Z</Text>
             </View>
             <View>
-              <Text style={styles.commandLabel}>PORTFOLIO OVERVIEW</Text>
               <Text style={styles.pageTitle}>Financial Summary</Text>
+              {dashboard && dataUpdatedAt > 0 ? (
+                <Text style={styles.freshnessText}>
+                  Synced {formatFreshness(dataUpdatedAt)}
+                </Text>
+              ) : null}
             </View>
           </View>
           <TouchableOpacity
@@ -110,12 +110,6 @@ export default function DashboardScreen() {
         </View>
 
         <View style={styles.headerRule} />
-
-        {dashboard && dataUpdatedAt > 0 ? (
-          <Text style={styles.freshnessText}>
-            SYNCED {formatFreshness(dataUpdatedAt)} · PULL TO REFRESH
-          </Text>
-        ) : null}
 
         {isLoading && !dashboard ? (
           <View style={styles.loaderContainer}>
@@ -149,15 +143,12 @@ export default function DashboardScreen() {
             />
 
             <View style={styles.sectionHeader}>
-              <View>
-                <Text style={styles.sectionLabel}>ACTIVITY RECORD</Text>
-                <Text style={styles.sectionTitle}>Recent Transactions</Text>
-              </View>
+              <Text style={styles.sectionTitle}>Recent Transactions</Text>
               <TouchableOpacity
                 style={styles.seeAllBtn}
                 onPress={() => router.push('/(tabs)/transactions')}
               >
-                <Text style={styles.seeAllText}>VIEW ALL →</Text>
+                <Text style={styles.seeAllText}>View all →</Text>
               </TouchableOpacity>
             </View>
 
@@ -217,11 +208,12 @@ const styles = StyleSheet.create({
     ...typography.display.md,
     fontSize: 18,
     color: colors.textPrimary,
+    fontWeight: '600',
   },
   bellButton: {
     width: 36,
     height: 36,
-    borderRadius: 4,
+    borderRadius: 6,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSubtle,
@@ -254,11 +246,10 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   freshnessText: {
-    ...typography.monoPrimary.tiny,
+    ...typography.body.sm,
+    fontSize: 11,
     color: colors.textMuted,
-    fontSize: 8,
-    letterSpacing: 1.1,
-    marginBottom: 12,
+    marginTop: 1,
   },
 
   // ── Loader ───────────────────────────────────────────────────────
@@ -272,27 +263,24 @@ const styles = StyleSheet.create({
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     marginTop: 22,
     marginBottom: 10,
   },
-  sectionLabel: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-    fontSize: 9,
-    letterSpacing: 1.1,
-    marginBottom: 2,
-  },
   sectionTitle: {
     ...typography.display.md,
-    fontSize: 17,
+    fontSize: 16,
     color: colors.textPrimary,
+    fontWeight: '600',
   },
-  seeAllBtn: {},
+  seeAllBtn: {
+    paddingVertical: 2,
+  },
   seeAllText: {
-    ...typography.monoPrimary.tiny,
+    ...typography.body.sm,
+    fontSize: 12,
     color: colors.textSecondary,
-    letterSpacing: 0.8,
+    fontWeight: '500',
   },
 
   // ── Ledger container ─────────────────────────────────────────────
@@ -300,7 +288,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSubtle,
-    borderRadius: 4,
+    borderRadius: 6,
     paddingHorizontal: 12,
     overflow: 'hidden',
   },
@@ -309,9 +297,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyLabel: {
-    ...typography.monoPrimary.label,
-    color: colors.textMuted,
-    marginBottom: 6,
+    ...typography.body.md,
+    fontSize: 14,
+    color: colors.textPrimary,
+    fontWeight: '600',
+    marginBottom: 4,
   },
   emptySubtext: {
     ...typography.body.sm,

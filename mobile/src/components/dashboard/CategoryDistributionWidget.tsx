@@ -41,8 +41,8 @@ export function CategoryDistributionWidget({
   if (slices.length === 0 || totalSpent <= 0) {
     return (
       <View style={styles.container}>
-        <Text style={styles.monoLabel}>
-          SPENDING DISTRIBUTION{periodLabel ? ` · ${periodLabel}` : ''}
+        <Text style={styles.chartTitle}>
+          Spending Breakdown{periodLabel ? ` · ${periodLabel}` : ''}
         </Text>
         <Text style={styles.heroAmount}>{formatCurrency(0, currency)}</Text>
         <Text style={styles.emptyText}>
@@ -69,17 +69,17 @@ export function CategoryDistributionWidget({
 
   return (
     <View style={styles.container}>
-      {/* ── Header (same recipe as Trajectory / Cashflow) ──────── */}
+      {/* ── Header ────────────────────────────────────────────── */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.monoLabel}>
-            SPENDING DISTRIBUTION{periodLabel ? ` · ${periodLabel}` : ''}
+          <Text style={styles.chartTitle}>
+            Spending Breakdown{periodLabel ? ` · ${periodLabel}` : ''}
           </Text>
           <Text style={styles.heroAmount}>{formatCurrency(totalSpent, currency)}</Text>
         </View>
         <View style={styles.badge}>
           <Text style={styles.badgeText}>
-            {slices.length} CATEGOR{slices.length === 1 ? 'Y' : 'IES'}
+            {slices.length} {slices.length === 1 ? 'category' : 'categories'}
           </Text>
         </View>
       </View>
@@ -102,7 +102,7 @@ export function CategoryDistributionWidget({
           })}
         </View>
 
-        {/* ── Ledger rows (same geometry as RecurringItem) ─────── */}
+        {/* ── Ledger rows ───────────────────────────────────────── */}
         {displayItems.map((item) => {
           const pct = Math.round((item.amount / totalSpent) * 100);
           const itemColor = item.color;
@@ -118,9 +118,7 @@ export function CategoryDistributionWidget({
                   {item.name}
                 </Text>
                 <View style={styles.metaRow}>
-                  <View style={styles.sharePill}>
-                    <Text style={styles.sharePillText}>{pct}% OF SPEND</Text>
-                  </View>
+                  <Text style={styles.shareText}>{pct}% of total</Text>
                 </View>
               </View>
               <Text style={styles.amount}>
@@ -140,8 +138,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSubtle,
     padding: 16,
-    borderRadius: 4,
-    marginTop: 14,
+    borderRadius: 6,
+    marginTop: 12,
   },
   header: {
     flexDirection: 'row',
@@ -149,11 +147,11 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: 14,
   },
-  monoLabel: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.textMuted,
-    letterSpacing: 0.8,
+  chartTitle: {
+    ...typography.body.md,
+    fontSize: 13,
+    color: colors.textSecondary,
+    fontWeight: '500',
   },
   heroAmount: {
     ...typography.tabular.lg,
@@ -164,16 +162,17 @@ const styles = StyleSheet.create({
   },
   badge: {
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 2,
     borderRadius: 4,
     borderWidth: 1,
-    backgroundColor: 'rgba(56,189,248,0.12)',
-    borderColor: 'rgba(56,189,248,0.3)',
+    backgroundColor: 'rgba(56,189,248,0.08)',
+    borderColor: 'rgba(56,189,248,0.25)',
   },
   badgeText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
+    ...typography.body.sm,
+    fontSize: 11,
     color: colors.secondary,
+    fontWeight: '600',
   },
   vizBlock: {
     borderTopWidth: 1,
@@ -225,18 +224,10 @@ const styles = StyleSheet.create({
     gap: 5,
     flexWrap: 'wrap',
   },
-  sharePill: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 3,
-    backgroundColor: 'rgba(56,189,248,0.12)',
-  },
-  sharePillText: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8.5,
-    textTransform: 'uppercase',
-    color: colors.secondary,
-    fontWeight: '700',
+  shareText: {
+    ...typography.body.sm,
+    fontSize: 11,
+    color: colors.textMuted,
   },
   amount: {
     ...typography.tabular.sm,

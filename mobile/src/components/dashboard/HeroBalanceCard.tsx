@@ -31,14 +31,11 @@ export function HeroBalanceCard({
   const router = useRouter();
   const [hideBalance, setHideBalance] = useState(false);
 
-  const netCashflow = monthlyIncome - monthlyExpenses;
-  const isPositiveCashflow = netCashflow >= 0;
-
   return (
-    <View style={styles.cardContainer}>
+    <View style={styles.heroContainer}>
       <View style={styles.cardHeader}>
         <View style={styles.titleRow}>
-          <Text style={styles.monoTag}>TOTAL NET POSITION</Text>
+          <Text style={styles.sectionLabel}>Net Worth</Text>
           <TouchableOpacity
             style={styles.eyeBtn}
             onPress={() => setHideBalance(!hideBalance)}
@@ -56,16 +53,16 @@ export function HeroBalanceCard({
 
         {healthScore && healthScore.score != null ? (
           <TouchableOpacity
-            style={styles.healthBadge}
+            style={styles.healthLink}
             onPress={() => router.push('/modal/health-diagnostics')}
-            activeOpacity={0.8}
+            activeOpacity={0.7}
           >
-            <ShieldCheck size={12} color={colors.primary} />
-            <Text style={styles.healthScoreText}>SCORE {healthScore.score}</Text>
+            <ShieldCheck size={13} color={colors.income} />
+            <Text style={styles.healthScoreText}>Health Score: {healthScore.score}</Text>
           </TouchableOpacity>
         ) : userName ? (
           <Text style={styles.greetingText}>
-            PORTFOLIO • <Text style={styles.userName}>{userName.toUpperCase()}</Text>
+            Portfolio • <Text style={styles.userName}>{userName}</Text>
           </Text>
         ) : null}
       </View>
@@ -79,17 +76,11 @@ export function HeroBalanceCard({
         >
           {hideBalance ? `${getCurrencySymbol(currency)} ••••••••` : formatCurrency(netWorth, currency)}
         </Text>
-        {!hideBalance && isPositiveCashflow && (
-          <View style={styles.trendPill}>
-            <TrendingUp size={11} color={colors.income} />
-            <Text style={styles.trendPillText}>+SURPLUS POSITION</Text>
-          </View>
-        )}
       </View>
 
       <View style={styles.cashflowBar}>
         <View style={styles.cashflowItem}>
-          <Text style={styles.cashflowLabel}>INFLOW</Text>
+          <Text style={styles.cashflowLabel}>Inflow</Text>
           <Text style={[styles.cashflowValue, { color: colors.income }]} numberOfLines={1}>
             {hideBalance ? '••••' : `+${formatCurrency(monthlyIncome, currency)}`}
           </Text>
@@ -98,7 +89,7 @@ export function HeroBalanceCard({
         <View style={styles.verticalDivider} />
 
         <View style={styles.cashflowItem}>
-          <Text style={styles.cashflowLabel}>OUTFLOW</Text>
+          <Text style={styles.cashflowLabel}>Outflow</Text>
           <Text style={[styles.cashflowValue, { color: colors.expense }]} numberOfLines={1}>
             {hideBalance ? '••••' : `-${formatCurrency(monthlyExpenses, currency)}`}
           </Text>
@@ -107,7 +98,7 @@ export function HeroBalanceCard({
         <View style={styles.verticalDivider} />
 
         <View style={styles.cashflowItem}>
-          <Text style={styles.cashflowLabel}>LIQUID ASSETS</Text>
+          <Text style={styles.cashflowLabel}>Liquid Assets</Text>
           <Text style={styles.cashflowValue} numberOfLines={1}>
             {hideBalance ? '••••' : formatCurrency(liquidAssets, currency)}
           </Text>
@@ -129,8 +120,8 @@ export function HeroBalanceCard({
           onPress={() => router.push('/modal/insights')}
           activeOpacity={0.8}
         >
-          <TrendingUp size={13} color={colors.textSecondary} />
-          <Text style={styles.actionBtnSecondaryText}>INTELLIGENCE</Text>
+          <TrendingUp size={14} color={colors.textSecondary} />
+          <Text style={styles.actionBtnSecondaryText}>Insights</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -138,14 +129,9 @@ export function HeroBalanceCard({
 }
 
 const styles = StyleSheet.create({
-  cardContainer: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    borderRadius: 6,
-    padding: 18,
-    position: 'relative',
-    overflow: 'hidden',
+  heroContainer: {
+    paddingVertical: 8,
+    marginBottom: 4,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -158,78 +144,64 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  monoTag: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
+  sectionLabel: {
+    ...typography.body.md,
+    fontSize: 13,
     color: colors.textSecondary,
-    letterSpacing: 1.1,
+    fontWeight: '500',
   },
   eyeBtn: {
     padding: 2,
   },
   greetingText: {
-    ...typography.monoPrimary.tiny,
+    ...typography.body.sm,
     color: colors.textMuted,
-    fontSize: 9,
+    fontSize: 12,
   },
   userName: {
     color: colors.textSecondary,
-    fontWeight: '700',
+    fontWeight: '600',
   },
-  healthBadge: {
+  healthLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.incomeMuted,
+    gap: 5,
+    backgroundColor: 'rgba(16, 185, 129, 0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    borderColor: 'rgba(16, 185, 129, 0.2)',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 4,
   },
   healthScoreText: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
+    ...typography.tabular.sm,
+    fontSize: 11,
     color: colors.income,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   balanceContainer: {
     flexDirection: 'column',
     alignItems: 'flex-start',
-    gap: 6,
     marginBottom: 16,
+    marginTop: 2,
   },
   netWorthText: {
     ...typography.display.hero,
-    fontSize: 34,
+    fontSize: 36,
     color: colors.textPrimary,
     fontWeight: '700',
     width: '100%',
-  },
-  trendPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.incomeMuted,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  trendPillText: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
-    color: colors.income,
   },
   cashflowBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSubtle,
     paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderRadius: 4,
+    paddingHorizontal: 10,
+    borderRadius: 6,
     marginBottom: 16,
   },
   cashflowItem: {
@@ -242,15 +214,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.borderSubtle,
   },
   cashflowLabel: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9,
+    ...typography.body.sm,
+    fontSize: 11,
     color: colors.textMuted,
     marginBottom: 3,
-    letterSpacing: 0.8,
+    fontWeight: '500',
   },
   cashflowValue: {
     ...typography.tabular.sm,
-    fontSize: 12,
+    fontSize: 13,
     color: colors.textPrimary,
     fontWeight: '600',
   },
@@ -273,6 +245,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.brandPrimaryText,
     fontWeight: '700',
+    letterSpacing: 0.5,
   },
   actionBtnSecondary: {
     flex: 1,
@@ -280,15 +253,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSubtle,
     paddingVertical: 12,
     borderRadius: 4,
   },
   actionBtnSecondaryText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
+    ...typography.body.sm,
+    fontSize: 12,
     color: colors.textSecondary,
     fontWeight: '600',
   },

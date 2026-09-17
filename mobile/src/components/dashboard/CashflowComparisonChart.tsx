@@ -20,9 +20,7 @@ export function CashflowComparisonChart({
   if (monthlyIncome <= 0 && monthlyExpenses <= 0) {
     return (
       <View style={styles.container}>
-        <Text style={styles.monoLabel}>
-          CASHFLOW VELOCITY{periodLabel ? ` · ${periodLabel}` : ''}
-        </Text>
+        <Text style={styles.chartTitle}>Cash Flow{periodLabel ? ` · ${periodLabel}` : ''}</Text>
         <Text style={styles.title}>Inflow vs Outflow</Text>
         <Text style={styles.emptyText}>
           No cashflow recorded{periodLabel ? ` for ${periodLabel}` : ' yet'}.
@@ -42,21 +40,19 @@ export function CashflowComparisonChart({
     <View style={styles.container}>
       <View style={styles.header}>
         <View>
-          <Text style={styles.monoLabel}>
-            CASHFLOW VELOCITY{periodLabel ? ` · ${periodLabel}` : ''}
-          </Text>
+          <Text style={styles.chartTitle}>Cash Flow{periodLabel ? ` · ${periodLabel}` : ''}</Text>
           <Text style={styles.title}>Inflow vs Outflow</Text>
         </View>
         <View style={[styles.badge, isPositive ? styles.badgePositive : styles.badgeNegative]}>
           <Text style={[styles.badgeText, isPositive ? styles.badgeTextPositive : styles.badgeTextNegative]}>
-            {isPositive ? '+SURPLUS' : '-DEFICIT'}
+            {isPositive ? 'Surplus' : 'Deficit'}
           </Text>
         </View>
       </View>
 
       {/* Net Velocity Callout */}
       <View style={styles.netRow}>
-        <Text style={styles.netCalloutLabel}>NET MONTHLY VELOCITY</Text>
+        <Text style={styles.netCalloutLabel}>Net Cash Flow</Text>
         <Text style={[styles.netCalloutAmount, { color: isPositive ? colors.income : colors.expense }]}>
           {isPositive ? '+' : '-'}{formatCurrency(Math.abs(net), currency)}
         </Text>
@@ -74,7 +70,7 @@ export function CashflowComparisonChart({
         <View style={styles.metricItem}>
           <View style={styles.metricLabelGroup}>
             <View style={[styles.dot, { backgroundColor: colors.income }]} />
-            <Text style={styles.metricLabel}>TOTAL INFLOW ({incomePct}%)</Text>
+            <Text style={styles.metricLabel}>Inflow ({incomePct}%)</Text>
           </View>
           <Text style={[styles.metricValue, { color: colors.income }]}>
             +{formatCurrency(monthlyIncome, currency)}
@@ -84,7 +80,7 @@ export function CashflowComparisonChart({
         <View style={styles.metricItemRight}>
           <View style={styles.metricLabelGroup}>
             <View style={[styles.dot, { backgroundColor: colors.expense }]} />
-            <Text style={styles.metricLabel}>TOTAL OUTFLOW ({expensePct}%)</Text>
+            <Text style={styles.metricLabel}>Outflow ({expensePct}%)</Text>
           </View>
           <Text style={[styles.metricValue, { color: colors.expense }]}>
             -{formatCurrency(monthlyExpenses, currency)}
@@ -101,8 +97,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSubtle,
     padding: 16,
-    borderRadius: 4,
-    marginTop: 14,
+    borderRadius: 6,
+    marginTop: 12,
   },
   header: {
     flexDirection: 'row',
@@ -110,36 +106,37 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: 12,
   },
-  monoLabel: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.textMuted,
-    letterSpacing: 0.8,
+  chartTitle: {
+    ...typography.body.md,
+    fontSize: 13,
+    color: colors.textSecondary,
+    fontWeight: '500',
   },
   title: {
     ...typography.display.md,
-    fontSize: 17,
+    fontSize: 18,
     color: colors.textPrimary,
     marginTop: 2,
     fontWeight: '600',
   },
   badge: {
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 2,
     borderRadius: 4,
     borderWidth: 1,
   },
   badgePositive: {
-    backgroundColor: colors.incomeMuted,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
+    backgroundColor: 'rgba(16, 185, 129, 0.08)',
+    borderColor: 'rgba(16, 185, 129, 0.25)',
   },
   badgeNegative: {
-    backgroundColor: colors.expenseMuted,
-    borderColor: 'rgba(244, 63, 94, 0.3)',
+    backgroundColor: 'rgba(244, 63, 94, 0.08)',
+    borderColor: 'rgba(244, 63, 94, 0.25)',
   },
   badgeText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
+    ...typography.tabular.sm,
+    fontSize: 11,
+    fontWeight: '600',
   },
   badgeTextPositive: {
     color: colors.income,
@@ -154,10 +151,10 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   netCalloutLabel: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9,
+    ...typography.body.sm,
+    fontSize: 12,
     color: colors.textMuted,
-    letterSpacing: 0.8,
+    fontWeight: '500',
   },
   netCalloutAmount: {
     ...typography.tabular.md,
@@ -167,7 +164,7 @@ const styles = StyleSheet.create({
   ratioBarContainer: {
     height: 8,
     flexDirection: 'row',
-    borderRadius: 3,
+    borderRadius: 4,
     overflow: 'hidden',
     backgroundColor: colors.surfaceElevated,
     marginBottom: 14,
@@ -208,10 +205,10 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   metricLabel: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9,
+    ...typography.body.sm,
+    fontSize: 11,
     color: colors.textMuted,
-    letterSpacing: 0.6,
+    fontWeight: '500',
   },
   metricValue: {
     ...typography.tabular.sm,

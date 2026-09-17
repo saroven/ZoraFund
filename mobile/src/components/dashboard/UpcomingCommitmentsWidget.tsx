@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Clock, AlertTriangle, Scale } from 'lucide-react-native';
+import { AlertTriangle } from 'lucide-react-native';
 import { RecurringItem } from '../recurring/RecurringItem';
 import { DebtItem } from '../debts/DebtItem';
 import { colors } from '../../theme/colors';
@@ -35,20 +35,13 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
   return (
     <View style={styles.container}>
       <View style={styles.sectionHeader}>
-        <View style={styles.headerTitleGroup}>
-          <View style={styles.labelRow}>
-            <Clock size={12} color={colors.primary} />
-            <Text style={styles.sectionLabel}>SCHEDULED COMMITMENTS</Text>
-          </View>
-          <Text style={styles.sectionTitle}>Upcoming & Due Soon</Text>
-        </View>
-
+        <Text style={styles.sectionTitle}>Upcoming & Due Soon</Text>
         <TouchableOpacity
           style={styles.seeAllBtn}
           onPress={() => router.push('/(tabs)/recurring')}
           activeOpacity={0.7}
         >
-          <Text style={styles.seeAllText}>VIEW RULES →</Text>
+          <Text style={styles.seeAllText}>View all →</Text>
         </TouchableOpacity>
       </View>
 
@@ -56,7 +49,7 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
         <View style={styles.overdueBanner}>
           <AlertTriangle size={14} color={colors.danger} />
           <Text style={styles.overdueBannerText}>
-            {attentionCount} payment{attentionCount > 1 ? 's' : ''} need{attentionCount > 1 ? '' : 's'} attention
+            {attentionCount} payment{attentionCount > 1 ? 's' : ''} require attention
           </Text>
         </View>
       )}
@@ -78,17 +71,13 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
         <>
           <View style={styles.debtSubHeader}>
             <View style={styles.headerTitleGroup}>
-              <View style={styles.labelRow}>
-                <Scale size={12} color={colors.warning} />
-                <Text style={styles.sectionLabel}>DEBT PAYMENTS</Text>
-              </View>
               <Text style={styles.sectionTitle}>Debt Payments Due</Text>
               <Text style={styles.debtSummary}>
-                {upcomingDebts.length} ACTIVE · {format(debtMinDueTotal)} MIN DUE
+                {upcomingDebts.length} active · {format(debtMinDueTotal)} minimum due
               </Text>
             </View>
             <TouchableOpacity onPress={() => router.push('/(tabs)/debts')} activeOpacity={0.7}>
-              <Text style={styles.seeAllText}>VIEW DEBTS →</Text>
+              <Text style={styles.seeAllText}>View debts →</Text>
             </TouchableOpacity>
           </View>
           <View style={styles.ledgerContainer}>
@@ -114,71 +103,63 @@ const styles = StyleSheet.create({
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     marginBottom: 10,
   },
   headerTitleGroup: {
     gap: 2,
   },
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  sectionLabel: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-    fontSize: 9,
-    letterSpacing: 1.2,
-  },
   sectionTitle: {
     ...typography.display.md,
-    fontSize: 17,
+    fontSize: 16,
     color: colors.textPrimary,
+    fontWeight: '600',
   },
-  seeAllBtn: {},
+  seeAllBtn: {
+    paddingVertical: 2,
+  },
   seeAllText: {
-    ...typography.monoPrimary.tiny,
+    ...typography.body.sm,
+    fontSize: 12,
     color: colors.textSecondary,
-    letterSpacing: 0.8,
+    fontWeight: '500',
   },
   overdueBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: colors.expenseMuted,
+    backgroundColor: 'rgba(244, 63, 94, 0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(244, 63, 94, 0.3)',
+    borderColor: 'rgba(244, 63, 94, 0.25)',
     borderRadius: 4,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    marginBottom: 8,
+    marginBottom: 10,
   },
   overdueBannerText: {
-    ...typography.monoPrimary.tiny,
+    ...typography.body.sm,
     color: colors.danger,
-    fontWeight: '700',
-    fontSize: 10,
+    fontWeight: '600',
+    fontSize: 11,
   },
   debtSubHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    marginTop: 20,
+    marginTop: 18,
     marginBottom: 10,
   },
   debtSummary: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9,
+    ...typography.body.sm,
+    fontSize: 11,
     color: colors.textMuted,
-    letterSpacing: 0.8,
     marginTop: 2,
   },
   ledgerContainer: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderSubtle,
-    borderRadius: 4,
+    borderRadius: 6,
     paddingHorizontal: 12,
     overflow: 'hidden',
   },
