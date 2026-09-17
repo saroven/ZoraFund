@@ -1,72 +1,91 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { generateUuid } from '../utils/uuid';
 
-describe('Financial Mutation Safeguards — idempotency & double-submit protection', () => {
-  it('generates distinct UUID v4 idempotency keys for consecutive requests', () => {
-    const key1 = generateUuid();
-    const key2 = generateUuid();
-    expect(key1).toBeDefined();
-    expect(key2).toBeDefined();
-    expect(key1).not.toBe(key2);
-    expect(key1).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+vi.mock('../config/env', () => ({ getApiBaseUrl: () => 'https://api.test.local' }));
+vi.mock('@react-native-community/netinfo', () => ({
+  default: { addEventListener: vi.fn(), fetch: vi.fn() },
+}));
+vi.mock('expo-image-picker', () => ({
+  requestMediaLibraryPermissionsAsync: vi.fn(),
+  launchImageLibraryAsync: vi.fn(),
+}));
+vi.mock('expo-file-system', () => ({
+  cacheDirectory: 'file:///cache/',
+  documentDirectory: 'file:///documents/',
+  deleteAsync: vi.fn(),
+}));
+
+import { ZoraFundApiClient } from './client';
+
+function okResponse(): Response {
+  return {
+    status: 200,
+    ok: true,
+    headers: { get: () => null },
+    json: async () => ({ data: { id: 'tx-1' } }),
+  } as unknown as Response;
+}
+
+function sentKeys(fetchMock: Mock): string[] {
+  return fetchMock.mock.calls.map(
+    (call) => (call[1].headers as Record<string, string>)['Idempotency-Key']
+  );
+}
+
+describe('Financial mutation safeguards — idempotency keys', () => {
+  let client: ZoraFundApiClient;
+  let fetchMock: Mock;
+
+  beforeEach(() => {
+    fetchMock = vi.fn().mockResolvedValue(okResponse());
+    (globalThis as unknown as { fetch: unknown }).fetch = fetchMock;
+    client = new ZoraFundApiClient('https://api.test.local');
   });
 
-  it('prevents double invocation while mutation is pending', async () => {
-    let executionCount = 0;
-    let isPending = false;
+  it('generates distinct UUID v4 keys for separate submissions', () => {
+    const first = generateUuid();
+    const second = generateUuid();
 
-    const executeFinancialMutation = async () => {
-      if (isPending) {
-        return { status: 'blocked', reason: 'duplicate_submission' };
-      }
-      isPending = true;
-      executionCount++;
-      // Simulate network latency
-      await new Promise((res) => setTimeout(res, 20));
-      isPending = false;
-      return { status: 'success' };
-    };
-
-    // Trigger simultaneous duplicate submits (e.g. double tap)
-    const [res1, res2] = await Promise.all([
-      executeFinancialMutation(),
-      executeFinancialMutation(),
-    ]);
-
-    expect(executionCount).toBe(1);
-    expect(res1.status).toBe('success');
-    expect(res2.status).toBe('blocked');
-    expect(res2.reason).toBe('duplicate_submission');
+    expect(first).not.toBe(second);
+    expect(first).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
   });
 
-  it('allows retry after a failed mutation without leaving pending lock permanently engaged', async () => {
-    let attempts = 0;
-    let isPending = false;
+  it('reuses the caller key across retries so the server can collapse duplicates', async () => {
+    // The screen holds one key per submission in a ref; retrying after a
+    // failure must present the same key, otherwise the retry books a second
+    // transaction instead of being recognised as the same one.
+    const submissionKey = generateUuid();
 
-    const executeFlakyMutation = async (shouldFail: boolean) => {
-      if (isPending) {
-        return { status: 'blocked' };
-      }
-      isPending = true;
-      attempts++;
-      try {
-        if (shouldFail) {
-          throw new Error('Network timeout');
-        }
-        return { status: 'success' };
-      } finally {
-        isPending = false;
-      }
-    };
+    await client.createTransaction({ amount: 100 } as never, submissionKey);
+    await client.createTransaction({ amount: 100 } as never, submissionKey);
 
-    // Attempt 1: fails
-    await expect(executeFlakyMutation(true)).rejects.toThrow('Network timeout');
-    expect(attempts).toBe(1);
-    expect(isPending).toBe(false);
+    expect(sentKeys(fetchMock)).toEqual([submissionKey, submissionKey]);
+  });
 
-    // Attempt 2: retry succeeds
-    const retryRes = await executeFlakyMutation(false);
-    expect(attempts).toBe(2);
-    expect(retryRes.status).toBe('success');
+  it('issues a key even when the caller supplies none', async () => {
+    await client.createTransaction({ amount: 100 } as never);
+
+    const [key] = sentKeys(fetchMock);
+    expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  });
+
+  it('gives genuinely separate submissions different keys', async () => {
+    await client.createTransaction({ amount: 100 } as never);
+    await client.createTransaction({ amount: 250 } as never);
+
+    const [first, second] = sentKeys(fetchMock);
+    expect(first).not.toBe(second);
+  });
+
+  it('keeps the key on receipt uploads while leaving the multipart boundary to the runtime', async () => {
+    const submissionKey = generateUuid();
+    const body = new FormData();
+    body.append('amount', '100');
+
+    await client.createTransaction(body, submissionKey);
+
+    const headers = fetchMock.mock.calls[0][1].headers as Record<string, string>;
+    expect(headers['Idempotency-Key']).toBe(submissionKey);
+    expect(headers).not.toHaveProperty('Content-Type');
   });
 });
