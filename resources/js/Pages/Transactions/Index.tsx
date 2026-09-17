@@ -42,6 +42,7 @@ interface Account {
     id: string;
     name: string;
     type: string;
+    currency?: string;
 }
 
 interface Transaction {
@@ -105,7 +106,7 @@ const parseTagInput = (input: string): string[] =>
     input.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).filter((t, i, arr) => arr.indexOf(t) === i);
 
 export default function Index({ transactions, accounts = [], categories = [], customCategories: propCustomCategories, summary, filters, allTags = [], receiptUploadsEnabled: propReceiptUploadsEnabled }: Props) {
-    const { currency, symbol, format } = useCurrency();
+    const { currency, symbol, format, formatWith } = useCurrency();
     const pageProps = usePage().props as any;
     const customCategories: Category[] = propCustomCategories || pageProps.customCategories || [];
     const receiptUploadsEnabled = propReceiptUploadsEnabled ?? pageProps.receiptUploadsEnabled ?? false;
@@ -445,7 +446,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                 <span className={`text-xs font-mono font-bold tabular-nums ${
                     tx.type === 'credit' ? 'text-emerald-800' : 'text-slate-900'
                 }`}>
-                    {tx.type === 'credit' ? '+' : '-'}{format(tx.amount)}
+                    {tx.type === 'credit' ? '+' : '-'}{formatWith(tx.amount, tx.account?.currency)}
                 </span>
             )
         },

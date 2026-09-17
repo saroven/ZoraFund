@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { getCurrencyConfig, DEFAULT_CURRENCY, CurrencyConfig } from '@/lib/currency';
+import { getCurrencyConfig, getCurrencySymbol, DEFAULT_CURRENCY, CurrencyConfig } from '@/lib/currency';
 import { formatCurrency, formatCompactNumber, formatNullableCurrency } from '@/lib/formatters';
 import { PageProps } from '@/types';
 
@@ -17,9 +17,13 @@ export function useCurrency() {
         config,
         format: (val: number | string | null | undefined, customLocale?: string, fallback?: string) =>
             formatCurrency(val, currency, customLocale || config.locale, fallback),
-        formatCompact: (val: number | string | null | undefined) =>
-            formatCompactNumber(val, currency),
+        formatWith: (val: number | string | null | undefined, currencyCode?: string, customLocale?: string, fallback?: string) =>
+            formatCurrency(val, currencyCode || currency, customLocale, fallback),
+        formatCompact: (val: number | string | null | undefined, currencyCode?: string) =>
+            formatCompactNumber(val, currencyCode || currency),
         formatNullable: (val: number | string | null | undefined, fallback?: string, customLocale?: string) =>
             formatNullableCurrency(val, fallback, currency, customLocale || config.locale),
+        getSymbol: (code?: string) => getCurrencySymbol(code || currency),
+        resolveCurrency: (itemCurrency?: string | null) => itemCurrency || currency,
     };
 }
