@@ -10,6 +10,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useNetworkStore } from '../../src/store/networkStore';
+import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, Trash2 } from 'lucide-react-native';
 import { useBudgets, useSetBudget, useDeleteBudget } from '../../src/api/hooks/useBudgets';
@@ -25,6 +27,7 @@ import { useToastStore } from '../../src/store/toastStore';
 
 export default function BudgetFormModal() {
   const router = useRouter();
+  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const params = useLocalSearchParams<{
@@ -280,12 +283,14 @@ export default function BudgetFormModal() {
             </View>
 
             {/* Actions */}
+            <OfflineEditNotice message="Saving a budget needs a connection. Your existing budgets stay readable offline." />
+
             <View style={styles.buttonStack}>
               <Button
                 title={isEdit ? 'Save Budget Changes' : 'Create Budget Target'}
                 onPress={handleSave}
                 loading={setBudgetMutation.isPending}
-                disabled={setBudgetMutation.isPending}
+                disabled={setBudgetMutation.isPending || isOffline}
                 variant="primary"
               />
 
@@ -294,9 +299,10 @@ export default function BudgetFormModal() {
                   style={[
                     styles.deleteBtn,
                     { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
+                    (deleteBudgetMutation.isPending || isOffline) && { opacity: 0.5 },
                   ]}
                   onPress={handleDelete}
-                  disabled={deleteBudgetMutation.isPending}
+                  disabled={deleteBudgetMutation.isPending || isOffline}
                   activeOpacity={0.7}
                 >
                   <Trash2 size={15} color={colors.danger} />

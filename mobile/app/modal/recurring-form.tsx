@@ -4,6 +4,8 @@ import {
   TouchableOpacity, Alert, KeyboardAvoidingView, Platform, Switch,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
+import { useNetworkStore } from "../../src/store/networkStore";
+import { OfflineEditNotice } from "../../src/components/common/OfflineEditNotice";
 import { X, Trash2, Bell } from "lucide-react-native";
 import { useCreateRecurring, useUpdateRecurring, useDeleteRecurring, useRecurring } from "../../src/api/hooks/useRecurring";
 import { useAccounts } from "../../src/api/hooks/useAccounts";
@@ -35,6 +37,7 @@ const DEFAULT_CHANNELS = ["database", "mail", "fcm"];
 
 export default function RecurringFormModal() {
   const router = useRouter();
+  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -539,11 +542,14 @@ export default function RecurringFormModal() {
           />
         </View>
 
+        <OfflineEditNotice message="Saving a recurring rule needs a connection. Your existing rules stay readable offline." />
+
         <View style={styles.buttonStack}>
           <Button
             title={isEdit ? "Save Changes" : "Create Recurring Rule"}
             onPress={handleSubmit}
             loading={isPending}
+            disabled={isPending || isOffline}
           />
 
           {isEdit && (
@@ -551,10 +557,10 @@ export default function RecurringFormModal() {
               style={[
                 styles.deleteBtn,
                 { borderColor: `${colors.danger}40`, backgroundColor: `${colors.danger}10` },
-                isPending && { opacity: 0.5 },
+                (isPending || isOffline) && { opacity: 0.5 },
               ]}
               onPress={handleDelete}
-              disabled={isPending}
+              disabled={isPending || isOffline}
             >
               <Trash2 size={16} color={colors.danger} />
               <Text style={[styles.deleteBtnText, { color: colors.danger }]}>Delete Recurring Rule</Text>

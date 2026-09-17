@@ -10,6 +10,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useNetworkStore } from '../../src/store/networkStore';
+import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, Trash2 } from 'lucide-react-native';
 import { useCreateGoal, useUpdateGoal, useDeleteGoal, useGoals } from '../../src/api/hooks/useGoals';
@@ -38,6 +40,7 @@ const STATUSES = [
 
 export default function GoalFormModal() {
   const router = useRouter();
+  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -354,12 +357,14 @@ export default function GoalFormModal() {
             </View>
 
             {/* Action Buttons */}
+            <OfflineEditNotice message="Saving a goal needs a connection. Your existing goals stay readable offline." />
+
             <View style={styles.buttonStack}>
               <Button
                 title={isEdit ? 'Save Goal Changes' : 'Create Savings Goal'}
                 onPress={handleSave}
                 loading={isSaving}
-                disabled={isSaving}
+                disabled={isSaving || isOffline}
                 variant="primary"
               />
 
@@ -368,9 +373,10 @@ export default function GoalFormModal() {
                   style={[
                     styles.deleteBtn,
                     { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
+                    (deleteGoal.isPending || isOffline) && { opacity: 0.5 },
                   ]}
                   onPress={handleDelete}
-                  disabled={deleteGoal.isPending}
+                  disabled={deleteGoal.isPending || isOffline}
                   activeOpacity={0.7}
                 >
                   <Trash2 size={15} color={colors.danger} />

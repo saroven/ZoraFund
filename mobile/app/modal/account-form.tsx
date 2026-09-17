@@ -11,6 +11,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useNetworkStore } from '../../src/store/networkStore';
+import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, Trash2 } from 'lucide-react-native';
 import { useAccounts, useCreateAccount, useUpdateAccount, useDeleteAccount } from '../../src/api/hooks/useAccounts';
@@ -38,6 +40,7 @@ const ACCOUNT_TYPES: Array<{ label: string; value: AccountType }> = [
 
 export default function AccountFormModal() {
   const router = useRouter();
+  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -345,12 +348,14 @@ export default function AccountFormModal() {
             </View>
 
             {/* Actions */}
+            <OfflineEditNotice message="Saving an account needs a connection. Your existing accounts stay readable offline." />
+
             <View style={styles.buttonStack}>
               <Button
                 title={isEdit ? 'Save Account Changes' : 'Create Account'}
                 onPress={handleSave}
                 loading={isPending}
-                disabled={isPending}
+                disabled={isPending || isOffline}
                 variant="primary"
               />
 
@@ -359,9 +364,10 @@ export default function AccountFormModal() {
                   style={[
                     styles.deleteBtn,
                     { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
+                    (deleteAccountMutation.isPending || isOffline) && { opacity: 0.5 },
                   ]}
                   onPress={handleDelete}
-                  disabled={deleteAccountMutation.isPending}
+                  disabled={deleteAccountMutation.isPending || isOffline}
                   activeOpacity={0.7}
                 >
                   <Trash2 size={15} color={colors.danger} />

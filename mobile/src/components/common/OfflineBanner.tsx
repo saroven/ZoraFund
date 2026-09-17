@@ -15,8 +15,10 @@ export function OfflineBanner() {
   return (
     <View style={[styles.banner, { backgroundColor: colors.warning }]}>
       <WifiOff color={colors.textInverse} size={16} />
+      {/* Only queued transactions actually sync; promising it for every change
+          was false on the account, budget, goal, debt and recurring screens. */}
       <Text style={[styles.text, { color: colors.textInverse }]}>
-        Offline — changes will sync when reconnected
+        Offline — transactions will sync later; other edits need a connection
       </Text>
     </View>
   );
@@ -34,5 +36,6 @@ const styles = StyleSheet.create({
   text: {
     fontSize: 12,
     fontWeight: '600',
+    flexShrink: 1,
   },
 });
