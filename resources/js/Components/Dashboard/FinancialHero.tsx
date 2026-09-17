@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { usePage } from '@inertiajs/react';
 import { Plus, Send, ArrowDownLeft, Clock, ArrowUpRight } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import type { MonthlyTotals, NetWorthBreakdownItem } from '@/types/dashboard';
 
 interface Props {
@@ -32,6 +32,7 @@ const TYPE_COLORS: Record<string, string> = {
 
 function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, net: 0 }, breakdown = [], onQuickAction }: Props) {
     const user = usePage().props.auth.user as any;
+    const { format } = useCurrency();
     const absNetWorth = Math.abs(netWorth ?? 0);
     const hasBreakdown = breakdown.length > 0 && absNetWorth > 0;
     const totals = monthlyTotals ?? { income: 0, expense: 0, net: 0 };
@@ -47,7 +48,7 @@ function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, 
                             CONSOLIDATED NET POSITION
                         </span>
                         <div className="text-3xl sm:text-5xl lg:text-6xl font-mono font-bold tracking-tight text-slate-900 tabular-nums break-words sm:break-normal">
-                            {formatCurrency(netWorth)}
+                            {format(netWorth)}
                         </div>
                         <p className="text-xs text-slate-500 font-sans">
                             Audited personal balance sheet for <strong className="text-slate-900">{user?.name ?? 'your accounts'}</strong>
@@ -81,7 +82,7 @@ function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, 
                                             <div key={item.type} className="flex items-center gap-1.5">
                                                 <span className="h-2 w-2 shrink-0 border border-slate-900/20" style={{ backgroundColor: color }} />
                                                 <span className="text-[10px] font-mono font-bold text-slate-700">{TYPE_LABELS[item.type] || item.type}</span>
-                                                <span className="text-[10px] font-mono text-slate-500 tabular-nums">{formatCurrency(item.total_balance)}</span>
+                                                <span className="text-[10px] font-mono text-slate-500 tabular-nums">{format(item.total_balance)}</span>
                                                 <span className="text-[10px] font-mono text-slate-400 tabular-nums">{pct.toFixed(0)}%</span>
                                             </div>
                                         );
@@ -120,7 +121,7 @@ function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, 
                                 MONTHLY INFLOW (INCOME)
                             </span>
                             <div className="text-2xl font-mono font-bold text-emerald-800 tabular-nums">
-                                {formatCurrency(totals.income)}
+                                {format(totals.income)}
                             </div>
                         </div>
 
@@ -129,7 +130,7 @@ function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, 
                                 MONTHLY OUTFLOW (EXPENSES)
                             </span>
                             <div className="text-2xl font-mono font-bold text-slate-700 tabular-nums">
-                                {formatCurrency(totals.expense)}
+                                {format(totals.expense)}
                             </div>
                         </div>
 
@@ -138,7 +139,7 @@ function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, 
                                 NET MONTHLY CASHFLOW
                             </span>
                             <div className="text-xl font-mono font-bold text-slate-900 tabular-nums">
-                                {formatCurrency(totals.net)} / month
+                                {format(totals.net)} / month
                             </div>
                         </div>
                     </div>

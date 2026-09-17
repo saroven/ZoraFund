@@ -32,7 +32,8 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import CategoryModal from '@/Components/CategoryModal';
 import SettleRecurringModal from '@/Components/SettleRecurringModal';
 import SettlementHistoryModal from '@/Components/SettlementHistoryModal';
-import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
+import { formatDisplayDate } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 
 interface Account {
     id: string;
@@ -138,6 +139,7 @@ export default function Index({
     categories = [],
     customCategories: propCustomCategories,
 }: Props) {
+    const { currency, symbol, format } = useCurrency();
     const pageProps = usePage().props as any;
     const { url } = usePage();
     const customCategories: Category[] = propCustomCategories || pageProps.customCategories || [];
@@ -491,7 +493,7 @@ export default function Index({
                         }`}
                     >
                         {item.type === 'income' ? '+' : '-'}
-                        {formatCurrency(item.amount)}
+                        {format(item.amount)}
                     </span>
                     <span className="text-[10px] font-mono text-slate-400 block">
                         /{item.frequency}
@@ -662,7 +664,7 @@ export default function Index({
                         }`}
                     >
                         {item.type === 'income' ? '+' : '-'}
-                        {formatCurrency(item.amount)}
+                        {format(item.amount)}
                     </span>
                 </div>
             </div>
@@ -759,7 +761,7 @@ export default function Index({
                             TOTAL CASH INFLOW
                         </span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-emerald-800 tabular-nums truncate">
-                            +{formatCurrency(summary?.monthly_inflow || 0)}
+                            +{format(summary?.monthly_inflow || 0)}
                         </p>
                         <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
                             Monthly Active Inflow
@@ -771,7 +773,7 @@ export default function Index({
                             TOTAL CASH OUTFLOW
                         </span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
-                            -{formatCurrency(summary?.monthly_outflow || 0)}
+                            -{format(summary?.monthly_outflow || 0)}
                         </p>
                         <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
                             Monthly Outflow Commitments
@@ -788,7 +790,7 @@ export default function Index({
                             }`}
                         >
                             {(summary?.net_monthly || 0) >= 0 ? '+' : ''}
-                            {formatCurrency(summary?.net_monthly || 0)}
+                            {format(summary?.net_monthly || 0)}
                         </p>
                         <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
                             Net Monthly Position
@@ -871,7 +873,7 @@ export default function Index({
                                     EST. ANNUAL BURN
                                 </span>
                                 <p className="font-mono text-xl sm:text-2xl font-bold text-rose-700 tabular-nums">
-                                    {formatCurrency(audit.annual_burn)}
+                                    {format(audit.annual_burn)}
                                     <span className="text-xs font-normal text-slate-500 ml-1">/yr</span>
                                 </p>
                                 <span className="text-[10px] font-mono text-slate-500 block">
@@ -883,7 +885,7 @@ export default function Index({
                                     MONTHLY BURN
                                 </span>
                                 <p className="font-mono text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
-                                    {formatCurrency(audit.monthly_burn)}
+                                    {format(audit.monthly_burn)}
                                     <span className="text-xs font-normal text-slate-500 ml-1">/mo</span>
                                 </p>
                                 <span className="text-[10px] font-mono text-slate-500 block">
@@ -895,7 +897,7 @@ export default function Index({
                                     PAID (LAST 90 DAYS)
                                 </span>
                                 <p className="font-mono text-xl sm:text-2xl font-bold text-emerald-800 tabular-nums">
-                                    {formatCurrency(audit.paid_last_90d)}
+                                    {format(audit.paid_last_90d)}
                                 </p>
                                 <span className="text-[10px] font-mono text-slate-500 block">
                                     Actual realized settlements
@@ -910,7 +912,7 @@ export default function Index({
                                 </p>
                                 <span className="text-[10px] font-mono text-slate-500 block">
                                     {audit.subscriptions[0]
-                                        ? `${formatCurrency(audit.subscriptions[0].yearly_amount)}/yr`
+                                        ? `${format(audit.subscriptions[0].yearly_amount)}/yr`
                                         : 'No active expenses'}
                                 </span>
                             </div>
@@ -1027,16 +1029,16 @@ export default function Index({
                                                                 </div>
                                                             </td>
                                                             <td className="py-2.5 px-3 uppercase text-[11px]">
-                                                                {formatCurrency(sub.amount)} / {sub.frequency}
+                                                                {format(sub.amount)} / {sub.frequency}
                                                             </td>
                                                             <td className="py-2.5 px-3 text-right font-bold text-slate-900 tabular-nums">
-                                                                {formatCurrency(sub.monthly_amount)}
+                                                                {format(sub.monthly_amount)}
                                                             </td>
                                                             <td className="py-2.5 px-3 text-right font-bold text-rose-700 tabular-nums">
-                                                                {formatCurrency(sub.yearly_amount)}
+                                                                {format(sub.yearly_amount)}
                                                             </td>
                                                             <td className="py-2.5 px-3 text-right tabular-nums">
-                                                                <div className="font-bold text-slate-800">{formatCurrency(sub.paid_90d)}</div>
+                                                                <div className="font-bold text-slate-800">{format(sub.paid_90d)}</div>
                                                                 <div className="text-[10px] text-slate-400">{sub.settlements_90d} settlements</div>
                                                             </td>
                                                             <td className="py-2.5 px-3 text-center">
@@ -1267,11 +1269,11 @@ export default function Index({
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                            {/* Amount (BDT) */}
+                            {/* Amount (${currency}) */}
                             <div className="md:col-span-2">
-                                <InputLabel htmlFor="amount" value="Amount (BDT)" />
+                                <InputLabel htmlFor="amount" value={`Amount (${currency})`} />
                                 <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
-                                    <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
+                                    <span className="text-xl font-mono font-bold text-slate-500 mr-2">{symbol}</span>
                                     <input
                                         id="amount"
                                         type="number"

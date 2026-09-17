@@ -21,7 +21,7 @@ import Checkbox from '@/Components/Checkbox';
 import DataView, { Column } from '@/Components/DataView';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 
 interface AccountItem {
     id: string;
@@ -52,6 +52,7 @@ interface Props {
 }
 
 export default function Index({ accounts = [], trashedAccounts = [], summary = [], netWorth = 0 }: Props) {
+    const { currency, symbol, format } = useCurrency();
     const { url, subscription } = usePage().props as any;
     const maxAccounts = subscription?.entitlements?.max_accounts ?? -1;
     const isLimitReached = maxAccounts !== -1 && accounts.length >= maxAccounts;
@@ -99,7 +100,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
         provider: '',
         account_number: '',
         initial_balance: '',
-        currency: 'BDT',
+        currency: currency || 'BDT',
         is_active: true as boolean,
         include_in_net_worth: true,
         notes: '',
@@ -120,7 +121,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
             provider: acc.provider || '',
             account_number: acc.account_number || '',
             initial_balance: (acc.initial_balance ?? acc.balance).toString(),
-            currency: acc.currency || 'BDT',
+            currency: acc.currency || currency || 'BDT',
             is_active: acc.is_active ?? true,
             include_in_net_worth: acc.include_in_net_worth,
             notes: acc.notes || '',
@@ -277,7 +278,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
             align: 'right',
             render: (acc) => (
                 <span className="text-xs font-mono font-bold tabular-nums text-slate-900">
-                    {formatCurrency(acc.balance)}
+                    {format(acc.balance)}
                 </span>
             )
         },
@@ -397,7 +398,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                             {isTrashed ? 'Archived Balance' : 'Current Balance'}
                         </span>
                         <div className="text-3xl font-mono font-bold text-slate-900 tabular-nums">
-                            {formatCurrency(account.balance)}
+                            {format(account.balance)}
                         </div>
                     </div>
                 </div>
@@ -463,7 +464,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                             CONSOLIDATED POSITION
                         </span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
-                            {formatCurrency(netWorth || totalLiquidAssets)}
+                            {format(netWorth || totalLiquidAssets)}
                         </p>
                         <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
                             Across {accounts.length} Active Accounts
@@ -475,7 +476,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                             BANK ACCOUNTS
                         </span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
-                            {formatCurrency(bankSummary?.total_balance || 0)}
+                            {format(bankSummary?.total_balance || 0)}
                         </p>
                         <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
                             {bankSummary?.count || 0} Institutional Accounts
@@ -487,7 +488,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                             DIGITAL WALLETS
                         </span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
-                            {formatCurrency(walletSummary?.total_balance || 0)}
+                            {format(walletSummary?.total_balance || 0)}
                         </p>
                         <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
                             {walletSummary?.count || 0} Connected MFS Wallets
@@ -499,7 +500,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                             CREDIT & RESERVES
                         </span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
-                            {formatCurrency(otherSummary.total_balance)}
+                            {format(otherSummary.total_balance)}
                         </p>
                         <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
                             {otherSummary.count} Cards & Cash Reserves
@@ -614,9 +615,9 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                             </div>
 
                             <div>
-                                <InputLabel htmlFor="initial_balance" value={editingAccount ? "Current Balance (read-only, BDT)" : "Initial Balance (BDT)"} />
+                                <InputLabel htmlFor="initial_balance" value={editingAccount ? `Current Balance (read-only, ${currency})` : `Initial Balance (${currency})`} />
                                 <div className={`flex items-center border border-slate-300 ${editingAccount ? 'bg-slate-100 opacity-80 cursor-not-allowed' : 'bg-background'} px-4 py-2 mt-1`}>
-                                    <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
+                                    <span className="text-xl font-mono font-bold text-slate-500 mr-2">{symbol}</span>
                                     <input
                                         id="initial_balance"
                                         type="number"

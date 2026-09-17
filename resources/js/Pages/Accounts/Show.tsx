@@ -20,7 +20,8 @@ import {
     Tooltip,
     ResponsiveContainer
 } from 'recharts';
-import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
+import { formatDisplayDate } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 
 interface Transaction {
     id: string;
@@ -57,6 +58,7 @@ interface Props {
 }
 
 export default function Show({ account, transactions }: Props) {
+    const { currency, format, formatCompact } = useCurrency();
     const recentTransactions: Transaction[] = Array.isArray(transactions)
         ? transactions
         : (transactions?.data ?? account.transactions ?? []);
@@ -140,7 +142,7 @@ export default function Show({ account, transactions }: Props) {
                                 </div>
                                 <div className="text-left sm:text-right font-mono">
                                     <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Available Balance</p>
-                                    <h2 className="text-3xl font-bold text-slate-900 mt-1 tabular-nums">{formatCurrency(account.balance)}</h2>
+                                    <h2 className="text-3xl font-bold text-slate-900 mt-1 tabular-nums">{format(account.balance)}</h2>
                                 </div>
                             </div>
 
@@ -151,8 +153,8 @@ export default function Show({ account, transactions }: Props) {
                                         <AreaChart data={chartData} margin={{ top: 15, right: 25, left: 15, bottom: 20 }}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                                             <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#475569', fontSize: 11, fontFamily: 'monospace' }} dy={10} />
-                                            <YAxis axisLine={false} tickLine={false} tick={{ fill: '#475569', fontSize: 11, fontFamily: 'monospace' }} tickFormatter={(val) => `৳${val/1000}k`} dx={-5} />
-                                            <Tooltip formatter={(value: any) => [formatCurrency(Number(value) || 0), 'Balance']} />
+                                            <YAxis axisLine={false} tickLine={false} tick={{ fill: '#475569', fontSize: 11, fontFamily: 'monospace' }} tickFormatter={(val) => formatCompact(val)} dx={-5} />
+                                            <Tooltip formatter={(value: any) => [format(Number(value) || 0), 'Balance']} />
                                             <Area type="linear" dataKey="balance" stroke="#0f172a" strokeWidth={2} fill="#0f172a" fillOpacity={0.08} dot={{ r: 4, fill: '#0f172a' }} />
                                         </AreaChart>
                                     </ResponsiveContainer>
@@ -182,7 +184,7 @@ export default function Show({ account, transactions }: Props) {
                                                  </div>
                                              </div>
                                             <span className={`text-xs font-mono font-bold tabular-nums ${tx.type === 'credit' ? 'text-emerald-800' : 'text-slate-900'}`}>
-                                                {tx.type === 'credit' ? '+' : '-'}{formatCurrency(tx.amount)}
+                                                {tx.type === 'credit' ? '+' : '-'}{format(tx.amount)}
                                             </span>
                                         </div>
                                     ))
@@ -212,7 +214,7 @@ export default function Show({ account, transactions }: Props) {
                                 </div>
                                 <div className="flex justify-between py-2 border-b border-slate-200">
                                     <span className="text-slate-500">CURRENCY</span>
-                                    <span className="font-bold text-slate-900">{account.currency || 'BDT'}</span>
+                                    <span className="font-bold text-slate-900">{account.currency || currency || 'BDT'}</span>
                                 </div>
                                 <div className="flex justify-between py-2">
                                     <span className="text-slate-500">STATUS</span>

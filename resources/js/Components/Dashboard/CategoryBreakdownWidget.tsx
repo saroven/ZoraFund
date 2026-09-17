@@ -2,7 +2,7 @@ import { memo, useMemo } from 'react';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { Link } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import { WidgetBadge, WidgetRow } from '@/Components/Dashboard/WidgetParts';
 import type { CategoryBreakdownItem } from '@/types/dashboard';
 
@@ -25,6 +25,7 @@ const FALLBACK_GRAY = '#6b7280';
 const displayName = (item: CategoryBreakdownItem): string => item.category_name?.trim() || 'Uncategorized';
 
 function CategoryBreakdownWidget({ categoryBreakdown = [] }: Props) {
+    const { format } = useCurrency();
     // Defensive aggregation: rows that resolve to the same display name
     // (e.g. several category_ids whose category is missing/deleted and all
     // render as "Uncategorized") are merged into one slice. Without this the
@@ -136,7 +137,7 @@ function CategoryBreakdownWidget({ categoryBreakdown = [] }: Props) {
                         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
                             <span className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">Total Outflow</span>
                             <span className="text-sm font-mono font-bold text-slate-900 tabular-nums">
-                                {formatCurrency(totalExpenseSum)}
+                                {format(totalExpenseSum)}
                             </span>
                         </div>
                     </div>
@@ -152,7 +153,7 @@ function CategoryBreakdownWidget({ categoryBreakdown = [] }: Props) {
                                     swatch={slice.color}
                                     label={slice.name}
                                     meta="Share of outflow"
-                                    value={formatCurrency(slice.total)}
+                                    value={format(slice.total)}
                                     badge={<WidgetBadge>{percent}%</WidgetBadge>}
                                     bar={{ pct: percent, colorStyle: slice.color }}
                                     barLabel={`${slice.name} share of outflow`}
@@ -177,6 +178,7 @@ function CategoryBreakdownWidget({ categoryBreakdown = [] }: Props) {
 /* Design-system tooltip: white card, swatch + name + amount + share.
    (Replaces the illegible default dark box that clipped at chart edges.) */
 function BreakdownTooltip({ active, payload, total }: any) {
+    const { format } = useCurrency();
     if (!active || !payload?.length) return null;
     const slice = payload[0]?.payload as MergedSlice | undefined;
     if (!slice) return null;
@@ -189,7 +191,7 @@ function BreakdownTooltip({ active, payload, total }: any) {
                 <span className="max-w-[180px] truncate">{slice.name}</span>
             </p>
             <p className="text-xs font-bold text-slate-900 tabular-nums mt-1">
-                {formatCurrency(slice.total)} <span className="text-slate-500 font-normal">({percent}%)</span>
+                {format(slice.total)} <span className="text-slate-500 font-normal">({percent}%)</span>
             </p>
         </div>
     );

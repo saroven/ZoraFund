@@ -146,7 +146,8 @@ class Transaction extends Model
     public function getFormattedAmountAttribute(): string
     {
         $prefix = $this->isCredit() ? '+' : '-';
+        $currency = $this->account?->currency ?? $this->user?->currency ?? 'BDT';
 
-        return $prefix.'৳'.number_format($this->amount, 2);
+        return $prefix.number_format($this->amount, 2).' '.$currency;
     }
 }

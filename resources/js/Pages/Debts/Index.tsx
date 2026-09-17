@@ -13,7 +13,7 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
 import PayoffSimulator from './Components/PayoffSimulator';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 
 interface Debt {
     id: string;
@@ -58,6 +58,7 @@ interface Props {
 }
 
 export default function Index({ debts = [], summary, accounts: propAccounts }: Props) {
+    const { currency, symbol, format } = useCurrency();
     const pageProps = usePage().props as any;
     const { url } = usePage();
     const accounts = propAccounts || pageProps.accounts || [];
@@ -187,7 +188,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
         if (enteredAmount > currentBal && currentBal > 0) {
             const confirmProceed = confirm(
-                `Payment Alert: Your payment of ${formatCurrency(enteredAmount)} exceeds the current balance of ${formatCurrency(currentBal)}.\n\nThis liability will be marked as fully PAID OFF. Do you want to proceed?`
+                `Payment Alert: Your payment of ${format(enteredAmount)} exceeds the current balance of ${format(currentBal)}.\n\nThis liability will be marked as fully PAID OFF. Do you want to proceed?`
             );
             if (!confirmProceed) return;
         }
@@ -268,10 +269,10 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
             render: (debt) => (
                 <div className="space-y-1 font-mono text-xs">
                     <span className="font-bold text-slate-900 tabular-nums block">
-                        {formatCurrency(debt.current_balance)}
+                        {format(debt.current_balance)}
                     </span>
                     <span className="text-[11px] text-slate-500 block">
-                        OF {formatCurrency(debt.total_amount)}
+                        OF {format(debt.total_amount)}
                     </span>
                 </div>
             )
@@ -306,7 +307,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                         {debt.interest_rate ? `${debt.interest_rate}% APR` : '0% Interest'}
                     </span>
                     <span className="text-[11px] text-slate-500 block">
-                        MIN: {debt.minimum_payment ? formatCurrency(debt.minimum_payment) : 'N/A'}
+                        MIN: {debt.minimum_payment ? format(debt.minimum_payment) : 'N/A'}
                     </span>
                 </div>
             )
@@ -416,7 +417,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                     <div className="space-y-3 my-4">
                         <div className="flex items-center justify-between text-xs font-mono">
                             <span className="text-slate-500 uppercase">Balance Owed</span>
-                            <span className="font-bold text-slate-900 tabular-nums">{formatCurrency(debt.current_balance)}</span>
+                            <span className="font-bold text-slate-900 tabular-nums">{format(debt.current_balance)}</span>
                         </div>
 
                         <ProgressBar
@@ -428,13 +429,13 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
 
                         <div className="flex flex-wrap items-center justify-between text-xs font-mono pt-1 gap-1">
                             <span className="text-rose-800 font-bold">{debt.interest_rate ? `${debt.interest_rate}% APR` : '0% Interest'}</span>
-                            <span className="text-slate-500">ORIGINAL: <strong className="text-slate-900 tabular-nums">{formatCurrency(debt.total_amount)}</strong></span>
+                            <span className="text-slate-500">ORIGINAL: <strong className="text-slate-900 tabular-nums">{format(debt.total_amount)}</strong></span>
                         </div>
                     </div>
                 </div>
 
                 <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500">
-                    <span>MIN PAYMENT: <strong className="text-slate-900">{debt.minimum_payment ? formatCurrency(debt.minimum_payment) : 'N/A'}</strong></span>
+                    <span>MIN PAYMENT: <strong className="text-slate-900">{debt.minimum_payment ? format(debt.minimum_payment) : 'N/A'}</strong></span>
 
                     {debt.status === 'active' && debt.current_balance > 0 ? (
                         <button
@@ -498,21 +499,21 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL LIABILITIES</span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-rose-800 tabular-nums truncate">
-                            {formatCurrency(summary?.total_liabilities || 0)}
+                            {format(summary?.total_liabilities || 0)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL PRINCIPAL PAID</span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
-                            {formatCurrency(summary?.total_paid_principal || 0)}
+                            {format(summary?.total_paid_principal || 0)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">MONTHLY MINIMUMS</span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
-                            {formatCurrency(summary?.monthly_minimums || 0)}
+                            {format(summary?.monthly_minimums || 0)}
                         </p>
                     </div>
 
@@ -586,16 +587,16 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             <div className="border border-slate-200 bg-background p-3 space-y-1 font-mono text-xs">
                                 <p className="font-bold text-slate-900">{paymentDebt.name}</p>
                                 <div className="flex items-center justify-between text-slate-500 text-[11px]">
-                                    <span>Balance: {formatCurrency(paymentDebt.current_balance)}</span>
-                                    <span>Min Payment: {paymentDebt.minimum_payment ? formatCurrency(paymentDebt.minimum_payment) : 'N/A'}</span>
+                                    <span>Balance: {format(paymentDebt.current_balance)}</span>
+                                    <span>Min Payment: {paymentDebt.minimum_payment ? format(paymentDebt.minimum_payment) : 'N/A'}</span>
                                 </div>
                             </div>
                         )}
 
                         <div>
-                            <InputLabel htmlFor="payment_amount" value="Payment Amount (BDT)" />
+                            <InputLabel htmlFor="payment_amount" value={`Payment Amount (${currency})`} />
                             <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
-                                <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
+                                <span className="text-sm font-mono font-bold text-slate-500 mr-2">{symbol}</span>
                                 <input
                                     id="payment_amount"
                                     type="number"
@@ -625,7 +626,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 <option value="" disabled>Select account</option>
                                 {accounts.map((acc: any) => (
                                     <option key={acc.id} value={acc.id}>
-                                        {acc.name} ({formatCurrency(acc.balance)})
+                                        {acc.name} ({format(acc.balance)})
                                     </option>
                                 ))}
                             </select>
@@ -643,7 +644,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 <AlertCircle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
                                 <div>
                                     <strong className="block uppercase font-bold text-[11px]">Overpayment Alert</strong>
-                                    <span>Payment of {formatCurrency(parseFloat(paymentForm.data.amount || '0'))} exceeds remaining balance ({formatCurrency(paymentDebt.current_balance)}). Liability will be marked as fully PAID OFF.</span>
+                                    <span>Payment of {format(parseFloat(paymentForm.data.amount || '0'))} exceeds remaining balance ({format(paymentDebt.current_balance)}). Liability will be marked as fully PAID OFF.</span>
                                 </div>
                             </div>
                         )}
@@ -732,9 +733,9 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             </div>
 
                             <div>
-                                <InputLabel htmlFor="total_amount" value="Original Principal / Credit Limit (BDT)" />
+                                <InputLabel htmlFor="total_amount" value={`Original Principal / Credit Limit (${currency})`} />
                                 <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
-                                    <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
+                                    <span className="text-sm font-mono font-bold text-slate-500 mr-2">{symbol}</span>
                                     <input
                                         id="total_amount"
                                         type="number"
@@ -757,9 +758,9 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             </div>
 
                             <div>
-                                <InputLabel htmlFor="current_balance" value="Current Balance Owed (BDT)" />
+                                <InputLabel htmlFor="current_balance" value={`Current Balance Owed (${currency})`} />
                                 <div className={`flex items-center border border-slate-300 ${editingDebt ? 'bg-slate-100 opacity-80 cursor-not-allowed' : 'bg-background'} px-3.5 py-2 mt-1`}>
-                                    <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
+                                    <span className="text-sm font-mono font-bold text-slate-500 mr-2">{symbol}</span>
                                     <input
                                         id="current_balance"
                                         type="number"
@@ -798,9 +799,9 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             </div>
 
                             <div>
-                                <InputLabel htmlFor="minimum_payment" value="Minimum Monthly Payment (BDT)" />
+                                <InputLabel htmlFor="minimum_payment" value={`Minimum Monthly Payment (${currency})`} />
                                 <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
-                                    <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
+                                    <span className="text-sm font-mono font-bold text-slate-500 mr-2">{symbol}</span>
                                     <input
                                         id="minimum_payment"
                                         type="number"
@@ -892,7 +893,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                     <option value="">Do Not Credit Any Account</option>
                                     {accounts.map((acc: any) => (
                                         <option key={acc.id} value={acc.id}>
-                                            {acc.name} ({formatCurrency(acc.balance)})
+                                            {acc.name} ({format(acc.balance)})
                                         </option>
                                     ))}
                                 </select>
@@ -926,7 +927,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                 <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider block">PAYMENT AUDIT TRAIL</span>
                                 <h3 className="font-serif text-2xl font-bold text-slate-900">{historyDebt?.name} — Payment History</h3>
                                 <p className="text-xs text-slate-500 font-mono mt-0.5">
-                                    Lender: {historyDebt?.lender_name || 'Individual / Institution'} • Original Principal: {formatCurrency(historyDebt?.total_amount || 0)}
+                                    Lender: {historyDebt?.lender_name || 'Individual / Institution'} • Original Principal: {format(historyDebt?.total_amount || 0)}
                                 </p>
                             </div>
                             <button
@@ -962,7 +963,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                                             </div>
                                             <div className="text-right space-y-0.5">
                                                 <span className={`font-bold tabular-nums text-sm block ${isIncome ? 'text-emerald-800' : 'text-rose-800'}`}>
-                                                    {isIncome ? '+' : '-'}{formatCurrency(pmt.amount)}
+                                                    {isIncome ? '+' : '-'}{format(pmt.amount)}
                                                 </span>
                                                 <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 border inline-block ${
                                                     isIncome

@@ -8,7 +8,8 @@ import Checkbox from '@/Components/Checkbox';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import DatePicker from '@/Components/DatePicker';
-import { formatCurrency, formatDisplayDate, formatISODate } from '@/lib/formatters';
+import { formatDisplayDate, formatISODate } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import type { SettleAccountOption, SettleRecurringItem } from '@/types/dashboard';
 
 export type { SettleAccountOption, SettleRecurringItem };
@@ -28,6 +29,7 @@ export default function SettleRecurringModal({
     accounts = [],
     onSuccess,
 }: SettleRecurringModalProps) {
+    const { format } = useCurrency();
     const form = useForm({
         settle_date: formatISODate(new Date()),
         account_id: '',
@@ -139,7 +141,7 @@ export default function SettleRecurringModal({
                                     }`}
                                 >
                                     {isIncome ? '+' : '-'}
-                                    {formatCurrency(item.amount)}
+                                    {format(item.amount)}
                                 </span>
                             </div>
                         </div>

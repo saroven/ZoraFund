@@ -12,7 +12,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 
 interface Goal {
     id: string;
@@ -47,6 +47,7 @@ interface Props {
 }
 
 export default function Index({ goals = [], summary, accounts = [] }: Props) {
+    const { currency, symbol, format } = useCurrency();
     const { url, subscription } = usePage().props as any;
     const maxGoals = subscription?.entitlements?.max_goals ?? -1;
     const isLimitReached = maxGoals !== -1 && goals.length >= maxGoals;
@@ -210,7 +211,7 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                     <div className="w-36 space-y-1 font-mono text-xs">
                         <div className="flex items-center justify-between text-[11px]">
                             <span className="font-bold text-slate-900">{progress}%</span>
-                            <span className="text-slate-500 tabular-nums">{formatCurrency(goal.current_amount)}</span>
+                            <span className="text-slate-500 tabular-nums">{format(goal.current_amount)}</span>
                         </div>
                         <ProgressBar
                             value={progress}
@@ -228,7 +229,7 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
             align: 'right',
             render: (goal) => (
                 <span className="font-mono text-xs font-bold text-slate-900 tabular-nums">
-                    {formatCurrency(goal.target_amount)}
+                    {format(goal.target_amount)}
                 </span>
             )
         },
@@ -335,8 +336,8 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                         />
 
                         <div className="flex flex-wrap items-center justify-between text-xs font-mono pt-1 gap-1">
-                            <span className="font-bold text-slate-900 tabular-nums">{formatCurrency(goal.current_amount)}</span>
-                            <span className="text-slate-500">TARGET: <strong className="text-slate-900 tabular-nums">{formatCurrency(goal.target_amount)}</strong></span>
+                            <span className="font-bold text-slate-900 tabular-nums">{format(goal.current_amount)}</span>
+                            <span className="text-slate-500">TARGET: <strong className="text-slate-900 tabular-nums">{format(goal.target_amount)}</strong></span>
                         </div>
                     </div>
                 </div>
@@ -405,21 +406,21 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL TARGETS</span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
-                            {formatCurrency(totalTargetSum)}
+                            {format(totalTargetSum)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL SAVED</span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-emerald-800 tabular-nums truncate">
-                            {formatCurrency(totalSavedSum)}
+                            {format(totalSavedSum)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">REMAINING BALANCE</span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
-                            {formatCurrency(totalRemainingSum)}
+                            {format(totalRemainingSum)}
                         </p>
                     </div>
 
@@ -492,16 +493,16 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                             <div className="border border-slate-200 bg-background p-3 space-y-1 font-mono text-xs">
                                 <p className="font-bold text-slate-900">{depositGoal.name}</p>
                                 <div className="flex items-center justify-between text-slate-500 text-[11px]">
-                                    <span>Saved: {formatCurrency(depositGoal.current_amount)}</span>
-                                    <span>Target: {formatCurrency(depositGoal.target_amount)}</span>
+                                    <span>Saved: {format(depositGoal.current_amount)}</span>
+                                    <span>Target: {format(depositGoal.target_amount)}</span>
                                 </div>
                             </div>
                         )}
 
                         <div>
-                            <InputLabel htmlFor="deposit_amount" value="Deposit Amount (BDT)" />
+                            <InputLabel htmlFor="deposit_amount" value={`Deposit Amount (${currency})`} />
                             <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
-                                <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
+                                <span className="text-xl font-mono font-bold text-slate-500 mr-2">{symbol}</span>
                                 <input
                                     id="deposit_amount"
                                     type="number"
@@ -530,7 +531,7 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                                 <option value="">Select account…</option>
                                 {accounts.map((a) => (
                                     <option key={a.id} value={a.id}>
-                                        {a.name} ({formatCurrency(a.balance)})
+                                        {a.name} ({format(a.balance)})
                                     </option>
                                 ))}
                             </select>
@@ -597,9 +598,9 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                             </div>
 
                             <div>
-                                <InputLabel htmlFor="target_amount" value="Target Goal Amount (BDT)" />
+                                <InputLabel htmlFor="target_amount" value={`Target Goal Amount (${currency})`} />
                                 <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
-                                    <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
+                                    <span className="text-xl font-mono font-bold text-slate-500 mr-2">{symbol}</span>
                                     <input
                                         id="target_amount"
                                         type="number"
@@ -616,9 +617,9 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
 
                             {editingGoal ? (
                             <div>
-                                <InputLabel htmlFor="current_amount" value="Current Saved Amount (BDT)" />
+                                <InputLabel htmlFor="current_amount" value={`Current Saved Amount (${currency})`} />
                                 <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
-                                    <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
+                                    <span className="text-xl font-mono font-bold text-slate-500 mr-2">{symbol}</span>
                                     <input
                                         id="current_amount"
                                         type="number"

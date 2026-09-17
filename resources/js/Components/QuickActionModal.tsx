@@ -14,6 +14,7 @@ import InputError from '@/Components/InputError';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import CategoryModal from '@/Components/CategoryModal';
+import { useCurrency } from '@/hooks/useCurrency';
 
 export type QuickActionType = 'expense' | 'income' | 'transfer' | 'topup' | 'transaction';
 
@@ -24,6 +25,7 @@ interface Props {
 }
 
 export default function QuickActionModal({ isOpen, onClose, initialTab = 'expense' }: Props) {
+    const { currency, symbol } = useCurrency();
     const { accounts = [], categories = [] } = usePage().props as any;
 
     const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
@@ -149,9 +151,9 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                 <div className="space-y-4 font-mono text-xs">
                     {/* Amount Input */}
                     <div>
-                        <InputLabel htmlFor="quick_amount" value="Amount (BDT)" />
+                        <InputLabel htmlFor="quick_amount" value={`Amount (${currency})`} />
                         <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
-                            <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
+                            <span className="text-xl font-mono font-bold text-slate-500 mr-2">{symbol}</span>
                             <input
                                 id="quick_amount"
                                 type="number"

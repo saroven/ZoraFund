@@ -1,7 +1,8 @@
 import { memo, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { ArrowRight, CreditCard, Target } from 'lucide-react';
-import { formatCurrency, formatNullableCurrency, formatNullablePercent } from '@/lib/formatters';
+import { formatNullablePercent } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import { WidgetRow } from '@/Components/Dashboard/WidgetParts';
 import type { DebtSummary, GoalsSummary, RecentDebt, RecentGoal } from '@/types/dashboard';
 
@@ -13,6 +14,7 @@ interface Props {
 }
 
 function WealthTargetsWidget({ goalsSummary, debtSummary, recentDebts = [], recentGoals = [] }: Props) {
+    const { format, formatNullable } = useCurrency();
     const [activeTab, setActiveTab] = useState<'debts' | 'goals'>('debts');
 
     const totalLiabilities = debtSummary?.total_liabilities || 0;
@@ -70,7 +72,7 @@ function WealthTargetsWidget({ goalsSummary, debtSummary, recentDebts = [], rece
                         <div className="flex items-baseline justify-between">
                             <span className="text-xs font-mono text-slate-500 uppercase">Active Liabilities</span>
                             <span className="font-mono text-2xl font-bold text-rose-800 tabular-nums">
-                                {formatCurrency(totalLiabilities)}
+                                {format(totalLiabilities)}
                             </span>
                         </div>
 
@@ -78,7 +80,7 @@ function WealthTargetsWidget({ goalsSummary, debtSummary, recentDebts = [], rece
                             <div className="border border-slate-200 bg-background p-3 space-y-1">
                                 <span className="text-[10px] font-mono text-slate-500 uppercase block">Monthly Minimums</span>
                                 <span className="font-mono text-sm font-bold text-slate-900 tabular-nums block">
-                                    {formatCurrency(monthlyMinimums)}
+                                    {format(monthlyMinimums)}
                                 </span>
                             </div>
                             <div className="border border-slate-200 bg-background p-3 space-y-1">
@@ -99,7 +101,7 @@ function WealthTargetsWidget({ goalsSummary, debtSummary, recentDebts = [], rece
                                             key={debt.id}
                                             label={debt.name}
                                             meta={debt.lender_name || debt.type}
-                                            value={formatNullableCurrency(debt.current_balance)}
+                                            value={formatNullable(debt.current_balance)}
                                             sub={debt.interest_rate != null ? (Number(debt.interest_rate) === 0 ? '0% Interest' : `${debt.interest_rate}% APR`) : '—'}
                                             valueTone="text-rose-800"
                                             bar={{ pct: debt.payoff_percentage ?? 0, colorClass: 'bg-rose-600' }}
@@ -119,7 +121,7 @@ function WealthTargetsWidget({ goalsSummary, debtSummary, recentDebts = [], rece
                         <div className="flex items-baseline justify-between">
                             <span className="text-xs font-mono text-slate-500 uppercase">Total Saved</span>
                             <span className="font-mono text-2xl font-bold text-emerald-900 tabular-nums">
-                                {formatCurrency(overallSaved)}
+                                {format(overallSaved)}
                             </span>
                         </div>
 
@@ -142,8 +144,8 @@ function WealthTargetsWidget({ goalsSummary, debtSummary, recentDebts = [], rece
                                 />
                             </div>
                             <div className="flex justify-between text-[10px] font-mono text-slate-500">
-                                <span>{formatCurrency(overallSaved)} saved</span>
-                                <span>{formatCurrency(Math.max(0, overallTarget - overallSaved))} to go</span>
+                                <span>{format(overallSaved)} saved</span>
+                                <span>{format(Math.max(0, overallTarget - overallSaved))} to go</span>
                             </div>
                         </div>
 
@@ -169,7 +171,7 @@ function WealthTargetsWidget({ goalsSummary, debtSummary, recentDebts = [], rece
                                                 label={goal.title || goal.name}
                                                 meta={timing}
                                                 value={`${progress}%`}
-                                                sub={remaining != null ? `${formatCurrency(remaining)} left` : '—'}
+                                                sub={remaining != null ? `${format(remaining)} left` : '—'}
                                                 valueTone={overdue ? 'text-rose-700' : 'text-emerald-800'}
                                                 bar={{ pct: progress, colorClass: overdue ? 'bg-rose-600' : 'bg-emerald-600' }}
                                                 barLabel={`${goal.title || goal.name} progress`}

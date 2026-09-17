@@ -2,7 +2,8 @@ import { memo } from 'react';
 import { Link } from '@inertiajs/react';
 import { Landmark } from 'lucide-react';
 import { WidgetShell, WidgetRow, WidgetEmpty } from '@/Components/Dashboard/WidgetParts';
-import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
+import { formatDisplayDate } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import type { UpcomingDebtItem } from '@/types/dashboard';
 
 function dueLabel(debt: UpcomingDebtItem): string {
@@ -13,6 +14,7 @@ function dueLabel(debt: UpcomingDebtItem): string {
 }
 
 function UpcomingDebtsWidget({ upcoming = [] }: { upcoming?: UpcomingDebtItem[] }) {
+    const { format } = useCurrency();
     return (
         <WidgetShell
             eyebrow="LIABILITY SCHEDULE"
@@ -35,7 +37,7 @@ function UpcomingDebtsWidget({ upcoming = [] }: { upcoming?: UpcomingDebtItem[] 
                                 iconTone={debt.is_overdue ? 'text-rose-700' : 'text-slate-900'}
                                 label={debt.name}
                                 meta={`${debt.type ? debt.type.replace(/_/g, ' ').toUpperCase() : 'LIABILITY'} · ${debt.next_payment_date ? formatDisplayDate(debt.next_payment_date) : 'No date'}`}
-                                value={formatCurrency(debt.minimum_payment ?? 0)}
+                                value={format(debt.minimum_payment ?? 0)}
                                 sub="MIN DUE"
                                 valueTone={debt.is_overdue ? 'text-rose-700' : 'text-slate-900'}
                                 badge={

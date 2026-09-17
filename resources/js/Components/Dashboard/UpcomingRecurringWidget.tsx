@@ -8,7 +8,8 @@ import {
     Check
 } from 'lucide-react';
 import SettleRecurringModal from '@/Components/SettleRecurringModal';
-import { formatCurrency, formatDisplayDate, formatNullableCurrency } from '@/lib/formatters';
+import { formatDisplayDate } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import { WidgetShell, WidgetEmpty } from '@/Components/Dashboard/WidgetParts';
 import type { RecurringItem, RecurringSummary, SettleAccountOption } from '@/types/dashboard';
 
@@ -34,6 +35,7 @@ function UpcomingRecurringWidget({
     summary,
     accounts = [],
 }: Props) {
+    const { format, formatNullable } = useCurrency();
     const [settleModalOpen, setSettleModalOpen] = useState(false);
     const [settleItem, setSettleItem] = useState<RecurringItem | null>(null);
 
@@ -125,7 +127,7 @@ function UpcomingRecurringWidget({
                                 <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
                                     <div className="text-left sm:text-right">
                                         <p className={`text-xs font-mono font-bold tabular-nums ${tone}`}>
-                                            {item.type === 'income' ? '+' : '-'}{formatCurrency(item.amount)}
+                                            {item.type === 'income' ? '+' : '-'}{format(item.amount)}
                                         </p>
                                         <p className="text-[10px] font-mono text-slate-500 mt-0.5">
                                             Due: {formatDisplayDate(item.next_due_date)}
@@ -154,7 +156,7 @@ function UpcomingRecurringWidget({
                 <div className="flex items-center justify-between text-xs font-mono mb-3">
                     <span className="text-slate-500 uppercase">Monthly Commitment</span>
                     <span className="font-bold text-slate-900 tabular-nums">
-                        {formatNullableCurrency(summary?.monthly_outflow)}
+                        {formatNullable(summary?.monthly_outflow)}
                     </span>
                 </div>
                 <Link

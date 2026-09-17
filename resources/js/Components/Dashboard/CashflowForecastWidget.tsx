@@ -13,7 +13,7 @@ import {
     Cell,
 } from 'recharts';
 import { AlertTriangle } from 'lucide-react';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import type { ForecastData } from '@/types/dashboard';
 
 interface Props {
@@ -37,19 +37,8 @@ function formatMonth(val: string) {
     return MONTHS_SHORT[parseInt(m, 10) - 1] || val;
 }
 
-function formatAxisCurrency(val: number) {
-    if (val === 0) return '0';
-    if (Math.abs(val) >= 100000) {
-        const lakhs = val / 100000;
-        return `${lakhs % 1 === 0 ? lakhs.toFixed(0) : lakhs.toFixed(1)}L`;
-    }
-    if (Math.abs(val) >= 1000) {
-        return `${(val / 1000).toFixed(0)}k`;
-    }
-    return `${val}`;
-}
-
 function CashflowTooltip({ active, payload, label }: any) {
+    const { format } = useCurrency();
     if (!active || !payload?.length) return null;
     const income = payload.find((p: any) => p.dataKey === 'income');
     const expense = payload.find((p: any) => p.dataKey === 'expense');
@@ -64,7 +53,7 @@ function CashflowTooltip({ active, payload, label }: any) {
                         <span className="h-2 w-2 bg-slate-900 border border-slate-600 inline-block" />
                         <span>Income:</span>
                     </span>
-                    <span className="text-white font-bold tabular-nums">{formatCurrency(Number(income.value) || 0)}</span>
+                    <span className="text-white font-bold tabular-nums">{format(Number(income.value) || 0)}</span>
                 </div>
             )}
             {expense && (
@@ -73,14 +62,14 @@ function CashflowTooltip({ active, payload, label }: any) {
                         <span className="h-2 w-2 bg-slate-400 inline-block" />
                         <span>Expense:</span>
                     </span>
-                    <span className="text-white font-bold tabular-nums">{formatCurrency(Number(expense.value) || 0)}</span>
+                    <span className="text-white font-bold tabular-nums">{format(Number(expense.value) || 0)}</span>
                 </div>
             )}
             {net && (
                 <div className="flex items-center justify-between gap-4 text-[12px] font-mono py-0.5 border-t border-slate-700 mt-1 pt-1">
                     <span className="text-slate-300">Net:</span>
                     <span className={`font-bold tabular-nums ${(Number(net.value) || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                        {(Number(net.value) || 0) >= 0 ? '+' : ''}{formatCurrency(Number(net.value) || 0)}
+                        {(Number(net.value) || 0) >= 0 ? '+' : ''}{format(Number(net.value) || 0)}
                     </span>
                 </div>
             )}
@@ -89,9 +78,12 @@ function CashflowTooltip({ active, payload, label }: any) {
 }
 
 function CashflowForecastWidget({ forecast }: Props) {
+    const { format, formatCompact } = useCurrency();
     const series = forecast?.series ?? [];
     const summary = forecast?.summary;
     const [activeView, setActiveView] = useState<'cashflow' | 'net'>('cashflow');
+
+    const formatAxisCurrency = (val: number) => (val === 0 ? '0' : formatCompact(val));
 
     if (series.length === 0 || !summary) {
         return (
@@ -128,28 +120,28 @@ function CashflowForecastWidget({ forecast }: Props) {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="p-3.5 border border-slate-200 bg-background space-y-1">
                         <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider block">CURRENT NET WORTH</span>
-                        <p className="text-lg font-mono font-bold text-slate-900 tabular-nums">{formatCurrency(summary.current_net_worth)}</p>
+                        <p className="text-lg font-mono font-bold text-slate-900 tabular-nums">{format(summary.current_net_worth)}</p>
                     </div>
                     <div className="p-3.5 border border-slate-200 bg-background space-y-1">
                         <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider block">6-MONTH OUTLOOK</span>
                         <p className={`text-lg font-mono font-bold tabular-nums ${netChange >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
-                            {formatCurrency(summary.projected_net_worth)}
+                            {format(summary.projected_net_worth)}
                         </p>
                         <p className={`text-[10px] font-mono font-bold tabular-nums ${netChange >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
-                            {netChange >= 0 ? '+' : ''}{formatCurrency(netChange)} ({netChangePct >= 0 ? '+' : ''}{netChangePct.toFixed(1)}%)
+                            {netChange >= 0 ? '+' : ''}{format(netChange)} ({netChangePct >= 0 ? '+' : ''}{netChangePct.toFixed(1)}%)
                         </p>
                     </div>
                     <div className="p-3.5 border border-slate-200 bg-background space-y-1">
                         <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider block">MONTHLY NET FLOW</span>
                         <div className="flex items-baseline gap-2">
                             <p className={`text-lg font-mono font-bold tabular-nums ${summary.avg_monthly_income - summary.avg_monthly_expense >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
-                                {formatCurrency(summary.avg_monthly_income - summary.avg_monthly_expense)}
+                                {format(summary.avg_monthly_income - summary.avg_monthly_expense)}
                             </p>
                             <span className="text-[10px] font-mono text-slate-500">/mo avg</span>
                         </div>
                         <div className="flex items-center gap-3 text-[10px] font-mono text-slate-500">
-                            <span>In {formatCurrency(summary.avg_monthly_income)}</span>
-                            <span>Out {formatCurrency(summary.avg_monthly_expense)}</span>
+                            <span>In {format(summary.avg_monthly_income)}</span>
+                            <span>Out {format(summary.avg_monthly_expense)}</span>
                         </div>
                     </div>
                 </div>
@@ -265,7 +257,7 @@ function CashflowForecastWidget({ forecast }: Props) {
                                                     <div className="flex items-center justify-between gap-4 text-[12px] font-mono">
                                                         <span className="text-slate-300">Net Cashflow</span>
                                                         <span className={`font-bold tabular-nums ${val >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                                                            {val >= 0 ? '+' : ''}{formatCurrency(val)}
+                                                            {val >= 0 ? '+' : ''}{format(val)}
                                                         </span>
                                                     </div>
                                                 </div>

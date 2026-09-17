@@ -17,10 +17,10 @@ import {
     CornerDownLeft,
 } from 'lucide-react';
 import {
-    formatCurrency,
     formatDisplayDate,
     formatDisplayMonth,
 } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 
 interface SearchResult {
     accounts: Array<{
@@ -76,6 +76,7 @@ interface SearchResult {
 }
 
 export default function QuickSearch() {
+    const { format } = useCurrency();
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<SearchResult>({
         accounts: [],
@@ -471,7 +472,7 @@ export default function QuickSearch() {
                                                 </p>
                                             </div>
                                             <span className="text-xs font-mono font-bold text-slate-900 shrink-0">
-                                                {formatCurrency(acc.balance)}
+                                                {format(acc.balance)}
                                             </span>
                                         </button>
                                     );
@@ -525,7 +526,7 @@ export default function QuickSearch() {
                                                     }`}
                                                 >
                                                     {item.type === 'income' ? '+' : '-'}
-                                                    {formatCurrency(item.amount)}
+                                                    {format(item.amount)}
                                                 </span>
                                                 <span
                                                     className={`text-[10px] uppercase font-mono ${
@@ -583,7 +584,7 @@ export default function QuickSearch() {
                                                 </p>
                                             </div>
                                             <span className="text-xs font-mono font-bold text-slate-900 shrink-0">
-                                                {formatCurrency(budget.amount)}
+                                                {format(budget.amount)}
                                             </span>
                                         </button>
                                     );
@@ -619,8 +620,8 @@ export default function QuickSearch() {
                                                 {goal.name}
                                             </p>
                                             <span className="text-xs font-mono font-bold text-slate-700 shrink-0">
-                                                {formatCurrency(goal.current_amount)} /{' '}
-                                                {formatCurrency(goal.target_amount)}
+                                                {format(goal.current_amount)} /{' '}
+                                                {format(goal.target_amount)}
                                             </span>
                                         </button>
                                     );
@@ -662,7 +663,7 @@ export default function QuickSearch() {
                                             </div>
                                             <div className="text-right shrink-0">
                                                 <span className="text-xs font-mono font-bold text-rose-700 block">
-                                                    {formatCurrency(debt.current_balance)}
+                                                    {format(debt.current_balance)}
                                                 </span>
                                                 <span className="text-[10px] uppercase font-mono text-slate-400">
                                                     {debt.status}
@@ -721,7 +722,7 @@ export default function QuickSearch() {
                                                 }`}
                                             >
                                                 {isIncome ? '+' : '-'}
-                                                {formatCurrency(tx.amount)}
+                                                {format(tx.amount)}
                                             </span>
                                         </button>
                                     );

@@ -13,7 +13,8 @@ import {
     X,
     CalendarClock
 } from 'lucide-react';
-import { formatDisplayDate, formatCurrency } from '@/lib/formatters';
+import { formatDisplayDate } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 
 interface Insight {
     id: string;
@@ -23,7 +24,8 @@ interface Insight {
     severity: 'info' | 'warning' | 'critical';
     is_read: boolean;
     is_actionable: boolean;
-    action_url: string | null;
+    action_label?: string;
+    action_url?: string;
     created_at: string;
 }
 
@@ -41,12 +43,13 @@ interface DueItem {
     meta?: string | null;
 }
 
-interface Props {
+interface NotificationDrawerProps {
     isOpen: boolean;
     onClose: () => void;
 }
 
-export default function NotificationDrawer({ isOpen, onClose }: Props) {
+export default function NotificationDrawer({ isOpen, onClose }: NotificationDrawerProps) {
+    const { format } = useCurrency();
     const { globalInsights = [], unreadInsightsCount = 0, unreadNotificationsCount = 0, upcomingDue = [] } = usePage().props as any;
     const [tab, setTab] = useState<'alerts' | 'due'>('alerts');
     const totalUnread = (unreadInsightsCount || 0) + (unreadNotificationsCount || 0);
@@ -196,7 +199,7 @@ export default function NotificationDrawer({ isOpen, onClose }: Props) {
                                                 </span>
                                             </div>
                                             <p className="text-[11px] text-slate-500">
-                                                {d.amount != null ? formatCurrency(d.amount) : '—'} • Due {formatDisplayDate(d.due_date)} • <span className="capitalize">{d.meta ?? d.payable_type}</span>
+                                                {d.amount != null ? format(d.amount) : '—'} • Due {formatDisplayDate(d.due_date)} • <span className="capitalize">{d.meta ?? d.payable_type}</span>
                                             </p>
                                             {d.action_url && (
                                                 <button

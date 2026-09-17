@@ -4,7 +4,8 @@ import { X, Calendar, Landmark, ExternalLink, Check, Clock, AlertCircle } from '
 import Modal from '@/Components/Modal';
 import SecondaryButton from '@/Components/SecondaryButton';
 import PrimaryButton from '@/Components/PrimaryButton';
-import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
+import { formatDisplayDate } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 
 export interface SettlementTransaction {
     id: string;
@@ -61,6 +62,7 @@ export default function SettlementHistoryModal({
     schedule,
     onSettleRequested,
 }: SettlementHistoryModalProps) {
+    const { format } = useCurrency();
     const [loading, setLoading] = useState(false);
     const [historyData, setHistoryData] = useState<SettlementHistoryResponse | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -115,7 +117,7 @@ export default function SettlementHistoryModal({
                         <p className="text-xs text-slate-500 font-mono mt-0.5 break-words">
                             <span className="capitalize">{schedule?.frequency}</span> schedule
                             <span className="text-slate-300 mx-1.5">•</span>
-                            Expected: {formatCurrency(schedule?.amount || 0)}
+                            Expected: {format(schedule?.amount || 0)}
                             <span className="text-slate-300 mx-1.5">•</span>
                             Cycles: {schedule?.cycles_completed ?? 0}
                             {schedule?.total_cycles ? ` / ${schedule.total_cycles}` : ''}
@@ -204,7 +206,7 @@ export default function SettlementHistoryModal({
                                                     isTxIncome ? 'text-emerald-800' : 'text-slate-900'
                                                 }`}
                                             >
-                                                {isTxIncome ? '+' : '-'}{formatCurrency(tx.amount)}
+                                                {isTxIncome ? '+' : '-'}{format(tx.amount)}
                                             </span>
                                             <span
                                                 className={`text-[9px] font-bold uppercase px-1.5 py-0.5 border inline-block ${

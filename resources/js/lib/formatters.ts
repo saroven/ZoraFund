@@ -3,6 +3,8 @@
  * Centralized formatting helpers for Currencies, Dates, Numbers, and Time.
  */
 
+import { getCurrencyConfig } from './currency';
+
 export interface ParsedDateParts {
     year: number;
     month: number; // 0-indexed (0 = Jan, 11 = Dec)
@@ -207,19 +209,21 @@ export function formatRelativeDate(dateStrOrObj?: string | Date | number | null)
 }
 
 /**
- * Formats numbers into currency format (defaults to BDT, no decimals).
+ * Formats numbers into currency format (defaults to user currency, no decimals).
  * Accepts both numbers and numeric strings (e.g. Laravel decimal:2 casts like "25000.00").
  */
 export function formatCurrency(
     val: number | string | null | undefined,
     currency: string = 'BDT',
-    locale: string = 'en-BD',
+    locale?: string,
     fallback?: string
 ): string {
     const num = parseNumeric(val);
     if (num === null) return fallback !== undefined ? fallback : `${currency} 0`;
 
-    return new Intl.NumberFormat(locale, {
+    const effectiveLocale = locale || getCurrencyConfig(currency).locale;
+
+    return new Intl.NumberFormat(effectiveLocale, {
         style: 'currency',
         currency: currency,
         maximumFractionDigits: 0,
@@ -234,7 +238,7 @@ export function formatNullableCurrency(
     val: number | string | null | undefined,
     fallback: string = '—',
     currency: string = 'BDT',
-    locale: string = 'en-BD'
+    locale?: string
 ): string {
     return formatCurrency(val, currency, locale, fallback);
 }
@@ -274,32 +278,58 @@ export function formatLakhs(val: number | string | null | undefined): string {
 
 /**
  * Formats large amounts into compact financial notations:
- * >= 1 Crore (10,000,000) -> ৳ 1.5Cr
- * >= 1 Lakh (100,000)     -> ৳ 2.5L
- * >= 1 Thousand (1,000)   -> ৳ 15k
- * Otherwise               -> ৳ 500
+ * - South-Asian style (BDT, INR):
+ *     >= 1 Crore (10,000,000) -> ৳ 1.5Cr
+ *     >= 1 Lakh (100,000)     -> ৳ 2.5L
+ *     >= 1 Thousand (1,000)   -> ৳ 15k
+ * - Western style (USD, EUR, GBP, etc.):
+ *     >= 1 Billion (1,000,000,000) -> $ 1.5B
+ *     >= 1 Million (1,000,000)     -> $ 2.5M
+ *     >= 1 Thousand (1,000)        -> $ 15k
  */
-export function formatCompactNumber(val: number | string | null | undefined, prefix: string = '৳'): string {
+export function formatCompactNumber(
+    val: number | string | null | undefined,
+    currencyOrPrefix: string = 'BDT'
+): string {
     const num = parseNumeric(val);
+    const config = getCurrencyConfig(currencyOrPrefix);
+    const prefix = config.symbol.length > 1 ? `${config.symbol} ` : config.symbol;
+
     if (num === null) return `${prefix}0`;
 
     const absVal = Math.abs(num);
     const sign = num < 0 ? '-' : '';
 
-    if (absVal >= 10000000) {
-        const cr = absVal / 10000000;
-        return `${sign}${prefix}${cr % 1 === 0 ? cr.toFixed(0) : cr.toFixed(2)}Cr`;
+    if (config.compact === 'south-asian') {
+        if (absVal >= 10000000) {
+            const cr = absVal / 10000000;
+            return `${sign}${prefix}${cr % 1 === 0 ? cr.toFixed(0) : cr.toFixed(2)}Cr`;
+        }
+        if (absVal >= 100000) {
+            const l = absVal / 100000;
+            return `${sign}${prefix}${l % 1 === 0 ? l.toFixed(0) : l.toFixed(1)}L`;
+        }
+        if (absVal >= 1000) {
+            const k = absVal / 1000;
+            return `${sign}${prefix}${k % 1 === 0 ? k.toFixed(0) : k.toFixed(0)}k`;
+        }
+        return `${sign}${prefix}${Math.round(absVal).toLocaleString(config.locale)}`;
     }
-    if (absVal >= 100000) {
-        const l = absVal / 100000;
-        return `${sign}${prefix}${l % 1 === 0 ? l.toFixed(0) : l.toFixed(1)}L`;
+
+    if (absVal >= 1000000000) {
+        const b = absVal / 1000000000;
+        return `${sign}${prefix}${b % 1 === 0 ? b.toFixed(0) : b.toFixed(2)}B`;
+    }
+    if (absVal >= 1000000) {
+        const m = absVal / 1000000;
+        return `${sign}${prefix}${m % 1 === 0 ? m.toFixed(0) : m.toFixed(2)}M`;
     }
     if (absVal >= 1000) {
         const k = absVal / 1000;
         return `${sign}${prefix}${k % 1 === 0 ? k.toFixed(0) : k.toFixed(0)}k`;
     }
 
-    return `${sign}${prefix}${Math.round(absVal).toLocaleString('en-BD')}`;
+    return `${sign}${prefix}${Math.round(absVal).toLocaleString(config.locale)}`;
 }
 
 /**

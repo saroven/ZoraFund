@@ -27,7 +27,8 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import DangerButton from '@/Components/DangerButton';
 import CategoryModal from '@/Components/CategoryModal';
-import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
+import { formatDisplayDate } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 
 interface Category {
     id: string;
@@ -104,6 +105,7 @@ const parseTagInput = (input: string): string[] =>
     input.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).filter((t, i, arr) => arr.indexOf(t) === i);
 
 export default function Index({ transactions, accounts = [], categories = [], customCategories: propCustomCategories, summary, filters, allTags = [], receiptUploadsEnabled: propReceiptUploadsEnabled }: Props) {
+    const { currency, symbol, format } = useCurrency();
     const pageProps = usePage().props as any;
     const customCategories: Category[] = propCustomCategories || pageProps.customCategories || [];
     const receiptUploadsEnabled = propReceiptUploadsEnabled ?? pageProps.receiptUploadsEnabled ?? false;
@@ -443,7 +445,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                 <span className={`text-xs font-mono font-bold tabular-nums ${
                     tx.type === 'credit' ? 'text-emerald-800' : 'text-slate-900'
                 }`}>
-                    {tx.type === 'credit' ? '+' : '-'}{formatCurrency(tx.amount)}
+                    {tx.type === 'credit' ? '+' : '-'}{format(tx.amount)}
                 </span>
             )
         },
@@ -555,7 +557,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                         {formatDisplayDate(tx.transaction_date)}
                     </span>
                     <span className={`text-sm font-bold tabular-nums ${tx.type === 'credit' ? 'text-emerald-800' : 'text-slate-900'}`}>
-                        {tx.type === 'credit' ? '+' : '-'}{formatCurrency(tx.amount)}
+                        {tx.type === 'credit' ? '+' : '-'}{format(tx.amount)}
                     </span>
                 </div>
             </div>
@@ -633,7 +635,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                             TOTAL CASH INFLOW
                         </span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-emerald-800 tabular-nums truncate">
-                            +{formatCurrency(summary?.inflow || 0)}
+                            +{format(summary?.inflow || 0)}
                         </p>
                         <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
                             {summary?.period_label || 'Current Period'} Credits
@@ -645,7 +647,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                             TOTAL CASH OUTFLOW
                         </span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
-                            -{formatCurrency(summary?.outflow || 0)}
+                            -{format(summary?.outflow || 0)}
                         </p>
                         <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
                             {summary?.period_label || 'Current Period'} Debits
@@ -657,7 +659,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                             NET CASHFLOW
                         </span>
                         <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${(summary?.net || 0) >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
-                            {(summary?.net || 0) >= 0 ? '+' : ''}{formatCurrency(summary?.net || 0)}
+                            {(summary?.net || 0) >= 0 ? '+' : ''}{format(summary?.net || 0)}
                         </p>
                         <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
                             Net Cash Position
@@ -835,11 +837,11 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                            {/* Amount (BDT) */}
+                            {/* Amount Input */}
                             <div className="md:col-span-2">
-                                <InputLabel htmlFor="amount" value="Amount (BDT)" />
+                                <InputLabel htmlFor="amount" value={`Amount (${currency})`} />
                                 <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
-                                    <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
+                                    <span className="text-xl font-mono font-bold text-slate-500 mr-2">{symbol}</span>
                                     <input
                                         id="amount"
                                         type="number"

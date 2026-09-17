@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import PrintControlBar from '@/Components/Reports/PrintControlBar';
 import PrintFooter from '@/Components/Reports/PrintFooter';
 import PrintStyles from '@/Components/Reports/PrintStyles';
@@ -28,6 +28,7 @@ export default function PrintTaxCertificate({
     totalIncome,
     totalExpense,
 }: Props) {
+    const { currency, format } = useCurrency();
     return (
         <div className="min-h-screen bg-white text-slate-900 print:text-black font-sans p-4 sm:p-8 print:p-0">
             <Head title={`Tax Certificate - ${user.name} (${taxYear})`} />
@@ -72,21 +73,21 @@ export default function PrintTaxCertificate({
                         <thead className="bg-background border-b border-slate-300 font-bold uppercase text-[9px]">
                             <tr>
                                 <th className="p-2">Financial Category</th>
-                                <th className="p-2 text-right">Annual Value (BDT)</th>
+                                <th className="p-2 text-right">Annual Value ({currency})</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200 text-[10px]">
                             <tr>
                                 <td className="p-2 font-serif font-bold text-slate-900 text-xs">Total Gross Inflows (Income / Yields)</td>
-                                <td className="p-2 text-right font-bold text-emerald-800 tabular-nums text-xs">{formatCurrency(totalIncome)}</td>
+                                <td className="p-2 text-right font-bold text-emerald-800 tabular-nums text-xs">{format(totalIncome)}</td>
                             </tr>
                             <tr>
                                 <td className="p-2 font-serif font-bold text-slate-900 text-xs">Total Annual Outflows (Expenses & Debits)</td>
-                                <td className="p-2 text-right font-bold text-slate-900 tabular-nums text-xs">{formatCurrency(totalExpense)}</td>
+                                <td className="p-2 text-right font-bold text-slate-900 tabular-nums text-xs">{format(totalExpense)}</td>
                             </tr>
                             <tr className="bg-background font-bold">
                                 <td className="p-2 font-serif text-slate-900 text-xs">Net Taxable Surplus Inflow</td>
-                                <td className="p-2 text-right font-bold text-slate-900 tabular-nums text-xs">{formatCurrency(totalIncome - totalExpense)}</td>
+                                <td className="p-2 text-right font-bold text-slate-900 tabular-nums text-xs">{format(totalIncome - totalExpense)}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -101,21 +102,21 @@ export default function PrintTaxCertificate({
                         <thead className="bg-background border-b border-slate-300 font-bold uppercase text-[9px]">
                             <tr>
                                 <th className="p-2">Asset / Liability Category</th>
-                                <th className="p-2 text-right">Assessed Valuation (BDT)</th>
+                                <th className="p-2 text-right">Assessed Valuation ({currency})</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200 text-[10px]">
                             <tr>
                                 <td className="p-2 font-serif font-bold text-slate-900 text-xs">Liquid Capital Holdings & Bank Deposits</td>
-                                <td className="p-2 text-right font-bold text-slate-900 tabular-nums text-xs">{formatCurrency(liquidAssets)}</td>
+                                <td className="p-2 text-right font-bold text-slate-900 tabular-nums text-xs">{format(liquidAssets)}</td>
                             </tr>
                             <tr>
                                 <td className="p-2 font-serif font-bold text-slate-900 text-xs">Total Outstanding Debts & Liabilities</td>
-                                <td className="p-2 text-right font-bold text-rose-800 tabular-nums text-xs">({formatCurrency(totalLiabilities)})</td>
+                                <td className="p-2 text-right font-bold text-rose-800 tabular-nums text-xs">({format(totalLiabilities)})</td>
                             </tr>
                             <tr className="bg-background font-bold text-xs">
                                 <td className="p-2 font-serif text-slate-900">Total Net Assessed Wealth (IT-10B Equivalent)</td>
-                                <td className="p-2 text-right font-bold text-slate-900 tabular-nums text-sm">{formatCurrency(netWorth)}</td>
+                                <td className="p-2 text-right font-bold text-slate-900 tabular-nums text-sm">{format(netWorth)}</td>
                             </tr>
                         </tbody>
                     </table>

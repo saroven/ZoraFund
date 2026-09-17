@@ -27,7 +27,7 @@ import DataView, { Column } from '@/Components/DataView';
 import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
 import CategoryModal from '@/Components/CategoryModal';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 
 interface Category {
     id: string;
@@ -66,6 +66,7 @@ interface Props {
 }
 
 export default function Index({ overview, categories = [], customCategories }: Props) {
+    const { symbol, format } = useCurrency();
     const { url, subscription } = usePage().props as any;
     const maxBudgets = subscription?.entitlements?.max_budgets ?? -1;
     const activeBudgetsCount = useMemo(() => {
@@ -215,7 +216,7 @@ export default function Index({ overview, categories = [], customCategories }: P
             align: 'right',
             render: (cat) => (
                 <span className="font-mono text-xs font-bold text-slate-900 tabular-nums">
-                    {cat.budget_amount > 0 ? formatCurrency(cat.budget_amount) : 'Unbudgeted'}
+                    {cat.budget_amount > 0 ? format(cat.budget_amount) : 'Unbudgeted'}
                 </span>
             )
         },
@@ -225,7 +226,7 @@ export default function Index({ overview, categories = [], customCategories }: P
             align: 'right',
             render: (cat) => (
                 <span className={`font-mono text-xs font-bold tabular-nums ${cat.status === 'exceeded' ? 'text-rose-700' : 'text-slate-900'}`}>
-                    {formatCurrency(cat.spent_amount)}
+                    {format(cat.spent_amount)}
                 </span>
             )
         },
@@ -236,7 +237,7 @@ export default function Index({ overview, categories = [], customCategories }: P
             render: (cat) => (
                 <span className={`font-mono text-xs font-bold tabular-nums ${cat.status === 'exceeded' ? 'text-rose-700' : 'text-emerald-800'}`}>
                     {cat.budget_amount > 0 ? (
-                        cat.status === 'exceeded' ? `-${formatCurrency(cat.spent_amount - cat.budget_amount)}` : formatCurrency(cat.remaining)
+                        cat.status === 'exceeded' ? `-${format(cat.spent_amount - cat.budget_amount)}` : format(cat.remaining)
                     ) : '—'}
                 </span>
             )
@@ -331,14 +332,14 @@ export default function Index({ overview, categories = [], customCategories }: P
                     <div>
                         <span className="text-[10px] text-slate-500 uppercase block">Budget Limit</span>
                         <span className="font-bold text-slate-900 tabular-nums">
-                            {cat.budget_amount > 0 ? formatCurrency(cat.budget_amount) : 'Not Set'}
+                            {cat.budget_amount > 0 ? format(cat.budget_amount) : 'Not Set'}
                         </span>
                     </div>
 
                     <div>
                         <span className="text-[10px] text-slate-500 uppercase block">Spent</span>
                         <span className={`font-bold tabular-nums ${cat.status === 'exceeded' ? 'text-rose-700' : 'text-slate-900'}`}>
-                            {formatCurrency(cat.spent_amount)}
+                            {format(cat.spent_amount)}
                         </span>
                     </div>
                 </div>
@@ -363,10 +364,10 @@ export default function Index({ overview, categories = [], customCategories }: P
                         cat.status === 'exceeded' ? (
                             <span className="text-rose-700 font-bold flex items-center gap-1">
                                 <ShieldAlert className="h-3.5 w-3.5" />
-                                Over by {formatCurrency(cat.spent_amount - cat.budget_amount)}
+                                Over by {format(cat.spent_amount - cat.budget_amount)}
                             </span>
                         ) : (
-                            <span>{formatCurrency(cat.remaining)} left</span>
+                            <span>{format(cat.remaining)} left</span>
                         )
                     ) : (
                         <span>No limit set</span>
@@ -472,21 +473,21 @@ export default function Index({ overview, categories = [], customCategories }: P
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL BUDGETED</span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
-                            {formatCurrency(overview.total_budgeted)}
+                            {format(overview.total_budgeted)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL SPENT</span>
                         <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
-                            {formatCurrency(overview.total_spent)}
+                            {format(overview.total_spent)}
                         </p>
                     </div>
 
                     <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">REMAINING BALANCE</span>
                         <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${overview.remaining_budget > 0 ? 'text-emerald-800' : 'text-slate-900'}`}>
-                            {formatCurrency(overview.remaining_budget)}
+                            {format(overview.remaining_budget)}
                         </p>
                     </div>
 
@@ -601,7 +602,7 @@ export default function Index({ overview, categories = [], customCategories }: P
                             <div>
                                 <InputLabel htmlFor="budget_amount" value={`Monthly Budget Limit (${overview.month_label})`} />
                                 <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
-                                    <span className="text-xl font-mono font-bold text-slate-500 mr-2">৳</span>
+                                    <span className="text-xl font-mono font-bold text-slate-500 mr-2">{symbol}</span>
                                     <input
                                         id="budget_amount"
                                         type="number"

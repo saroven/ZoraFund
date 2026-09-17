@@ -3,7 +3,8 @@ import { Link } from '@inertiajs/react';
 import { Search, Plus, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
 import { WidgetEmpty, WidgetRow } from '@/Components/Dashboard/WidgetParts';
-import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
+import { formatDisplayDate } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import type { LedgerTransaction } from '@/types/dashboard';
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 }
 
 function TransactionLedgerWidget({ recentTransactions = [], onQuickAction }: Props) {
+    const { format } = useCurrency();
     const [search, setSearch] = useState('');
     const [filterType, setFilterType] = useState<'all' | 'credit' | 'debit'>('all');
 
@@ -145,7 +147,7 @@ function TransactionLedgerWidget({ recentTransactions = [], onQuickAction }: Pro
                                 iconTone={isIncome ? 'text-emerald-800' : 'text-slate-900'}
                                 label={tx.description || tx.payee || 'Transaction'}
                                 meta={`${tx.account?.name || 'Account'} • ${tx.category?.name || 'General'}`}
-                                value={`${isIncome ? '+' : '-'}${formatCurrency(tx.amount)}`}
+                                value={`${isIncome ? '+' : '-'}${format(tx.amount)}`}
                                 sub={formatDisplayDate(tx.transaction_date)}
                                 valueTone={isIncome ? 'text-emerald-800' : 'text-slate-900'}
                             />

@@ -6,6 +6,7 @@ import { Transition } from '@headlessui/react';
 import { Link, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 import { CheckCircle2 } from 'lucide-react';
+import { getGroupedCurrencies } from '@/lib/currency';
 
 export default function UpdateProfileInformation({
     mustVerifyEmail,
@@ -81,18 +82,15 @@ export default function UpdateProfileInformation({
                             value={data.currency}
                             onChange={(e) => setData('currency', e.target.value)}
                         >
-                            <option value="BDT">BDT (৳) - Bangladeshi Taka</option>
-                            <option value="USD">USD ($) - US Dollar</option>
-                            <option value="EUR">EUR (€) - Euro</option>
-                            <option value="GBP">GBP (£) - British Pound</option>
-                            <option value="INR">INR (₹) - Indian Rupee</option>
-                            <option value="SGD">SGD (S$) - Singapore Dollar</option>
-                            <option value="AED">AED (AED) - UAE Dirham</option>
-                            <option value="CAD">CAD (C$) - Canadian Dollar</option>
-                            <option value="AUD">AUD (A$) - Australian Dollar</option>
-                            <option value="JPY">JPY (¥) - Japanese Yen</option>
-                            <option value="MYR">MYR (RM) - Malaysian Ringgit</option>
-                            <option value="SAR">SAR (SR) - Saudi Riyal</option>
+                            {getGroupedCurrencies().map((group) => (
+                                <optgroup key={group.region} label={group.region}>
+                                    {group.currencies.map((c) => (
+                                        <option key={c.code} value={c.code}>
+                                            {c.code} ({c.symbol}) — {c.name}
+                                        </option>
+                                    ))}
+                                </optgroup>
+                            ))}
                         </select>
                         <InputError className="mt-1.5" message={errors.currency} />
                     </div>

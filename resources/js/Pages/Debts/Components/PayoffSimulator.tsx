@@ -3,7 +3,7 @@ import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import { X, Calculator, Loader2, TrendingDown, Zap } from 'lucide-react';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import {
     LineChart,
     Line,
@@ -58,13 +58,6 @@ const STRATEGY_META: Record<string, { label: string; method: string; color: stri
     avalanche: { label: 'Avalanche', method: 'Highest APR first', color: '#059669' },
 };
 
-function formatCompact(value: number): string {
-    if (value >= 10000000) return `৳${(value / 10000000).toFixed(1)}Cr`;
-    if (value >= 100000) return `৳${(value / 100000).toFixed(1)}L`;
-    if (value >= 1000) return `৳${(value / 1000).toFixed(0)}k`;
-    return `৳${value}`;
-}
-
 function monthLabel(payoffMonth: number | null): string {
     if (payoffMonth === null) return 'Unresolved';
     const d = new Date();
@@ -73,13 +66,14 @@ function monthLabel(payoffMonth: number | null): string {
 }
 
 function SimTooltip({ active, payload, label }: any) {
+    const { format } = useCurrency();
     if (!active || !payload?.length) return null;
     return (
         <div className="bg-white border-2 border-slate-900 px-3 py-2 shadow-xl font-mono">
             <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Month {label}</p>
             {payload.map((p: any) => (
                 <p key={String(p.dataKey)} className="text-xs font-bold tabular-nums mt-0.5" style={{ color: p.color }}>
-                    {p.name}: {formatCurrency(p.value)}
+                    {p.name}: {format(p.value)}
                 </p>
             ))}
         </div>
@@ -87,6 +81,7 @@ function SimTooltip({ active, payload, label }: any) {
 }
 
 function StrategyCard({ result, interestBadge, speedBadge }: { result: StrategyResult; interestBadge: boolean; speedBadge: boolean }) {
+    const { format } = useCurrency();
     const meta = STRATEGY_META[result.strategy];
     return (
         <div className="border border-slate-200 bg-background p-4 space-y-3">
@@ -117,13 +112,14 @@ function StrategyCard({ result, interestBadge, speedBadge }: { result: StrategyR
             </div>
             <div className="flex items-center justify-between text-xs font-mono border-t border-slate-200 pt-2.5">
                 <span className="text-slate-500 uppercase">Total interest</span>
-                <span className="font-bold text-slate-900 tabular-nums">{formatCurrency(result.total_interest)}</span>
+                <span className="font-bold text-slate-900 tabular-nums">{format(result.total_interest)}</span>
             </div>
         </div>
     );
 }
 
 export default function PayoffSimulator({ isOpen, onClose, debts }: Props) {
+    const { currency, symbol, format, formatCompact } = useCurrency();
     const activeDebts = useMemo(
         () => debts.filter((d) => d.status === 'active' && Number(d.current_balance) > 0),
         [debts],
@@ -216,9 +212,9 @@ export default function PayoffSimulator({ isOpen, onClose, debts }: Props) {
                     <>
                         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                             <div className="max-w-xs w-full">
-                                <InputLabel htmlFor="sim_extra" value="Extra Payment Per Month (BDT)" />
+                                <InputLabel htmlFor="sim_extra" value={`Extra Payment Per Month (${currency})`} />
                                 <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
-                                    <span className="text-sm font-mono font-bold text-slate-500 mr-2">৳</span>
+                                    <span className="text-sm font-mono font-bold text-slate-500 mr-2">{symbol}</span>
                                     <input
                                         id="sim_extra"
                                         type="number"
@@ -314,7 +310,7 @@ export default function PayoffSimulator({ isOpen, onClose, debts }: Props) {
                                                             <div className="min-w-0 flex-1">
                                                                 <p className="text-xs font-semibold text-slate-900 truncate">{entry.name}</p>
                                                                 <p className="text-[10px] font-mono text-slate-500">
-                                                                    {formatCurrency(entry.interest_paid)} interest
+                                                                    {format(entry.interest_paid)} interest
                                                                 </p>
                                                             </div>
                                                             <span className="text-[10px] font-mono font-bold text-slate-900 uppercase shrink-0 text-right">

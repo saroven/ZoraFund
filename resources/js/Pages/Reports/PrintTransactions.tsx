@@ -1,5 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
-import { formatCurrency, formatDisplayDate } from '@/lib/formatters';
+import { formatDisplayDate } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import PrintControlBar from '@/Components/Reports/PrintControlBar';
 import PrintFooter from '@/Components/Reports/PrintFooter';
 import PrintStyles from '@/Components/Reports/PrintStyles';
@@ -22,6 +23,7 @@ interface Props {
 }
 
 export default function PrintTransactions({ transactions = [], exportDate }: Props) {
+    const { currency, format } = useCurrency();
     const { auth } = usePage<any>().props;
     const user = auth?.user;
 
@@ -62,7 +64,7 @@ export default function PrintTransactions({ transactions = [], exportDate }: Pro
                             <th className="p-2">Type</th>
                             <th className="p-2">Account / Category</th>
                             <th className="p-2">Description / Payee</th>
-                            <th className="p-2 text-right">Amount (BDT)</th>
+                            <th className="p-2 text-right">Amount ({currency})</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
@@ -81,7 +83,7 @@ export default function PrintTransactions({ transactions = [], exportDate }: Pro
                                     {tx.payee && <span className="text-[9px] text-slate-500 block">Payee: {tx.payee}</span>}
                                 </td>
                                 <td className="p-2 text-right font-bold tabular-nums">
-                                    {formatCurrency(tx.amount)}
+                                    {format(tx.amount)}
                                 </td>
                             </tr>
                         ))}

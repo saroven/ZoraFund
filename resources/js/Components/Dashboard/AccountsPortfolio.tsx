@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react';
 import { Link } from '@inertiajs/react';
 import { Plus, Banknote, Building2, CreditCard, Smartphone } from 'lucide-react';
-import { formatCurrency, formatNullableCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import { WidgetEmpty, WidgetRow, WidgetShell } from '@/Components/Dashboard/WidgetParts';
 import type { AccountSummaryItem } from '@/types/dashboard';
 
@@ -23,6 +23,7 @@ function getAccountIcon(type: unknown) {
 }
 
 function AccountsPortfolio({ accountsSummary = [] }: Props) {
+    const { format, formatNullable } = useCurrency();
     const totalPortfolio = useMemo(
         () => accountsSummary.reduce((acc, curr) => acc + (Number(curr.total_balance) || 0), 0),
         [accountsSummary]
@@ -44,7 +45,7 @@ function AccountsPortfolio({ accountsSummary = [] }: Props) {
                             icon={getAccountIcon(acc?.type)}
                             label={<span className="capitalize">{acc?.type ?? 'Unknown'} Accounts</span>}
                             meta={`${acc?.count ?? 0} active ${(acc?.count ?? 0) === 1 ? 'account' : 'accounts'}`}
-                            value={formatNullableCurrency(acc?.total_balance)}
+                            value={formatNullable(acc?.total_balance)}
                         />
                     ))}
                 </div>
@@ -53,7 +54,7 @@ function AccountsPortfolio({ accountsSummary = [] }: Props) {
             <div className="mt-5 pt-4 border-t border-slate-200">
                 <div className="flex items-center justify-between text-xs font-mono mb-3">
                     <span className="text-slate-500 uppercase">Liquid Portfolio Total</span>
-                    <span className="font-bold text-slate-900 tabular-nums">{formatCurrency(totalPortfolio)}</span>
+                    <span className="font-bold text-slate-900 tabular-nums">{format(totalPortfolio)}</span>
                 </div>
                 <Link
                     href={route('accounts.index')}

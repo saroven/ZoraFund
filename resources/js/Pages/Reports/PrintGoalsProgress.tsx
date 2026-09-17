@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import PrintControlBar from '@/Components/Reports/PrintControlBar';
 import PrintFooter from '@/Components/Reports/PrintFooter';
 import PrintStyles from '@/Components/Reports/PrintStyles';
@@ -40,6 +40,7 @@ interface Props {
 }
 
 export default function PrintGoalsProgress({ goals = [], summary, user, exportDate }: Props) {
+    const { currency, format } = useCurrency();
     return (
         <div className="min-h-screen bg-white text-slate-900 print:text-black font-sans p-4 sm:p-8 print:p-0">
             <Head title="Financial Savings & Wealth Goals Progress Report" />
@@ -71,19 +72,19 @@ export default function PrintGoalsProgress({ goals = [], summary, user, exportDa
                         <div>
                             <span className="text-slate-500 uppercase block text-[9px]">Total Target Capital</span>
                             <span className="font-bold text-slate-900 tabular-nums text-xs block">
-                                {formatCurrency(summary?.total_target || 0)}
+                                {format(summary?.total_target || 0)}
                             </span>
                         </div>
                         <div>
                             <span className="text-slate-500 uppercase block text-[9px]">Current Saved Amount</span>
                             <span className="font-bold text-emerald-800 tabular-nums text-xs block">
-                                {formatCurrency(summary?.total_saved || 0)}
+                                {format(summary?.total_saved || 0)}
                             </span>
                         </div>
                         <div>
                             <span className="text-slate-500 uppercase block text-[9px]">Remaining Target</span>
                             <span className="font-bold text-slate-900 tabular-nums text-xs block">
-                                {formatCurrency((summary?.total_target || 0) - (summary?.total_saved || 0))}
+                                {format((summary?.total_target || 0) - (summary?.total_saved || 0))}
                             </span>
                         </div>
                         <div>
@@ -106,9 +107,9 @@ export default function PrintGoalsProgress({ goals = [], summary, user, exportDa
                                 <th className="p-2">Goal Name</th>
                                 <th className="p-2">Priority</th>
                                 <th className="p-2">Target Date</th>
-                                <th className="p-2 text-right">Target Amount</th>
-                                <th className="p-2 text-right">Current Saved</th>
-                                <th className="p-2 text-right">Remaining</th>
+                                <th className="p-2 text-right">Target Amount ({currency})</th>
+                                <th className="p-2 text-right">Current Saved ({currency})</th>
+                                <th className="p-2 text-right">Remaining ({currency})</th>
                                 <th className="p-2 text-right">% Complete</th>
                                 <th className="p-2 text-center">Status</th>
                             </tr>
@@ -122,9 +123,9 @@ export default function PrintGoalsProgress({ goals = [], summary, user, exportDa
                                     </td>
                                     <td className="p-2 uppercase font-bold text-[9px] text-slate-700">{goal.priority}</td>
                                     <td className="p-2 tabular-nums">{goal.target_date ? new Date(goal.target_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'No Target Date'}</td>
-                                    <td className="p-2 text-right tabular-nums">{formatCurrency(goal.target_amount)}</td>
-                                    <td className="p-2 text-right font-bold text-emerald-800 tabular-nums">{formatCurrency(goal.current_amount)}</td>
-                                    <td className="p-2 text-right tabular-nums">{formatCurrency(goal.remaining_amount)}</td>
+                                    <td className="p-2 text-right tabular-nums">{format(goal.target_amount)}</td>
+                                    <td className="p-2 text-right font-bold text-emerald-800 tabular-nums">{format(goal.current_amount)}</td>
+                                    <td className="p-2 text-right tabular-nums">{format(goal.remaining_amount)}</td>
                                     <td className="p-2 text-right font-bold tabular-nums">{goal.progress_percentage}%</td>
                                     <td className="p-2 text-center uppercase font-bold text-[9px]">
                                         <span className={`px-1.5 py-0.5 rounded border ${

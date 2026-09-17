@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import PrintControlBar from '@/Components/Reports/PrintControlBar';
 import PrintFooter from '@/Components/Reports/PrintFooter';
 import PrintStyles from '@/Components/Reports/PrintStyles';
@@ -37,6 +37,7 @@ interface Props {
 }
 
 export default function PrintBudgetPerformance({ budgetOverview, user, exportDate }: Props) {
+    const { currency, format } = useCurrency();
     return (
         <div className="min-h-screen bg-white text-slate-900 print:text-black font-sans p-4 sm:p-8 print:p-0">
             <Head title={`Budget Performance Report - ${budgetOverview.month_label}`} />
@@ -68,19 +69,19 @@ export default function PrintBudgetPerformance({ budgetOverview, user, exportDat
                         <div>
                             <span className="text-slate-500 uppercase block text-[9px]">Total Budgeted</span>
                             <span className="font-bold text-slate-900 tabular-nums text-xs block">
-                                {formatCurrency(budgetOverview.total_budgeted)}
+                                {format(budgetOverview.total_budgeted)}
                             </span>
                         </div>
                         <div>
                             <span className="text-slate-500 uppercase block text-[9px]">Actual Spent</span>
                             <span className="font-bold text-slate-900 tabular-nums text-xs block">
-                                {formatCurrency(budgetOverview.total_spent)}
+                                {format(budgetOverview.total_spent)}
                             </span>
                         </div>
                         <div>
                             <span className="text-slate-500 uppercase block text-[9px]">Available Balance</span>
                             <span className="font-bold text-emerald-800 tabular-nums text-xs block">
-                                {formatCurrency(budgetOverview.remaining_budget)}
+                                {format(budgetOverview.remaining_budget)}
                             </span>
                         </div>
                         <div>
@@ -101,8 +102,8 @@ export default function PrintBudgetPerformance({ budgetOverview, user, exportDat
                         <thead className="bg-background border-b border-slate-300 font-bold uppercase text-[9px]">
                             <tr>
                                 <th className="p-2">Category</th>
-                                <th className="p-2 text-right">Budget (BDT)</th>
-                                <th className="p-2 text-right">Actual Spent (BDT)</th>
+                                <th className="p-2 text-right">Budget ({currency})</th>
+                                <th className="p-2 text-right">Actual Spent ({currency})</th>
                                 <th className="p-2 text-right">Variance (Remaining)</th>
                                 <th className="p-2 text-right">% Used</th>
                                 <th className="p-2 text-center">Status</th>
@@ -112,10 +113,10 @@ export default function PrintBudgetPerformance({ budgetOverview, user, exportDat
                             {budgetOverview.categories.map((cat) => (
                                 <tr key={cat.category_id}>
                                     <td className="p-2 font-bold font-serif text-slate-900 text-xs">{cat.category_name}</td>
-                                    <td className="p-2 text-right tabular-nums">{cat.budget_amount > 0 ? formatCurrency(cat.budget_amount) : 'Unbudgeted'}</td>
-                                    <td className="p-2 text-right font-bold tabular-nums text-slate-900">{formatCurrency(cat.spent_amount)}</td>
+                                    <td className="p-2 text-right tabular-nums">{cat.budget_amount > 0 ? format(cat.budget_amount) : 'Unbudgeted'}</td>
+                                    <td className="p-2 text-right font-bold tabular-nums text-slate-900">{format(cat.spent_amount)}</td>
                                     <td className={`p-2 text-right font-bold tabular-nums ${cat.status === 'exceeded' ? 'text-rose-800' : 'text-emerald-800'}`}>
-                                        {cat.status === 'exceeded' ? `-${formatCurrency(cat.spent_amount - cat.budget_amount)}` : formatCurrency(cat.remaining)}
+                                        {cat.status === 'exceeded' ? `-${format(cat.spent_amount - cat.budget_amount)}` : format(cat.remaining)}
                                     </td>
                                     <td className="p-2 text-right tabular-nums font-bold">{cat.budget_amount > 0 ? `${cat.percentage}%` : 'N/A'}</td>
                                     <td className="p-2 text-center uppercase font-bold text-[9px]">

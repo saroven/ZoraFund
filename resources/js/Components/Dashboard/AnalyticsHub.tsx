@@ -11,7 +11,7 @@ import {
     ResponsiveContainer,
 } from 'recharts';
 import { TrendingUp, BarChart3 } from 'lucide-react';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import type { GrowthTrendPoint, MonthlyTrendPoint } from '@/types/dashboard';
 
 interface Props {
@@ -20,19 +20,13 @@ interface Props {
 }
 
 function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
+    const { format, formatCompact } = useCurrency();
     const [activeTab, setActiveTab] = useState<'cashflow' | 'wealth'>('cashflow');
 
     const formatAxisCurrency = useCallback((val: number) => {
         if (val === 0) return '0';
-        if (Math.abs(val) >= 100000) {
-            const lakhs = val / 100000;
-            return `৳${lakhs % 1 === 0 ? lakhs.toFixed(0) : lakhs.toFixed(1)}L`;
-        }
-        if (Math.abs(val) >= 1000) {
-            return `৳${(val / 1000).toFixed(0)}k`;
-        }
-        return `৳${val}`;
-    }, []);
+        return formatCompact(val);
+    }, [formatCompact]);
 
     const formatDateLabel = useCallback((str: string) => {
         if (!str) return '';
@@ -125,7 +119,7 @@ function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
                                 itemStyle={{ fontSize: '12px', fontFamily: 'monospace' }}
                                 labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px', fontFamily: 'monospace' }}
                                 formatter={(value: any, name: any) => [
-                                    formatCurrency(Number(value) || 0),
+                                    format(Number(value) || 0),
                                     name === 'income' ? 'Income' : 'Expense'
                                 ]}
                             />
@@ -161,7 +155,7 @@ function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
                                 }}
                                 itemStyle={{ color: '#ffffff', fontSize: '12px', fontFamily: 'monospace' }}
                                 labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px', fontFamily: 'monospace' }}
-                                formatter={(value: any) => [formatCurrency(Number(value) || 0), 'Net Worth']}
+                                formatter={(value: any) => [format(Number(value) || 0), 'Net Worth']}
                                 labelFormatter={(label) => label ? new Date(label).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''}
                             />
                             <Area

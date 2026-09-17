@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import PrintControlBar from '@/Components/Reports/PrintControlBar';
 import PrintFooter from '@/Components/Reports/PrintFooter';
 import PrintStyles from '@/Components/Reports/PrintStyles';
@@ -30,6 +30,7 @@ export default function PrintStatement({
     recentDebts = [],
     monthlyTotals,
 }: Props) {
+    const { currency, format } = useCurrency();
     const totalLiquidAssets = accounts.reduce((sum, acc) => sum + (parseFloat(acc.balance) || 0), 0);
     const totalLiabilities = debtSummary?.total_liabilities || 0;
 
@@ -63,7 +64,7 @@ export default function PrintStatement({
                     <div className="flex items-baseline justify-between border-b border-slate-200 pb-2">
                         <span className="text-xs text-slate-700">NET WORTH (Assets - Liabilities):</span>
                         <span className="text-2xl print-hero font-bold text-slate-900 font-serif tabular-nums">
-                            {formatCurrency(netWorth)}
+                            {format(netWorth)}
                         </span>
                     </div>
 
@@ -71,13 +72,13 @@ export default function PrintStatement({
                         <div>
                             <span className="text-slate-500 uppercase block">Total Liquid Assets</span>
                             <span className="font-bold text-slate-900 tabular-nums text-xs block">
-                                {formatCurrency(totalLiquidAssets)}
+                                {format(totalLiquidAssets)}
                             </span>
                         </div>
                         <div>
                             <span className="text-slate-500 uppercase block">Total Liabilities & Debts</span>
                             <span className="font-bold text-rose-800 tabular-nums text-xs block">
-                                {formatCurrency(totalLiabilities)}
+                                {format(totalLiabilities)}
                             </span>
                         </div>
                     </div>
@@ -93,7 +94,7 @@ export default function PrintStatement({
                             <tr>
                                 <th className="p-2">Account Name</th>
                                 <th className="p-2">Account Type</th>
-                                <th className="p-2 text-right">Balance</th>
+                                <th className="p-2 text-right">Balance ({currency})</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200 text-[11px]">
@@ -102,7 +103,7 @@ export default function PrintStatement({
                                     <td className="p-2 font-bold font-serif text-slate-900 text-xs">{acc.name}</td>
                                     <td className="p-2 text-slate-600 uppercase text-[9px]">{acc.type}</td>
                                     <td className="p-2 text-right font-bold text-slate-900 tabular-nums">
-                                        {formatCurrency(acc.balance)}
+                                        {format(acc.balance)}
                                     </td>
                                 </tr>
                             ))}
@@ -122,7 +123,7 @@ export default function PrintStatement({
                                     <th className="p-2">Liability Name</th>
                                     <th className="p-2">Institution</th>
                                     <th className="p-2">APR %</th>
-                                    <th className="p-2 text-right">Balance Owed</th>
+                                    <th className="p-2 text-right">Balance Owed ({currency})</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-200 text-[11px]">
@@ -132,7 +133,7 @@ export default function PrintStatement({
                                         <td className="p-2 text-slate-600 uppercase text-[9px]">{debt.lender_name || debt.type}</td>
                                         <td className="p-2 text-slate-700">{debt.interest_rate ? `${debt.interest_rate}%` : '0%'}</td>
                                         <td className="p-2 text-right font-bold text-rose-800 tabular-nums">
-                                            {formatCurrency(debt.current_balance)}
+                                            {format(debt.current_balance)}
                                         </td>
                                     </tr>
                                 ))}
@@ -154,19 +155,19 @@ export default function PrintStatement({
                         <div>
                             <span className="text-slate-500 uppercase block text-[9px]">Monthly Income</span>
                             <span className="font-bold text-emerald-800 tabular-nums text-sm block">
-                                {formatCurrency(monthlyTotals?.income || 0)}
+                                {format(monthlyTotals?.income || 0)}
                             </span>
                         </div>
                         <div>
                             <span className="text-slate-500 uppercase block text-[9px]">Monthly Expenses</span>
                             <span className="font-bold text-slate-900 tabular-nums text-sm block">
-                                {formatCurrency(monthlyTotals?.expense || 0)}
+                                {format(monthlyTotals?.expense || 0)}
                             </span>
                         </div>
                         <div>
                             <span className="text-slate-500 uppercase block text-[9px]">Net Cash Flow</span>
                             <span className="font-bold text-slate-900 tabular-nums text-sm block">
-                                {formatCurrency(monthlyTotals?.net || 0)}
+                                {format(monthlyTotals?.net || 0)}
                             </span>
                         </div>
                     </div>

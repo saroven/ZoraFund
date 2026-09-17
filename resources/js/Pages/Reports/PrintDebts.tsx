@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 import PrintControlBar from '@/Components/Reports/PrintControlBar';
 import PrintFooter from '@/Components/Reports/PrintFooter';
 import PrintStyles from '@/Components/Reports/PrintStyles';
@@ -23,6 +23,7 @@ interface Props {
 }
 
 export default function PrintDebts({ debts = [], exportDate }: Props) {
+    const { currency, format } = useCurrency();
     const { auth } = usePage<any>().props;
     const user = auth?.user;
     const totalLiabilities = debts.reduce((sum, d) => sum + (parseFloat(String(d.current_balance)) || 0), 0);
@@ -52,7 +53,7 @@ export default function PrintDebts({ debts = [], exportDate }: Props) {
                                 <span className="text-slate-500 block">{user.email}</span>
                             </>
                         )}
-                        <span className="text-slate-500 block">Current Total: {formatCurrency(totalLiabilities)}</span>
+                        <span className="text-slate-500 block">Current Total: {format(totalLiabilities)}</span>
                     </div>
                 </div>
 
@@ -63,8 +64,8 @@ export default function PrintDebts({ debts = [], exportDate }: Props) {
                             <th className="p-2">Liability Name</th>
                             <th className="p-2">Type / Lender</th>
                             <th className="p-2">APR %</th>
-                            <th className="p-2 text-right">Original Principal</th>
-                            <th className="p-2 text-right">Current Balance Owed</th>
+                            <th className="p-2 text-right">Original Principal ({currency})</th>
+                            <th className="p-2 text-right">Current Balance Owed ({currency})</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
@@ -79,9 +80,9 @@ export default function PrintDebts({ debts = [], exportDate }: Props) {
                                     <span className="text-[9px] text-slate-500">{debt.lender_name}</span>
                                 </td>
                                 <td className="p-2 tabular-nums font-bold">{debt.interest_rate || 0}%</td>
-                                <td className="p-2 text-right tabular-nums">{formatCurrency(debt.total_amount)}</td>
+                                <td className="p-2 text-right tabular-nums">{format(debt.total_amount)}</td>
                                 <td className="p-2 text-right font-bold text-rose-800 tabular-nums">
-                                    {formatCurrency(debt.current_balance)}
+                                    {format(debt.current_balance)}
                                 </td>
                             </tr>
                         ))}
@@ -91,7 +92,7 @@ export default function PrintDebts({ debts = [], exportDate }: Props) {
                 {/* Summary Card */}
                 <div className="bg-background border border-slate-900 p-3 print-card font-mono text-[10px] flex justify-between items-center">
                     <span className="font-bold uppercase text-slate-700">AGGREGATE OUTSTANDING LIABILITIES:</span>
-                    <span className="text-lg font-bold font-serif text-slate-900 tabular-nums">{formatCurrency(totalLiabilities)}</span>
+                    <span className="text-lg font-bold font-serif text-slate-900 tabular-nums">{format(totalLiabilities)}</span>
                 </div>
 
                 {/* Signature Footer */}

@@ -16,7 +16,7 @@ import {
 } from 'recharts';
 import { Download, TrendingUp, BarChart3, Layers, FileText, Printer, CreditCard, Target } from 'lucide-react';
 import { useState } from 'react';
-import { formatCurrency } from '@/lib/formatters';
+import { useCurrency } from '@/hooks/useCurrency';
 
 interface Props {
     categoryBreakdown: any[];
@@ -29,6 +29,7 @@ interface Props {
 const COLORS = ['#0f172a', '#475569', '#64748b', '#94a3b8', '#cbd5e1', '#e2e8f0'];
 
 export default function Index({ categoryBreakdown = [], monthlyTrend = [], growthTrend = [], filters = {}, reportExportsEnabled }: Props) {
+    const { format, formatCompact } = useCurrency();
     const pageProps = usePage().props as any;
     const exportsEnabled = reportExportsEnabled ?? pageProps.reportExportsEnabled ?? true;
     const [timeframe, setTimeframe] = useState<string>(filters?.timeframe || '6m');
@@ -36,14 +37,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
 
     const formatAxisCurrency = (val: number) => {
         if (val === 0) return '0';
-        if (Math.abs(val) >= 100000) {
-            const lakhs = val / 100000;
-            return `৳${lakhs % 1 === 0 ? lakhs.toFixed(0) : lakhs.toFixed(1)}L`;
-        }
-        if (Math.abs(val) >= 1000) {
-            return `৳${(val / 1000).toFixed(0)}k`;
-        }
-        return `৳${val}`;
+        return formatCompact(val);
     };
 
     const formatDateLabel = (dateStr: string) => {
@@ -334,7 +328,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                     }}
                                     itemStyle={{ color: '#ffffff', fontSize: '12px' }}
                                     labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px' }}
-                                    formatter={(value: any) => [formatCurrency(Number(value) || 0), 'Net Worth']}
+                                    formatter={(value: any) => [format(Number(value) || 0), 'Net Worth']}
                                     labelFormatter={(label) => label ? new Date(label).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''}
                                 />
                                 <Area
@@ -391,7 +385,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                         itemStyle={{ fontSize: '12px' }}
                                         labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px' }}
                                         formatter={(value: any, name: any) => [
-                                            formatCurrency(Number(value) || 0),
+                                            format(Number(value) || 0),
                                             name === 'income' ? 'Income' : 'Expense'
                                         ]}
                                     />
@@ -418,7 +412,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                                 <Cell key={`cell-${index}`} fill={entry.category_color || COLORS[index % COLORS.length]} />
                                             ))}
                                         </Pie>
-                                        <Tooltip formatter={(val: any) => [formatCurrency(Number(val) || 0), 'Total']} />
+                                        <Tooltip formatter={(val: any) => [format(Number(val) || 0), 'Total']} />
                                     </PieChart>
                                 </ResponsiveContainer>
                             </div>
@@ -428,7 +422,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                             {categoryBreakdown.slice(0, 5).map((cat, idx) => (
                                 <div key={cat.category_id || idx} className="flex items-center justify-between p-2 border border-slate-200 bg-background">
                                     <span className="font-semibold text-slate-900 truncate mr-2">{cat.category_name}</span>
-                                    <span className="font-bold text-slate-900 tabular-nums shrink-0">{formatCurrency(cat.total)}</span>
+                                    <span className="font-bold text-slate-900 tabular-nums shrink-0">{format(cat.total)}</span>
                                 </div>
                             ))}
                         </div>
