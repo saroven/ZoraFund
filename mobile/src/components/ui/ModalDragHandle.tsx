@@ -3,6 +3,7 @@ import {
   Animated,
   Dimensions,
   PanResponder,
+  Platform,
   type PanResponderInstance,
   StyleSheet,
   View,
@@ -17,6 +18,9 @@ const DISMISS_DISTANCE = 100;
 const DISMISS_VELOCITY = 0.9;
 // Ignore tiny/diagonal movements so taps and horizontal swipes fall through.
 const DRAG_ACTIVATION = 8;
+// react-native-web has no native animated module — using the native driver
+// there logs "useNativeDriver is not supported..." on every gesture.
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 /**
  * Hook that drives pull-down-to-close for expo-router modal screens.
@@ -50,7 +54,7 @@ export function useSheetDragToClose(onClose: () => void): {
   const snapBack = () => {
     Animated.spring(dragY, {
       toValue: 0,
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
       tension: 260,
       friction: 26,
     }).start();
@@ -71,7 +75,7 @@ export function useSheetDragToClose(onClose: () => void): {
           Animated.timing(dragY, {
             toValue: Dimensions.get('window').height,
             duration: 180,
-            useNativeDriver: true,
+            useNativeDriver: USE_NATIVE_DRIVER,
           }).start(({ finished }) => {
             if (finished) finishClose();
           });
