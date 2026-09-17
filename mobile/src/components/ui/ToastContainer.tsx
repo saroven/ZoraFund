@@ -36,7 +36,7 @@ export function ToastContainer() {
         return <AlertTriangle size={18} color={colors.warning} />;
       case 'info':
       default:
-        return <Info size={18} color="#3b82f6" />;
+        return <Info size={18} color={colors.info} />;
     }
   };
 
@@ -50,7 +50,7 @@ export function ToastContainer() {
         return colors.warning;
       case 'info':
       default:
-        return '#3b82f6';
+        return colors.info;
     }
   };
 
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0c1322',
+    backgroundColor: colors.surfaceDeep,
     borderWidth: 1.5,
     borderRadius: 2,
     padding: 12,
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
   confirmCard: {
     width: '100%',
     maxWidth: 440,
-    backgroundColor: '#0c1322',
+    backgroundColor: colors.surfaceDeep,
     borderWidth: 2,
     borderColor: colors.borderStrong,
     borderRadius: 2,

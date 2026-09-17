@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textMuted },
-  chipTextActive: { color: "#FFFFFF" },
+  chipTextActive: { color: colors.white },
   buttonStack: { marginTop: 20, gap: 10 },
   deleteBtn: {
     flexDirection: 'row',

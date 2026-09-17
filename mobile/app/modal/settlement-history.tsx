@@ -32,6 +32,7 @@ import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
+import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
 import { formatDate } from '../../src/utils/dates';
@@ -457,7 +458,7 @@ const styles = StyleSheet.create({
   typeIconBox: {
     width: 54,
     height: 54,
-    borderRadius: 27,
+    borderRadius: radii.circle,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,

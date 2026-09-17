@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { ShieldCheck, ShieldAlert, ChevronRight } from 'lucide-react-native';
 import { Card } from '../ui/Card';
 import { colors } from '../../theme/colors';
+import { radii } from '../../theme/tokens';
 
 interface HealthScoreBadgeProps {
   score: number;
@@ -86,7 +87,7 @@ const styles = StyleSheet.create({
   iconContainer: {
     width: 44,
     height: 44,
-    borderRadius: 12,
+    borderRadius: radii.sharp,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -113,12 +114,12 @@ const styles = StyleSheet.create({
   gradePill: {
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: radii.sharp,
     marginTop: 2,
   },
   gradeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#090D16',
+    color: colors.textInverse,
   },
 });

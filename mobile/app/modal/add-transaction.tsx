@@ -355,7 +355,7 @@ export default function AddTransactionModal() {
             style={[styles.typeButton, type === 'expense' ? styles.typeButtonExpense : null]}
             onPress={() => setType('expense')}
           >
-            <ArrowUpRight size={14} color={type === 'expense' ? '#FFFFFF' : colors.textSecondary} />
+            <ArrowUpRight size={14} color={type === 'expense' ? colors.white : colors.textSecondary} />
             <Text style={[styles.typeText, type === 'expense' ? styles.typeTextActive : null]}>
               EXPENSE
             </Text>
@@ -365,7 +365,7 @@ export default function AddTransactionModal() {
             style={[styles.typeButton, type === 'income' ? styles.typeButtonIncome : null]}
             onPress={() => setType('income')}
           >
-            <ArrowDownLeft size={14} color={type === 'income' ? '#FFFFFF' : colors.textSecondary} />
+            <ArrowDownLeft size={14} color={type === 'income' ? colors.white : colors.textSecondary} />
             <Text style={[styles.typeText, type === 'income' ? styles.typeTextActive : null]}>
               INCOME
             </Text>
@@ -375,7 +375,7 @@ export default function AddTransactionModal() {
             style={[styles.typeButton, type === 'transfer' ? styles.typeButtonTransfer : null]}
             onPress={() => setType('transfer')}
           >
-            <ArrowLeftRight size={14} color={type === 'transfer' ? '#FFFFFF' : colors.textSecondary} />
+            <ArrowLeftRight size={14} color={type === 'transfer' ? colors.white : colors.textSecondary} />
             <Text style={[styles.typeText, type === 'transfer' ? styles.typeTextActive : null]}>
               TRANSFER
             </Text>
@@ -735,7 +735,7 @@ export default function AddTransactionModal() {
                 value={isRecurring}
                 onValueChange={setIsRecurring}
                 trackColor={{ false: colors.border, true: colors.primary }}
-                thumbColor="#FFFFFF"
+                thumbColor={colors.white}
               />
             </View>
           </View>
@@ -958,7 +958,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   typeTextActive: {
-    color: '#FFFFFF',
+    color: colors.white,
   },
   amountContainer: {
     flexDirection: 'row',
@@ -1005,7 +1005,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   pillTextActive: {
-    color: '#090D16',
+    color: colors.textInverse,
     fontWeight: '700',
   },
   dropdownTrigger: {
@@ -1270,7 +1270,7 @@ const styles = StyleSheet.create({
   createAccountLinkText: {
     ...typography.monoPrimary.label,
     fontSize: 11,
-    color: '#090D16',
+    color: colors.textInverse,
   },
   noAccountBox: {
     backgroundColor: `${colors.warning}15`,
@@ -1309,7 +1309,7 @@ const styles = StyleSheet.create({
   createAccountBtnText: {
     ...typography.monoPrimary.label,
     fontSize: 11,
-    color: '#090D16',
+    color: colors.textInverse,
     fontWeight: '700',
   },
   receiptSection: {

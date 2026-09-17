@@ -86,7 +86,7 @@ export default function GoalsScreen() {
           accessibilityLabel="Add new savings goal"
           accessibilityRole="button"
         >
-          <Plus size={14} color="#090D16" strokeWidth={2.5} />
+          <Plus size={14} color={colors.textInverse} strokeWidth={2.5} />
           <Text style={styles.addBtnText}>ADD GOAL</Text>
         </TouchableOpacity>
       </View>
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   addBtnText: {
     ...typography.monoPrimary.label,
     fontSize: 10,
-    color: "#090D16",
+    color: colors.textInverse,
   },
   content: {
     padding: 16,

@@ -627,7 +627,7 @@ const styles = StyleSheet.create({
   },
   accountChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   accountChipText: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textMuted },
-  accountChipTextActive: { color: '#FFFFFF' },
+  accountChipTextActive: { color: colors.white },
   analyticsCard: {
     padding: 14,
     marginBottom: 16,

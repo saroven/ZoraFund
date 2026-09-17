@@ -15,6 +15,7 @@ import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useRegister } from '../../src/api/hooks/useAuth';
 import { colors } from '../../src/theme/colors';
+import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
 const CURRENCIES = [
@@ -257,7 +258,7 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   keyboardContainer: {
     flex: 1,
-    backgroundColor: '#070B12',
+    backgroundColor: colors.background,
   },
   scrollContent: {
     flexGrow: 1,
@@ -303,7 +304,7 @@ const styles = StyleSheet.create({
   },
   logoLetter: {
     ...typography.display.md,
-    color: '#070B12',
+    color: colors.textInverse,
     fontSize: 22,
     fontWeight: '900',
   },
@@ -397,10 +398,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: '#090D16',
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: '#1E293B',
-    borderRadius: 3,
+    borderColor: colors.border,
+    borderRadius: radii.sharp,
   },
   currencyPillActive: {
     backgroundColor: `${colors.primary}18`,
@@ -426,10 +427,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#1E293B',
-    borderRadius: 4,
+    borderColor: colors.border,
+    borderRadius: radii.sharp,
     paddingVertical: 14,
     marginBottom: 24,
   },

@@ -291,7 +291,7 @@ export default function AccountFormModal() {
             value={includeInNetWorth}
             onValueChange={setIncludeInNetWorth}
             trackColor={{ false: colors.border, true: colors.primary }}
-            thumbColor="#FFFFFF"
+            thumbColor={colors.white}
           />
         </View>
 
@@ -304,7 +304,7 @@ export default function AccountFormModal() {
             value={isActive}
             onValueChange={setIsActive}
             trackColor={{ false: colors.border, true: colors.primary }}
-            thumbColor="#FFFFFF"
+            thumbColor={colors.white}
           />
         </View>
 
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   typePillTextActive: {
-    color: '#FFFFFF',
+    color: colors.white,
   },
   switchRow: {
     flexDirection: 'row',

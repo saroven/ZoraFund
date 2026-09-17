@@ -465,7 +465,7 @@ export default function RecurringFormModal() {
             value={autoRecord}
             onValueChange={setAutoRecord}
             trackColor={{ false: colors.border, true: colors.primary }}
-            thumbColor="#FFFFFF"
+            thumbColor={colors.white}
           />
         </View>
 
@@ -543,7 +543,7 @@ const styles = StyleSheet.create({
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginRight: 8 },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textMuted },
-  chipTextActive: { color: "#FFFFFF" },
+  chipTextActive: { color: colors.white },
   switchRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

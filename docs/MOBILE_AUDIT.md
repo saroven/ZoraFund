@@ -115,10 +115,10 @@ Related: `docs/BUG_AUDIT.md` (backend), `docs/REMEDIATION_BACKLOG.md` (full-stac
 
 ## Medium — reliability / UX / maintainability
 
-### M1. Design-token drift (radius/shadow/spacing/hex) [ ]
-- Files: `mobile/src/components/ui/Button.tsx:78` (`radius:2`), `Card.tsx:57` (`radius:2`, “no shadows”) vs `mobile/app/(auth)/login.tsx:265,317,320,377,404`, `verify-email.tsx:308,339,354,404`, `HeroBalanceCard.tsx:146,284,292`, `AnalyticsSegmentHub.tsx:106,117`, `ToastContainer.tsx:234` (`boxShadow+elevation:99999`), `transactions.tsx:519`
-- Cause: auth/verify/Hero use 4/6/8/12/16; `boxShadow` is web-only (iOS flat vs Android lifted). Field gaps 14/16/20 (`Input:56`, `Dropdown:154`, `DatePicker:296`). Raw hex `#3b82f6/#0c1322/#070B12` duplicates tokens.
-- Fix: lint radii to `2` (reserve `999` for dots); remove `boxShadow/elevation` except toast/dropdown `4-8`; tokenize `spacing.xs/sm/md/lg`, `borderWidth`, add `info/surfaceDeep` to `colors.ts`.
+### M1. Design-token drift (radius/shadow/spacing/hex) [x] (fixed 2026-09-17)
+- Files: `mobile/src/theme/tokens.ts` (new: `radii/sharp:2/circle:999`, `spacing`, `borderWidth`), `mobile/src/theme/colors.ts` (+`info/surfaceDeep/white/black`), 20 screens/components
+- Cause: auth/verify/Hero used 4/6/8/12/16; `boxShadow` is web-only (iOS flat vs Android lifted). Field gaps 14/16/20 (`Input:56`, `Dropdown:154`, `DatePicker:296`). Raw hex `#3b82f6/#0c1322/#070B12` duplicates tokens.
+- Fix applied: all radii linted to `radii.sharp` (2), `radii.circle` (999) for true dots/circulars (PIN dots, avatars, shutter, icon circles, glow blob — all render-identical); `boxShadow`/`elevation` removed from `verify-email`/`forgot-password`, kept only on toast + dropdown surfaces; raw hex deduped to tokens (`#FFFFFF`→`white`, `#070B12`→`background`, `#0F172A`→`surface`/`textInverse`, `#1E293B`→`border`, `#000000`→`black`/`textInverse`, `#3b82f6`→`info`, `#0c1322`→`surfaceDeep`, danger/primary dupes, rgba→`${color}XX` form). Verified: zero non-token radii outside the system (only `1` inner-fill rounding remains), zero stray hex outside intentional chart hues (`CategoryDistributionWidget` data palette) and shadow strings, `tsc` clean, 47 vitest tests pass.
 
 ### M2. `any` erosion + hand-rolled type drift [ ]
 - Files: `mobile/src/api/client.ts:31-48,49-62,115-123,175,227,307,335-337,497,506,863-869`, `mobile/src/services/syncWorker.ts:14,43,60,70`, `mobile/src/store/offlineQueueStore.ts:11,76`, `mobile/src/utils/queryPersister.ts:22`, `errorMessage.ts:5`, `receiptPicker.ts:99,132,139`, `storage.ts:4`, `database.ts:3`, plus `useAuth.ts:43`, `useAccounts.ts:128`, `useProfile.ts:15,34`, `useNotifications.ts:25`, `useTransactions.ts:47,61,63,122,130,176`, `DatePicker.tsx:26,74,195`, `Input.tsx:34`, `DebtCard.tsx:79`, `CategoryDistributionWidget.tsx:96`, `AnalyticsSegmentHub.tsx:35`, `TransactionItem.tsx:56,65`, `RecurringItem.tsx:58,63`

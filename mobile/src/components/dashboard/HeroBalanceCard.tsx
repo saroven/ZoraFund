@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Eye, EyeOff, Plus, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react-native';
 import { colors } from '../../theme/colors';
+import { radii } from '../../theme/tokens';
 import { typography } from '../../theme/typography';
 import { formatCurrency, getCurrencySymbol } from '../../utils/currency';
 
@@ -121,7 +122,7 @@ export function HeroBalanceCard({
           onPress={() => router.push('/modal/add-transaction')}
           activeOpacity={0.8}
         >
-          <Plus size={15} color="#FFFFFF" />
+          <Plus size={15} color={colors.white} />
           <Text style={styles.actionBtnPrimaryText}>RECORD ENTRY</Text>
         </TouchableOpacity>
 
@@ -143,7 +144,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
-    borderRadius: 8,
+    borderRadius: radii.sharp,
     padding: 18,
     position: 'relative',
     overflow: 'hidden',
@@ -281,12 +282,12 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: colors.primary,
     paddingVertical: 12,
-    borderRadius: 4,
+    borderRadius: radii.sharp,
   },
   actionBtnPrimaryText: {
     ...typography.monoPrimary.label,
     fontSize: 11,
-    color: '#FFFFFF',
+    color: colors.white,
     fontWeight: '800',
   },
   actionBtnSecondary: {
@@ -299,7 +300,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: `${colors.primary}40`,
     paddingVertical: 12,
-    borderRadius: 4,
+    borderRadius: radii.sharp,
   },
   actionBtnSecondaryText: {
     ...typography.monoPrimary.label,

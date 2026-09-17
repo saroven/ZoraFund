@@ -13,7 +13,7 @@ export function OfflineBanner() {
 
   return (
     <View style={styles.banner}>
-      <WifiOff color="#FFFFFF" size={16} />
+      <WifiOff color={colors.white} size={16} />
       <Text style={styles.text}>Offline Mode: Changes will sync when reconnected</Text>
     </View>
   );
@@ -30,7 +30,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   text: {
-    color: '#0F172A',
+    color: colors.textInverse,
     fontSize: 12,
     fontWeight: '700',
   },

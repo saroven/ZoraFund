@@ -12,6 +12,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { X, Camera, RotateCcw, Check } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
+import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
 
@@ -114,7 +115,7 @@ export default function CameraCaptureModal() {
             <Text style={styles.secondaryBtnText}>RETAKE</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.primaryBtn} onPress={usePhoto} activeOpacity={0.8}>
-            <Check size={15} color="#FFFFFF" />
+            <Check size={15} color={colors.white} />
             <Text style={styles.primaryBtnText}>USE PHOTO</Text>
           </TouchableOpacity>
         </View>
@@ -148,7 +149,7 @@ export default function CameraCaptureModal() {
           accessibilityLabel="Capture photo"
         >
           {capturing ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
+            <ActivityIndicator size="small" color={colors.white} />
           ) : (
             <View style={styles.shutterInner} />
           )}
@@ -181,11 +182,11 @@ const styles = StyleSheet.create({
   viewfinder: {
     flex: 1,
     margin: 16,
-    borderRadius: 4,
+    borderRadius: radii.sharp,
     overflow: 'hidden',
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
-    backgroundColor: '#000000',
+    backgroundColor: colors.black,
   },
   camera: {
     flex: 1,
@@ -193,8 +194,8 @@ const styles = StyleSheet.create({
   preview: {
     flex: 1,
     margin: 16,
-    borderRadius: 4,
-    backgroundColor: '#000000',
+    borderRadius: radii.sharp,
+    backgroundColor: colors.black,
   },
   bottomBar: {
     flexDirection: 'row',
@@ -207,7 +208,7 @@ const styles = StyleSheet.create({
   shutter: {
     width: 72,
     height: 72,
-    borderRadius: 36,
+    borderRadius: radii.circle,
     borderWidth: 3,
     borderColor: colors.primary,
     alignItems: 'center',
@@ -220,7 +221,7 @@ const styles = StyleSheet.create({
   shutterInner: {
     width: 54,
     height: 54,
-    borderRadius: 27,
+    borderRadius: radii.circle,
     backgroundColor: colors.primary,
   },
   primaryBtn: {
@@ -231,12 +232,12 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: colors.primary,
     paddingVertical: 12,
-    borderRadius: 4,
+    borderRadius: radii.sharp,
   },
   primaryBtnText: {
     ...typography.monoPrimary.label,
     fontSize: 11,
-    color: '#FFFFFF',
+    color: colors.white,
     fontWeight: '800',
   },
   secondaryBtn: {
@@ -249,7 +250,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: `${colors.primary}40`,
     paddingVertical: 12,
-    borderRadius: 4,
+    borderRadius: radii.sharp,
   },
   secondaryBtnText: {
     ...typography.monoPrimary.label,

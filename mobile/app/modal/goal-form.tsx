@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   chipTextActive: {
-    color: '#FFFFFF',
+    color: colors.white,
   },
   buttonStack: { marginTop: 20, gap: 10 },
   deleteBtn: {

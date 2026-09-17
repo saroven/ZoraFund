@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   filterPillTextActive: {
-    color: '#FFFFFF',
+    color: colors.white,
     fontWeight: '700',
   },
 

@@ -14,6 +14,7 @@ import { Mail, CheckCircle2, AlertCircle, ArrowLeft, RefreshCw, ShieldCheck } fr
 import { useAuthStore } from '../../src/store/authStore';
 import { useVerifyEmail, useResendVerification } from '../../src/api/hooks/useAuth';
 import { colors } from '../../src/theme/colors';
+import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { OtpInput } from '../../src/components/ui/OtpInput';
@@ -148,14 +149,14 @@ export default function VerifyEmailScreen() {
           {/* Status Banners */}
           {errorMessage ? (
             <View style={styles.errorBox}>
-              <AlertCircle size={16} color="#EF4444" style={{ marginTop: 2 }} />
+              <AlertCircle size={16} color={colors.danger} style={{ marginTop: 2 }} />
               <Text style={styles.errorText}>{errorMessage}</Text>
             </View>
           ) : null}
 
           {successMessage ? (
             <View style={styles.successBox}>
-              <CheckCircle2 size={16} color="#10B981" style={{ marginTop: 2 }} />
+              <CheckCircle2 size={16} color={colors.primary} style={{ marginTop: 2 }} />
               <Text style={styles.successText}>{successMessage}</Text>
             </View>
           ) : null}
@@ -183,10 +184,10 @@ export default function VerifyEmailScreen() {
             activeOpacity={0.85}
           >
             {verifyMutation.isPending ? (
-              <ActivityIndicator color="#000000" size="small" />
+              <ActivityIndicator color={colors.textInverse} size="small" />
             ) : (
               <View style={styles.submitButtonContent}>
-                <ShieldCheck size={16} color="#000000" />
+                <ShieldCheck size={16} color={colors.textInverse} />
                 <Text style={styles.submitButtonText}>VERIFY & CONTINUE</Text>
               </View>
             )}
@@ -267,15 +268,13 @@ const styles = StyleSheet.create({
   logoBadge: {
     width: 44,
     height: 44,
-    borderRadius: 12,
-    backgroundColor: '#0F172A',
+    borderRadius: radii.sharp,
+    backgroundColor: colors.surface,
     borderWidth: 1.5,
-    borderColor: '#1E293B',
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
-    boxShadow: `0px 4px 8px ${colors.primary}33`,
-    elevation: 4,
   },
   logoText: {
     fontSize: 22,
@@ -304,47 +303,45 @@ const styles = StyleSheet.create({
     fontFamily: typography.mono,
   },
   card: {
-    backgroundColor: '#0F172A',
-    borderRadius: 16,
+    backgroundColor: colors.surface,
+    borderRadius: radii.sharp,
     borderWidth: 1.5,
-    borderColor: '#1E293B',
+    borderColor: colors.border,
     padding: 20,
-    boxShadow: '0px 8px 16px #00000066',
-    elevation: 8,
     width: '100%',
   },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+    backgroundColor: `${colors.danger}1A`,
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.3)',
-    borderRadius: 10,
+    borderColor: `${colors.danger}4D`,
+    borderRadius: radii.sharp,
     padding: 12,
     marginBottom: 20,
   },
   errorText: {
     flex: 1,
     fontSize: 12,
-    color: '#EF4444',
+    color: colors.danger,
     lineHeight: 18,
   },
   successBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+    backgroundColor: `${colors.primary}1A`,
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.3)',
-    borderRadius: 10,
+    borderColor: `${colors.primary}4D`,
+    borderRadius: radii.sharp,
     padding: 12,
     marginBottom: 20,
   },
   successText: {
     flex: 1,
     fontSize: 12,
-    color: '#10B981',
+    color: colors.primary,
     lineHeight: 18,
   },
   inputLabel: {
@@ -377,7 +374,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.mono,
     fontSize: 12,
     fontWeight: '800',
-    color: '#000000',
+    color: colors.textInverse,
     letterSpacing: 1,
   },
   resendRow: {

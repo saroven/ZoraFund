@@ -15,6 +15,7 @@ import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useLogin } from '../../src/api/hooks/useAuth';
 import { colors } from '../../src/theme/colors';
+import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
 export default function LoginScreen() {
@@ -230,7 +231,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   keyboardContainer: {
     flex: 1,
-    backgroundColor: '#070B12',
+    backgroundColor: colors.background,
   },
   scrollContent: {
     flexGrow: 1,
@@ -246,7 +247,7 @@ const styles = StyleSheet.create({
     marginLeft: -150,
     width: 300,
     height: 240,
-    borderRadius: 150,
+    borderRadius: radii.circle,
     backgroundColor: `${colors.primary}12`,
   },
 
@@ -269,7 +270,7 @@ const styles = StyleSheet.create({
   },
   logoLetter: {
     ...typography.display.md,
-    color: '#070B12',
+    color: colors.textInverse,
     fontSize: 24,
     fontWeight: '900',
   },
@@ -373,7 +374,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    borderRadius: 4,
+    borderRadius: radii.sharp,
     borderWidth: 1,
   },
   devFillBtnPro: {
@@ -397,10 +398,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#1E293B',
-    borderRadius: 4,
+    borderColor: colors.border,
+    borderRadius: radii.sharp,
     paddingVertical: 14,
     marginBottom: 24,
   },

@@ -13,6 +13,7 @@ import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from "../../src/theme/colors";
+import { radii } from "../../src/theme/tokens";
 import { useToastStore } from "../../src/store/toastStore";
 
 const CURRENCIES = ["BDT", "USD", "EUR", "GBP", "INR", "SGD", "AED"];
@@ -137,11 +138,11 @@ const styles = StyleSheet.create({
   form: { padding: 20, paddingBottom: 60 },
   label: { fontSize: 13, fontWeight: "600", color: colors.textSecondary, marginBottom: 8, marginTop: 4 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 20 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radii.sharp, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontSize: 13, fontWeight: "600", color: colors.textMuted },
-  chipTextActive: { color: "#090D16" },
-  readonlyField: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 14, marginBottom: 12, backgroundColor: colors.surfaceElevated },
+  chipTextActive: { color: colors.textInverse },
+  readonlyField: { borderWidth: 1, borderColor: colors.border, borderRadius: radii.sharp, padding: 14, marginBottom: 12, backgroundColor: colors.surfaceElevated },
   readonlyLabel: { fontSize: 11, color: colors.textMuted, marginBottom: 2 },
   readonlyValue: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
 });

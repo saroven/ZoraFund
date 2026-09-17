@@ -276,7 +276,7 @@ export default function MoreScreen() {
                   value={isBiometricsEnabled}
                   onValueChange={(val) => setBiometricsEnabled(val)}
                   trackColor={{ false: colors.border, true: colors.primary }}
-                  thumbColor="#FFFFFF"
+                  thumbColor={colors.white}
                 />
               </View>
 
@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
     marginLeft: 54,
   },
   deleteConfirmCard: {
-    backgroundColor: '#1E1218',
+    backgroundColor: `${colors.danger}15`,
     borderWidth: 1.5,
     borderColor: `${colors.danger}60`,
     marginBottom: 16,

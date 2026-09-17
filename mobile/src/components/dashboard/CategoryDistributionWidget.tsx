@@ -18,7 +18,7 @@ interface DisplaySlice {
   color: string;
 }
 
-const DEFAULT_COLORS = [colors.primary, '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4'];
+const DEFAULT_COLORS = [colors.primary, '#8b5cf6', '#ec4899', colors.warning, colors.primary, '#06b6d4'];
 
 export function CategoryDistributionWidget({
   items = [],

@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Link, Stack } from 'expo-router';
 import { colors } from '../src/theme/colors';
+import { radii } from '../src/theme/tokens';
 
 export default function NotFoundScreen() {
   return (
@@ -43,7 +44,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 20,
     backgroundColor: colors.surface,
-    borderRadius: 8,
+    borderRadius: radii.sharp,
   },
   linkText: {
     fontSize: 14,

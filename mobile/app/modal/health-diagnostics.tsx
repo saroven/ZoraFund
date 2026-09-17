@@ -16,6 +16,7 @@ import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
+import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
 export default function HealthDiagnosticsModal() {
@@ -222,7 +223,7 @@ const styles = StyleSheet.create({
   emptyIconContainer: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: radii.circle,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -239,7 +240,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     paddingHorizontal: 12,
     paddingVertical: 4,
-    borderRadius: 6,
+    borderRadius: radii.sharp,
     borderWidth: 1,
     borderColor: colors.border,
     marginTop: 6,
@@ -337,21 +338,21 @@ const styles = StyleSheet.create({
   },
   progressBarBackground: {
     height: 6,
-    borderRadius: 3,
+    borderRadius: radii.sharp,
     backgroundColor: colors.background,
     overflow: 'hidden',
     marginBottom: 12,
   },
   progressBarFill: {
     height: '100%',
-    borderRadius: 3,
+    borderRadius: radii.sharp,
   },
   recBox: {
     flexDirection: 'row',
     gap: 8,
     backgroundColor: colors.surface,
     padding: 10,
-    borderRadius: 8,
+    borderRadius: radii.sharp,
     borderWidth: 1,
     borderColor: colors.border,
   },

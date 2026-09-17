@@ -22,6 +22,7 @@ import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
+import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 import { formatDate } from '../../src/utils/dates';
 import { useToastStore } from '../../src/store/toastStore';
@@ -294,7 +295,7 @@ const styles = StyleSheet.create({
     backgroundColor: `${colors.primary}25`,
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: radii.sharp,
     borderWidth: 1,
     borderColor: `${colors.primary}50`,
   },
@@ -324,7 +325,7 @@ const styles = StyleSheet.create({
   tab: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: radii.sharp,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
@@ -339,7 +340,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   tabTextActive: {
-    color: '#090D16',
+    color: colors.textInverse,
     fontWeight: '800',
   },
   listContent: {
@@ -365,7 +366,7 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: radii.sharp,
     borderWidth: 1,
   },
   badgeText: {
@@ -381,7 +382,7 @@ const styles = StyleSheet.create({
   unreadDot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: radii.circle,
     backgroundColor: colors.primary,
   },
   title: {
@@ -413,7 +414,7 @@ const styles = StyleSheet.create({
   emptyIconCircle: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: radii.circle,
     backgroundColor: `${colors.primary}20`,
     borderWidth: 1,
     borderColor: `${colors.primary}40`,

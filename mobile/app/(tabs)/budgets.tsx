@@ -58,7 +58,7 @@ export default function BudgetsScreen() {
           accessibilityLabel="Add new budget"
           accessibilityRole="button"
         >
-          <Plus size={14} color="#090D16" strokeWidth={2.5} />
+          <Plus size={14} color={colors.textInverse} strokeWidth={2.5} />
           <Text style={styles.addButtonText}>ADD BUDGET</Text>
         </TouchableOpacity>
       </View>
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   addButtonText: {
     ...typography.monoPrimary.label,
     fontSize: 10,
-    color: '#090D16',
+    color: colors.textInverse,
   },
   listContent: {
     padding: 16,

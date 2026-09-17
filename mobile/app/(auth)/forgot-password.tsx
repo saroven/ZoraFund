@@ -16,6 +16,7 @@ import { OtpInput } from '../../src/components/ui/OtpInput';
 import { useForgotPassword, useResetPassword } from '../../src/api/hooks/useAuth';
 import { useToastStore } from '../../src/store/toastStore';
 import { colors } from '../../src/theme/colors';
+import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
 export default function ForgotPasswordScreen() {
@@ -148,7 +149,7 @@ export default function ForgotPasswordScreen() {
         {/* Brand Header */}
         <View style={styles.brandHeader}>
           <View style={styles.logoBadge}>
-            <KeyRound size={22} color="#070B12" />
+            <KeyRound size={22} color={colors.textInverse} />
           </View>
           <View>
             <Text style={styles.appName}>ZoraFund</Text>
@@ -285,7 +286,7 @@ export default function ForgotPasswordScreen() {
 const styles = StyleSheet.create({
   keyboardContainer: {
     flex: 1,
-    backgroundColor: '#070B12',
+    backgroundColor: colors.background,
   },
   scrollContent: {
     flexGrow: 1,
@@ -325,9 +326,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 4,
-    boxShadow: `0px 4px 8px ${colors.primary}59`,
-    elevation: 8,
+    borderRadius: radii.sharp,
   },
   appName: {
     ...typography.display.md,
@@ -419,10 +418,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#1E293B',
-    borderRadius: 4,
+    borderColor: colors.border,
+    borderRadius: radii.sharp,
     paddingVertical: 14,
     marginBottom: 24,
   },

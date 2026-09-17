@@ -23,6 +23,7 @@ import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { useToastStore } from '../../src/store/toastStore';
 import { colors } from '../../src/theme/colors';
+import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 import { formatDate } from '../../src/utils/dates';
 
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
     backgroundColor: `${colors.primary}25`,
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: radii.sharp,
     borderWidth: 1,
     borderColor: `${colors.primary}50`,
   },
@@ -300,7 +301,7 @@ const styles = StyleSheet.create({
   iconBox: {
     width: 40,
     height: 40,
-    borderRadius: 10,
+    borderRadius: radii.sharp,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -328,7 +329,7 @@ const styles = StyleSheet.create({
   dot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: radii.circle,
     backgroundColor: colors.primary,
   },
   message: {
@@ -364,7 +365,7 @@ const styles = StyleSheet.create({
   emptyIconCircle: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: radii.circle,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,

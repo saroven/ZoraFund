@@ -6,6 +6,7 @@ import { CashflowComparisonChart } from './CashflowComparisonChart';
 import { CategoryDistributionWidget } from './CategoryDistributionWidget';
 import type { CategoryBreakdownItem } from '../../api/client';
 import { colors } from '../../theme/colors';
+import { radii } from '../../theme/tokens';
 import { typography } from '../../theme/typography';
 
 interface AnalyticsSegmentHubProps {
@@ -52,7 +53,7 @@ export function AnalyticsSegmentHub({
               onPress={() => setActiveTab(t.id)}
               activeOpacity={0.8}
             >
-              <Icon size={13} color={isActive ? '#FFFFFF' : colors.textMuted} />
+              <Icon size={13} color={isActive ? colors.white : colors.textMuted} />
               <Text style={[styles.segmentTabText, isActive && styles.segmentTabTextActive]}>
                 {t.label}
               </Text>
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
-    borderRadius: 6,
+    borderRadius: radii.sharp,
     padding: 3,
     gap: 4,
   },
@@ -114,7 +115,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
     paddingVertical: 8,
-    borderRadius: 4,
+    borderRadius: radii.sharp,
   },
   segmentTabActive: {
     backgroundColor: colors.primary,
@@ -125,7 +126,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   segmentTabTextActive: {
-    color: '#FFFFFF',
+    color: colors.white,
     fontWeight: '800',
   },
   bodyContainer: {

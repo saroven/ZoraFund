@@ -611,7 +611,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   filterPillTextActive: {
-    color: '#FFFFFF',
+    color: colors.white,
     fontWeight: '700',
   },
   listContent: { padding: 16, paddingBottom: TAB_SCROLL_PADDING_BOTTOM },

@@ -48,6 +48,7 @@ import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
+import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
 import { formatDate } from '../../src/utils/dates';
@@ -384,7 +385,7 @@ export default function TransactionDetailModal() {
                     resizeMode="cover"
                   />
                   <View style={styles.zoomBadge}>
-                    <Maximize2 size={11} color="#FFFFFF" />
+                    <Maximize2 size={11} color={colors.white} />
                     <Text style={styles.zoomBadgeText}>TAP TO ENLARGE</Text>
                   </View>
                 </View>
@@ -445,7 +446,7 @@ export default function TransactionDetailModal() {
                   onPress={() => setPreviewVisible(false)}
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >
-                  <X size={22} color="#FFFFFF" />
+                  <X size={22} color={colors.white} />
                 </TouchableOpacity>
               </View>
               <View style={styles.previewImageContainer}>
@@ -496,7 +497,7 @@ const styles = StyleSheet.create({
   typeIconBox: {
     width: 54,
     height: 54,
-    borderRadius: 27,
+    borderRadius: radii.circle,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
@@ -655,7 +656,7 @@ const styles = StyleSheet.create({
   zoomBadgeText: {
     ...typography.monoPrimary.tiny,
     fontSize: 9,
-    color: '#FFFFFF',
+    color: colors.white,
     fontWeight: '700',
   },
   pdfBox: {
@@ -757,7 +758,7 @@ const styles = StyleSheet.create({
   previewModalTitle: {
     ...typography.monoPrimary.label,
     fontSize: 12,
-    color: '#FFFFFF',
+    color: colors.white,
   },
   previewImageContainer: {
     flex: 1,

@@ -12,6 +12,7 @@ import {
 import { Shield, Fingerprint, Lock, KeyRound, Settings, Delete } from 'lucide-react-native';
 import { useSecurityStore } from '../../store/securityStore';
 import { colors } from '../../theme/colors';
+import { radii } from '../../theme/tokens';
 import { typography } from '../../theme/typography';
 
 export function AppLockScreen() {
@@ -248,7 +249,7 @@ const styles = StyleSheet.create({
   pinDot: {
     width: 14,
     height: 14,
-    borderRadius: 7,
+    borderRadius: radii.circle,
     borderWidth: 2,
     borderColor: colors.borderStrong,
     backgroundColor: colors.surface,

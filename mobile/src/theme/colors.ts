@@ -7,6 +7,7 @@ export const colors = {
   background:      '#090D16',   // deepest page bg
   surface:         '#0F172A',   // card bg — matches web's off-white concept, dark equivalent
   surfaceElevated: '#1E293B',   // elevated card / sheet bg
+  surfaceDeep:     '#0C1322',   // deepest elevated surface (toast cards, overlays)
   surfaceInverse:  '#F8FAFC',   // used for inverse (light) elements e.g. FAB icon bg
 
   // ── Borders ───────────────────────────────────────────────────────
@@ -47,6 +48,11 @@ export const colors = {
   textSecondary: '#94A3B8',   // slate-400
   textMuted:     '#64748B',   // slate-500
   textInverse:   '#0F172A',   // slate-900 — for use on light backgrounds
+
+  // ── Monochrome + info ─────────────────────────────────────────────
+  white: '#FFFFFF',
+  black: '#000000',
+  info:  '#3B82F6',   // blue — informational accents (toast info icon)
 } as const;
 
 export type Colors = typeof colors;
