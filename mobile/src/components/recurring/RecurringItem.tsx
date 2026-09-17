@@ -27,7 +27,7 @@ const FREQ_LABELS: Record<string, string> = {
 };
 
 export function RecurringItem({ item, currency, isLast, onEdit, onDelete, onHistory, onSettle }: RecurringItemProps) {
-  const { formatWith, resolveCurrency } = useCurrency();
+  const { format, resolveCurrency } = useCurrency();
   const itemCurrency = resolveCurrency(currency || item.currency || item.account?.currency);
   const amount = Number(item.amount ?? 0);
   const type = item.type || 'expense';
@@ -119,7 +119,7 @@ export function RecurringItem({ item, currency, isLast, onEdit, onDelete, onHist
 
         <View style={styles.rightInfo}>
           <Text style={[styles.amount, { color: amountColor }]}>
-            {prefix}{formatWith(amount, itemCurrency)}
+            {prefix}{format(amount, itemCurrency)}
           </Text>
           {item.account?.name ? (
             <Text style={styles.account} numberOfLines={1}>{item.account.name}</Text>

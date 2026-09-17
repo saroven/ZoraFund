@@ -51,7 +51,7 @@ describe('useCurrency hook', () => {
 
     const currencyState = useCurrency();
     expect(currencyState.format(100)).toContain('$');
-    const eurFormatted = currencyState.formatWith(100, 'EUR');
+    const eurFormatted = currencyState.format(100, 'EUR');
     expect(eurFormatted).toContain('€');
   });
 

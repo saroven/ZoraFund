@@ -15,7 +15,7 @@ interface DebtItemProps {
 }
 
 export function DebtItem({ item, currency, isLast, onPress }: DebtItemProps) {
-  const { formatWith, resolveCurrency } = useCurrency();
+  const { format, resolveCurrency } = useCurrency();
   const debtCurrency = resolveCurrency(currency || item.currency || item.account?.currency);
   const amount = Number(item.minimum_payment ?? 0);
   const days = item.days_until_due;
@@ -65,7 +65,7 @@ export function DebtItem({ item, currency, isLast, onPress }: DebtItemProps) {
       <View style={styles.rightGroup}>
         <View style={styles.rightInfo}>
           <Text style={[styles.amount, { color: colors.expense }]}>
-            -{formatWith(amount, debtCurrency)}
+            -{format(amount, debtCurrency)}
           </Text>
           {item.lender ? (
             <Text style={styles.lender} numberOfLines={1}>{item.lender}</Text>

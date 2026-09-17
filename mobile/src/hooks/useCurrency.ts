@@ -40,19 +40,6 @@ export function useCurrency() {
       return formatCurrency(val, activeCode, activeLocale, fallback);
     },
     /**
-     * Alias to `format` for backward compatibility or explicit intention.
-     */
-    formatWith: (
-      val: number | string | null | undefined,
-      overrideCurrency?: string | null,
-      customLocale?: string,
-      fallback?: string
-    ) => {
-      const activeCode = overrideCurrency || currency;
-      const activeLocale = customLocale || getCurrencyConfig(activeCode).locale;
-      return formatCurrency(val, activeCode, activeLocale, fallback);
-    },
-    /**
      * Formats an amount in compact notation (e.g. ৳ 1.5L or $ 2.5M).
      */
     formatCompact: (val: number | string | null | undefined, overrideCurrency?: string | null) =>

@@ -56,7 +56,7 @@ import { getErrorMessage } from '../../src/utils/errorMessage';
 export default function TransactionDetailModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { formatWith, resolveCurrency } = useCurrency();
+  const { format, resolveCurrency } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { hasFeature } = useEntitlements();
   const canUploadReceipt = hasFeature('receipt_upload');
@@ -230,7 +230,7 @@ export default function TransactionDetailModal() {
           </View>
 
           <Text style={[styles.amountText, { color: amountColor }]}>
-            {prefix}{formatWith(transaction.amount || 0, resolveCurrency(transaction.currency || transaction.account?.currency))}
+            {prefix}{format(transaction.amount || 0, resolveCurrency(transaction.currency || transaction.account?.currency))}
           </Text>
 
           <Text style={styles.descriptionText}>

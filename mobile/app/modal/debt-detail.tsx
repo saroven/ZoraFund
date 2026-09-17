@@ -37,14 +37,14 @@ import { useToastStore } from '../../src/store/toastStore';
 export default function DebtDetailModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { formatWith, resolveCurrency } = useCurrency();
+  const { format: formatBase, resolveCurrency } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentAccountId, setPaymentAccountId] = useState('');
 
   const { data: debt, isLoading } = useDebt(id);
   const debtCurrency = resolveCurrency(debt?.currency || debt?.account?.currency);
-  const format = (val: number | string | null | undefined) => formatWith(val, debtCurrency);
+  const format = (val: number | string | null | undefined) => formatBase(val, debtCurrency);
   const { data: accountsData } = useAccounts();
   const accounts = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
 

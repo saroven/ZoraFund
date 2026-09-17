@@ -27,7 +27,7 @@ import { getErrorMessage } from '../../src/utils/errorMessage';
 export default function AccountsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { format, formatWith, resolveCurrency } = useCurrency();
+  const { format, resolveCurrency } = useCurrency();
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
   const { data, isLoading, refetch, isRefetching } = useAccounts();
   const deleteMutation = useDeleteAccount();
@@ -357,7 +357,7 @@ export default function AccountsScreen() {
                             { color: (item.balance || 0) < 0 ? colors.danger : colors.textPrimary },
                           ]}
                         >
-                          {formatWith(item.balance || 0, item.currency)}
+                          {format(item.balance || 0, item.currency)}
                         </Text>
                         <Text style={styles.currencyTag}>{resolveCurrency(item.currency)}</Text>
                       </View>

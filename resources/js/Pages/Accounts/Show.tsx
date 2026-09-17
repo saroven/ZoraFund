@@ -58,7 +58,7 @@ interface Props {
 }
 
 export default function Show({ account, transactions }: Props) {
-    const { currency, format, formatWith, formatCompact } = useCurrency();
+    const { currency, format, formatCompact } = useCurrency();
     const recentTransactions: Transaction[] = Array.isArray(transactions)
         ? transactions
         : (transactions?.data ?? account.transactions ?? []);
@@ -142,7 +142,7 @@ export default function Show({ account, transactions }: Props) {
                                 </div>
                                 <div className="text-left sm:text-right font-mono">
                                     <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">Available Balance</p>
-                                    <h2 className="text-3xl font-bold text-slate-900 mt-1 tabular-nums">{formatWith(account.balance, account.currency)}</h2>
+                                    <h2 className="text-3xl font-bold text-slate-900 mt-1 tabular-nums">{format(account.balance, account.currency)}</h2>
                                 </div>
                             </div>
 

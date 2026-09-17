@@ -52,7 +52,7 @@ interface Props {
 }
 
 export default function Index({ accounts = [], trashedAccounts = [], summary = [], netWorth = 0 }: Props) {
-    const { currency, symbol, format, formatWith } = useCurrency();
+    const { currency, symbol, format } = useCurrency();
     const { url, subscription } = usePage().props as any;
     const maxAccounts = subscription?.entitlements?.max_accounts ?? -1;
     const isLimitReached = maxAccounts !== -1 && accounts.length >= maxAccounts;
@@ -278,7 +278,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
             align: 'right',
             render: (acc) => (
                 <span className="text-xs font-mono font-bold tabular-nums text-slate-900">
-                    {formatWith(acc.balance, acc.currency)}
+                    {format(acc.balance, acc.currency)}
                 </span>
             )
         },

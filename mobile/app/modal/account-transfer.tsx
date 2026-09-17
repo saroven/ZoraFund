@@ -33,7 +33,7 @@ import { useToastStore } from '../../src/store/toastStore';
 export default function AccountTransferModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { formatWith } = useCurrency();
+  const { format } = useCurrency();
   const { data: accountsData, isLoading: isLoadingAccounts } = useAccounts();
   const createTxMutation = useCreateTransaction();
 
@@ -44,6 +44,7 @@ export default function AccountTransferModal() {
   const [amount, setAmount] = useState<string>('');
   const [transferDate, setTransferDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [description, setDescription] = useState<string>('');
+
   const [activePickerModal, setActivePickerModal] = useState<'from' | 'to' | null>(null);
 
   // Pre-select initial source and destination accounts
@@ -57,38 +58,35 @@ export default function AccountTransferModal() {
   const fromAccount = accounts.find((a) => a.id === fromAccountId);
   const toAccount = accounts.find((a) => a.id === toAccountId);
 
-  const transferVal = Number(amount);
-  const isValidAmount = !isNaN(transferVal) && transferVal > 0;
-
   const fromBalanceNum = Number(fromAccount?.balance || 0);
   const toBalanceNum = Number(toAccount?.balance || 0);
+  const transferVal = Number(amount) || 0;
 
-  const fromNewBalance = fromBalanceNum - (isValidAmount ? transferVal : 0);
-  const toNewBalance = toBalanceNum + (isValidAmount ? transferVal : 0);
+  const fromNewBalance = fromBalanceNum - transferVal;
+  const toNewBalance = toBalanceNum + transferVal;
 
-  const isInsufficient = isValidAmount && transferVal > fromBalanceNum;
+  const isValidAmount = transferVal > 0;
+  const isInsufficient = fromAccount && transferVal > fromBalanceNum;
 
-  const handleQuickPreset = (presetVal: number) => {
-    const currentVal = Number(amount) || 0;
-    setAmount(String(currentVal + presetVal));
+  const handleQuickPreset = (preset: number) => {
+    const current = Number(amount) || 0;
+    setAmount(String(current + preset));
   };
 
   const handleExecuteTransfer = () => {
     if (!fromAccountId || !toAccountId) {
       return Alert.alert('Validation Error', 'Please select both source and destination accounts.');
     }
-
     if (fromAccountId === toAccountId) {
-      return Alert.alert('Validation Error', 'Source and destination accounts must be different.');
+      return Alert.alert('Validation Error', 'Source and destination accounts must be distinct.');
     }
-
     if (!isValidAmount) {
       return Alert.alert('Validation Error', 'Please enter a valid transfer amount.');
     }
 
     const fromName = fromAccount?.name || 'Source Account';
     const toName = toAccount?.name || 'Destination Account';
-    const formattedAmountStr = formatWith(transferVal, fromAccount?.currency);
+    const formattedAmountStr = format(transferVal, fromAccount?.currency);
 
     useToastStore.getState().showConfirm({
       title: 'Confirm Transfer',
@@ -183,7 +181,7 @@ export default function AccountTransferModal() {
                   </Text>
                   <Text style={styles.dropdownSubtext}>
                     {fromAccount
-                      ? `${fromAccount.provider || (fromAccount.type ? fromAccount.type.toUpperCase() : 'ACCOUNT')} • Balance: ${formatWith(fromBalanceNum, fromAccount.currency)}`
+                      ? `${fromAccount.provider || (fromAccount.type ? fromAccount.type.toUpperCase() : 'ACCOUNT')} • Balance: ${format(fromBalanceNum, fromAccount.currency)}`
                       : 'Tap to select account'}
                   </Text>
                 </View>
@@ -212,7 +210,7 @@ export default function AccountTransferModal() {
                   </Text>
                   <Text style={styles.dropdownSubtext}>
                     {toAccount
-                      ? `${toAccount.provider || (toAccount.type ? toAccount.type.toUpperCase() : 'ACCOUNT')} • Balance: ${formatWith(toBalanceNum, toAccount.currency)}`
+                      ? `${toAccount.provider || (toAccount.type ? toAccount.type.toUpperCase() : 'ACCOUNT')} • Balance: ${format(toBalanceNum, toAccount.currency)}`
                       : 'Tap to select account'}
                   </Text>
                 </View>
@@ -241,7 +239,7 @@ export default function AccountTransferModal() {
                   style={styles.presetChip}
                   onPress={() => handleQuickPreset(preset)}
                 >
-                  <Text style={styles.presetChipText}>+{formatWith(preset, fromAccount?.currency).replace('.00', '')}</Text>
+                  <Text style={styles.presetChipText}>+{format(preset, fromAccount?.currency).replace('.00', '')}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -271,11 +269,11 @@ export default function AccountTransferModal() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.previewLabel}>SOURCE ({fromAccount.name})</Text>
                   <Text style={[styles.previewBalance, { color: fromNewBalance < 0 ? colors.danger : colors.textPrimary }]}>
-                    {formatWith(fromNewBalance, fromAccount.currency)}
+                    {format(fromNewBalance, fromAccount.currency)}
                   </Text>
                 </View>
                 <View style={styles.previewArrowBox}>
-                  <Text style={styles.previewDiffText}>-{formatWith(transferVal, fromAccount.currency)}</Text>
+                  <Text style={styles.previewDiffText}>-{format(transferVal, fromAccount.currency)}</Text>
                 </View>
               </View>
 
@@ -285,11 +283,11 @@ export default function AccountTransferModal() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.previewLabel}>DESTINATION ({toAccount.name})</Text>
                   <Text style={[styles.previewBalance, { color: colors.primary }]}>
-                    {formatWith(toNewBalance, toAccount.currency)}
+                    {format(toNewBalance, toAccount.currency)}
                   </Text>
                 </View>
                 <View style={styles.previewArrowBox}>
-                  <Text style={[styles.previewDiffText, { color: colors.primary }]}>+{formatWith(transferVal, toAccount.currency)}</Text>
+                  <Text style={[styles.previewDiffText, { color: colors.primary }]}>+{format(transferVal, toAccount.currency)}</Text>
                 </View>
               </View>
 
@@ -365,7 +363,7 @@ export default function AccountTransferModal() {
                             {acc.name}
                           </Text>
                           <Text style={styles.pickerItemSubtext}>
-                            {acc.provider || acc.type?.toUpperCase()} • Balance: {formatWith(Number(acc.balance || 0), acc.currency)}
+                            {acc.provider || acc.type?.toUpperCase()} • Balance: {format(Number(acc.balance || 0), acc.currency)}
                           </Text>
                         </View>
                       </View>

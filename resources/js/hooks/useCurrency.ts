@@ -29,7 +29,6 @@ export function useCurrency() {
         compact: config.compact,
         config,
         format,
-        formatWith: format, // alias so code using either works seamlessly
         formatCompact: (val: number | string | null | undefined, currencyCode?: string) =>
             formatCompactNumber(val, currencyCode || currency),
         formatNullable: (val: number | string | null | undefined, fallback?: string, currencyCode?: string) =>

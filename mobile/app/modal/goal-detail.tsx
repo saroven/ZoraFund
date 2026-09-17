@@ -38,14 +38,14 @@ import { useToastStore } from '../../src/store/toastStore';
 export default function GoalDetailModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { formatWith, resolveCurrency } = useCurrency();
+  const { format: formatBase, resolveCurrency } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [depositAmount, setDepositAmount] = useState('');
   const [depositAccountId, setDepositAccountId] = useState('');
 
   const { data: goal, isLoading } = useGoal(id);
   const goalCurrency = resolveCurrency(goal?.currency || goal?.account?.currency);
-  const format = (val: number | string | null | undefined) => formatWith(val, goalCurrency);
+  const format = (val: number | string | null | undefined) => formatBase(val, goalCurrency);
   const { data: accountsData } = useAccounts();
   const accounts = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
 
