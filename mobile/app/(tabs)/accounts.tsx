@@ -220,17 +220,19 @@ export default function AccountsScreen() {
               </Card>
             ) : null
           }
-          renderItem={({ item, index }) => (
-            <AccountRow
-              account={item}
-              isLast={index === filteredAccounts.length - 1}
-              onPress={() => {
-                if (item.id) {
-                  router.push({ pathname: '/modal/account-detail', params: { id: item.id } });
-                }
-              }}
-              currency={currency}
-            />
+          renderItem={({ item }) => (
+            <Card style={styles.cardWrapper}>
+              <AccountRow
+                account={item}
+                isLast={true}
+                onPress={() => {
+                  if (item.id) {
+                    router.push({ pathname: '/modal/account-detail', params: { id: item.id } });
+                  }
+                }}
+                currency={currency}
+              />
+            </Card>
           )}
           ListEmptyComponent={
             <EmptyState
@@ -357,5 +359,10 @@ const styles = StyleSheet.create({
   legendItem: {
     ...typography.body.sm,
     fontSize: 11,
+  },
+  cardWrapper: {
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 2,
   },
 });

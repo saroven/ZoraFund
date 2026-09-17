@@ -18,6 +18,7 @@ import { useRouter } from 'expo-router';
 import { Plus, Search, X, Calendar, ChevronDown, Check } from 'lucide-react-native';
 import { useTransactions, useTransactionSummary, useTransactionTags } from '../../src/api/hooks/useTransactions';
 import { TransactionRow } from '../../src/components/ui/TransactionRow';
+import { Card } from '../../src/components/ui/Card';
 import { MoneyText } from '../../src/components/ui/MoneyText';
 import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useTheme } from '../../src/theme/useTheme';
@@ -410,17 +411,19 @@ export default function TransactionsScreen() {
               </View>
             ) : null
           }
-          renderItem={({ item, index }) => (
-            <TransactionRow
-              transaction={item}
-              isLast={index === items.length - 1}
-              onPress={() => {
-                if (item.id) {
-                  router.push({ pathname: '/modal/transaction-detail', params: { id: item.id } });
-                }
-              }}
-              currency={currency}
-            />
+          renderItem={({ item }) => (
+            <Card style={styles.cardWrapper}>
+              <TransactionRow
+                transaction={item}
+                isLast={true}
+                onPress={() => {
+                  if (item.id) {
+                    router.push({ pathname: '/modal/transaction-detail', params: { id: item.id } });
+                  }
+                }}
+                currency={currency}
+              />
+            </Card>
           )}
           onEndReached={() => {
             if (hasNextPage && !isFetchingNextPage) {
@@ -698,5 +701,10 @@ const styles = StyleSheet.create({
   dropdownItemText: {
     ...typography.body.md,
     fontSize: 14,
+  },
+  cardWrapper: {
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 2,
   },
 });

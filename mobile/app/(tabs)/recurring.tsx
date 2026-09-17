@@ -439,27 +439,18 @@ export default function RecurringScreen() {
               )}
             </>
           }
-          renderItem={({ item, index }) => (
-            <View
-              style={[
-                styles.recurringRowWrapper,
-                {
-                  backgroundColor: colors.surface,
-                  borderBottomColor: colors.borderSubtle,
-                },
-                index === filteredItems.length - 1 && { borderBottomWidth: 0 },
-              ]}
-            >
+          renderItem={({ item }) => (
+            <Card style={styles.cardWrapper}>
               <RecurringItem
                 item={item}
                 currency={currency}
-                isLast={index === filteredItems.length - 1}
+                isLast={true}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
                 onHistory={handleHistory}
                 onSettle={handleSettle}
               />
-            </View>
+            </Card>
           )}
           ListEmptyComponent={
             <EmptyState
@@ -718,8 +709,9 @@ const styles = StyleSheet.create({
   auditSubPaid: {
     ...typography.body.xs,
   },
-  recurringRowWrapper: {
+  cardWrapper: {
+    marginBottom: 8,
     paddingHorizontal: 12,
-    borderBottomWidth: 1,
+    paddingVertical: 2,
   },
 });

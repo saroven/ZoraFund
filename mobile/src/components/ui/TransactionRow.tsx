@@ -86,23 +86,13 @@ export function TransactionRow({
           ) : null}
         </View>
 
-        <View style={styles.metaRow}>
-          <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
-            {categoryName}
-          </Text>
-          <Text style={[styles.metaDot, { color: colors.textMuted }]}>·</Text>
-          <Text style={[styles.metaText, { color: colors.textMuted }]}>
-            {dateStr}
-          </Text>
+        <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+          {categoryName}
+          <Text style={{ color: colors.textMuted }}> · {dateStr}</Text>
           {transaction.account?.name ? (
-            <>
-              <Text style={[styles.metaDot, { color: colors.textMuted }]}>·</Text>
-              <Text style={[styles.metaText, { color: colors.textMuted }]} numberOfLines={1}>
-                {transaction.account.name}
-              </Text>
-            </>
+            <Text style={{ color: colors.textMuted }}> · {transaction.account.name}</Text>
           ) : null}
-        </View>
+        </Text>
 
         {isPendingSync ? (
           <View style={styles.offlineSyncRow}>

@@ -176,7 +176,7 @@ export default function BudgetsScreen() {
               </Card>
             ) : null
           }
-          renderItem={({ item, index }) => {
+          renderItem={({ item }) => {
             const spent = Number(item.spent_amount ?? 0);
             const limit = Number(item.budget_amount ?? 0);
             const hasBudget = limit > 0;
@@ -185,35 +185,27 @@ export default function BudgetsScreen() {
             const isOver = hasBudget ? spent > limit : isExplicitZero ? spent > 0 : false;
             const pct = hasBudget ? Math.round((spent / limit) * 100) : 0;
             const remaining = hasBudget ? Math.max(0, limit - spent) : 0;
-            const isLast = index === categories.length - 1;
 
             return (
-              <TouchableOpacity
-                style={[
-                  styles.budgetItemRow,
-                  {
-                    backgroundColor: colors.surface,
-                    borderBottomColor: colors.borderSubtle,
-                  },
-                  isLast && { borderBottomWidth: 0 },
-                ]}
-                onPress={() =>
-                  router.push({
-                    pathname: '/modal/budget-form',
-                    params: { id: item.id || '', category_id: item.category_id || '' },
-                  })
-                }
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel={`${item.category_name || 'Category'} budget: ${
-                  hasBudget
-                    ? `${spent} of ${limit}, ${isOver ? 'over budget' : `${remaining} remaining`}`
-                    : isUnbudgeted
-                    ? `Unbudgeted, ${spent} spent`
-                    : `$0 budget, ${spent} spent`
-                }`}
-                accessibilityHint="Tap to edit budget"
-              >
+              <Card style={styles.budgetItemCard}>
+                <TouchableOpacity
+                  onPress={() =>
+                    router.push({
+                      pathname: '/modal/budget-form',
+                      params: { id: item.id || '', category_id: item.category_id || '' },
+                    })
+                  }
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.category_name || 'Category'} budget: ${
+                    hasBudget
+                      ? `${spent} of ${limit}, ${isOver ? 'over budget' : `${remaining} remaining`}`
+                      : isUnbudgeted
+                      ? `Unbudgeted, ${spent} spent`
+                      : `$0 budget, ${spent} spent`
+                  }`}
+                  accessibilityHint="Tap to edit budget"
+                >
                 {/* Header Row: Category & Amounts */}
                 <View style={styles.budgetHeader}>
                   <View style={styles.categoryInfo}>
@@ -320,7 +312,8 @@ export default function BudgetsScreen() {
                   )}
                 </View>
               </TouchableOpacity>
-            );
+            </Card>
+          );
           }}
           ListEmptyComponent={
             <EmptyState
@@ -430,11 +423,9 @@ const styles = StyleSheet.create({
     ...typography.body.sm,
     fontSize: 11,
   },
-  budgetItemRow: {
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    borderBottomWidth: 1,
-    minHeight: 56,
+  budgetItemCard: {
+    marginBottom: 10,
+    padding: 14,
   },
   colorDot: {
     width: 8,
