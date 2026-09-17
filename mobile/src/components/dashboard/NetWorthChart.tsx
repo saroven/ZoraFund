@@ -54,23 +54,9 @@ export function NetWorthChart({
       }));
     }
 
-    if (netWorth <= 0 && monthlyIncome <= 0 && monthlyExpenses <= 0) return [];
-
-    const now = new Date();
-    const netDelta = monthlyIncome - monthlyExpenses;
-    const points: DataPoint[] = [];
-    const count = 6;
-
-    for (let i = count - 1; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const estimatedValue = Math.max(0, netWorth - i * (netDelta * 0.85));
-      points.push({
-        label: MONTH_SHORT[d.getMonth()] ?? 'M',
-        value: Math.round(estimatedValue),
-      });
-    }
-    return points;
-  }, [propData, trend, netWorth, monthlyIncome, monthlyExpenses]);
+    // Honest financial reporting: Do not synthesize fake historical curves
+    return [];
+  }, [propData, trend, netWorth]);
 
   const [selectedIndex, setSelectedIndex] = useState<number>(
     chartData.length > 0 ? chartData.length - 1 : 0
@@ -87,7 +73,7 @@ export function NetWorthChart({
       <View style={styles.container}>
         <Text style={styles.monoTitle}>NET WORTH TRAJECTORY</Text>
         <Text style={styles.emptyText}>
-          Not enough history yet. Record transactions to build your trajectory.
+          Snapshot history accumulating. Your net worth trajectory will chart here as balance changes are recorded across multiple billing periods.
         </Text>
       </View>
     );
@@ -230,10 +216,10 @@ export function NetWorthChart({
 const styles = StyleSheet.create({
   container: {
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
     padding: 16,
-    borderRadius: 2,
+    borderRadius: 4,
     marginTop: 16,
   },
   chartHeader: {
@@ -246,17 +232,19 @@ const styles = StyleSheet.create({
     ...typography.monoPrimary.label,
     fontSize: 10,
     color: colors.textMuted,
+    letterSpacing: 0.8,
   },
   selectedAmount: {
-    ...typography.monoPrimary.lg,
+    ...typography.tabular.lg,
     fontSize: 22,
     color: colors.textPrimary,
     marginTop: 2,
+    fontWeight: '700',
   },
   badge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 2,
+    borderRadius: 4,
     borderWidth: 1,
   },
   badgePositive: {

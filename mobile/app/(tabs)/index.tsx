@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Bell, Activity } from 'lucide-react-native';
+import { Bell } from 'lucide-react-native';
 import { useDashboard } from '../../src/api/hooks/useDashboard';
 import { useAuthStore } from '../../src/store/authStore';
 import { useCurrency } from '../../src/hooks/useCurrency';
@@ -88,8 +88,8 @@ export default function DashboardScreen() {
               <Text style={styles.logoLetter}>Z</Text>
             </View>
             <View>
-              <Text style={styles.commandLabel}>FINANCIAL COMMAND</Text>
-              <Text style={styles.pageTitle}>Overview & Velocity</Text>
+              <Text style={styles.commandLabel}>PORTFOLIO OVERVIEW</Text>
+              <Text style={styles.pageTitle}>Financial Summary</Text>
             </View>
           </View>
           <TouchableOpacity
@@ -98,7 +98,7 @@ export default function DashboardScreen() {
             accessibilityLabel="Open notifications"
             accessibilityRole="button"
           >
-            <Bell size={17} color={colors.textSecondary} />
+            <Bell size={16} color={colors.textSecondary} />
             {(dashboard?.unread_notifications_count || 0) > 0 && (
               <View style={styles.notificationBadge}>
                 <Text style={styles.notificationBadgeText}>
@@ -119,7 +119,7 @@ export default function DashboardScreen() {
 
         {isLoading && !dashboard ? (
           <View style={styles.loaderContainer}>
-            <ActivityIndicator size="large" color={colors.primary} />
+            <ActivityIndicator size="large" color={colors.brandPrimary} />
           </View>
         ) : (
           <>
@@ -150,10 +150,7 @@ export default function DashboardScreen() {
 
             <View style={styles.sectionHeader}>
               <View>
-                <View style={styles.labelRow}>
-                  <Activity size={12} color={colors.primary} />
-                  <Text style={styles.sectionLabel}>ACTIVITY LEDGER</Text>
-                </View>
+                <Text style={styles.sectionLabel}>ACTIVITY RECORD</Text>
                 <Text style={styles.sectionTitle}>Recent Transactions</Text>
               </View>
               <TouchableOpacity
@@ -199,21 +196,22 @@ const styles = StyleSheet.create({
   logoMark: {
     width: 30,
     height: 30,
-    backgroundColor: colors.textPrimary,
-    borderRadius: 2,
+    backgroundColor: colors.brandPrimary,
+    borderRadius: 4,
     justifyContent: 'center',
     alignItems: 'center',
   },
   logoLetter: {
     ...typography.display.md,
-    color: colors.background,
+    color: colors.brandPrimaryText,
     fontSize: 16,
+    fontWeight: '800',
   },
   commandLabel: {
     ...typography.monoPrimary.tiny,
     color: colors.textMuted,
     fontSize: 9,
-    letterSpacing: 1.2,
+    letterSpacing: 1.1,
   },
   pageTitle: {
     ...typography.display.md,
@@ -223,21 +221,21 @@ const styles = StyleSheet.create({
   bellButton: {
     width: 36,
     height: 36,
-    borderRadius: 2,
+    borderRadius: 4,
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
     justifyContent: 'center',
     alignItems: 'center',
   },
   notificationBadge: {
     position: 'absolute',
-    top: -5,
-    right: -5,
+    top: -4,
+    right: -4,
     minWidth: 16,
     height: 16,
-    backgroundColor: colors.textPrimary,
-    borderRadius: 1,
+    backgroundColor: colors.income,
+    borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 3,
@@ -246,19 +244,20 @@ const styles = StyleSheet.create({
   },
   notificationBadgeText: {
     ...typography.monoPrimary.tiny,
-    color: colors.background,
+    color: colors.white,
     fontSize: 9,
+    fontWeight: '700',
   },
   headerRule: {
-    height: 2,
-    backgroundColor: colors.borderStrong,
-    marginBottom: 8,
+    height: 1,
+    backgroundColor: colors.borderSubtle,
+    marginBottom: 10,
   },
   freshnessText: {
     ...typography.monoPrimary.tiny,
     color: colors.textMuted,
     fontSize: 8,
-    letterSpacing: 1.2,
+    letterSpacing: 1.1,
     marginBottom: 12,
   },
 
@@ -274,19 +273,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    marginTop: 24,
+    marginTop: 22,
     marginBottom: 10,
-  },
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
   },
   sectionLabel: {
     ...typography.monoPrimary.tiny,
     color: colors.textMuted,
     fontSize: 9,
-    letterSpacing: 1.2,
+    letterSpacing: 1.1,
+    marginBottom: 2,
   },
   sectionTitle: {
     ...typography.display.md,
@@ -296,16 +291,16 @@ const styles = StyleSheet.create({
   seeAllBtn: {},
   seeAllText: {
     ...typography.monoPrimary.tiny,
-    color: colors.secondary,
-    letterSpacing: 1,
+    color: colors.textSecondary,
+    letterSpacing: 0.8,
   },
 
   // ── Ledger container ─────────────────────────────────────────────
   ledgerContainer: {
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    borderRadius: 4,
     paddingHorizontal: 12,
     overflow: 'hidden',
   },

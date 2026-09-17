@@ -8,6 +8,9 @@
  */
 export const radii = {
   sharp: 2,
+  sm: 4,
+  md: 6,
+  pill: 999,
   circle: 999,
 } as const;
 

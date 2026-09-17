@@ -83,21 +83,21 @@ export function Button({
 const styles = StyleSheet.create({
   base: {
     height: 46,
-    borderRadius: 2,
+    borderRadius: 4,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
-    borderWidth: 1.5,
+    borderWidth: 1,
   },
 
   // ── Variants ─────────────────────────────────────────────────────
   primary: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primaryDark,
+    backgroundColor: colors.brandPrimary,
+    borderColor: colors.white,
   },
   secondary: {
-    backgroundColor: 'transparent',
-    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceElevated,
+    borderColor: colors.borderSubtle,
   },
   danger: {
     backgroundColor: 'transparent',
@@ -111,25 +111,26 @@ const styles = StyleSheet.create({
   // ── Labels ───────────────────────────────────────────────────────
   label: {
     ...typography.monoPrimary.label,
-    letterSpacing: 1.5,
+    letterSpacing: 1.2,
+    fontWeight: '700',
   },
   label_primary: {
-    color: colors.textInverse,
+    color: colors.brandPrimaryText,
   },
   label_secondary: {
-    color: colors.textSecondary,
+    color: colors.textPrimary,
   },
   label_danger: {
     color: colors.danger,
   },
   label_ghost: {
-    color: colors.primary,
-    letterSpacing: 1.2,
+    color: colors.textSecondary,
+    letterSpacing: 1.0,
   },
 
   // ── States ───────────────────────────────────────────────────────
   disabled: {
-    opacity: 0.45,
+    opacity: 0.4,
   },
   labelDisabled: {},
 });

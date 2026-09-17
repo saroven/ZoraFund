@@ -11,9 +11,10 @@ export const colors = {
   surfaceInverse:  '#F8FAFC',   // used for inverse (light) elements e.g. FAB icon bg
 
   // ── Borders ───────────────────────────────────────────────────────
+  borderSubtle:   'rgba(255, 255, 255, 0.08)', // subtle divider for dark mode
   border:         '#1E293B',    // default subtle border
-  borderStrong:   '#334155',    // stronger divider — used on neobrutalist card outlines
-  borderHard:     '#475569',    // maximum contrast border (like web's border-slate-400)
+  borderStrong:   '#334155',    // stronger divider
+  borderHard:     '#475569',    // maximum contrast border
   borderInverse:  '#E2E8F0',    // light border for inverse elements
 
   // ── Slate Scale (matches web's Tailwind slate) ────────────────────
@@ -28,20 +29,27 @@ export const colors = {
   slate100: '#F1F5F9',
   slate50:  '#F8FAFC',
 
-  // ── Brand Accents (same as web) ───────────────────────────────────
-  primary:      '#10B981',   // Emerald — income, savings, positive
+  // ── Brand UI Controls (Monochrome high contrast for institutional feel)
+  brandPrimary:     '#F8FAFC',  // Slate-50 for primary CTA buttons
+  brandPrimaryText: '#0F172A',  // Slate-900 text on primary CTA
+  brandSecondary:   '#1E293B',  // Slate-800 for secondary buttons
+
+  // ── Brand Accents & Semantic Financial Status ────────────────────
+  primary:      '#10B981',   // Emerald — positive financial states, savings
   primaryLight: '#34D399',
   primaryDark:  '#059669',
   secondary:    '#38BDF8',   // Sky — accents, transfers
   secondaryLight: '#7DD3FC',
 
-  // ── Financial Status ──────────────────────────────────────────────
-  income:   '#10B981',   // emerald — matches web's emerald-800 green
-  expense:  '#F43F5E',   // rose — matches web's rose-700
-  transfer: '#38BDF8',   // sky
-  danger:   '#EF4444',
-  warning:  '#F59E0B',
-  success:  '#10B981',
+  // ── Financial Status (Strict semantic usage only) ────────────────
+  income:        '#10B981',   // emerald — strictly inflows / profits
+  incomeMuted:   'rgba(16, 185, 129, 0.15)',
+  expense:       '#F43F5E',   // rose — strictly outflows / debts
+  expenseMuted:  'rgba(244, 63, 94, 0.15)',
+  transfer:      '#38BDF8',   // sky
+  danger:        '#EF4444',
+  warning:       '#F59E0B',
+  success:       '#10B981',
 
   // ── Typography ────────────────────────────────────────────────────
   textPrimary:   '#F8FAFC',   // slate-50
@@ -52,7 +60,7 @@ export const colors = {
   // ── Monochrome + info ─────────────────────────────────────────────
   white: '#FFFFFF',
   black: '#000000',
-  info:  '#3B82F6',   // blue — informational accents (toast info icon)
+  info:  '#3B82F6',   // blue — informational accents
 } as const;
 
 export type Colors = typeof colors;

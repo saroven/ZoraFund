@@ -132,11 +132,11 @@ export default function AccountsScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Header — Identical layout to Transactions page */}
+      {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerTopRow}>
           <View>
-            <HeaderTag label="ACCOUNTS PORTFOLIO" />
+            <HeaderTag label="ACCOUNTS" />
             <Text style={styles.title}>Accounts</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -145,7 +145,7 @@ export default function AccountsScreen() {
               onPress={() => router.push('/modal/account-transfer')}
               activeOpacity={0.8}
             >
-              <ArrowLeftRight size={13} color={colors.primary} />
+              <ArrowLeftRight size={13} color={colors.textPrimary} />
               <Text style={styles.transferButtonText}>TRANSFER</Text>
             </TouchableOpacity>
 
@@ -156,7 +156,7 @@ export default function AccountsScreen() {
               accessibilityLabel="Add new account"
               accessibilityRole="button"
             >
-              <Plus size={14} color={colors.textInverse} />
+              <Plus size={14} color={colors.brandPrimaryText} strokeWidth={2.5} />
               <Text style={styles.addButtonText}>ADD</Text>
             </TouchableOpacity>
           </View>
@@ -186,12 +186,12 @@ export default function AccountsScreen() {
         </View>
       </View>
 
-      {/* Hard bottom rule */}
+      {/* Subtle bottom rule */}
       <View style={styles.headerRule} />
 
       {isLoading && !data ? (
         <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <ActivityIndicator size="large" color={colors.brandPrimary} />
         </View>
       ) : (
         <FlatList
@@ -202,37 +202,32 @@ export default function AccountsScreen() {
             <RefreshControl
               refreshing={isTrashedView ? isTrashedLoading : isRefetching}
               onRefresh={isTrashedView ? refetchTrashed : refetch}
-              tintColor={colors.primary}
-              colors={[colors.primary]}
+              tintColor={colors.brandPrimary}
+              colors={[colors.brandPrimary]}
             />
           }
           ListHeaderComponent={
             <Card style={styles.summaryCard}>
               <View style={styles.summaryTopRow}>
                 <View style={styles.summaryTitleGroup}>
-                  <Wallet size={14} color={colors.primary} />
+                  <Wallet size={14} color={colors.textSecondary} />
                   <Text style={styles.summaryTitle}>PORTFOLIO SUMMARY</Text>
                 </View>
-                <View style={[styles.summaryBadge, { borderColor: `${colors.primary}60`, backgroundColor: `${colors.primary}15` }]}>
-                  <Text style={[styles.summaryBadgeText, { color: colors.primary }]}>
-                    NET {format(totalBalance)}
+                <View style={[styles.summaryBadge, { borderColor: totalBalance >= 0 ? 'rgba(16,185,129,0.3)' : 'rgba(244,63,94,0.3)', backgroundColor: totalBalance >= 0 ? colors.incomeMuted : colors.expenseMuted }]}>
+                  <Text style={[styles.summaryBadgeText, { color: totalBalance >= 0 ? colors.income : colors.expense }]}>
+                    {format(totalBalance)}
                   </Text>
                 </View>
               </View>
 
               <View style={styles.summaryMetricsGrid}>
                 <View style={styles.metricCol}>
-                  <Text style={styles.metricLabel}>TOTAL BALANCE</Text>
+                  <Text style={styles.metricLabel}>TOTAL PORTFOLIO ASSETS</Text>
                   <Text style={[styles.metricValue, { color: totalBalance >= 0 ? colors.income : colors.expense }]}>{format(totalBalance)}</Text>
                 </View>
                 <View style={styles.metricDivider} />
                 <View style={styles.metricCol}>
-                  <Text style={styles.metricLabel}>FILTERED</Text>
-                  <Text style={[styles.metricValue, { color: colors.primary }]}>{filteredAccounts.length}</Text>
-                </View>
-                <View style={styles.metricDivider} />
-                <View style={styles.metricCol}>
-                  <Text style={styles.metricLabel}>TOTAL ACCOUNTS</Text>
+                  <Text style={styles.metricLabel}>ACTIVE ACCOUNTS</Text>
                   <Text style={styles.metricValue}>{accounts.length}</Text>
                 </View>
               </View>
@@ -466,31 +461,47 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: colors.primary,
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: colors.primaryDark,
+    backgroundColor: colors.brandPrimary,
+    borderRadius: 4,
   },
   addButtonText: {
     ...typography.monoPrimary.label,
-    color: colors.textInverse,
+    color: colors.brandPrimaryText,
     fontSize: 10,
-    letterSpacing: 1.2,
+    fontWeight: '700',
+    letterSpacing: 1.1,
+  },
+  transferButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: colors.surfaceElevated,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+  },
+  transferButtonText: {
+    ...typography.monoPrimary.label,
+    color: colors.textPrimary,
+    fontSize: 10,
+    letterSpacing: 1.1,
   },
 
   filterRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
   filterPill: {
     paddingHorizontal: 12,
-    minHeight: 44,
+    minHeight: 38,
     justifyContent: 'center',
-    borderRadius: 2,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderColor: colors.borderSubtle,
     backgroundColor: colors.surface,
   },
   filterPillActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
   },
   filterPillText: {
     ...typography.monoPrimary.label,
@@ -498,7 +509,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   filterPillTextActive: {
-    color: colors.white,
+    color: colors.textPrimary,
     fontWeight: '700',
   },
 
@@ -507,8 +518,9 @@ const styles = StyleSheet.create({
 
   // ── Summary Card — Identical to Transactions page ────────────────
   summaryCard: {
-    padding: 12,
+    padding: 14,
     marginBottom: 12,
+    borderRadius: 4,
   },
   summaryTopRow: {
     flexDirection: 'row',
@@ -524,24 +536,25 @@ const styles = StyleSheet.create({
   summaryTitle: {
     ...typography.monoPrimary.label,
     fontSize: 10,
-    color: colors.textPrimary,
+    color: colors.textSecondary,
+    letterSpacing: 0.8,
   },
   summaryBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
     borderWidth: 1,
   },
   summaryBadgeText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
+    ...typography.tabular.sm,
+    fontSize: 11,
     fontWeight: '700',
   },
   summaryMetricsGrid: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 2,
+    paddingTop: 4,
   },
   metricCol: {
     flex: 1,
@@ -550,62 +563,61 @@ const styles = StyleSheet.create({
   metricDivider: {
     width: 1,
     height: 22,
-    backgroundColor: colors.borderStrong,
+    backgroundColor: colors.borderSubtle,
   },
   metricLabel: {
     ...typography.monoPrimary.tiny,
     fontSize: 8.5,
     color: colors.textMuted,
     marginBottom: 2,
+    letterSpacing: 0.8,
   },
   metricValue: {
-    ...typography.monoPrimary.sm,
-    fontSize: 11.5,
+    ...typography.tabular.md,
+    fontSize: 14,
     color: colors.textPrimary,
     fontWeight: '700',
   },
 
   ledgerRow: {
     backgroundColor: colors.surface,
-    borderLeftWidth: 1.5,
-    borderRightWidth: 1.5,
-    borderColor: colors.borderStrong,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: colors.borderSubtle,
     paddingHorizontal: 12,
     overflow: 'hidden',
   },
   ledgerRowFirst: {
-    borderTopWidth: 1.5,
-    borderTopLeftRadius: 2,
-    borderTopRightRadius: 2,
+    borderTopWidth: 1,
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 4,
   },
   ledgerRowLast: {
-    borderBottomWidth: 1.5,
-    borderBottomLeftRadius: 2,
-    borderBottomRightRadius: 2,
+    borderBottomWidth: 1,
+    borderBottomLeftRadius: 4,
+    borderBottomRightRadius: 4,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: colors.borderStrong,
-    gap: 8,
+    borderBottomColor: colors.borderSubtle,
+    gap: 10,
   },
   mainPressable: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
     minWidth: 0,
   },
   iconMark: {
-    width: 32,
-    height: 32,
-    borderRadius: 2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
   },
   details: {
     flex: 1,
@@ -619,6 +631,7 @@ const styles = StyleSheet.create({
   },
   accountName: {
     ...typography.heading.card,
+    fontSize: 14,
     color: colors.textPrimary,
   },
   institutionName: {
@@ -630,7 +643,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingVertical: 1,
     borderRadius: 2,
-    backgroundColor: `${colors.borderStrong}60`,
+    backgroundColor: colors.surfaceElevated,
   },
   inactiveBadgeText: {
     ...typography.monoPrimary.tiny,
@@ -648,7 +661,9 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   balance: {
-    ...typography.monoPrimary.sm,
+    ...typography.tabular.sm,
+    fontSize: 14,
+    fontWeight: '700',
   },
   currencyTag: {
     ...typography.monoPrimary.tiny,
@@ -659,15 +674,15 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   actionBtn: {
     width: 28,
     height: 28,
-    borderRadius: 2,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.background,
+    borderColor: colors.borderSubtle,
+    backgroundColor: colors.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -677,23 +692,6 @@ const styles = StyleSheet.create({
   emptySubtitle: { ...typography.body.sm, color: colors.textMuted, marginTop: 4, textAlign: 'center', marginBottom: 14 },
   emptyButton: { minWidth: 200 },
 
-  transferButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-  },
-  transferButtonText: {
-    ...typography.monoPrimary.label,
-    fontSize: 9.5,
-    color: colors.primary,
-    fontWeight: '800',
-  },
   restoreButton: {
     flexDirection: 'row',
     alignItems: 'center',

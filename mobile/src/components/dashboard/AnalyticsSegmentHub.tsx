@@ -6,7 +6,6 @@ import { CashflowComparisonChart } from './CashflowComparisonChart';
 import { CategoryDistributionWidget } from './CategoryDistributionWidget';
 import type { CategoryBreakdownItem } from '../../api/client';
 import { colors } from '../../theme/colors';
-import { radii } from '../../theme/tokens';
 import { typography } from '../../theme/typography';
 
 interface AnalyticsSegmentHubProps {
@@ -105,9 +104,9 @@ const styles = StyleSheet.create({
   segmentTabBar: {
     flexDirection: 'row',
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.sharp,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    borderRadius: 4,
     padding: 3,
     gap: 4,
   },
@@ -117,20 +116,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    paddingVertical: 8,
-    borderRadius: radii.sharp,
+    paddingVertical: 7,
+    borderRadius: 3,
   },
   segmentTabActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.surfaceElevated,
   },
   segmentTabText: {
     ...typography.monoPrimary.label,
     fontSize: 10,
     color: colors.textMuted,
+    letterSpacing: 0.6,
   },
   segmentTabTextActive: {
-    color: colors.white,
-    fontWeight: '800',
+    color: colors.textPrimary,
+    fontWeight: '700',
   },
   bodyContainer: {
     marginTop: 0,

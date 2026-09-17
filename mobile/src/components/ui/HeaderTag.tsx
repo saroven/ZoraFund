@@ -9,13 +9,14 @@ interface HeaderTagProps {
   prefix?: string;
 }
 
-export function HeaderTag({ label, style, prefix = '//' }: HeaderTagProps) {
-  // Strip any legacy brackets if accidentally passed in string
+export function HeaderTag({ label, style, prefix }: HeaderTagProps) {
   const cleanLabel = label.replace(/^\[\s*|\s*\]$/g, '').trim().toUpperCase();
 
   return (
     <View style={[styles.container, style]}>
-      <Text style={styles.prefix}>{prefix}</Text>
+      {prefix ? <Text style={styles.prefix}>{prefix}</Text> : (
+        <View style={styles.dot} />
+      )}
       <Text
         style={styles.text}
         accessibilityRole="header"
@@ -31,21 +32,27 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    marginBottom: 3,
+    gap: 6,
+    marginBottom: 4,
+  },
+  dot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.slate400,
+    opacity: 0.8,
   },
   prefix: {
     ...typography.monoPrimary.label,
     fontSize: 10,
-    color: colors.primary,
-    fontWeight: '700',
-    opacity: 0.8,
+    color: colors.textSecondary,
+    fontWeight: '600',
   },
   text: {
     ...typography.monoPrimary.label,
     fontSize: 10,
-    color: colors.primary,
-    letterSpacing: 1.1,
+    color: colors.textSecondary,
+    letterSpacing: 1.2,
     fontWeight: '700',
   },
 });

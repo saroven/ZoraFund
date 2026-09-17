@@ -56,24 +56,22 @@ export function Card({
 
 const styles = StyleSheet.create({
   base: {
-    // Sharp corners — neobrutalist, matching the web's zero-radius cards
-    borderRadius: 2,
+    borderRadius: 4,
     overflow: 'hidden',
   },
   default: {
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
   },
   elevated: {
-    backgroundColor: colors.surface,
-    // Heavier border matching web's border-2 border-slate-900
-    borderWidth: 2,
-    borderColor: colors.borderHard,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   inverse: {
     backgroundColor: colors.surfaceInverse,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: colors.textInverse,
   },
 });
