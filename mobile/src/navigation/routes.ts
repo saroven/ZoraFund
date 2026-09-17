@@ -29,6 +29,13 @@ export const Routes = {
   modalCameraCapture: '/modal/camera-capture',
 } as const;
 
+/** Optional UUID validation guard for route params (M6 audit). */
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export function validateUuid(id?: string): boolean {
+  if (!id) return false;
+  return UUID_REGEX.test(id);
+}
+
 export type ModalRouteName = Extract<keyof typeof Routes, `modal${string}`>;
 
 export function goAddTransaction(): Href<typeof Routes.modalAddTransaction> {
