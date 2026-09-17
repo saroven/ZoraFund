@@ -25,6 +25,8 @@ interface SecurityState {
 
 const BIOMETRICS_KEY = 'zorafund_biometrics_enabled';
 const PIN_KEY = 'zorafund_user_pin';
+const PIN_ATTEMPTS_KEY = 'zorafund_pin_failed_attempts';
+const PIN_LOCK_UNTIL_KEY = 'zorafund_pin_locked_until';
 const PIN_SALT_PREFIX = 'v1';
 
 const MAX_PIN_ATTEMPTS = 10;
@@ -32,6 +34,19 @@ const BASE_PIN_LOCK_MS = 30 * 1000;
 const MAX_PIN_LOCK_MS = 5 * 60 * 1000;
 
 type PinCredential = string | null;
+
+type ForcedLogoutHandler = () => Promise<void> | void;
+
+let forcedLogoutHandler: ForcedLogoutHandler | null = null;
+
+/**
+ * Registered by `authStore` so exhausting the PIN attempts can terminate the
+ * session. `authStore` already imports this module, so this module must not
+ * import it back — same pattern as the api client's unauthorized handler.
+ */
+export function setForcedLogoutHandler(handler: ForcedLogoutHandler | null): void {
+  forcedLogoutHandler = handler;
+}
 
 async function hashPin(pin: string, salt: string): Promise<string> {
   const digest = await Crypto.digestStringAsync(
@@ -92,6 +107,36 @@ const storage = {
   },
 };
 
+/**
+ * Failed-attempt state is persisted, not just held in memory: otherwise
+ * force-quitting the app between guesses resets the counter and the backoff,
+ * leaving a 4-digit PIN effectively unthrottled.
+ */
+async function readPinThrottle(): Promise<{ attempts: number; lockedUntil: number | null }> {
+  const storedAttempts = Number(await storage.getItem(PIN_ATTEMPTS_KEY));
+  const storedLockUntil = Number(await storage.getItem(PIN_LOCK_UNTIL_KEY));
+  const attempts = Number.isFinite(storedAttempts) && storedAttempts > 0 ? storedAttempts : 0;
+  // An elapsed deadline stops throttling, but the attempt count survives so
+  // the next failure resumes the backoff where it left off.
+  const lockedUntil =
+    Number.isFinite(storedLockUntil) && storedLockUntil > Date.now() ? storedLockUntil : null;
+  return { attempts, lockedUntil };
+}
+
+async function persistPinThrottle(attempts: number, lockedUntil: number | null): Promise<void> {
+  await storage.setItem(PIN_ATTEMPTS_KEY, String(attempts));
+  if (lockedUntil === null) {
+    await storage.deleteItem(PIN_LOCK_UNTIL_KEY);
+    return;
+  }
+  await storage.setItem(PIN_LOCK_UNTIL_KEY, String(lockedUntil));
+}
+
+async function clearPinThrottle(): Promise<void> {
+  await storage.deleteItem(PIN_ATTEMPTS_KEY);
+  await storage.deleteItem(PIN_LOCK_UNTIL_KEY);
+}
+
 let cachedPinCredential: PinCredential = null;
 
 export const useSecurityStore = create<SecurityState>((set, get) => ({
@@ -112,6 +157,7 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       const enabledStr = await storage.getItem(BIOMETRICS_KEY);
       const savedPin = await storage.getItem(PIN_KEY);
       cachedPinCredential = savedPin;
+      const throttle = await readPinThrottle();
 
       // A stale ON flag can exist from before (toggle had no hardware guard):
       // treat as disabled and persist the correction on unsupported devices.
@@ -124,8 +170,8 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
         isBiometricsSupported: supported,
         isBiometricsEnabled: isEnabled,
         hasPin: Boolean(savedPin),
-        failedPinAttempts: 0,
-        pinLockedUntil: null,
+        failedPinAttempts: throttle.attempts,
+        pinLockedUntil: throttle.lockedUntil,
         // Only lock when an unlock method actually exists — otherwise a
         // stale biometric flag (e.g. fingerprints removed from OS settings)
         // with no PIN would brick the app with no way to unlock.
@@ -146,10 +192,12 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       const credential = await hashPin(pin, generateUuid());
       cachedPinCredential = credential;
       await storage.setItem(PIN_KEY, credential);
+      await clearPinThrottle();
       set({ hasPin: true, failedPinAttempts: 0, pinLockedUntil: null });
     } else {
       cachedPinCredential = null;
       await storage.deleteItem(PIN_KEY);
+      await clearPinThrottle();
       set({ hasPin: false, failedPinAttempts: 0, pinLockedUntil: null });
     }
   },
@@ -171,6 +219,7 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
     // (old PIN) would still guard — and unlock — the next account.
     await storage.deleteItem(BIOMETRICS_KEY);
     await storage.deleteItem(PIN_KEY);
+    await clearPinThrottle();
     cachedPinCredential = null;
     set({
       isBiometricsEnabled: false,
@@ -262,19 +311,33 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
     }
 
     if (matched) {
+      await clearPinThrottle();
       set({ isAppLocked: false, failedPinAttempts: 0, pinLockedUntil: null });
       return true;
     }
 
     const attempts = failedPinAttempts + 1;
     if (attempts >= MAX_PIN_ATTEMPTS) {
-      await get().resetSecurity();
+      // Exhausting the attempts must END THE SESSION, never remove the lock:
+      // clearing the PIN here would leave the app unlocked with a still-valid
+      // token, handing an attacker exactly what the lock exists to protect.
+      if (forcedLogoutHandler) {
+        await clearPinThrottle();
+        set({ failedPinAttempts: 0, pinLockedUntil: null });
+        await forcedLogoutHandler();
+        return false;
+      }
+      // No handler registered: fail closed rather than granting access.
+      const maxLockedUntil = Date.now() + MAX_PIN_LOCK_MS;
+      await persistPinThrottle(attempts, maxLockedUntil);
+      set({ isAppLocked: true, failedPinAttempts: attempts, pinLockedUntil: maxLockedUntil });
       return false;
     }
-    set({
-      failedPinAttempts: attempts,
-      pinLockedUntil: Date.now() + Math.min(BASE_PIN_LOCK_MS * 2 ** (attempts - 1), MAX_PIN_LOCK_MS),
-    });
+
+    const lockedUntil =
+      Date.now() + Math.min(BASE_PIN_LOCK_MS * 2 ** (attempts - 1), MAX_PIN_LOCK_MS);
+    await persistPinThrottle(attempts, lockedUntil);
+    set({ failedPinAttempts: attempts, pinLockedUntil: lockedUntil });
     return false;
   },
 }));

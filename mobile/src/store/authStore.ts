@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import { api, setAuthTokenProvider, setUnauthorizedHandler } from '../api/client';
 import type { components } from '../api/schema';
-import { useSecurityStore } from './securityStore';
+import { useSecurityStore, setForcedLogoutHandler } from './securityStore';
 import { useOfflineQueueStore } from './offlineQueueStore';
 import { clearQueryCache } from '../utils/queryPersister';
 import { runSessionResetters } from './sessionReset';
@@ -211,4 +211,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 setAuthTokenProvider(() => useAuthStore.getState().token);
 setUnauthorizedHandler(() => {
   useAuthStore.getState().logout();
+});
+// Too many failed PIN attempts ends the session outright — the user must sign
+// in again with their password rather than the lock simply being removed.
+setForcedLogoutHandler(async () => {
+  await useAuthStore.getState().logout();
 });

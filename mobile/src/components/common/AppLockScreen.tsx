@@ -117,7 +117,10 @@ export function AppLockScreen() {
                 />
               ))}
             </View>
-            {pinError && (
+            {/* `locked` alone must show a message: the lockout now survives a
+                restart, but pinError does not — otherwise the keypad would
+                silently ignore every tap with nothing on screen to explain it. */}
+            {(pinError || locked) && (
               <Text style={[styles.errorText, { color: colors.danger }]}>
                 {locked ? 'Too many attempts — try again soon' : 'Incorrect PIN — try again'}
               </Text>
