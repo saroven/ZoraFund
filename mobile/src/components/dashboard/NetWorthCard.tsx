@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native';
-import { colors } from '../../theme/colors';
+import { ArrowDownLeft, ArrowUpRight, Minus } from 'lucide-react-native';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { formatCurrency } from '../../utils/currency';
 
@@ -14,11 +14,6 @@ interface NetWorthCardProps {
   userName?: string;
 }
 
-/**
- * ZoraFund NetWorthCard — aligned with the web's FinancialHero component.
- * Layout: mono label "CONSOLIDATED NET POSITION", large mono net worth,
- * hard-bordered card, income/expense split below a divider.
- */
 export function NetWorthCard({
   netWorth,
   liquidAssets,
@@ -27,70 +22,92 @@ export function NetWorthCard({
   currency = 'BDT',
   userName,
 }: NetWorthCardProps) {
+  const { colors } = useTheme();
   const net = monthlyIncome - monthlyExpenses;
   const netPositive = net >= 0;
 
   return (
-    <View style={styles.card}>
-      {/* ── Header Label ──────────────────────────────────────── */}
-      <Text style={styles.commandLabel}>CONSOLIDATED NET POSITION</Text>
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+      ]}
+    >
+      {/* ── Header ──────────────────────────────────────── */}
+      <View style={styles.cardHeader}>
+        <Text style={[styles.cardLabel, { color: colors.textMuted }]}>Consolidated Position</Text>
+        {userName ? (
+          <Text style={[styles.userName, { color: colors.textMuted }]}>
+            <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>{userName}</Text>
+          </Text>
+        ) : null}
+      </View>
 
-      {/* ── Hero Net Worth Number ──────────────────────────────── */}
-      <Text style={styles.netWorthAmount}>{formatCurrency(netWorth, currency)}</Text>
+      {/* ── Hero Net Worth ───────────────────────────────── */}
+      <Text style={[styles.netWorthAmount, { color: colors.textPrimary }]}>
+        {formatCurrency(netWorth, currency)}
+      </Text>
 
-      {userName && (
-        <Text style={styles.subLabel}>
-          Audited balance sheet for{' '}
-          <Text style={styles.subLabelBold}>{userName}</Text>
-        </Text>
-      )}
+      {/* ── Divider ──────────────────────────────────────── */}
+      <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
 
-      {/* ── Divider ───────────────────────────────────────────── */}
-      <View style={styles.divider} />
-
-      {/* ── Monthly Stats Row ─────────────────────────────────── */}
+      {/* ── Monthly Stats Row ──────────────────────────── */}
       <View style={styles.statsRow}>
         {/* Income */}
         <View style={styles.statBlock}>
-          <Text style={styles.statLabel}>MONTHLY INFLOW</Text>
+          <Text style={[styles.statLabel, { color: colors.textMuted }]}>Monthly inflow</Text>
           <View style={styles.statValueRow}>
-            <ArrowDownLeft size={13} color={colors.income} />
+            <ArrowDownLeft size={12} color={colors.income} />
             <Text style={[styles.statValue, { color: colors.income }]}>
               {formatCurrency(monthlyIncome, currency)}
             </Text>
           </View>
         </View>
 
-        {/* Vertical rule */}
-        <View style={styles.verticalRule} />
+        <View style={[styles.verticalRule, { backgroundColor: colors.borderSubtle }]} />
 
         {/* Expenses */}
         <View style={styles.statBlock}>
-          <Text style={styles.statLabel}>MONTHLY OUTFLOW</Text>
+          <Text style={[styles.statLabel, { color: colors.textMuted }]}>Monthly outflow</Text>
           <View style={styles.statValueRow}>
-            <ArrowUpRight size={13} color={colors.expense} />
+            <ArrowUpRight size={12} color={colors.expense} />
             <Text style={[styles.statValue, { color: colors.expense }]}>
               {formatCurrency(monthlyExpenses, currency)}
             </Text>
           </View>
         </View>
 
-        {/* Vertical rule */}
-        <View style={styles.verticalRule} />
+        <View style={[styles.verticalRule, { backgroundColor: colors.borderSubtle }]} />
 
         {/* Net */}
         <View style={styles.statBlock}>
-          <Text style={styles.statLabel}>NET CASHFLOW</Text>
-          <Text style={[styles.statValue, { color: netPositive ? colors.income : colors.expense }]}>
-            {netPositive ? '+' : ''}{formatCurrency(net, currency)}
-          </Text>
+          <Text style={[styles.statLabel, { color: colors.textMuted }]}>Net cash flow</Text>
+          <View style={styles.statValueRow}>
+            {net === 0 ? (
+              <Minus size={12} color={colors.textMuted} />
+            ) : netPositive ? (
+              <ArrowDownLeft size={12} color={colors.income} />
+            ) : (
+              <ArrowUpRight size={12} color={colors.expense} />
+            )}
+            <Text
+              style={[
+                styles.statValue,
+                { color: netPositive ? colors.income : colors.expense },
+              ]}
+            >
+              {net === 0 ? '—' : (netPositive ? '+' : '') + formatCurrency(net, currency)}
+            </Text>
+          </View>
         </View>
       </View>
 
-      {/* ── Liquid assets pill ────────────────────────────────── */}
-      <View style={styles.liquidPill}>
-        <Text style={styles.liquidLabel}>LIQUID</Text>
-        <Text style={styles.liquidValue}>{formatCurrency(liquidAssets, currency)}</Text>
+      {/* ── Liquid Assets footer ─────────────────────────── */}
+      <View style={[styles.liquidRow, { borderTopColor: colors.borderSubtle }]}>
+        <Text style={[styles.liquidLabel, { color: colors.textMuted }]}>Liquid assets</Text>
+        <Text style={[styles.liquidValue, { color: colors.textSecondary }]}>
+          {formatCurrency(liquidAssets, currency)}
+        </Text>
       </View>
     </View>
   );
@@ -98,47 +115,47 @@ export function NetWorthCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: colors.borderHard,
-    borderRadius: 2,
-    padding: 20,
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 18,
   },
-  commandLabel: {
-    ...typography.monoPrimary.label,
-    color: colors.textMuted,
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: 6,
   },
-  netWorthAmount: {
-    ...typography.monoPrimary.hero,
-    color: colors.textPrimary,
-    marginBottom: 4,
-  },
-  subLabel: {
+  cardLabel: {
     ...typography.body.sm,
-    color: colors.textMuted,
-    marginBottom: 2,
+    fontSize: 12,
+    fontWeight: '500',
   },
-  subLabelBold: {
-    color: colors.textSecondary,
-    fontWeight: '600',
+  userName: {
+    ...typography.body.sm,
+    fontSize: 12,
+  },
+  netWorthAmount: {
+    ...typography.display.lg,
+    fontWeight: '700',
+    marginBottom: 16,
   },
   divider: {
-    height: 1.5,
-    backgroundColor: colors.borderStrong,
-    marginVertical: 16,
+    height: 1,
+    marginBottom: 16,
   },
   statsRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
+    marginBottom: 14,
   },
   statBlock: {
     flex: 1,
+    gap: 4,
   },
   statLabel: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-    marginBottom: 4,
+    ...typography.body.sm,
+    fontSize: 10,
+    fontWeight: '500',
   },
   statValueRow: {
     flexDirection: 'row',
@@ -146,30 +163,30 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   statValue: {
-    ...typography.monoPrimary.md,
-    color: colors.textPrimary,
+    ...typography.tabular.sm,
+    fontSize: 12,
+    fontWeight: '600',
   },
   verticalRule: {
-    width: 1.5,
-    backgroundColor: colors.borderStrong,
+    width: 1,
     alignSelf: 'stretch',
-    marginHorizontal: 12,
+    marginHorizontal: 10,
   },
-  liquidPill: {
+  liquidRow: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
   liquidLabel: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
+    ...typography.body.sm,
+    fontSize: 11,
+    fontWeight: '500',
   },
   liquidValue: {
-    ...typography.monoPrimary.sm,
-    color: colors.textSecondary,
+    ...typography.tabular.sm,
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

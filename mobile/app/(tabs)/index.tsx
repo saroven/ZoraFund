@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   notificationBadgeText: {
-    ...typography.monoPrimary.tiny,
+    ...typography.body.sm,
     color: '#FFFFFF',
     fontSize: 9,
     fontWeight: '700',

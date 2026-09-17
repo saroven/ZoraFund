@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Eye, EyeOff, Plus, TrendingUp } from 'lucide-react-native';
+import { Eye, EyeOff, Plus, TrendingUp, Shield } from 'lucide-react-native';
 import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { MoneyText } from '../ui/MoneyText';
@@ -32,6 +32,18 @@ export function HeroBalanceCard({
   const { colors } = useTheme();
   const [hideBalance, setHideBalance] = useState(false);
 
+  const hasScore = healthScore && typeof healthScore.score === 'number' && healthScore.grade;
+  const isUnrated = !hasScore || healthScore.grade?.toLowerCase() === 'unrated';
+
+  const scoreColor = (() => {
+    if (!hasScore || isUnrated) return colors.textMuted;
+    const s = healthScore.score ?? 0;
+    if (s >= 80) return colors.primary;
+    if (s >= 65) return colors.secondary;
+    if (s >= 50) return colors.warning;
+    return colors.danger;
+  })();
+
   return (
     <View style={styles.heroContainer}>
       {/* Header Row */}
@@ -57,12 +69,13 @@ export function HeroBalanceCard({
 
         {userName ? (
           <Text style={[styles.greetingText, { color: colors.textMuted }]}>
-            Portfolio • <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>{userName}</Text>
+            Portfolio •{' '}
+            <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>{userName}</Text>
           </Text>
         ) : null}
       </View>
 
-      {/* Hero Net Worth Balance (resting directly on page background) */}
+      {/* Hero Net Worth Balance */}
       <View style={styles.balanceContainer}>
         <MoneyText
           value={netWorth}
@@ -71,6 +84,27 @@ export function HeroBalanceCard({
           privacy={hideBalance}
           style={styles.heroMoneyText}
         />
+
+        {/* Health Score Chip — inline, subtle */}
+        <TouchableOpacity
+          style={[
+            styles.healthChip,
+            {
+              backgroundColor: `${scoreColor}14`,
+              borderColor: `${scoreColor}40`,
+            },
+          ]}
+          onPress={() => router.push('/modal/health-diagnostics')}
+          activeOpacity={0.7}
+          accessibilityLabel="View financial health diagnostics"
+        >
+          <Shield size={11} color={scoreColor} />
+          <Text style={[styles.healthChipText, { color: scoreColor }]}>
+            {isUnrated
+              ? 'Health: Unrated'
+              : `Health: ${healthScore!.grade} · ${healthScore!.score}`}
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {/* Cash Flow Shelf */}
@@ -192,29 +226,30 @@ const styles = StyleSheet.create({
     ...typography.body.sm,
     fontSize: 12,
   },
-  healthLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  healthScoreText: {
-    ...typography.tabular.sm,
-    fontSize: 11,
-    fontWeight: '600',
-  },
   balanceContainer: {
     flexDirection: 'column',
     alignItems: 'flex-start',
     marginBottom: 16,
     marginTop: 2,
+    gap: 8,
   },
   heroMoneyText: {
     fontSize: 34,
     fontWeight: '700',
+  },
+  healthChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+    borderWidth: 1,
+  },
+  healthChipText: {
+    ...typography.tabular.sm,
+    fontSize: 11,
+    fontWeight: '600',
   },
   cashflowBar: {
     flexDirection: 'row',
