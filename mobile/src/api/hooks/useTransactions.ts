@@ -18,17 +18,95 @@ export interface TransactionPage {
 
 type TxPages = InfiniteData<TransactionPage>;
 
+/**
+ * Unvalidated mutation input (offline queue payloads, form drafts).
+ * Values are narrowed — never asserted — into a renderable Transaction.
+ */
+export interface TransactionDraft {
+  amount?: unknown;
+  type?: unknown;
+  description?: unknown;
+  transaction_date?: unknown;
+  account_id?: unknown;
+  to_account_id?: unknown;
+  category_id?: unknown;
+  payee?: unknown;
+  tags?: unknown;
+  receipt_url?: unknown;
+  has_receipt?: unknown;
+}
+
+function draftNumber(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function draftString(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function draftStringList(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const tags = value.filter((t): t is string => typeof t === 'string');
+  return tags.length > 0 ? tags : undefined;
+}
+
+/**
+ * Builds a renderable Transaction from unvalidated input without type
+ * assertions. Every field of the generated schema type is optional, so a
+ * fully-narrowed literal satisfies it directly. Missing server-owned
+ * fields (relations, timestamps) fall back to local placeholders until
+ * the server response replaces this row via invalidation.
+ */
+export function buildOptimisticTransaction(draft: TransactionDraft, idPrefix = 'optimistic'): Transaction {
+  const now = new Date().toISOString();
+  const type = draftString(draft.type, 'debit');
+  return {
+    id: `${idPrefix}-${generateUuid()}`,
+    amount: draftNumber(draft.amount),
+    type,
+    description: draftString(draft.description),
+    payee: draftString(draft.payee) || undefined,
+    transaction_date: draftString(draft.transaction_date, now),
+    account_id: draftString(draft.account_id),
+    to_account_id: draftString(draft.to_account_id) || undefined,
+    category_id: draftString(draft.category_id) || undefined,
+    tags: draftStringList(draft.tags),
+    receipt_url: draftString(draft.receipt_url) || undefined,
+    has_receipt: typeof draft.has_receipt === 'boolean' ? draft.has_receipt : undefined,
+    created_at: now,
+  };
+}
+
+/**
+ * Narrows a mutation patch to fields the Transaction type actually carries,
+ * so optimistic cache updates never need `as unknown as Transaction`.
+ */
+export function toTransactionPatch(patch: TransactionDraft): Partial<Transaction> {
+  const out: Partial<Transaction> = {};
+  if (patch.amount !== undefined) out.amount = draftNumber(patch.amount);
+  if (patch.type !== undefined) out.type = draftString(patch.type, 'debit');
+  if (patch.description !== undefined) out.description = draftString(patch.description);
+  if (patch.payee !== undefined) out.payee = draftString(patch.payee) || undefined;
+  if (patch.transaction_date !== undefined) out.transaction_date = draftString(patch.transaction_date);
+  if (patch.account_id !== undefined) out.account_id = draftString(patch.account_id);
+  if (patch.to_account_id !== undefined) out.to_account_id = draftString(patch.to_account_id) || undefined;
+  if (patch.category_id !== undefined) out.category_id = draftString(patch.category_id) || undefined;
+  const tags = draftStringList(patch.tags);
+  if (tags !== undefined) out.tags = tags;
+  return out;
+}
+
 export function useTransactions(params?: QueryParams) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   return useInfiniteQuery({
     queryKey: ['transactions', params],
-    queryFn: async ({ pageParam = 1 }) => {
+    queryFn: async ({ pageParam = 1 }): Promise<TransactionPage> => {
       const response = await api.getTransactions({ ...params, page: pageParam, per_page: 20 });
       return {
         items: response.data || [],
         pagination: response.meta?.pagination,
-      } as TransactionPage;
+      };
     },
     getNextPageParam: (lastPage) =>
       lastPage.pagination?.has_more ? (lastPage.pagination.current_page ?? 1) + 1 : undefined,
@@ -90,11 +168,7 @@ export function useCreateTransaction() {
           ...(receipt ? { receipt } : {}),
         });
         return {
-          data: {
-            id: `offline-tx-${generateUuid()}`,
-            ...rest,
-            created_at: new Date().toISOString(),
-          } as unknown as Transaction,
+          data: buildOptimisticTransaction(rest, 'offline-tx'),
         };
       }
       return api.createTransaction(payload, idempotencyKey);
@@ -105,18 +179,9 @@ export function useCreateTransaction() {
 
       const isWrapped = typeof args === 'object' && args !== null && !(args instanceof FormData) && 'payload' in args;
       const newPayload = isWrapped ? args.payload : args;
-      const payloadObj: Partial<Schemas['StoreTransactionRequest']> =
-        newPayload instanceof FormData ? {} : (newPayload as Partial<Schemas['StoreTransactionRequest']>);
-      const optimisticTx: Transaction = {
-        id: `optimistic-${generateUuid()}`,
-        amount: payloadObj.amount || 0,
-        type: (payloadObj.type || 'debit') as Transaction['type'],
-        description: payloadObj.description || '',
-        transaction_date: payloadObj.transaction_date || new Date().toISOString(),
-        account_id: payloadObj.account_id || '',
-        category_id: payloadObj.category_id || '',
-        created_at: new Date().toISOString(),
-      } as unknown as Transaction;
+      const draft: TransactionDraft =
+        newPayload instanceof FormData ? {} : newPayload;
+      const optimisticTx: Transaction = buildOptimisticTransaction(draft);
 
       queryClient.setQueriesData<TxPages>({ queryKey: ['transactions'] }, (old) => {
         if (!old || old.pages.length === 0) return old;
@@ -168,15 +233,14 @@ export function useUpdateTransaction() {
             'You are offline. Receipt changes need a connection — reconnect to update this transaction.'
           );
         }
-        const plain = payload as Record<string, unknown>;
-        const { rest, receipt } = splitOfflineReceipt(plain);
+        const { rest, receipt } = splitOfflineReceipt(payload);
         await useOfflineQueueStore.getState().enqueueMutation({
           entity: 'transaction',
           action: 'update',
           payload: { id, ...rest },
           ...(receipt ? { receipt } : {}),
         });
-        return { data: { id, ...rest } as unknown as Transaction };
+        return { data: { ...buildOptimisticTransaction(rest), id } };
       }
       return api.updateTransaction(id, payload);
     },
@@ -184,7 +248,7 @@ export function useUpdateTransaction() {
       await queryClient.cancelQueries({ queryKey: ['transactions'] });
       const previousEntries = queryClient.getQueriesData<TxPages>({ queryKey: ['transactions'] });
 
-      const patch = payload instanceof FormData ? {} : payload;
+      const patch = payload instanceof FormData ? {} : toTransactionPatch(payload);
       queryClient.setQueriesData<TxPages>({ queryKey: ['transactions'] }, (old) =>
         old
           ? {
@@ -192,7 +256,7 @@ export function useUpdateTransaction() {
             pages: old.pages.map((page) => ({
               ...page,
               items: page.items.map((item) =>
-                item.id === id ? ({ ...item, ...patch } as unknown as Transaction) : item
+                item.id === id ? { ...item, ...patch } : item
               ),
             })),
           }

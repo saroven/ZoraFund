@@ -1,6 +1,8 @@
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  buildOptimisticTransaction,
+  toTransactionPatch,
   useCreateTransaction,
   useDeleteTransaction,
   useTransactionTags,
@@ -73,6 +75,43 @@ describe('transaction mutation cache invalidation', () => {
       expect(queryClient.getQueryState(['categories'])?.isInvalidated).toBe(false);
     });
   }
+});
+
+describe('optimistic transaction factory (no type assertions)', () => {
+  it('builds a renderable row with unique ids and safe defaults', () => {
+    const a = buildOptimisticTransaction({ amount: 10, type: 'credit' });
+    const b = buildOptimisticTransaction({ amount: 10, type: 'credit' });
+    expect(a.id).toMatch(/^optimistic-/);
+    expect(a.id).not.toBe(b.id);
+    expect(a.amount).toBe(10);
+    expect(a.type).toBe('credit');
+    expect(typeof a.transaction_date).toBe('string');
+    expect(typeof a.created_at).toBe('string');
+  });
+
+  it('narrows garbage to safe defaults instead of NaN/undefined', () => {
+    const tx = buildOptimisticTransaction({
+      amount: 'not-a-number',
+      type: 42,
+      description: null,
+      account_id: undefined,
+      tags: ['food', 7, null],
+    });
+    expect(tx.amount).toBe(0);
+    expect(tx.type).toBe('debit');
+    expect(tx.description).toBe('');
+    expect(tx.account_id).toBe('');
+    expect(tx.tags).toEqual(['food']);
+  });
+
+  it('toTransactionPatch keeps only known fields, dropping the rest', () => {
+    const offlinePayload: Record<string, unknown> = { amount: 5, description: 'x', bogus: 1 };
+    expect(toTransactionPatch(offlinePayload)).toEqual({
+      amount: 5,
+      description: 'x',
+    });
+    expect(toTransactionPatch({})).toEqual({});
+  });
 });
 
 describe('transaction tag response parsing', () => {
