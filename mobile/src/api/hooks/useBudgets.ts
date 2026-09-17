@@ -2,7 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type BudgetOverview, type BudgetDetailData, type SetBudgetPayload } from '../client';
 import { useAuthStore } from '../../store/authStore';
 
-export function useBudgets(month?: number, year?: number) {
+export function useBudgets(
+  month?: number,
+  year?: number,
+  /** `enabled: false` lets callers use the overview purely as a fallback
+   *  instead of always paying for the full list. */
+  options?: { enabled?: boolean }
+) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   return useQuery({
@@ -11,7 +17,7 @@ export function useBudgets(month?: number, year?: number) {
       const response = await api.getBudgets(month, year);
       return response.data ?? null;
     },
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && (options?.enabled ?? true),
   });
 }
 

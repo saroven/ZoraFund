@@ -34,7 +34,7 @@ import {
 } from 'lucide-react-native';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
 import { useEntitlements } from '../../src/hooks/useEntitlements';
-import { promptReceiptPicker } from '../../src/utils/receiptPicker';
+import { promptReceiptPicker, discardLocalReceipt } from '../../src/utils/receiptPicker';
 import {
   useTransaction,
   useDeleteTransaction,
@@ -86,7 +86,10 @@ export default function TransactionDetailModal() {
           mimeType: file.mimeType || 'image/jpeg',
         },
         {
-          onSuccess: () => setReceiptError(null),
+          onSuccess: () => {
+            setReceiptError(null);
+            void discardLocalReceipt(file.uri);
+          },
           onError: (err: unknown) => {
             const msg = getErrorMessage(err, 'Could not upload receipt image.');
             setReceiptError(msg);

@@ -64,8 +64,12 @@ export default function BudgetDetailModal() {
     refetch: refetchDetail,
   } = useBudgetDetail(targetId, monthStr);
 
-  // Fallback to overview if direct detail is pending/unavailable
-  const { data: overview, isLoading: isOverviewLoading } = useBudgets(currentMonth, currentYear);
+  // Fallback only once the dedicated detail endpoint has settled without
+  // giving us anything — fetching it unconditionally meant opening a single
+  // budget also pulled down the full budget list every time.
+  const { data: overview, isLoading: isOverviewLoading } = useBudgets(currentMonth, currentYear, {
+    enabled: !detail && !isDetailLoading,
+  });
   const deleteMutation = useDeleteBudget();
 
   const fallbackItem = overview?.categories?.find(
@@ -88,7 +92,9 @@ export default function BudgetDetailModal() {
     txData?.pages.flatMap((page) => page.items) ??
     [];
 
-  const isLoading = isDetailLoading && isOverviewLoading && !detail && !fallbackItem;
+  // Either query still in flight keeps the loader up: the fallback is disabled
+  // until the detail settles, so requiring both would flash empty content.
+  const isLoading = (isDetailLoading || isOverviewLoading) && !detail && !fallbackItem;
 
   // Declared above the early returns below — hooks must stay unconditional.
   const openTransaction = React.useCallback(

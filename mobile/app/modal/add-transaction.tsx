@@ -32,7 +32,11 @@ import {
   Wallet,
   Check,
 } from 'lucide-react-native';
-import { promptReceiptPicker, appendReceiptToFormData } from '../../src/utils/receiptPicker';
+import {
+  promptReceiptPicker,
+  appendReceiptToFormData,
+  discardLocalReceipt,
+} from '../../src/utils/receiptPicker';
 import { generateUuid } from '../../src/utils/uuid';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import {
@@ -313,6 +317,10 @@ export default function AddTransactionModal() {
           title: receiptFile ? 'Saved Offline — Receipt Queued' : 'Saved Offline',
           message: 'Will sync automatically when you are back online.',
         });
+      } else if (receiptFile) {
+        // Only safe once the image is actually uploaded — a queued offline
+        // mutation still needs this file to upload when connectivity returns.
+        void discardLocalReceipt(receiptFile.uri);
       }
       router.back();
     } catch (err: unknown) {

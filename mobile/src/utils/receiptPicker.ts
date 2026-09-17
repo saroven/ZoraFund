@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system';
 import { useNetworkStore } from '../store/networkStore';
 import { useToastStore } from '../store/toastStore';
 import { getErrorMessage } from './errorMessage';
@@ -174,6 +175,32 @@ export async function promptReceiptPicker(options: PromptReceiptPickerOptions): 
       { text: 'Cancel', style: 'cancel' },
     ],
   });
+}
+
+/**
+ * Drops the app's own cached copy of a receipt once the upload has succeeded.
+ * Both the in-app camera and the library picker write a copy into app storage,
+ * so without this, images of financial documents accumulate on disk for as
+ * long as the OS feels like keeping them.
+ *
+ * Paths outside the app's own sandbox are ignored on purpose: if a platform
+ * ever hands back a direct path into the user's photo library, cleaning up
+ * after ourselves must never delete their original.
+ */
+export async function discardLocalReceipt(uri?: string | null): Promise<void> {
+  if (!uri || Platform.OS === 'web') return;
+
+  const ownedRoots = [FileSystem.cacheDirectory, FileSystem.documentDirectory].filter(
+    (root): root is string => Boolean(root)
+  );
+  if (!ownedRoots.some((root) => uri.startsWith(root))) return;
+
+  try {
+    await FileSystem.deleteAsync(uri, { idempotent: true });
+  } catch {
+    // Best-effort: the upload already succeeded and the OS reclaims its own
+    // cache, so a failed cleanup must never surface to the user.
+  }
 }
 
 /**
