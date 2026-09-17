@@ -10,7 +10,11 @@ import type { Transaction } from '../../api/client';
 export interface TransactionRowProps {
   transaction: Transaction;
   isLast?: boolean;
-  onPress?: () => void;
+  /**
+   * Receives the row's transaction so screens can pass one stable handler for
+   * the whole list — an inline `() => ...` per row would defeat the memo below.
+   */
+  onPress?: (transaction: Transaction) => void;
   currency?: string;
 }
 
@@ -24,7 +28,7 @@ function getTransactionKind(type?: string): 'income' | 'expense' | 'transfer' {
  * Standardized institutional ledger transaction row.
  * Displays tabular figures, clean categorization, receipt indicators, and explicit offline sync status.
  */
-export function TransactionRow({
+export function TransactionRowBase({
   transaction,
   isLast = false,
   onPress,
@@ -61,7 +65,7 @@ export function TransactionRow({
         { borderBottomColor: colors.borderSubtle },
         isLast && { borderBottomWidth: 0 },
       ]}
-      onPress={onPress}
+      onPress={onPress ? () => onPress(transaction) : undefined}
       activeOpacity={0.7}
       accessibilityRole="button"
       accessibilityLabel={`${kind} transaction: ${description}, ${dateStr}`}
@@ -117,6 +121,14 @@ export function TransactionRow({
     </TouchableOpacity>
   );
 }
+
+/**
+ * Ledger lists re-render on every parent keystroke/filter change while the
+ * underlying rows are unchanged; memo keeps that off the rows themselves.
+ * `TransactionRowBase` stays exported for unit tests, which invoke the
+ * component directly rather than mounting it.
+ */
+export const TransactionRow = React.memo(TransactionRowBase);
 
 const styles = StyleSheet.create({
   container: {

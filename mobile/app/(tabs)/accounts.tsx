@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -64,6 +64,25 @@ export default function AccountsScreen() {
   const cashTotal = useMemo(
     () => accounts.filter((a) => a.type === 'cash').reduce((sum, a) => sum + Number(a.balance || 0), 0),
     [accounts]
+  );
+
+  // Stable identities so the memoized AccountRow can bail out when the screen
+  // re-renders (filter taps, refetches) with unchanged account data.
+  const openAccount = useCallback(
+    (account: Account) => {
+      if (!account.id) return;
+      router.push({ pathname: '/modal/account-detail', params: { id: account.id } });
+    },
+    [router]
+  );
+
+  const renderAccount = useCallback(
+    ({ item }: { item: Account }) => (
+      <Card style={styles.cardWrapper}>
+        <AccountRow account={item} isLast={true} onPress={openAccount} currency={currency} />
+      </Card>
+    ),
+    [openAccount, currency]
   );
 
   const filterTabs = [
@@ -220,20 +239,7 @@ export default function AccountsScreen() {
               </Card>
             ) : null
           }
-          renderItem={({ item }) => (
-            <Card style={styles.cardWrapper}>
-              <AccountRow
-                account={item}
-                isLast={true}
-                onPress={() => {
-                  if (item.id) {
-                    router.push({ pathname: '/modal/account-detail', params: { id: item.id } });
-                  }
-                }}
-                currency={currency}
-              />
-            </Card>
-          )}
+          renderItem={renderAccount}
           ListEmptyComponent={
             <EmptyState
               title={isTrashedView ? 'No trashed accounts' : 'No accounts found'}

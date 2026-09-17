@@ -90,6 +90,15 @@ export default function BudgetDetailModal() {
 
   const isLoading = isDetailLoading && isOverviewLoading && !detail && !fallbackItem;
 
+  // Declared above the early returns below — hooks must stay unconditional.
+  const openTransaction = React.useCallback(
+    (tx: Transaction) => {
+      if (!tx.id) return;
+      router.push({ pathname: '/modal/transaction-detail', params: { id: tx.id } });
+    },
+    [router]
+  );
+
   if (isLoading) {
     return (
       <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
@@ -426,11 +435,7 @@ export default function BudgetDetailModal() {
                 <TransactionRow
                   transaction={tx}
                   isLast={true}
-                  onPress={() => {
-                    if (tx.id) {
-                      router.push({ pathname: '/modal/transaction-detail', params: { id: tx.id } });
-                    }
-                  }}
+                  onPress={openTransaction}
                   currency={currency}
                 />
               </Card>

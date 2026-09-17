@@ -19,7 +19,7 @@ vi.mock('../../theme/useTheme', () => ({
   }),
 }));
 
-import { AccountRow } from './AccountRow';
+import { AccountRowBase } from './AccountRow';
 import type { Account } from '../../api/client';
 
 describe('AccountRow — balance presentation semantics', () => {
@@ -32,7 +32,7 @@ describe('AccountRow — balance presentation semantics', () => {
       currency: 'BDT',
     };
 
-    const elem = AccountRow({ account, currency: 'BDT' });
+    const elem = AccountRowBase({ account, currency: 'BDT' });
     const trailingCol = elem.props.children[2];
     const moneyTextProps = trailingCol.props.children.props;
     expect(moneyTextProps.tone).toBe('neutral');
@@ -48,7 +48,7 @@ describe('AccountRow — balance presentation semantics', () => {
       currency: 'BDT',
     };
 
-    const elem = AccountRow({ account, currency: 'BDT' });
+    const elem = AccountRowBase({ account, currency: 'BDT' });
     const trailingCol = elem.props.children[2];
     const moneyTextProps = trailingCol.props.children.props;
     expect(moneyTextProps.tone).toBe('neutral');
@@ -65,7 +65,7 @@ describe('AccountRow — balance presentation semantics', () => {
       currency: 'BDT',
     };
 
-    const elem = AccountRow({ account, currency: 'BDT' });
+    const elem = AccountRowBase({ account, currency: 'BDT' });
     const trailingCol = elem.props.children[2];
     const moneyTextProps = trailingCol.props.children.props;
     expect(moneyTextProps.tone).toBe('expense');
@@ -81,7 +81,7 @@ describe('AccountRow — balance presentation semantics', () => {
       currency: 'USD',
     };
 
-    const elem = AccountRow({ account, currency: 'USD' });
+    const elem = AccountRowBase({ account, currency: 'USD' });
     const trailingCol = elem.props.children[2];
     const moneyTextProps = trailingCol.props.children.props;
     expect(moneyTextProps.tone).toBe('expense');

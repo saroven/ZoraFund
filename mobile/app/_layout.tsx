@@ -46,10 +46,19 @@ function RootNavigation() {
   const router = useRouter();
   const segments = useSegments();
   const rootSegment = segments[0];
-  const { isAuthenticated, isLoading, initializeAuth, user } = useAuthStore();
+  // Field-level selectors, not whole-store destructuring: this component wraps
+  // every screen in the app, so subscribing to the entire auth/security stores
+  // re-rendered the whole navigator on changes it does not read — `token`, and
+  // every isAppLocked/isAuthenticating/failedPinAttempts transition during an
+  // unlock, which is already the heaviest moment in the app's lifecycle.
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const isLoading = useAuthStore((state) => state.isLoading);
+  const initializeAuth = useAuthStore((state) => state.initializeAuth);
+  const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
   const initializeNetworkListener = useNetworkStore((state) => state.initializeNetworkListener);
-  const { initializeSecurity, lockApp } = useSecurityStore();
+  const initializeSecurity = useSecurityStore((state) => state.initializeSecurity);
+  const lockApp = useSecurityStore((state) => state.lockApp);
   const [appReady, setAppReady] = useState(false);
   const [forceUpdateUrl, setForceUpdateUrl] = useState<string | null>(null);
 

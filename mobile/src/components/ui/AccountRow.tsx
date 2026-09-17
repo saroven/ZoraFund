@@ -9,11 +9,15 @@ import type { Account } from '../../api/client';
 export interface AccountRowProps {
   account: Account;
   isLast?: boolean;
-  onPress?: () => void;
+  /**
+   * Receives the row's account so screens can pass one stable handler for the
+   * whole list — an inline `() => ...` per row would defeat the memo below.
+   */
+  onPress?: (account: Account) => void;
   currency?: string;
 }
 
-export function AccountRow({
+export function AccountRowBase({
   account,
   isLast = false,
   onPress,
@@ -64,7 +68,7 @@ export function AccountRow({
         { borderBottomColor: colors.borderSubtle },
         isLast && { borderBottomWidth: 0 },
       ]}
-      onPress={onPress}
+      onPress={onPress ? () => onPress(account) : undefined}
       activeOpacity={0.7}
       accessibilityRole="button"
       accessibilityLabel={`${account.name || 'Account'}, ${providerOrType}`}
@@ -104,6 +108,10 @@ export function AccountRow({
     </TouchableOpacity>
   );
 }
+
+/** See `TransactionRow` — same memo rationale. `AccountRowBase` is exported
+ *  for unit tests, which invoke the component directly rather than mounting it. */
+export const AccountRow = React.memo(AccountRowBase);
 
 const styles = StyleSheet.create({
   container: {

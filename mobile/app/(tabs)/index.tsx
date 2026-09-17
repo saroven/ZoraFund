@@ -49,6 +49,14 @@ export default function DashboardScreen() {
     []
   );
 
+  const openTransaction = React.useCallback(
+    (tx: { id?: string }) => {
+      if (!tx.id) return;
+      router.push({ pathname: '/modal/transaction-detail', params: { id: tx.id } });
+    },
+    [router]
+  );
+
   const recentTransactions = React.useMemo(() => {
     if (!dashboard?.recent_transactions || dashboard.recent_transactions.length === 0) {
       return (
@@ -63,15 +71,11 @@ export default function DashboardScreen() {
         key={tx.id ?? `tx-${tx.created_at}`}
         transaction={tx}
         isLast={index === transactions.length - 1}
-        onPress={() => {
-          if (tx.id) {
-            router.push({ pathname: '/modal/transaction-detail', params: { id: tx.id } });
-          }
-        }}
+        onPress={openTransaction}
         currency={currency}
       />
     ));
-  }, [dashboard?.recent_transactions, currency, router]);
+  }, [dashboard?.recent_transactions, currency, openTransaction]);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

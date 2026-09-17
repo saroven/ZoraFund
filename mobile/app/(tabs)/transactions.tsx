@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -147,6 +147,31 @@ export default function TransactionsScreen() {
   }, [summary, items]);
 
   const recordCount = !searching && typeof summary?.total_count === 'number' ? summary.total_count : items.length;
+
+  // Stable identities: the screen re-renders on every keystroke/filter tap
+  // while `items` is unchanged, and a fresh handler per row would make the
+  // memoized TransactionRow re-render anyway.
+  const openTransaction = useCallback(
+    (tx: Transaction) => {
+      if (!tx.id) return;
+      router.push({ pathname: '/modal/transaction-detail', params: { id: tx.id } });
+    },
+    [router]
+  );
+
+  const renderTransaction = useCallback(
+    ({ item }: { item: Transaction }) => (
+      <Card style={styles.cardWrapper}>
+        <TransactionRow
+          transaction={item}
+          isLast={true}
+          onPress={openTransaction}
+          currency={currency}
+        />
+      </Card>
+    ),
+    [openTransaction, currency]
+  );
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -411,20 +436,7 @@ export default function TransactionsScreen() {
               </View>
             ) : null
           }
-          renderItem={({ item }) => (
-            <Card style={styles.cardWrapper}>
-              <TransactionRow
-                transaction={item}
-                isLast={true}
-                onPress={() => {
-                  if (item.id) {
-                    router.push({ pathname: '/modal/transaction-detail', params: { id: item.id } });
-                  }
-                }}
-                currency={currency}
-              />
-            </Card>
-          )}
+          renderItem={renderTransaction}
           onEndReached={() => {
             if (hasNextPage && !isFetchingNextPage) {
               fetchNextPage();

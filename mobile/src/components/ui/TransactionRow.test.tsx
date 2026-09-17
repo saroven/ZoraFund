@@ -18,7 +18,7 @@ vi.mock('../../theme/useTheme', () => ({
   }),
 }));
 
-import { TransactionRow } from './TransactionRow';
+import { TransactionRowBase } from './TransactionRow';
 import type { Transaction } from '../../api/client';
 
 describe('TransactionRow — financial sign and presentation precision', () => {
@@ -33,7 +33,7 @@ describe('TransactionRow — financial sign and presentation precision', () => {
       account: { id: 'a1', name: 'bKash' },
     };
 
-    const elem = TransactionRow({ transaction: tx, currency: 'USD' });
+    const elem = TransactionRowBase({ transaction: tx, currency: 'USD' });
     expect(elem).toBeDefined();
 
     // Verify trailingCol contains MoneyText with tone="expense"
@@ -54,7 +54,7 @@ describe('TransactionRow — financial sign and presentation precision', () => {
       category: { id: 'c2', name: 'Shopping' },
     };
 
-    const elem = TransactionRow({ transaction: tx, currency: 'USD' });
+    const elem = TransactionRowBase({ transaction: tx, currency: 'USD' });
     const trailingCol = elem.props.children[2];
     const moneyTextProps = trailingCol.props.children.props;
     expect(moneyTextProps.tone).toBe('expense');
@@ -71,7 +71,7 @@ describe('TransactionRow — financial sign and presentation precision', () => {
       category: { id: 'c3', name: 'Freelance' },
     };
 
-    const elem = TransactionRow({ transaction: tx, currency: 'USD' });
+    const elem = TransactionRowBase({ transaction: tx, currency: 'USD' });
     const trailingCol = elem.props.children[2];
     const moneyTextProps = trailingCol.props.children.props;
     expect(moneyTextProps.tone).toBe('income');
@@ -87,7 +87,7 @@ describe('TransactionRow — financial sign and presentation precision', () => {
       transaction_date: '2026-09-18',
     };
 
-    const elem = TransactionRow({ transaction: tx, currency: 'USD' });
+    const elem = TransactionRowBase({ transaction: tx, currency: 'USD' });
     const trailingCol = elem.props.children[2];
     const moneyTextProps = trailingCol.props.children.props;
     expect(moneyTextProps.tone).toBe('transfer');
@@ -103,7 +103,7 @@ describe('TransactionRow — financial sign and presentation precision', () => {
       transaction_date: '2026-09-18',
     };
 
-    const elem = TransactionRow({ transaction: tx, currency: 'USD' });
+    const elem = TransactionRowBase({ transaction: tx, currency: 'USD' });
     const detailsCol = elem.props.children[1];
     // offlineSyncRow should be rendered
     const offlineSync = detailsCol.props.children[2];
