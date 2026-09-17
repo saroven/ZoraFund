@@ -621,6 +621,58 @@ class TransactionsTest extends TestCase
             ->assertJsonPath('data.tags', []);
     }
 
+    public function test_api_can_store_unicode_tags_with_combining_marks(): void
+    {
+        $tags = ['পরিবার', "cafe\u{0301}"];
+        $response = $this->actingAs($this->user, 'sanctum')->postJson('/api/v1/transactions', [
+            'account_id' => $this->account->id,
+            'type' => 'debit',
+            'amount' => 100,
+            'transaction_date' => now()->toDateString(),
+            'tags' => $tags,
+        ]);
+
+        $response->assertCreated()->assertJsonPath('data.tags', $tags);
+        $this->assertSame($tags, Transaction::findOrFail($response->json('data.id'))->tags);
+    }
+
+    public function test_api_can_update_unicode_tags_with_combining_marks(): void
+    {
+        $transaction = Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'type' => 'debit',
+            'amount' => 100,
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['family'],
+        ]);
+        $tags = ['পরিবার', "cafe\u{0301}"];
+
+        $this->actingAs($this->user, 'sanctum')
+            ->putJson('/api/v1/transactions/'.$transaction->id, ['tags' => $tags])
+            ->assertOk()->assertJsonPath('data.tags', $tags);
+        $this->assertSame($tags, $transaction->fresh()->tags);
+    }
+
+    public function test_api_rejects_unsupported_tag_characters_on_store_and_update(): void
+    {
+        $payload = [
+            'account_id' => $this->account->id,
+            'type' => 'debit',
+            'amount' => 100,
+            'transaction_date' => now()->toDateString(),
+        ];
+        $this->actingAs($this->user, 'sanctum');
+        $created = $this->postJson('/api/v1/transactions', $payload)->assertCreated();
+
+        foreach (['family!', 'family/food', '🎉'] as $tag) {
+            $this->postJson('/api/v1/transactions', [...$payload, 'tags' => [$tag]])
+                ->assertUnprocessable()->assertJsonValidationErrors('tags.0');
+            $this->putJson('/api/v1/transactions/'.$created->json('data.id'), ['tags' => [$tag]])
+                ->assertUnprocessable()->assertJsonValidationErrors('tags.0');
+        }
+    }
+
     public function test_free_user_cannot_attach_receipt_via_web(): void
     {
         Storage::fake('public');
