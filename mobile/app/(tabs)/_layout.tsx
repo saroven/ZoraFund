@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { LayoutDashboard, Wallet, Receipt, PieChart, Menu, Plus, type LucideIcon } from 'lucide-react-native';
+import { Routes, goAddTransaction } from '../../src/navigation/routes';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
@@ -87,7 +88,7 @@ export default function TabsLayout() {
                         label={labels[route.name] ?? route.name}
                         icon={icons[route.name] ?? LayoutDashboard}
                         focused={focused}
-                        onPress={() => props.navigation.navigate(route.name)}
+                        onPress={() => router.push(route.name === 'index' ? Routes.index : route.name === 'accounts' ? Routes.accounts : route.name === 'transactions' ? Routes.transactions : route.name === 'budgets' ? Routes.budgets : Routes.more)}
                       />
                     );
                   })}
@@ -109,7 +110,7 @@ export default function TabsLayout() {
       {/* FAB — sharp rectangle matching web's "Quick Entry" button */}
       <TouchableOpacity
         style={styles.fab}
-        onPress={() => router.push('/modal/add-transaction')}
+        onPress={() => router.push(goAddTransaction())}
         activeOpacity={0.85}
         accessibilityLabel="Add new transaction"
         accessibilityRole="button"

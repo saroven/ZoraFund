@@ -9,7 +9,7 @@ export default function ModalLayout() {
   // (battery/wifi icons) on all modal screens in one place.
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack
         screenOptions={{
           headerShown: false,

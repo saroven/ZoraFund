@@ -1,21 +1,32 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Link, Stack } from 'expo-router';
+import { Link, Stack, useRouter, useSegments } from 'expo-router';
 import { colors } from '../src/theme/colors';
 import { radii } from '../src/theme/tokens';
 
 export default function NotFoundScreen() {
+  const router = useRouter();
+  const segments = useSegments();
+  const inAuth = segments[0] === '(auth)';
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else if (inAuth) {
+      router.replace('/(auth)/login');
+    } else {
+      router.replace('/(tabs)');
+    }
+  };
+
   return (
     <>
       <Stack.Screen options={{ title: 'Oops!' }} />
       <View style={styles.container}>
         <Text style={styles.title}>Screen Not Found</Text>
         <Text style={styles.subtitle}>This screen doesn't exist.</Text>
-        <Link href="/(tabs)" asChild>
-          <TouchableOpacity style={styles.link}>
-            <Text style={styles.linkText}>Go to Home screen</Text>
+        <TouchableOpacity style={styles.link} onPress={handleBack}>
+            <Text style={styles.linkText}>Go back</Text>
           </TouchableOpacity>
-        </Link>
       </View>
     </>
   );

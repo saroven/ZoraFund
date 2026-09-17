@@ -122,6 +122,8 @@ export function useCreateTransaction() {
       });
     },
     onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['transaction-tags'] });
+      queryClient.invalidateQueries({ queryKey: ['transaction-summary'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
@@ -171,14 +173,14 @@ export function useUpdateTransaction() {
       queryClient.setQueriesData<TxPages>({ queryKey: ['transactions'] }, (old) =>
         old
           ? {
-              ...old,
-              pages: old.pages.map((page) => ({
-                ...page,
-                items: page.items.map((item) =>
-                  item.id === id ? ({ ...item, ...patch } as unknown as Transaction) : item
-                ),
-              })),
-            }
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              items: page.items.map((item) =>
+                item.id === id ? ({ ...item, ...patch } as unknown as Transaction) : item
+              ),
+            })),
+          }
           : old
       );
 
@@ -190,6 +192,8 @@ export function useUpdateTransaction() {
       });
     },
     onSettled: (_, __, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['transaction-tags'] });
+      queryClient.invalidateQueries({ queryKey: ['transaction-summary'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['transaction', variables.id] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -222,12 +226,12 @@ export function useDeleteTransaction() {
       queryClient.setQueriesData<TxPages>({ queryKey: ['transactions'] }, (old) =>
         old
           ? {
-              ...old,
-              pages: old.pages.map((page) => ({
-                ...page,
-                items: page.items.filter((item) => item.id !== transactionId),
-              })),
-            }
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              items: page.items.filter((item) => item.id !== transactionId),
+            })),
+          }
           : old
       );
 
@@ -239,6 +243,8 @@ export function useDeleteTransaction() {
       });
     },
     onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['transaction-tags'] });
+      queryClient.invalidateQueries({ queryKey: ['transaction-summary'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['accounts'] });

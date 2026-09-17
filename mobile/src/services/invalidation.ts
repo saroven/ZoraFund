@@ -8,6 +8,8 @@ export function resolveInvalidationQueryKeys(syncedEntities: Iterable<string>): 
     switch (entity) {
       case 'transaction':
         queryKeysToInvalidate.add('transactions');
+        queryKeysToInvalidate.add('transaction-tags');
+        queryKeysToInvalidate.add('transaction-summary');
         queryKeysToInvalidate.add('dashboard');
         queryKeysToInvalidate.add('accounts');
         break;

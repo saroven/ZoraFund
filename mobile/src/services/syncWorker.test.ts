@@ -9,6 +9,8 @@ describe('resolveInvalidationQueryKeys', () => {
   it('correctly targets queries for transaction sync', () => {
     const keys = resolveInvalidationQueryKeys(['transaction']);
     expect(keys).toContain('transactions');
+    expect(keys).toContain('transaction-tags');
+    expect(keys).toContain('transaction-summary');
     expect(keys).toContain('dashboard');
     expect(keys).toContain('accounts');
     expect(keys).not.toContain('debts');
