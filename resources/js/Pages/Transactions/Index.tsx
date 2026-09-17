@@ -616,7 +616,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                             <span className="hidden sm:inline ml-1.5">Import</span>
                         </button>
                         <button
-                            onClick={() => window.location.href = route('transactions.export')}
+                            onClick={() => window.location.href = route('transactions.export', { _query: filters })}
                             className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
                             title="Export CSV Ledger"
                         >

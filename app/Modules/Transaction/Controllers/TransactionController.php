@@ -41,7 +41,7 @@ class TransactionController extends Controller
             'customCategories' => Category::custom(auth()->id())->get(['id', 'name', 'type', 'color']),
             'summary' => $this->transactionService->getTransactionSummary($filters, auth()->id()),
             'filters' => $filters,
-            'allTags' => $this->transactionService->getAllTags(),
+            'allTags' => $this->transactionService->getAllTags(auth()->id()),
             'receiptUploadsEnabled' => auth()->user()->canUseFeature('receipt_uploads_enabled'),
         ]);
     }
@@ -189,26 +189,30 @@ class TransactionController extends Controller
         $maxRecords = (int) $request->get('limit', 10000);
         $maxRecords = max(1, min(10000, $maxRecords));
 
+        $filters = $request->only([
+            'type', 'account_id', 'category_id',
+            'date_from', 'date_to', 'search',
+            'min_amount', 'max_amount', 'is_recurring', 'tag', 'tags',
+        ]);
+        $exportUserId = auth()->id();
+
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="zorafund_transactions_'.date('Y-m-d').'.csv"',
         ];
 
-        $callback = function () use ($maxRecords) {
+        $callback = function () use ($maxRecords, $filters, $exportUserId) {
             $file = fopen('php://output', 'w');
 
             // Prepend UTF-8 BOM so Excel on Windows properly recognizes encoding
             fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
 
-            fputcsv($file, ['ID', 'Date', 'Type', 'Account', 'Destination Account', 'Category', 'Payee', 'Description', 'Amount (BDT)', 'Reference']);
+            fputcsv($file, ['ID', 'Date', 'Type', 'Account', 'Destination Account', 'Category', 'Payee', 'Description', 'Amount (BDT)', 'Reference', 'Tags']);
 
             // cursor() streams safely on UUID keys (chunkById conflicts with
             // custom date ordering and lexicographic paging); cap with counter.
             $exported = 0;
-            $query = Transaction::where('user_id', auth()->id())
-                ->with(['account', 'toAccount', 'category'])
-                ->orderBy('transaction_date', 'desc')
-                ->orderBy('id');
+            $query = $this->transactionService->buildExportQuery($filters, $exportUserId);
 
             foreach ($query->cursor() as $tx) {
                 if ($exported >= $maxRecords) {
@@ -229,6 +233,7 @@ class TransactionController extends Controller
                     $tx->description ?? '',
                     $tx->amount,
                     $tx->reference ?? '',
+                    implode(',', (array) ($tx->tags ?? [])),
                 ]);
                 $exported++;
             }

@@ -309,11 +309,18 @@ export interface InsightsResponse {
 import { getApiBaseUrl } from '../config/env';
 
 /** Query-string params accepted by list endpoints. */
-export type QueryParams = Record<string, string | number | boolean>;
+export type QueryParams = Record<string, string | number | boolean | string[]>;
 
 function toQueryString(params: QueryParams): string {
-  const entries = Object.entries(params).map(([key, value]): [string, string] => [key, String(value)]);
-  return new URLSearchParams(entries).toString();
+  const sp = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (Array.isArray(value)) {
+      value.forEach((v) => sp.append(`${key}[]`, String(v)));
+    } else {
+      sp.append(key, String(value));
+    }
+  }
+  return sp.toString();
 }
 
 export class ZoraFundApiClient {

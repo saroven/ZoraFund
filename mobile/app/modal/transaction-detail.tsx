@@ -318,6 +318,25 @@ export default function TransactionDetailModal() {
               </View>
             </>
           )}
+
+          {Array.isArray(transaction.tags) && transaction.tags.length > 0 && (
+            <>
+              <View style={styles.divider} />
+              <View style={styles.detailRow}>
+                <View style={styles.detailLabelRow}>
+                  <Tag size={16} color={colors.textMuted} />
+                  <Text style={styles.detailLabel}>Tags</Text>
+                </View>
+                <View style={styles.tagRow}>
+                  {transaction.tags.map((t) => (
+                    <Text key={t} style={styles.tagPill}>
+                      #{String(t).toUpperCase()}
+                    </Text>
+                  ))}
+                </View>
+              </View>
+            </>
+          )}
         </Card>
 
         {/* Action Buttons Section */}
@@ -583,6 +602,24 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: colors.borderStrong,
     marginVertical: 10,
+  },
+  tagRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+    maxWidth: '60%',
+    justifyContent: 'flex-end',
+  },
+  tagPill: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9,
+    color: colors.textMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 2,
   },
 
   // Action Buttons Section

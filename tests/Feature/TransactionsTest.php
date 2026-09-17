@@ -402,6 +402,225 @@ class TransactionsTest extends TestCase
         );
     }
 
+    public function test_multi_tag_filter_returns_intersection(): void
+    {
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'category_id' => $this->category->id,
+            'type' => 'debit',
+            'amount' => 1500,
+            'description' => 'Both tags',
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['eid', 'family'],
+        ]);
+
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'category_id' => $this->category->id,
+            'type' => 'debit',
+            'amount' => 500,
+            'description' => 'One tag only',
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['eid'],
+        ]);
+
+        $response = $this->actingAs($this->user)
+            ->get(route('transactions.index', ['tags' => ['eid', 'family']]));
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->component('Transactions/Index')
+            ->has('transactions.data', 1)
+            ->where('transactions.data.0.description', 'Both tags')
+        );
+    }
+
+    public function test_tags_are_normalized_on_store(): void
+    {
+        $response = $this->actingAs($this->user)->post(route('transactions.store'), [
+            'account_id' => $this->account->id,
+            'category_id' => $this->category->id,
+            'type' => 'debit',
+            'amount' => 1000,
+            'description' => 'Case variance',
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['EID', ' eid ', 'family', 'family'],
+        ]);
+
+        $response->assertRedirect();
+
+        $tx = Transaction::where('user_id', $this->user->id)->firstOrFail();
+        $this->assertEquals(['eid', 'family'], $tx->tags);
+    }
+
+    public function test_summary_respects_tag_filter(): void
+    {
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'category_id' => $this->category->id,
+            'type' => 'debit',
+            'amount' => 1500,
+            'description' => 'Tagged spend',
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['eid'],
+        ]);
+
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'category_id' => $this->category->id,
+            'type' => 'debit',
+            'amount' => 500,
+            'description' => 'Untagged spend',
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['office'],
+        ]);
+
+        $response = $this->actingAs($this->user)
+            ->get(route('transactions.index', ['tag' => 'eid']));
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->where('summary.total_count', 1)
+            ->where('summary.outflow', 1500)
+        );
+    }
+
+    public function test_all_tags_are_scoped_to_user(): void
+    {
+        $other = User::factory()->create();
+
+        Transaction::create([
+            'user_id' => $other->id,
+            'account_id' => Account::create([
+                'user_id' => $other->id,
+                'name' => 'Other',
+                'type' => 'bank',
+                'balance' => 1000,
+                'initial_balance' => 1000,
+                'currency' => 'BDT',
+                'is_active' => true,
+                'include_in_net_worth' => true,
+            ])->id,
+            'category_id' => Category::create([
+                'user_id' => $other->id,
+                'name' => 'Other Cat',
+                'type' => 'expense',
+            ])->id,
+            'type' => 'debit',
+            'amount' => 100,
+            'description' => 'Other user',
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['secret-tag'],
+        ]);
+
+        $response = $this->actingAs($this->user)->get(route('transactions.index'));
+
+        $response->assertStatus(200);
+        $response->assertInertia(fn ($page) => $page
+            ->where('allTags', [])
+        );
+    }
+
+    public function test_csv_export_respects_tag_filters_and_includes_tags_column(): void
+    {
+        $matching = Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'category_id' => $this->category->id,
+            'type' => 'debit',
+            'amount' => 1500,
+            'description' => 'Family celebration',
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['eid', 'family'],
+        ]);
+
+        foreach ([['eid'], ['family'], []] as $tags) {
+            Transaction::create([
+                'user_id' => $this->user->id,
+                'account_id' => $this->account->id,
+                'type' => 'debit',
+                'amount' => 500,
+                'description' => 'Excluded record',
+                'transaction_date' => now()->toDateString(),
+                'tags' => $tags,
+            ]);
+        }
+
+        $response = $this->actingAs($this->user)->get(route('transactions.export', [
+            'tags' => ['eid', 'family'],
+        ]));
+
+        $response->assertOk()
+            ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+
+        $csv = $response->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
+        $lines = explode("\n", trim(substr($csv, 3)));
+        $this->assertCount(2, $lines, 'Export must contain the header and only the matching record.');
+
+        $headers = str_getcsv($lines[0]);
+        $this->assertSame('Tags', $headers[10]);
+        $row = array_combine($headers, str_getcsv($lines[1]));
+        $this->assertSame($matching->id, $row['ID']);
+        $this->assertSame('Family celebration', $row['Description']);
+        $this->assertSame('eid,family', $row['Tags']);
+    }
+
+    public function test_transaction_tag_filters_apply_to_api_list_summary_and_discovery(): void
+    {
+        $this->actingAs($this->user, 'sanctum');
+
+        $matching = Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'type' => 'debit',
+            'amount' => 1500,
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['eid', 'family'],
+        ]);
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'type' => 'credit',
+            'amount' => 500,
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['eid'],
+        ]);
+
+        $query = http_build_query(['tags' => ['eid', 'family']]);
+        $this->getJson('/api/v1/transactions?'.$query)
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $matching->id)
+            ->assertJsonPath('data.0.tags', ['eid', 'family']);
+
+        $this->getJson('/api/v1/transactions/summary?'.$query)
+            ->assertOk()
+            ->assertJsonPath('data.total_count', 1)
+            ->assertJsonPath('data.outflow', 1500)
+            ->assertJsonPath('data.inflow', 0)
+            ->assertJsonPath('data.counts.all', 1)
+            ->assertJsonPath('data.counts.credit', 0);
+
+        $this->getJson('/api/v1/transactions?tag=family')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $matching->id);
+
+        $this->getJson('/api/v1/transactions/tags')
+            ->assertOk()
+            ->assertJsonPath('data.tags', ['eid', 'family']);
+
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->getJson('/api/v1/transactions/tags')
+            ->assertOk()
+            ->assertJsonPath('data.tags', []);
+    }
+
     public function test_free_user_cannot_attach_receipt_via_web(): void
     {
         Storage::fake('public');

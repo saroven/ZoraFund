@@ -16,7 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Plus, Receipt, Search, X, Calendar, ChevronDown, Check } from 'lucide-react-native';
-import { useTransactions, useTransactionSummary } from '../../src/api/hooks/useTransactions';
+import { useTransactions, useTransactionSummary, useTransactionTags } from '../../src/api/hooks/useTransactions';
 import { TransactionItem } from '../../src/components/transactions/TransactionItem';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
@@ -62,6 +62,8 @@ export default function TransactionsScreen() {
   const [showDropdown, setShowDropdown] = useState<boolean>(false);
   const [customFrom, setCustomFrom] = useState<string>('');
   const [customTo, setCustomTo] = useState<string>('');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const { data: allTags = [] } = useTransactionTags();
 
   // 300ms Debounce search input changes
   useEffect(() => {
@@ -108,7 +110,7 @@ export default function TransactionsScreen() {
 
   // Construct backend query params
   const queryParams = useMemo(() => {
-    const params: Record<string, string> = {};
+    const params: Record<string, string | string[]> = {};
     if (selectedType !== 'all') {
       params.type = selectedType === 'income' ? 'credit' : selectedType === 'expense' ? 'debit' : selectedType;
     }
@@ -117,8 +119,11 @@ export default function TransactionsScreen() {
     }
     if (dateFrom) params.date_from = dateFrom;
     if (dateTo) params.date_to = dateTo;
+    if (selectedTags.length > 0) {
+      params.tags = selectedTags.map((t) => t.trim().toLowerCase()).filter(Boolean);
+    }
     return Object.keys(params).length > 0 ? params : undefined;
-  }, [selectedType, debouncedSearchQuery, dateFrom, dateTo]);
+  }, [selectedType, debouncedSearchQuery, dateFrom, dateTo, selectedTags]);
 
   const {
     data,
@@ -230,6 +235,42 @@ export default function TransactionsScreen() {
             </TouchableOpacity>
           ))}
         </View>
+
+        {allTags.length > 0 && (
+          <View style={styles.tagRow}>
+            {allTags.slice(0, 20).map((tag) => {
+              const isSelected = selectedTags.includes(tag);
+              return (
+                <TouchableOpacity
+                  key={tag}
+                  style={[styles.tagPill, isSelected ? styles.tagPillActive : null]}
+                  onPress={() =>
+                    setSelectedTags((prev) =>
+                      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+                    )
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`Filter by tag ${tag}`}
+                  accessibilityState={{ selected: isSelected }}
+                >
+                  <Text style={[styles.tagPillText, isSelected ? styles.tagPillTextActive : null]}>
+                    #{tag.toUpperCase()}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+            {selectedTags.length > 0 && (
+              <TouchableOpacity
+                style={styles.tagClearBtn}
+                onPress={() => setSelectedTags([])}
+                accessibilityRole="button"
+                accessibilityLabel="Clear tag filters"
+              >
+                <Text style={styles.tagClearText}>CLEAR</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
 
         {datePreset === 'custom' && (
           <View style={styles.customDateRow}>
@@ -390,13 +431,14 @@ export default function TransactionsScreen() {
                   ? 'Get started by tapping ADD RECORD above.'
                   : `No ${selectedType} transactions logged yet.`}
               </Text>
-              {searching || selectedType !== 'all' || datePreset !== 'all' ? (
+              {searching || selectedType !== 'all' || datePreset !== 'all' || selectedTags.length > 0 ? (
                 <TouchableOpacity
                   style={styles.clearFiltersBtn}
                   onPress={() => {
                     setSearchQuery('');
                     setSelectedType('all');
                     setDatePreset('all');
+                    setSelectedTags([]);
                   }}
                   activeOpacity={0.8}
                 >
@@ -614,6 +656,49 @@ const styles = StyleSheet.create({
   filterPillTextActive: {
     color: colors.white,
     fontWeight: '700',
+  },
+  tagRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 8,
+  },
+  tagPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    minHeight: 32,
+    justifyContent: 'center',
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
+  },
+  tagPillActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
+  },
+  tagPillText: {
+    ...typography.monoPrimary.label,
+    fontSize: 9,
+    color: colors.textMuted,
+  },
+  tagPillTextActive: {
+    color: colors.white,
+    fontWeight: '700',
+  },
+  tagClearBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    justifyContent: 'center',
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    backgroundColor: `${colors.primary}15`,
+  },
+  tagClearText: {
+    ...typography.monoPrimary.label,
+    fontSize: 9,
+    color: colors.primary,
   },
   listContent: { padding: 16, paddingBottom: TAB_SCROLL_PADDING_BOTTOM },
   summaryCard: {

@@ -44,7 +44,7 @@ class TransactionApiController extends BaseApiController
     {
         $filters = $request->only([
             'type', 'account_id', 'category_id',
-            'date_from', 'date_to', 'is_recurring',
+            'date_from', 'date_to', 'is_recurring', 'tag', 'tags',
         ]);
 
         return $this->respondSuccess(
@@ -123,10 +123,10 @@ class TransactionApiController extends BaseApiController
     /**
      * Get all unique tags used across user transactions.
      */
-    public function tags(): JsonResponse
+    public function tags(Request $request): JsonResponse
     {
         return $this->respondSuccess([
-            'tags' => $this->transactionService->getAllTags(),
+            'tags' => $this->transactionService->getAllTags($request->user()->id),
         ]);
     }
 

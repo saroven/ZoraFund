@@ -33,8 +33,8 @@ class UpdateTransactionRequest extends FormRequest
             'reference' => ['nullable', 'string', 'max:255'],
             'payee' => ['nullable', 'string', 'max:255'],
             'is_recurring' => ['boolean'],
-            'tags' => ['nullable', 'array'],
-            'tags.*' => ['string', 'max:50'],
+            'tags' => ['nullable', 'array', 'max:20'],
+            'tags.*' => ['string', 'max:50', 'regex:/^[\pL\pN _-]+$/u'],
             'receipt' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,pdf', 'max:10240'],
         ];
     }

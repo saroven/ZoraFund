@@ -77,16 +77,103 @@ class TransactionService
         }
 
         if (! empty($filters['tag'])) {
+            $filters['tag'] = mb_strtolower(trim((string) $filters['tag']));
             $query->whereJsonContains('tags', $filters['tag']);
         }
 
         if (! empty($filters['tags']) && is_array($filters['tags'])) {
-            foreach ($filters['tags'] as $tag) {
+            foreach (self::normalizeTags($filters['tags']) as $tag) {
                 $query->whereJsonContains('tags', $tag);
             }
         }
 
         return $query->paginate($perPage);
+    }
+
+    /**
+     * Build the streaming export query honoring list filters.
+     */
+    public function buildExportQuery(array $filters = [], mixed $userId = null)
+    {
+        $query = Transaction::with(['account', 'toAccount', 'category'])
+            ->when($userId !== null, fn ($q) => $q->where('transactions.user_id', $userId))
+            ->orderBy('transaction_date', 'desc')
+            ->orderBy('id');
+
+        if (isset($filters['type'])) {
+            $query->ofType($filters['type']);
+        }
+
+        if (isset($filters['account_id'])) {
+            $query->forAccount($filters['account_id']);
+        }
+
+        if (isset($filters['category_id'])) {
+            $query->forCategory($filters['category_id']);
+        }
+
+        $this->applyTransactionDateFilters($query, $filters);
+        $this->applyTagFilters($query, $filters);
+
+        if (isset($filters['search']) && ! empty($filters['search'])) {
+            $driver = DB::connection()->getDriverName();
+            $likeOp = $driver === 'pgsql' ? 'ilike' : 'like';
+
+            $query->where(function ($q) use ($filters, $likeOp) {
+                $q->where('description', $likeOp, '%'.$filters['search'].'%')
+                    ->orWhere('payee', $likeOp, '%'.$filters['search'].'%')
+                    ->orWhere('reference', $likeOp, '%'.$filters['search'].'%')
+                    ->orWhere('notes', $likeOp, '%'.$filters['search'].'%')
+                    ->orWhereHas('category', fn ($cq) => $cq->where('name', $likeOp, '%'.$filters['search'].'%'));
+            });
+        }
+
+        if (isset($filters['min_amount'])) {
+            $query->where('amount', '>=', $filters['min_amount']);
+        }
+
+        if (isset($filters['max_amount'])) {
+            $query->where('amount', '<=', $filters['max_amount']);
+        }
+
+        if (isset($filters['is_recurring']) && $filters['is_recurring'] !== '') {
+            $query->where('is_recurring', filter_var($filters['is_recurring'], FILTER_VALIDATE_BOOLEAN));
+        }
+
+        return $query;
+    }
+
+    /**
+     * Canonicalize tags: lowercase, trim, drop empties, dedupe, cap 20.
+     * Accepts array or comma-separated string (mobile/web form variance).
+     */
+    public static function normalizeTags(mixed $tags): array
+    {
+        $arr = is_string($tags) ? explode(',', $tags) : (is_array($tags) ? $tags : []);
+
+        return collect($arr)
+            ->map(fn ($t) => mb_strtolower(trim((string) $t)))
+            ->filter()
+            ->unique()
+            ->take(20)
+            ->values()
+            ->toArray();
+    }
+
+    /**
+     * Apply tag clauses (single + multi AND) to any transaction query.
+     */
+    private function applyTagFilters($query, array $filters): void
+    {
+        if (! empty($filters['tag'])) {
+            $query->whereJsonContains('tags', mb_strtolower(trim((string) $filters['tag'])));
+        }
+
+        if (! empty($filters['tags']) && is_array($filters['tags'])) {
+            foreach (self::normalizeTags($filters['tags']) as $tag) {
+                $query->whereJsonContains('tags', $tag);
+            }
+        }
     }
 
     /**
@@ -122,13 +209,17 @@ class TransactionService
     }
 
     /**
-     * Get distinct tags used by the current user, sorted alphabetically.
+     * Get distinct tags used by the user, sorted alphabetically.
      */
-    public function getAllTags(): array
+    public function getAllTags(mixed $userId = null): array
     {
-        return Transaction::whereNotNull('tags')
+        return Transaction::when($userId !== null,
+            fn ($q) => $q->where('transactions.user_id', $userId))
+            ->whereNotNull('tags')
             ->pluck('tags')
             ->flatten()
+            ->filter()
+            ->map(fn ($t) => mb_strtolower(trim((string) $t)))
             ->filter()
             ->unique()
             ->sort()
@@ -154,6 +245,7 @@ class TransactionService
             $baseQuery->forCategory($filters['category_id']);
         }
         $this->applyTransactionDateFilters($baseQuery, $filters);
+        $this->applyTagFilters($baseQuery, $filters);
         if (! $hasCustomDate) {
             // Default cashflow metrics to current month if no custom date filter is set
             $baseQuery->whereYear('transaction_date', now()->year)
@@ -180,6 +272,7 @@ class TransactionService
             $countQuery->forCategory($filters['category_id']);
         }
         $this->applyTransactionDateFilters($countQuery, $filters);
+        $this->applyTagFilters($countQuery, $filters);
 
         $countsByType = (clone $countQuery)
             ->selectRaw('type, COUNT(*) as count')
@@ -225,6 +318,10 @@ class TransactionService
             $ownerId = $data['user_id'] ?? auth()->id();
             unset($data['user_id'], $data['debt_id'], $data['receipt']);
 
+            if (array_key_exists('tags', $data)) {
+                $data['tags'] = self::normalizeTags($data['tags']);
+            }
+
             $transaction = new Transaction($data);
             $transaction->user_id = $ownerId;
             $transaction->save();
@@ -248,6 +345,10 @@ class TransactionService
         // desync debts.current_balance (account refunded, debt not restored).
         abort_if($transaction->debt_id !== null, 422, 'Debt-linked transactions must be managed via Debts.');
         unset($data['debt_id'], $data['receipt']);
+
+        if (array_key_exists('tags', $data)) {
+            $data['tags'] = self::normalizeTags($data['tags']);
+        }
 
         return DB::transaction(function () use ($transaction, $data) {
             // Lock the row first: two concurrent edits must serialize or the

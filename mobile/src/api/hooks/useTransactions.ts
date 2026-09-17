@@ -312,8 +312,9 @@ export function useTransactionTags() {
     queryKey: ['transaction-tags'],
     queryFn: async () => {
       const response = await api.getTransactionTags();
-      const raw = response.data;
-      return Array.isArray(raw) ? (raw as string[]) : [];
+      const raw = response.data as unknown;
+      const tags = raw && typeof raw === 'object' && 'tags' in raw ? raw.tags : raw;
+      return Array.isArray(tags) ? tags.filter((tag): tag is string => typeof tag === 'string') : [];
     },
     enabled: isAuthenticated,
     staleTime: 1000 * 60 * 5,

@@ -224,7 +224,9 @@ export default function AddTransactionModal() {
       description: finalDescription,
       reference: reference.trim() || undefined,
       notes: notes.trim() || undefined,
-      tags: tags.trim() ? tags.split(',').map((t) => t.trim()).filter(Boolean) : undefined,
+      tags: tags.trim()
+        ? [...new Set(tags.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean))].slice(0, 20)
+        : undefined,
       is_recurring: isRecurring,
     };
 

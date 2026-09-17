@@ -147,6 +147,15 @@ export function TransactionItem({
             )}
             <Text style={styles.date}>{formatDate(transaction.transaction_date || '')}</Text>
           </View>
+          {Array.isArray(transaction.tags) && transaction.tags.length > 0 ? (
+            <View style={styles.tagRow}>
+              {transaction.tags.map((t) => (
+                <Text key={t} style={styles.tagPill}>
+                  #{String(t).toUpperCase()}
+                </Text>
+              ))}
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.rightInfo}>
@@ -257,6 +266,23 @@ const styles = StyleSheet.create({
   date: {
     ...typography.monoPrimary.tiny,
     color: colors.textMuted,
+  },
+  tagRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+    marginTop: 4,
+  },
+  tagPill: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 9,
+    color: colors.textMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 2,
   },
   rightGroup: {
     flexDirection: 'row',
