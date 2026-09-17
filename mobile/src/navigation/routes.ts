@@ -42,20 +42,26 @@ export function goAddTransaction(): Href<typeof Routes.modalAddTransaction> {
   return Routes.modalAddTransaction as Href<typeof Routes.modalAddTransaction>;
 }
 export function goAccountForm(id?: string): Href<typeof Routes.modalAccountForm> {
+  if (id && !validateUuid(id)) throw new Error(`Invalid UUID for account-form: ${id}`);
   return { pathname: Routes.modalAccountForm, params: { id } } as Href<typeof Routes.modalAccountForm>;
 }
 export function goDebtForm(id?: string): Href<typeof Routes.modalDebtForm> {
+  if (id && !validateUuid(id)) throw new Error(`Invalid UUID for debt-form: ${id}`);
   return { pathname: Routes.modalDebtForm, params: { id } } as Href<typeof Routes.modalDebtForm>;
 }
 export function goGoalForm(id?: string): Href<typeof Routes.modalGoalForm> {
+  if (id && !validateUuid(id)) throw new Error(`Invalid UUID for goal-form: ${id}`);
   return { pathname: Routes.modalGoalForm, params: { id } } as Href<typeof Routes.modalGoalForm>;
 }
 export function goTransactionDetail(id: string): Href<typeof Routes.modalTransactionDetail> {
+  if (!validateUuid(id)) throw new Error(`Invalid UUID for transaction-detail: ${id}`);
   return { pathname: Routes.modalTransactionDetail, params: { id } } as Href<typeof Routes.modalTransactionDetail>;
 }
 export function goRecurringForm(id?: string): Href<typeof Routes.modalRecurringForm> {
+  if (id && !validateUuid(id)) throw new Error(`Invalid UUID for recurring-form: ${id}`);
   return { pathname: Routes.modalRecurringForm, params: { id } } as Href<typeof Routes.modalRecurringForm>;
 }
 export function goSettlementHistory(id?: string): Href<typeof Routes.modalSettlementHistory> {
+  if (id && !validateUuid(id)) throw new Error(`Invalid UUID for settlement-history: ${id}`);
   return { pathname: Routes.modalSettlementHistory, params: { id } } as Href<typeof Routes.modalSettlementHistory>;
 }
