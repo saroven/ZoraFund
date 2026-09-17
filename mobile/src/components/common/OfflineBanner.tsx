@@ -2,9 +2,10 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { WifiOff } from 'lucide-react-native';
 import { useNetworkStore } from '../../store/networkStore';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 
 export function OfflineBanner() {
+  const { colors } = useTheme();
   const isConnected = useNetworkStore((state) => state.isConnected);
 
   if (isConnected) {
@@ -12,16 +13,17 @@ export function OfflineBanner() {
   }
 
   return (
-    <View style={styles.banner}>
-      <WifiOff color={colors.white} size={16} />
-      <Text style={styles.text}>Offline Mode: Changes will sync when reconnected</Text>
+    <View style={[styles.banner, { backgroundColor: colors.warning }]}>
+      <WifiOff color={colors.textInverse} size={16} />
+      <Text style={[styles.text, { color: colors.textInverse }]}>
+        Offline — changes will sync when reconnected
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   banner: {
-    backgroundColor: colors.warning,
     paddingVertical: 6,
     paddingHorizontal: 12,
     flexDirection: 'row',
@@ -30,8 +32,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   text: {
-    color: colors.textInverse,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 });

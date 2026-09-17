@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 
 interface HeaderTagProps {
@@ -9,16 +9,24 @@ interface HeaderTagProps {
   prefix?: string;
 }
 
+/**
+ * Small section eyebrow label. Used sparingly — prefer plain section headers.
+ * Renders in natural title casing (no forced uppercase).
+ */
 export function HeaderTag({ label, style, prefix }: HeaderTagProps) {
-  const cleanLabel = label.replace(/^\[\s*|\s*\]$/g, '').trim().toUpperCase();
+  const { colors } = useTheme();
+  // Strip bracket syntax if present, but keep original casing
+  const cleanLabel = label.replace(/^\[\s*|\s*\]$/g, '').trim();
 
   return (
     <View style={[styles.container, style]}>
-      {prefix ? <Text style={styles.prefix}>{prefix}</Text> : (
-        <View style={styles.dot} />
+      {prefix ? (
+        <Text style={[styles.prefix, { color: colors.textSecondary }]}>{prefix}</Text>
+      ) : (
+        <View style={[styles.dot, { backgroundColor: colors.textMuted }]} />
       )}
       <Text
-        style={styles.text}
+        style={[styles.text, { color: colors.textSecondary }]}
         accessibilityRole="header"
         accessibilityLabel={cleanLabel.toLowerCase()}
       >
@@ -39,20 +47,16 @@ const styles = StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.slate400,
-    opacity: 0.8,
+    opacity: 0.6,
   },
   prefix: {
-    ...typography.monoPrimary.label,
+    ...typography.body.sm,
     fontSize: 10,
-    color: colors.textSecondary,
     fontWeight: '600',
   },
   text: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.textSecondary,
-    letterSpacing: 1.2,
-    fontWeight: '700',
+    ...typography.body.sm,
+    fontSize: 11,
+    fontWeight: '600',
   },
 });

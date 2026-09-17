@@ -18,11 +18,12 @@ import {
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useToastStore, ToastItem } from '../../store/toastStore';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { Button } from './Button';
 
 export function ToastContainer() {
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { toasts, activeConfirm, dismissToast, dismissConfirm } = useToastStore();
 
@@ -70,7 +71,10 @@ export function ToastContainer() {
             return (
               <View
                 key={toast.id}
-                style={[styles.toastCard, { borderColor }]}
+                style={[
+                  styles.toastCard,
+                  { borderColor, backgroundColor: colors.surfaceDeep },
+                ]}
                 pointerEvents="auto"
               >
                 <View style={styles.iconBox}>{renderToastIcon(toast.type)}</View>
@@ -80,7 +84,7 @@ export function ToastContainer() {
                     {toast.title}
                   </Text>
                   {Boolean(toast.message) && (
-                    <Text style={styles.toastMessage} numberOfLines={4}>
+                    <Text style={[styles.toastMessage, { color: colors.textPrimary }]} numberOfLines={4}>
                       {toast.message}
                     </Text>
                   )}
@@ -111,7 +115,12 @@ export function ToastContainer() {
           }}
         >
           <View style={styles.modalOverlay}>
-            <View style={styles.confirmCard}>
+            <View
+              style={[
+                styles.confirmCard,
+                { backgroundColor: colors.surfaceDeep, borderColor: colors.borderSubtle },
+              ]}
+            >
               {(() => {
                 const tone = activeConfirm.tone
                   ?? (activeConfirm.isDestructive ? 'destructive' : 'info');
@@ -152,7 +161,9 @@ export function ToastContainer() {
               })()}
 
               {Boolean(activeConfirm.message) && (
-                <Text style={styles.confirmMessage}>{activeConfirm.message}</Text>
+                <Text style={[styles.confirmMessage, { color: colors.textMuted }]}>
+                  {activeConfirm.message}
+                </Text>
               )}
 
               {activeConfirm.options && activeConfirm.options.length > 0 ? (
@@ -170,7 +181,7 @@ export function ToastContainer() {
                     />
                   ))}
                   <Button
-                    title={activeConfirm.cancelText || 'CANCEL'}
+                    title={activeConfirm.cancelText || 'Cancel'}
                     variant="secondary"
                     onPress={() => {
                       if (activeConfirm.onCancel) activeConfirm.onCancel();
@@ -182,7 +193,7 @@ export function ToastContainer() {
               ) : (
               <View style={styles.confirmBtnRow}>
                 <Button
-                  title={activeConfirm.cancelText || 'CANCEL'}
+                  title={activeConfirm.cancelText || 'Cancel'}
                   variant="secondary"
                   onPress={() => {
                     if (activeConfirm.onCancel) activeConfirm.onCancel();
@@ -192,7 +203,7 @@ export function ToastContainer() {
                 />
 
                 <Button
-                  title={activeConfirm.confirmText || (activeConfirm.isDestructive ? 'DELETE' : 'CONFIRM')}
+                  title={activeConfirm.confirmText || (activeConfirm.isDestructive ? 'Delete' : 'Confirm')}
                   variant={activeConfirm.isDestructive ? 'danger' : 'primary'}
                   onPress={() => {
                     activeConfirm.onConfirm();
@@ -226,9 +237,8 @@ const styles = StyleSheet.create({
     maxWidth: 480,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surfaceDeep,
-    borderWidth: 1.5,
-    borderRadius: 2,
+    borderWidth: 1,
+    borderRadius: 6,
     padding: 12,
     paddingHorizontal: 14,
     marginBottom: 8,
@@ -255,15 +265,14 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   toastTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 11.5,
-    letterSpacing: 0.8,
+    ...typography.body.bold,
+    fontSize: 13,
+    fontWeight: '700',
     marginBottom: 2,
   },
   toastMessage: {
     ...typography.body.sm,
     fontSize: 11.5,
-    color: colors.textPrimary,
     lineHeight: 16,
   },
   closeBtn: {
@@ -281,10 +290,8 @@ const styles = StyleSheet.create({
   confirmCard: {
     width: '100%',
     maxWidth: 440,
-    backgroundColor: colors.surfaceDeep,
-    borderWidth: 2,
-    borderColor: colors.borderStrong,
-    borderRadius: 2,
+    borderWidth: 1,
+    borderRadius: 8,
     padding: 20,
   },
   confirmHeaderRow: {
@@ -296,7 +303,7 @@ const styles = StyleSheet.create({
   confirmIconBox: {
     width: 38,
     height: 38,
-    borderRadius: 2,
+    borderRadius: 6,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -308,7 +315,6 @@ const styles = StyleSheet.create({
   confirmMessage: {
     ...typography.body.sm,
     fontSize: 12.5,
-    color: colors.textMuted,
     lineHeight: 18,
     marginBottom: 20,
   },

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ArrowUpRight } from 'lucide-react-native';
 import type { Debt } from '../../api/client';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { useCurrency } from '../../hooks/useCurrency';
 import { formatDate } from '../../utils/dates';
@@ -16,6 +16,7 @@ interface DebtItemProps {
 
 export function DebtItem({ item, currency, isLast, onPress }: DebtItemProps) {
   const { format, resolveCurrency } = useCurrency();
+  const { colors } = useTheme();
   const debtCurrency = resolveCurrency(currency || item.currency || item.account?.currency);
   const amount = Number(item.minimum_payment ?? 0);
   const days = item.days_until_due;
@@ -23,40 +24,40 @@ export function DebtItem({ item, currency, isLast, onPress }: DebtItemProps) {
 
   return (
     <TouchableOpacity
-      style={[styles.row, isLast && { borderBottomWidth: 0 }]}
+      style={[styles.row, { borderBottomColor: colors.borderSubtle }, isLast && { borderBottomWidth: 0 }]}
       onPress={() => onPress?.(item)}
       activeOpacity={0.75}
     >
-      <View style={[styles.iconMark, { backgroundColor: `${colors.expense}18` }]}>
+      <View style={[styles.iconMark, { backgroundColor: `${colors.expense}18`, borderColor: colors.borderSubtle }]}>
         <ArrowUpRight size={14} color={colors.expense} />
       </View>
 
       <View style={styles.details}>
         <View style={styles.titleRow}>
-          <Text style={styles.description} numberOfLines={1}>
+          <Text style={[styles.description, { color: colors.textPrimary }]} numberOfLines={1}>
             {item.name ?? 'Debt'}
           </Text>
         </View>
         <View style={styles.metaRow}>
-          <View style={styles.typePill}>
-            <Text style={styles.typePillText}>
+          <View style={[styles.typePill, { borderColor: colors.secondary, backgroundColor: 'rgba(56,189,248,0.12)' }]}>
+            <Text style={[styles.typePillText, { color: colors.secondary }]}>
               {(item.type ?? 'liability').replace(/_/g, ' ')}
             </Text>
           </View>
           {item.next_payment_date != null && (
-            <Text style={styles.date}>Due: {formatDate(item.next_payment_date)}</Text>
+            <Text style={[styles.date, { color: colors.textMuted }]}>Due: {formatDate(item.next_payment_date)}</Text>
           )}
           {item.is_overdue ? (
-            <View style={styles.pillOverdue}>
-              <Text style={styles.pillTextOverdue}>OVERDUE</Text>
+            <View style={[styles.pillOverdue, { borderColor: colors.danger, backgroundColor: 'rgba(244,63,94,0.15)' }]}>
+              <Text style={[styles.pillTextOverdue, { color: colors.danger }]}>Overdue</Text>
             </View>
           ) : days === 0 ? (
-            <View style={styles.pillDueToday}>
-              <Text style={styles.pillTextDueToday}>DUE TODAY</Text>
+            <View style={[styles.pillDueToday, { borderColor: colors.warning, backgroundColor: 'rgba(245,158,11,0.15)' }]}>
+              <Text style={[styles.pillTextDueToday, { color: colors.warning }]}>Due today</Text>
             </View>
           ) : dueSoon ? (
-            <View style={styles.pillDueSoon}>
-              <Text style={styles.pillTextDueSoon}>DUE SOON</Text>
+            <View style={[styles.pillDueSoon, { borderColor: colors.secondary, backgroundColor: 'rgba(56,189,248,0.15)' }]}>
+              <Text style={[styles.pillTextDueSoon, { color: colors.secondary }]}>Due soon</Text>
             </View>
           ) : null}
         </View>
@@ -68,7 +69,7 @@ export function DebtItem({ item, currency, isLast, onPress }: DebtItemProps) {
             -{format(amount, debtCurrency)}
           </Text>
           {item.lender ? (
-            <Text style={styles.lender} numberOfLines={1}>{item.lender}</Text>
+            <Text style={[styles.lender, { color: colors.textMuted }]} numberOfLines={1}>{item.lender}</Text>
           ) : null}
         </View>
       </View>
@@ -82,7 +83,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: colors.borderStrong,
     gap: 8,
   },
   iconMark: {
@@ -92,7 +92,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.borderStrong,
   },
   details: {
     flex: 1,
@@ -107,7 +106,6 @@ const styles = StyleSheet.create({
   description: {
     flex: 1,
     ...typography.heading.card,
-    color: colors.textPrimary,
   },
   metaRow: {
     flexDirection: 'row',
@@ -120,25 +118,20 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
     borderWidth: 1,
     borderRadius: 2,
-    borderColor: colors.secondary,
-    backgroundColor: 'rgba(56,189,248,0.12)',
   },
   typePillText: {
-    ...typography.monoPrimary.tiny,
-    textTransform: 'uppercase',
-    color: colors.secondary,
+    ...typography.body.sm,
+    fontSize: 10,
   },
   pillOverdue: {
     paddingHorizontal: 5,
     paddingVertical: 1,
     borderWidth: 1,
     borderRadius: 2,
-    borderColor: colors.danger,
-    backgroundColor: 'rgba(244,63,94,0.15)',
   },
   pillTextOverdue: {
-    ...typography.monoPrimary.tiny,
-    color: colors.danger,
+    ...typography.body.sm,
+    fontSize: 10,
     fontWeight: '700',
   },
   pillDueToday: {
@@ -146,12 +139,10 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
     borderWidth: 1,
     borderRadius: 2,
-    borderColor: colors.warning,
-    backgroundColor: 'rgba(245,158,11,0.15)',
   },
   pillTextDueToday: {
-    ...typography.monoPrimary.tiny,
-    color: colors.warning,
+    ...typography.body.sm,
+    fontSize: 10,
     fontWeight: '700',
   },
   pillDueSoon: {
@@ -159,17 +150,15 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
     borderWidth: 1,
     borderRadius: 2,
-    borderColor: colors.secondary,
-    backgroundColor: 'rgba(56,189,248,0.15)',
   },
   pillTextDueSoon: {
-    ...typography.monoPrimary.tiny,
-    color: colors.secondary,
+    ...typography.body.sm,
+    fontSize: 10,
     fontWeight: '700',
   },
   date: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
+    ...typography.body.sm,
+    fontSize: 10,
   },
   rightGroup: {
     flexDirection: 'row',
@@ -181,10 +170,10 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   amount: {
-    ...typography.monoPrimary.sm,
+    ...typography.tabular.sm,
   },
   lender: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
+    ...typography.body.sm,
+    fontSize: 10,
   },
 });

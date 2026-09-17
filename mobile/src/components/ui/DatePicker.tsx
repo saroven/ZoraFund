@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import CalendarPicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Calendar as CalendarIcon, ChevronDown, X } from 'lucide-react-native';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { formatDate } from '../../utils/dates';
 
@@ -62,6 +62,7 @@ export function DatePicker({
   allowClear = false,
   containerStyle,
 }: DatePickerProps) {
+  const { colors } = useTheme();
   const [showNativePicker, setShowNativePicker] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -120,13 +121,18 @@ export function DatePicker({
   return (
     <View style={[styles.container, containerStyle]}>
       <View style={styles.headerRow}>
-        {label ? <Text style={styles.label}>{label}</Text> : null}
+        {label ? (
+          <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text>
+        ) : null}
         {showPresets && !disabled ? (
           <View style={styles.presetsRow}>
             <TouchableOpacity
               style={[
                 styles.presetChip,
-                value === todayYMD && styles.presetChipActive,
+                {
+                  borderColor: value === todayYMD ? colors.primary : colors.borderSubtle,
+                  backgroundColor: value === todayYMD ? `${colors.primary}15` : colors.surfaceElevated,
+                },
               ]}
               onPress={() => handlePresetSelect(todayYMD)}
               activeOpacity={0.7}
@@ -134,17 +140,20 @@ export function DatePicker({
               <Text
                 style={[
                   styles.presetChipText,
-                  value === todayYMD && styles.presetChipTextActive,
+                  { color: value === todayYMD ? colors.primary : colors.textMuted },
                 ]}
               >
-                TODAY
+                Today
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[
                 styles.presetChip,
-                value === yesterdayYMD && styles.presetChipActive,
+                {
+                  borderColor: value === yesterdayYMD ? colors.primary : colors.borderSubtle,
+                  backgroundColor: value === yesterdayYMD ? `${colors.primary}15` : colors.surfaceElevated,
+                },
               ]}
               onPress={() => handlePresetSelect(yesterdayYMD)}
               activeOpacity={0.7}
@@ -152,10 +161,10 @@ export function DatePicker({
               <Text
                 style={[
                   styles.presetChipText,
-                  value === yesterdayYMD && styles.presetChipTextActive,
+                  { color: value === yesterdayYMD ? colors.primary : colors.textMuted },
                 ]}
               >
-                YESTERDAY
+                Yesterday
               </Text>
             </TouchableOpacity>
           </View>
@@ -166,9 +175,10 @@ export function DatePicker({
         <View
           style={[
             styles.webPickerContainer,
-            isFocused && styles.focusedBorder,
-            error ? styles.errorBorder : null,
-            disabled ? styles.disabledContainer : null,
+            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+            isFocused && { borderColor: colors.primary },
+            error ? { borderColor: colors.danger } : null,
+            disabled ? { backgroundColor: colors.background } : null,
           ]}
         >
           <TouchableOpacity onPress={openWebPicker} activeOpacity={0.7} style={styles.iconButton}>
@@ -211,9 +221,10 @@ export function DatePicker({
         <View
           style={[
             styles.pickerButton,
-            isFocused && styles.focusedBorder,
-            error ? styles.errorBorder : null,
-            disabled ? styles.disabledContainer : null,
+            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+            isFocused && { borderColor: colors.primary },
+            error ? { borderColor: colors.danger } : null,
+            disabled ? { backgroundColor: colors.background } : null,
           ]}
         >
           <TouchableOpacity
@@ -231,7 +242,13 @@ export function DatePicker({
           >
             <View style={styles.pickerLeft}>
               <CalendarIcon size={16} color={colors.primary} />
-              <Text style={[styles.pickerText, disabled && styles.disabledText]}>
+              <Text
+                style={[
+                  styles.pickerText,
+                  { color: colors.textPrimary },
+                  disabled && { color: colors.textMuted },
+                ]}
+              >
                 {value ? formatDate(value) : 'Select date...'}
               </Text>
             </View>
@@ -253,7 +270,9 @@ export function DatePicker({
         </View>
       )}
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? (
+        <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text>
+      ) : null}
 
       {/* Mobile Native Date Picker */}
       {Platform.OS !== 'web' && showNativePicker && (
@@ -266,7 +285,12 @@ export function DatePicker({
                 setIsFocused(false);
               }}
             >
-              <View style={styles.iosPickerCard}>
+              <View
+                style={[
+                  styles.iosPickerCard,
+                  { backgroundColor: colors.surface, borderTopColor: colors.borderSubtle },
+                ]}
+              >
                 <CalendarPicker
                   value={currentDate}
                   mode="date"
@@ -277,13 +301,13 @@ export function DatePicker({
                   textColor={colors.textPrimary}
                 />
                 <TouchableOpacity
-                  style={styles.doneBtn}
+                  style={[styles.doneBtn, { backgroundColor: colors.primary }]}
                   onPress={() => {
                     setShowNativePicker(false);
                     setIsFocused(false);
                   }}
                 >
-                  <Text style={styles.doneBtnText}>DONE</Text>
+                  <Text style={[styles.doneBtnText, { color: colors.textInverse }]}>Done</Text>
                 </TouchableOpacity>
               </View>
             </TouchableOpacity>
@@ -314,9 +338,8 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   label: {
-    ...typography.monoPrimary.label,
+    ...typography.body.sm,
     fontSize: 11,
-    color: colors.textSecondary,
   },
   presetsRow: {
     flexDirection: 'row',
@@ -326,30 +349,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surfaceElevated,
     borderRadius: 2,
   },
-  presetChipActive: {
-    borderColor: colors.primary,
-    backgroundColor: 'rgba(16, 185, 129, 0.15)',
-  },
   presetChipText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
+    ...typography.body.sm,
     fontSize: 9,
     fontWeight: '700',
-  },
-  presetChipTextActive: {
-    color: colors.primary,
   },
   pickerButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+    borderWidth: 1,
     borderRadius: 2,
     paddingHorizontal: 12,
     height: 44,
@@ -365,24 +376,12 @@ const styles = StyleSheet.create({
   webPickerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+    borderWidth: 1,
     borderRadius: 2,
     paddingHorizontal: 8,
     height: 40,
     gap: 6,
     overflow: 'hidden',
-  },
-  focusedBorder: {
-    borderColor: colors.primary,
-  },
-  disabledContainer: {
-    opacity: 0.5,
-    backgroundColor: colors.background,
-  },
-  disabledText: {
-    color: colors.textMuted,
   },
   iconButton: {
     padding: 2,
@@ -403,20 +402,15 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   pickerText: {
-    ...typography.monoPrimary.sm,
-    color: colors.textPrimary,
+    ...typography.tabular.sm,
     fontSize: 13,
   },
   clearBtn: {
     padding: 2,
     flexShrink: 0,
   },
-  errorBorder: {
-    borderColor: colors.danger,
-  },
   errorText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.danger,
+    ...typography.body.sm,
     marginTop: 4,
   },
   modalOverlay: {
@@ -425,21 +419,17 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   iosPickerCard: {
-    backgroundColor: colors.surface,
-    borderTopWidth: 2,
-    borderTopColor: colors.borderHard,
+    borderTopWidth: 1,
     padding: 16,
   },
   doneBtn: {
-    backgroundColor: colors.primary,
     paddingVertical: 12,
     alignItems: 'center',
     borderRadius: 2,
     marginTop: 8,
   },
   doneBtnText: {
-    ...typography.monoPrimary.label,
-    color: colors.textInverse,
+    ...typography.body.sm,
     fontSize: 11,
   },
 });

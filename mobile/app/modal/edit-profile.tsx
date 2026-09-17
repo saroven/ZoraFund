@@ -13,7 +13,7 @@ import { useAuthStore, type User } from "../../src/store/authStore";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
-import { colors } from "../../src/theme/colors";
+import { useTheme } from '../../src/theme/useTheme';
 import { radii } from "../../src/theme/tokens";
 import { useToastStore } from "../../src/store/toastStore";
 import { getCurrencyConfig, getGroupedCurrencies } from "../../src/utils/currency";
@@ -24,6 +24,7 @@ const REGION_ORDER = ['South Asia', 'Americas', 'Europe', 'East & Southeast Asia
 export default function EditProfileModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const userFromStore = useAuthStore((s) => s.user);
   const { data: liveProfile } = useProfile();
   const user: User | null = liveProfile || userFromStore;
@@ -70,14 +71,14 @@ export default function EditProfileModal() {
   };
 
   return (
-    <ModalSheet style={styles.container}>
+    <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
         style={{ flex: 1 }}
       >
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Edit Profile</Text>
+        <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Edit Profile</Text>
           <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <X size={22} color={colors.textMuted} />
           </TouchableOpacity>
@@ -97,23 +98,27 @@ export default function EditProfileModal() {
           onChangeText={setName}
         />
 
-        <Text style={styles.label}>Preferred Currency</Text>
-        <TouchableOpacity style={styles.currencyTrigger} onPress={() => setPickerVisible(true)} activeOpacity={0.8}>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>Preferred Currency</Text>
+        <TouchableOpacity
+          style={[styles.currencyTrigger, { backgroundColor: colors.surface, borderColor: colors.borderSubtle, borderWidth: 1 }]}
+          onPress={() => setPickerVisible(true)}
+          activeOpacity={0.8}
+        >
           <View style={styles.currencyTriggerLeft}>
-            <Text style={styles.currencySymbol}>{getCurrencyConfig(currency).symbol}</Text>
+            <Text style={[styles.currencySymbol, { color: colors.primary }]}>{getCurrencyConfig(currency).symbol}</Text>
             <View>
-              <Text style={styles.currencyCode}>{currency}</Text>
-              <Text style={styles.currencyName}>{getCurrencyConfig(currency).name}</Text>
+              <Text style={[styles.currencyCode, { color: colors.textPrimary }]}>{currency}</Text>
+              <Text style={[styles.currencyName, { color: colors.textMuted }]}>{getCurrencyConfig(currency).name}</Text>
             </View>
           </View>
           <ChevronDown size={16} color={colors.primary} />
         </TouchableOpacity>
 
         <Modal transparent visible={pickerVisible} animationType="fade" onRequestClose={() => setPickerVisible(false)}>
-          <Pressable style={styles.pickerOverlay} onPress={() => setPickerVisible(false)}>
-            <Pressable style={[styles.pickerCard, { paddingBottom: insets.bottom + 16 }]} onStartShouldSetResponder={() => true}>
-              <View style={styles.pickerHeader}>
-                <Text style={styles.pickerTitle}>SELECT CURRENCY</Text>
+          <Pressable style={[styles.pickerOverlay, { backgroundColor: 'rgba(9,13,22,0.85)' }]} onPress={() => setPickerVisible(false)}>
+            <Pressable style={[styles.pickerCard, { paddingBottom: insets.bottom + 16, backgroundColor: colors.surface, borderColor: colors.borderSubtle, borderTopWidth: 1 }]} onStartShouldSetResponder={() => true}>
+              <View style={[styles.pickerHeader, { borderBottomColor: colors.borderSubtle, borderBottomWidth: 1 }]}>
+                <Text style={[styles.pickerTitle, { color: colors.textSecondary }]}>Select currency</Text>
                 <TouchableOpacity onPress={() => setPickerVisible(false)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
                   <X size={20} color={colors.textMuted} />
                 </TouchableOpacity>
@@ -121,20 +126,20 @@ export default function EditProfileModal() {
               <ScrollView style={{ maxHeight: 440 }} showsVerticalScrollIndicator={false}>
                 {REGION_ORDER.filter(r => GROUPED_CURRENCIES[r]).map((region) => (
                   <View key={region}>
-                    <Text style={styles.regionHeader}>{region.toUpperCase()}</Text>
+                    <Text style={[styles.regionHeader, { color: colors.textMuted }]}>{region}</Text>
                     {GROUPED_CURRENCIES[region].map((cfg) => {
                       const isSelected = currency === cfg.code;
                       return (
                         <TouchableOpacity
                           key={cfg.code}
-                          style={[styles.pickerItem, isSelected && styles.pickerItemSelected]}
+                          style={[styles.pickerItem, isSelected && { backgroundColor: `${colors.primary}15` }]}
                           onPress={() => { setCurrency(cfg.code); setPickerVisible(false); }}
                         >
                           <View style={styles.pickerItemLeft}>
-                            <Text style={styles.pickerSymbol}>{cfg.symbol}</Text>
+                            <Text style={[styles.pickerSymbol, { color: colors.textSecondary }]}>{cfg.symbol}</Text>
                             <View>
-                              <Text style={[styles.pickerCode, isSelected && styles.pickerCodeSelected]}>{cfg.code}</Text>
-                              <Text style={styles.pickerItemName}>{cfg.name}</Text>
+                              <Text style={[styles.pickerCode, { color: colors.textPrimary }, isSelected && { color: colors.primary }]}>{cfg.code}</Text>
+                              <Text style={[styles.pickerItemName, { color: colors.textMuted }]}>{cfg.name}</Text>
                             </View>
                           </View>
                           {isSelected && <Check size={16} color={colors.primary} />}
@@ -148,15 +153,15 @@ export default function EditProfileModal() {
           </Pressable>
         </Modal>
 
-        <View style={styles.readonlyField}>
-          <Text style={styles.readonlyLabel}>Email</Text>
-          <Text style={styles.readonlyValue}>{user?.email}</Text>
+        <View style={[styles.readonlyField, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceElevated }]}>
+          <Text style={[styles.readonlyLabel, { color: colors.textMuted }]}>Email</Text>
+          <Text style={[styles.readonlyValue, { color: colors.textSecondary }]}>{user?.email}</Text>
         </View>
 
-        <View style={styles.readonlyField}>
-          <Text style={styles.readonlyLabel}>Plan</Text>
-          <Text style={styles.readonlyValue}>
-            {(user?.subscription?.plan ?? user?.subscription?.slug ?? user?.tier ?? "FREE").toUpperCase()}
+        <View style={[styles.readonlyField, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceElevated }]}>
+          <Text style={[styles.readonlyLabel, { color: colors.textMuted }]}>Plan</Text>
+          <Text style={[styles.readonlyValue, { color: colors.textSecondary }]}>
+            {user?.subscription?.plan ?? user?.subscription?.slug ?? user?.tier ?? "Free"}
           </Text>
         </View>
 
@@ -174,32 +179,30 @@ export default function EditProfileModal() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: colors.textPrimary },
+  container: { flex: 1 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1 },
+  headerTitle: { fontSize: 18, fontWeight: "700" },
   form: { padding: 20, paddingBottom: 60 },
-  label: { fontSize: 13, fontWeight: "600", color: colors.textSecondary, marginBottom: 8, marginTop: 4 },
+  label: { fontSize: 13, fontWeight: "600", marginBottom: 8, marginTop: 4 },
   // Currency Trigger
-  currencyTrigger: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, borderRadius: radii.sharp, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.borderStrong, marginBottom: 20 },
+  currencyTrigger: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12, borderRadius: radii.sharp, borderWidth: 1, marginBottom: 20 },
   currencyTriggerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  currencySymbol: { fontSize: 20, fontWeight: '800', color: colors.primary, width: 30, textAlign: 'center' },
-  currencyCode: { fontSize: 13, fontWeight: '700', color: colors.textPrimary },
-  currencyName: { fontSize: 11, color: colors.textMuted, marginTop: 1 },
+  currencySymbol: { fontSize: 20, fontWeight: '800', width: 30, textAlign: 'center' },
+  currencyCode: { fontSize: 13, fontWeight: '700' },
+  currencyName: { fontSize: 11, marginTop: 1 },
   // Picker Modal
-  pickerOverlay: { flex: 1, backgroundColor: 'rgba(9,13,22,0.85)', justifyContent: 'flex-end' },
-  pickerCard: { backgroundColor: colors.surface, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderTopWidth: 2, borderColor: colors.borderStrong, padding: 16 },
-  pickerHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingBottom: 10, borderBottomWidth: 1.5, borderBottomColor: colors.borderStrong },
-  pickerTitle: { fontSize: 11, fontWeight: '700', color: colors.primary, letterSpacing: 1 },
-  regionHeader: { fontSize: 9.5, fontWeight: '800', color: colors.textMuted, letterSpacing: 1.5, paddingVertical: 8, paddingHorizontal: 4, marginTop: 4 },
+  pickerOverlay: { flex: 1, justifyContent: 'flex-end' },
+  pickerCard: { borderTopLeftRadius: 12, borderTopRightRadius: 12, padding: 16 },
+  pickerHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingBottom: 10, borderBottomWidth: 1 },
+  pickerTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
+  regionHeader: { fontSize: 9.5, fontWeight: '800', letterSpacing: 1.5, paddingVertical: 8, paddingHorizontal: 4, marginTop: 4 },
   pickerItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, paddingHorizontal: 8, borderRadius: radii.sharp, marginBottom: 2 },
-  pickerItemSelected: { backgroundColor: `${colors.primary}15` },
   pickerItemLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  pickerSymbol: { fontSize: 16, fontWeight: '800', color: colors.textSecondary, width: 28, textAlign: 'center' },
-  pickerCode: { fontSize: 12, fontWeight: '700', color: colors.textPrimary },
-  pickerCodeSelected: { color: colors.primary },
-  pickerItemName: { fontSize: 10, color: colors.textMuted, marginTop: 1 },
+  pickerSymbol: { fontSize: 16, fontWeight: '800', width: 28, textAlign: 'center' },
+  pickerCode: { fontSize: 12, fontWeight: '700' },
+  pickerItemName: { fontSize: 10, marginTop: 1 },
   // Readonly
-  readonlyField: { borderWidth: 1, borderColor: colors.border, borderRadius: radii.sharp, padding: 14, marginBottom: 12, backgroundColor: colors.surfaceElevated },
-  readonlyLabel: { fontSize: 11, color: colors.textMuted, marginBottom: 2 },
-  readonlyValue: { fontSize: 15, fontWeight: "600", color: colors.textSecondary },
+  readonlyField: { borderWidth: 1, borderRadius: radii.sharp, padding: 14, marginBottom: 12 },
+  readonlyLabel: { fontSize: 11, marginBottom: 2 },
+  readonlyValue: { fontSize: 15, fontWeight: "600" },
 });

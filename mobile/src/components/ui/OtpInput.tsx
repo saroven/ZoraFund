@@ -8,7 +8,7 @@ import {
   TextInputKeyPressEventData,
   type TextStyle,
 } from 'react-native';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { splitPastedOtp, handleBackspaceRetreat } from '../../utils/otp';
 
@@ -31,6 +31,7 @@ export function OtpInput({
   disabled = false,
   autoFocus = true,
 }: OtpInputProps) {
+  const { colors } = useTheme();
   const inputsRef = useRef<(TextInput | null)[]>([]);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(autoFocus ? 0 : null);
 
@@ -80,8 +81,20 @@ export function OtpInput({
             }}
             style={[
               styles.digitBox,
-              isFocused && styles.digitBoxFocused,
-              error && styles.digitBoxError,
+              {
+                backgroundColor: colors.surface,
+                borderColor: error
+                  ? colors.danger
+                  : isFocused
+                  ? colors.primary
+                  : colors.borderSubtle,
+                backgroundColor: error
+                  ? `${colors.danger}12`
+                  : isFocused
+                  ? `${colors.primary}12`
+                  : colors.surface,
+                color: colors.textPrimary,
+              },
               disabled && styles.digitBoxDisabled,
               Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as TextStyle),
             ]}
@@ -118,25 +131,14 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     height: 52,
-    backgroundColor: colors.surface,
     borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderRadius: 2,
+    borderRadius: 6,
     textAlign: 'center',
     fontSize: 20,
     fontWeight: '800',
-    color: colors.textPrimary,
     fontFamily: typography.mono,
     paddingHorizontal: 0,
     paddingVertical: 0,
-  },
-  digitBoxFocused: {
-    borderColor: colors.primary,
-    backgroundColor: `${colors.primary}12`,
-  },
-  digitBoxError: {
-    borderColor: colors.danger,
-    backgroundColor: `${colors.danger}12`,
   },
   digitBoxDisabled: {
     opacity: 0.5,

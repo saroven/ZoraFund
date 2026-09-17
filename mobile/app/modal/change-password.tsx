@@ -11,13 +11,14 @@ import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
-import { colors } from "../../src/theme/colors";
+import { useTheme } from '../../src/theme/useTheme';
 import { useToastStore } from "../../src/store/toastStore";
 
 export default function ChangePasswordModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const changeMutation = useChangePassword();
+  const { colors } = useTheme();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -72,14 +73,14 @@ export default function ChangePasswordModal() {
   };
 
   return (
-    <ModalSheet style={styles.container}>
+    <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
         style={{ flex: 1 }}
       >
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Change Password</Text>
+        <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Change Password</Text>
           <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <X size={22} color={colors.textMuted} />
           </TouchableOpacity>
@@ -95,7 +96,7 @@ export default function ChangePasswordModal() {
         <View style={styles.iconWrap}>
           <ShieldCheck size={40} color={colors.primary} />
         </View>
-        <Text style={styles.desc}>
+        <Text style={[styles.desc, { color: colors.textMuted }]}>
           Use a strong, unique password with at least 8 characters, numbers, and symbols.
         </Text>
 
@@ -135,10 +136,10 @@ export default function ChangePasswordModal() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: colors.textPrimary },
+  container: { flex: 1 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1 },
+  headerTitle: { fontSize: 18, fontWeight: "700" },
   form: { padding: 20, paddingBottom: 60 },
   iconWrap: { alignItems: "center", marginBottom: 12 },
-  desc: { fontSize: 13, color: colors.textMuted, textAlign: "center", lineHeight: 18, marginBottom: 20 },
+  desc: { fontSize: 13, textAlign: "center", lineHeight: 18, marginBottom: 20 },
 });
