@@ -39,7 +39,6 @@ import { useToastStore } from '../../src/store/toastStore';
 import { OFFLINE_RECEIPT_KEY } from '../../src/api/batchSync';
 import type { Account, Schemas, Transaction } from '../../src/api/client';
 import { Input } from '../../src/components/ui/Input';
-import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Card } from '../../src/components/ui/Card';
 import { DatePicker } from '../../src/components/ui/DatePicker';
 import { Button } from '../../src/components/ui/Button';
@@ -332,10 +331,7 @@ export default function AddTransactionModal() {
         style={{ flex: 1 }}
       >
         <View style={styles.header}>
-          <View>
-            <HeaderTag label={isEdit ? 'EDIT ENTRY' : 'QUICK ENTRY'} />
-            <Text style={styles.title}>{isEdit ? 'Edit Transaction' : 'New Transaction'}</Text>
-          </View>
+          <Text style={styles.title}>{isEdit ? 'Edit Transaction' : 'New Transaction'}</Text>
           <TouchableOpacity
             style={styles.closeButton}
             onPress={() => router.back()}
@@ -343,7 +339,7 @@ export default function AddTransactionModal() {
             accessibilityRole="button"
             accessibilityLabel="Close modal"
           >
-            <X size={22} color={colors.textPrimary} />
+            <X size={20} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
 
@@ -366,41 +362,44 @@ export default function AddTransactionModal() {
           <TouchableOpacity
             style={[styles.typeButton, type === 'expense' ? styles.typeButtonExpense : null]}
             onPress={() => setType('expense')}
+            activeOpacity={0.8}
           >
-            <ArrowUpRight size={14} color={type === 'expense' ? colors.white : colors.textSecondary} />
-            <Text style={[styles.typeText, type === 'expense' ? styles.typeTextActive : null]}>
-              EXPENSE
+            <ArrowUpRight size={14} color={type === 'expense' ? colors.expense : colors.textMuted} />
+            <Text style={[styles.typeText, type === 'expense' ? styles.typeTextExpenseActive : null]}>
+              Expense
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.typeButton, type === 'income' ? styles.typeButtonIncome : null]}
             onPress={() => setType('income')}
+            activeOpacity={0.8}
           >
-            <ArrowDownLeft size={14} color={type === 'income' ? colors.white : colors.textSecondary} />
-            <Text style={[styles.typeText, type === 'income' ? styles.typeTextActive : null]}>
-              INCOME
+            <ArrowDownLeft size={14} color={type === 'income' ? colors.income : colors.textMuted} />
+            <Text style={[styles.typeText, type === 'income' ? styles.typeTextIncomeActive : null]}>
+              Income
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.typeButton, type === 'transfer' ? styles.typeButtonTransfer : null]}
             onPress={() => setType('transfer')}
+            activeOpacity={0.8}
           >
-            <ArrowLeftRight size={14} color={type === 'transfer' ? colors.white : colors.textSecondary} />
-            <Text style={[styles.typeText, type === 'transfer' ? styles.typeTextActive : null]}>
-              TRANSFER
+            <ArrowLeftRight size={14} color={type === 'transfer' ? colors.secondary : colors.textMuted} />
+            <Text style={[styles.typeText, type === 'transfer' ? styles.typeTextTransferActive : null]}>
+              Transfer
             </Text>
           </TouchableOpacity>
         </View>
 
         {/* Big Amount Input */}
-        <Text style={styles.inputLabel}>AMOUNT ({currency})</Text>
+        <Text style={styles.inputLabel}>Amount ({currency})</Text>
         <View style={styles.amountContainer}>
           <Text
             style={[
               styles.currencyPrefix,
-              { color: type === 'expense' ? colors.expense : type === 'income' ? colors.income : colors.transfer },
+              { color: type === 'expense' ? colors.expense : type === 'income' ? colors.income : colors.secondary },
             ]}
           >
             {type === 'expense' ? '-' : type === 'income' ? '+' : '⇄'}
@@ -709,7 +708,7 @@ export default function AddTransactionModal() {
                       }}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     >
-                      <Text style={styles.removeReceiptText}>REMOVE</Text>
+                      <Text style={styles.removeReceiptText}>Remove</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -721,7 +720,7 @@ export default function AddTransactionModal() {
                   {!canUploadReceipt ? (
                     <View style={styles.proBadge}>
                       <Lock size={12} color={colors.warning} />
-                      <Text style={styles.proBadgeText}>PRO FEATURE</Text>
+                      <Text style={styles.proBadgeText}>Pro Feature</Text>
                     </View>
                   ) : (
                     <Camera size={20} color={colors.textMuted} />
@@ -758,12 +757,12 @@ export default function AddTransactionModal() {
         <Button
           title={
             isEdit
-              ? 'UPDATE TRANSACTION'
+              ? 'Update Transaction'
               : type === 'expense'
-              ? 'RECORD EXPENSE'
+              ? 'Record Expense'
               : type === 'income'
-              ? 'RECORD INCOME'
-              : 'RECORD TRANSFER'
+              ? 'Record Income'
+              : 'Record Transfer'
           }
           onPress={handleSubmit}
           loading={isPending}
@@ -776,7 +775,7 @@ export default function AddTransactionModal() {
             disabled={isPending}
           >
             <Trash2 size={14} color={colors.danger} />
-            <Text style={styles.deleteBtnText}>DELETE TRANSACTION</Text>
+            <Text style={styles.deleteBtnText}>Delete Transaction</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -913,18 +912,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
+    paddingTop: 8,
     paddingBottom: 14,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.border,
-  },
-  headerSubtitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.primary,
-    marginBottom: 2,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderSubtle,
   },
   title: {
-    ...typography.heading.lg,
+    ...typography.display.md,
+    fontSize: 18,
+    fontWeight: '700',
     color: colors.textPrimary,
   },
   closeButton: {
@@ -944,32 +940,42 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 6,
     paddingVertical: 10,
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
     backgroundColor: colors.surface,
   },
   typeButtonExpense: {
-    backgroundColor: colors.expense,
-    borderColor: colors.expense,
+    backgroundColor: 'rgba(244, 63, 94, 0.12)',
+    borderColor: 'rgba(244, 63, 94, 0.35)',
   },
   typeButtonIncome: {
-    backgroundColor: colors.income,
-    borderColor: colors.income,
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    borderColor: 'rgba(16, 185, 129, 0.35)',
   },
   typeButtonTransfer: {
-    backgroundColor: colors.transfer,
-    borderColor: colors.transfer,
+    backgroundColor: 'rgba(56, 189, 248, 0.12)',
+    borderColor: 'rgba(56, 189, 248, 0.35)',
   },
   typeText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.textSecondary,
+    ...typography.body.sm,
+    fontSize: 12,
+    color: colors.textMuted,
+    fontWeight: '500',
   },
-  typeTextActive: {
-    color: colors.white,
+  typeTextExpenseActive: {
+    color: colors.expense,
+    fontWeight: '600',
+  },
+  typeTextIncomeActive: {
+    color: colors.income,
+    fontWeight: '600',
+  },
+  typeTextTransferActive: {
+    color: colors.secondary,
+    fontWeight: '600',
   },
   amountContainer: {
     flexDirection: 'row',
@@ -978,20 +984,22 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   currencyPrefix: {
-    ...typography.monoPrimary.hero,
+    ...typography.tabular.lg,
     fontSize: 24,
-  },
-  amountInput: {
-    height: 48,
-    fontSize: 20,
     fontWeight: '700',
   },
+  amountInput: {
+    ...typography.tabular.lg,
+    height: 48,
+    fontSize: 24,
+  },
   inputLabel: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.textSecondary,
+    ...typography.body.sm,
+    fontSize: 12,
+    color: colors.textMuted,
     marginBottom: 8,
     marginTop: 4,
+    fontWeight: '500',
   },
   pillRow: {
     flexDirection: 'row',
@@ -1000,34 +1008,34 @@ const styles = StyleSheet.create({
   pill: {
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 2,
+    borderRadius: 4,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderSubtle,
     marginRight: 8,
   },
   pillActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    backgroundColor: colors.surfaceElevated,
+    borderColor: colors.borderStrong,
   },
   pillText: {
-    ...typography.monoPrimary.label,
+    ...typography.body.sm,
     fontSize: 11,
     color: colors.textMuted,
   },
   pillTextActive: {
-    color: colors.textInverse,
-    fontWeight: '700',
+    color: colors.textPrimary,
+    fontWeight: '600',
   },
   dropdownTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 12,
-    borderRadius: 2,
+    borderRadius: 6,
     backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
     marginBottom: 16,
   },
   dropdownLeft: {
@@ -1039,9 +1047,9 @@ const styles = StyleSheet.create({
   dropdownIconBox: {
     width: 32,
     height: 32,
-    borderRadius: 2,
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderColor: colors.borderSubtle,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1223,9 +1231,10 @@ const styles = StyleSheet.create({
     backgroundColor: `${colors.danger}15`,
   },
   deleteBtnText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
+    fontFamily: typography.sans,
+    fontSize: 12,
     color: colors.danger,
+    fontWeight: '600',
   },
   errorBanner: {
     flexDirection: 'row',

@@ -112,7 +112,7 @@ export function HeroBalanceCard({
           activeOpacity={0.8}
         >
           <Plus size={15} color={colors.brandPrimaryText} strokeWidth={2.5} />
-          <Text style={styles.actionBtnPrimaryText}>RECORD ENTRY</Text>
+          <Text style={styles.actionBtnPrimaryText}>Record Entry</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -241,11 +241,10 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   actionBtnPrimaryText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
+    fontFamily: typography.sans,
+    fontSize: 12,
     color: colors.brandPrimaryText,
-    fontWeight: '700',
-    letterSpacing: 0.5,
+    fontWeight: '600',
   },
   actionBtnSecondary: {
     flex: 1,

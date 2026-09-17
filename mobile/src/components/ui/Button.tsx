@@ -71,10 +71,10 @@ export function Button({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'primary' ? colors.textPrimary : colors.primary}
+          color={variant === 'primary' ? colors.brandPrimaryText : colors.primary}
         />
       ) : (
-        <Text style={labelStyles}>{title.toUpperCase()}</Text>
+        <Text style={labelStyles}>{title}</Text>
       )}
     </TouchableOpacity>
   );
@@ -110,9 +110,9 @@ const styles = StyleSheet.create({
 
   // ── Labels ───────────────────────────────────────────────────────
   label: {
-    ...typography.monoPrimary.label,
-    letterSpacing: 1.2,
-    fontWeight: '700',
+    fontFamily: typography.sans,
+    fontSize: 13,
+    fontWeight: '600',
   },
   label_primary: {
     color: colors.brandPrimaryText,

@@ -34,7 +34,7 @@ export function TransactionItem({
   onPress,
   onEdit,
   onDelete,
-  showActions = true,
+  showActions = false,
   currency,
 }: TransactionItemProps) {
   const router = useRouter();
@@ -47,16 +47,6 @@ export function TransactionItem({
     colors.transfer;
 
   const prefix = kind === 'income' ? '+' : kind === 'expense' ? '-' : '';
-
-  const pillStyle =
-    kind === 'income' ? styles.pillIncome :
-    kind === 'expense' ? styles.pillExpense :
-    styles.pillTransfer;
-
-  const pillTextStyle =
-    kind === 'income' ? styles.pillTextIncome :
-    kind === 'expense' ? styles.pillTextExpense :
-    styles.pillTextTransfer;
 
   const handleEditPress = () => {
     if (onEdit) {
@@ -141,12 +131,10 @@ export function TransactionItem({
             )}
           </View>
           <View style={styles.metaRow}>
-            <View style={[styles.typePill, pillStyle]}>
-              <Text style={[styles.typePillText, pillTextStyle]}>{kind}</Text>
-            </View>
-            {transaction.category?.name && (
-              <Text style={styles.category} numberOfLines={1}>{transaction.category.name}</Text>
-            )}
+            <Text style={styles.category} numberOfLines={1}>
+              {transaction.category?.name || (kind === 'income' ? 'Income' : kind === 'expense' ? 'Expense' : 'Transfer')}
+            </Text>
+            <Text style={styles.metaDot}>·</Text>
             <Text style={styles.date}>{formatDate(transaction.transaction_date || '')}</Text>
           </View>
           {Array.isArray(transaction.tags) && transaction.tags.length > 0 ? (
@@ -240,34 +228,25 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    flexWrap: 'wrap',
+    gap: 5,
   },
-  typePill: {
-    paddingHorizontal: 6,
-    paddingVertical: 1.5,
-    borderRadius: 3,
-  },
-  typePillText: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9,
-    fontWeight: '700',
-  },
-  pillIncome:      { backgroundColor: 'rgba(16,185,129,0.15)' },
-  pillExpense:     { backgroundColor: 'rgba(244,63,94,0.15)' },
-  pillTransfer:    { backgroundColor: 'rgba(56,189,248,0.15)' },
-  pillTextIncome:  { color: colors.income },
-  pillTextExpense: { color: colors.expense },
-  pillTextTransfer:{ color: colors.secondary },
-
   category: {
-    ...typography.body.sm,
-    color: colors.textMuted,
+    fontFamily: typography.sans,
     fontSize: 11,
+    color: colors.textSecondary,
+    fontWeight: '500',
+    maxWidth: 140,
+  },
+  metaDot: {
+    fontFamily: typography.sans,
+    fontSize: 11,
+    color: colors.textMuted,
   },
   date: {
-    ...typography.monoPrimary.tiny,
+    fontFamily: typography.sans,
+    fontSize: 11,
     color: colors.textMuted,
+    fontVariant: ['tabular-nums'],
   },
   tagRow: {
     flexDirection: 'row',

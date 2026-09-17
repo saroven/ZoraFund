@@ -49,7 +49,9 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
         <View style={styles.overdueBanner}>
           <AlertTriangle size={14} color={colors.danger} />
           <Text style={styles.overdueBannerText}>
-            {attentionCount} payment{attentionCount > 1 ? 's' : ''} require attention
+            {attentionCount === 1
+              ? '1 payment requires attention'
+              : `${attentionCount} payments require attention`}
           </Text>
         </View>
       )}
