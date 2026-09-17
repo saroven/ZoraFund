@@ -82,7 +82,6 @@ export function OtpInput({
             style={[
               styles.digitBox,
               {
-                backgroundColor: colors.surface,
                 borderColor: error
                   ? colors.danger
                   : isFocused

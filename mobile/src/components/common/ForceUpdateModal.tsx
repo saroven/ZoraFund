@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, Modal, StyleSheet, Linking } from 'react-native';
 import { AlertTriangle } from 'lucide-react-native';
 import { Button } from '../ui/Button';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 
 const ALLOWED_HOSTS = ['play.google.com', 'apps.apple.com', 'zorafund.com'];
@@ -24,6 +24,7 @@ export function sanitizeUpdateUrl(rawUrl: string | null | undefined): string {
 }
 
 export function ForceUpdateModal({ url }: { url: string | null }) {
+  const { colors } = useTheme();
   const [opening, setOpening] = useState(false);
   const safeUrl = sanitizeUpdateUrl(url);
 
@@ -50,22 +51,25 @@ export function ForceUpdateModal({ url }: { url: string | null }) {
     >
       <View style={styles.overlay}>
         <View
-          style={styles.card}
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+          ]}
           accessibilityRole="alert"
           accessibilityLabel="Update required. A mandatory update is required to continue using ZoraFund."
         >
           <View style={styles.headerRow}>
-            <View style={styles.iconBox}>
+            <View style={[styles.iconBox, { backgroundColor: `${colors.warning}20` }]}>
               <AlertTriangle size={20} color={colors.warning} />
             </View>
-            <Text style={styles.title}>UPDATE REQUIRED</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Update required</Text>
           </View>
-          <Text style={styles.message}>
+          <Text style={[styles.message, { color: colors.textSecondary }]}>
             A mandatory update is required to continue using ZoraFund. Please update to the latest
             version.
           </Text>
           <Button
-            title={opening ? 'OPENING…' : 'UPDATE NOW'}
+            title={opening ? 'Opening…' : 'Update now'}
             onPress={handleUpdate}
             loading={opening}
             style={{ width: '100%' }}
@@ -87,10 +91,8 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 420,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderRadius: 2,
+    borderWidth: 1,
+    borderRadius: 6,
     padding: 20,
     gap: 16,
   },
@@ -102,19 +104,16 @@ const styles = StyleSheet.create({
   iconBox: {
     width: 40,
     height: 40,
-    borderRadius: 2,
-    backgroundColor: `${colors.warning}20`,
+    borderRadius: 6,
     justifyContent: 'center',
     alignItems: 'center',
   },
   title: {
-    ...typography.monoPrimary.label,
-    color: colors.warning,
-    fontSize: 13,
+    ...typography.heading.sm,
+    fontSize: 16,
     flex: 1,
   },
   message: {
     ...typography.body.md,
-    color: colors.textPrimary,
   },
 });

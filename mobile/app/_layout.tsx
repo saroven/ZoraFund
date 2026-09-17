@@ -13,7 +13,6 @@ import { OfflineBanner } from '../src/components/common/OfflineBanner';
 import { AppLockScreen } from '../src/components/common/AppLockScreen';
 import { ForceUpdateModal } from '../src/components/common/ForceUpdateModal';
 import { ToastContainer } from '../src/components/ui/ToastContainer';
-import { colors } from '../src/theme/colors';
 import { typography } from '../src/theme/typography';
 import { useTheme } from '../src/theme/useTheme';
 import { useThemeStore } from '../src/store/themeStore';
@@ -211,42 +210,36 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
   errorContainer: {
     flex: 1,
-    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
   },
   errorTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 12,
-    color: colors.danger,
+    ...typography.heading.sm,
+    fontSize: 15,
     marginBottom: 8,
   },
   errorMessage: {
     ...typography.body.md,
-    color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: 20,
   },
   retryButton: {
-    backgroundColor: colors.primary,
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderRadius: 2,
+    borderRadius: 6,
   },
   retryButtonText: {
-    ...typography.monoPrimary.label,
-    color: colors.textInverse,
-    fontSize: 11,
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '700',
   },
 });
