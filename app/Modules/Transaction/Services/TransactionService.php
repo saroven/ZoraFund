@@ -76,7 +76,7 @@ class TransactionService
             $query->where('is_recurring', filter_var($filters['is_recurring'], FILTER_VALIDATE_BOOLEAN));
         }
 
-        if (! empty($filters['tag'])) {
+        if (isset($filters['tag']) && trim((string) $filters['tag']) !== '') {
             $filters['tag'] = mb_strtolower(trim((string) $filters['tag']));
             $query->whereJsonContains('tags', $filters['tag']);
         }
@@ -146,6 +146,7 @@ class TransactionService
     /**
      * Canonicalize tags: lowercase, trim, drop empties, dedupe, cap 20.
      * Accepts array or comma-separated string (mobile/web form variance).
+     * "0" is a valid tag; only truly empty strings are discarded.
      */
     public static function normalizeTags(mixed $tags): array
     {
@@ -153,7 +154,7 @@ class TransactionService
 
         return collect($arr)
             ->map(fn ($t) => mb_strtolower(trim((string) $t)))
-            ->filter()
+            ->filter(fn ($t) => $t !== '')
             ->unique()
             ->take(20)
             ->values()
@@ -165,7 +166,7 @@ class TransactionService
      */
     private function applyTagFilters($query, array $filters): void
     {
-        if (! empty($filters['tag'])) {
+        if (isset($filters['tag']) && trim((string) $filters['tag']) !== '') {
             $query->whereJsonContains('tags', mb_strtolower(trim((string) $filters['tag'])));
         }
 
@@ -218,9 +219,8 @@ class TransactionService
             ->whereNotNull('tags')
             ->pluck('tags')
             ->flatten()
-            ->filter()
             ->map(fn ($t) => mb_strtolower(trim((string) $t)))
-            ->filter()
+            ->filter(fn ($t) => $t !== '')
             ->unique()
             ->sort()
             ->values()

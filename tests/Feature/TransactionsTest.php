@@ -8,6 +8,7 @@ use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\Models\SubscriptionPlan;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
+use App\Modules\Transaction\Services\TransactionService;
 use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -671,6 +672,59 @@ class TransactionsTest extends TestCase
             $this->putJson('/api/v1/transactions/'.$created->json('data.id'), ['tags' => [$tag]])
                 ->assertUnprocessable()->assertJsonValidationErrors('tags.0');
         }
+    }
+
+    public function test_zero_is_preserved_as_a_valid_tag(): void
+    {
+        // Normalize keeps "0" but trims/dedupes like any other tag.
+        $this->assertSame(['0', 'family'], TransactionService::normalizeTags(['0', '0', ' family ']));
+
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'type' => 'debit',
+            'amount' => 100,
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['0'],
+        ]);
+        Transaction::create([
+            'user_id' => $this->user->id,
+            'account_id' => $this->account->id,
+            'type' => 'debit',
+            'amount' => 500,
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['family'],
+        ]);
+
+        // Discovery includes "0".
+        $this->actingAs($this->user, 'sanctum')
+            ->getJson('/api/v1/transactions/tags')
+            ->assertOk()
+            ->assertJsonPath('data.tags', ['0', 'family']);
+
+        // Single-tag and multi-tag filtering match records tagged "0".
+        $this->getJson('/api/v1/transactions?tag=0')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.tags', ['0']);
+        $this->getJson('/api/v1/transactions?'.http_build_query(['tags' => ['0']]))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.tags', ['0']);
+
+        // API create persists "0" and the summary stays tag-aware.
+        $created = $this->postJson('/api/v1/transactions', [
+            'account_id' => $this->account->id,
+            'type' => 'debit',
+            'amount' => 200,
+            'transaction_date' => now()->toDateString(),
+            'tags' => ['0', '0'],
+        ])->assertCreated();
+        $this->assertSame(['0'], $created->json('data.tags'));
+        $this->getJson('/api/v1/transactions/summary?'.http_build_query(['tags' => ['0']]))
+            ->assertOk()
+            ->assertJsonPath('data.total_count', 2)
+            ->assertJsonPath('data.outflow', 300);
     }
 
     public function test_free_user_cannot_attach_receipt_via_web(): void
