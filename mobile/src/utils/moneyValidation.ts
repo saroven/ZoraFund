@@ -93,6 +93,24 @@ export function validateIntText(raw: string, rule: IntRule = {}): string | null 
 }
 
 /**
+ * Validates a transfer's account pair. Returns an error message or null.
+ * Backend requires to_account_id + different:account_id with owner scoping.
+ */
+export function validateTransferAccounts(
+  fromAccountId: string,
+  toAccountId: string | undefined,
+  isTransfer: boolean
+): string | null {
+  if (!isTransfer) return null;
+  if (!toAccountId) {
+    return 'Please select a destination (To) account for transfer.';
+  }
+  if (toAccountId === fromAccountId) {
+    return 'Source and destination accounts must be different.';
+  }
+  return null;
+}
+/**
  * Compares two `YYYY-MM-DD` dates. Returns an error when `end` is before
  * `start`, null otherwise (or when either is blank — presence is validated
  * separately).

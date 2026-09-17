@@ -302,11 +302,6 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
   },
-  loaderContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
   summaryCard: {
     padding: 12,
     marginBottom: 12,
@@ -453,39 +448,6 @@ const styles = StyleSheet.create({
   remainingText: {
     ...typography.monoPrimary.label,
     fontSize: 10,
-  },
-  emptyCard: {
-    alignItems: 'center',
-    padding: 24,
-    marginTop: 10,
-  },
-  emptyIconBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 2,
-    backgroundColor: `${colors.primary}15`,
-    borderWidth: 1,
-    borderColor: `${colors.primary}40`,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  emptyTitle: {
-    ...typography.display.md,
-    fontSize: 16,
-    color: colors.textPrimary,
-    marginBottom: 4,
-    textAlign: 'center',
-  },
-  emptySubtitle: {
-    ...typography.body.sm,
-    color: colors.textMuted,
-    textAlign: 'center',
-    maxWidth: 260,
-    marginBottom: 12,
-  },
-  emptyButton: {
-    marginTop: 4,
   },
 });
 

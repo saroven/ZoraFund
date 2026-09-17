@@ -3,6 +3,7 @@ import {
   validateAmountText,
   validateIntText,
   validateDateOrder,
+  validateTransferAccounts,
   parseValidatedAmount,
   AMOUNT_MAX,
 } from './moneyValidation';
@@ -62,6 +63,23 @@ describe('moneyValidation (mirrors backend FormRequest rules)', () => {
       expect(validateDateOrder('2026-09-01', '2026-08-01')).not.toBeNull();
       expect(validateDateOrder('2026-09-01', '2026-09-01')).toBeNull();
       expect(validateDateOrder('2026-09-01', '')).toBeNull();
+    });
+  });
+
+  describe('validateTransferAccounts (backend different:account_id rule)', () => {
+    it('requires a destination and distinct accounts for transfers', () => {
+      expect(validateTransferAccounts('a1', undefined, true)).toBe(
+        'Please select a destination (To) account for transfer.'
+      );
+      expect(validateTransferAccounts('a1', 'a1', true)).toBe(
+        'Source and destination accounts must be different.'
+      );
+      expect(validateTransferAccounts('a1', 'a2', true)).toBeNull();
+    });
+
+    it('is a no-op for non-transfer types', () => {
+      expect(validateTransferAccounts('a1', undefined, false)).toBeNull();
+      expect(validateTransferAccounts('a1', 'a1', false)).toBeNull();
     });
   });
 

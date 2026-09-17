@@ -102,7 +102,9 @@ export async function promptReceiptPicker(options: PromptReceiptPickerOptions): 
               const blob = await resp.blob();
               fileSize = blob.size;
             } catch {
-              // fallback
+              // Intentionally ignored: fileSize stays undefined and the
+              // client-side pre-check below is skipped; the backend still
+              // enforces the size limit on upload.
             }
           }
 
@@ -180,7 +182,9 @@ export async function promptReceiptPicker(options: PromptReceiptPickerOptions): 
                   const blob = await resp.blob();
                   fileSize = blob.size;
                 } catch {
-                  // fallback
+                  // Intentionally ignored: fileSize stays undefined and the
+                  // client-side pre-check below is skipped; the backend still
+                  // enforces the size limit on upload.
                 }
               }
 
@@ -246,6 +250,8 @@ export async function appendReceiptToFormData(
       const webFile = new File([blob], filename, { type: mimeType || blob.type || 'image/jpeg' });
       formData.append(fieldName, webFile);
     } catch {
+      // Blob fetch can fail for object-URL lifecycle reasons; fall back to
+      // the descriptor form so the upload is still attempted server-side.
       const fallbackFile: ReactNativeFormFile = {
         uri: file.uri,
         name: filename,

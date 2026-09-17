@@ -24,6 +24,7 @@ import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { validateAmountText, parseValidatedAmount } from '../../src/utils/moneyValidation';
 import { useToastStore } from '../../src/store/toastStore';
 
 type AccountType = 'bank' | 'wallet' | 'cash' | 'credit_card' | string;
@@ -94,10 +95,9 @@ export default function AccountFormModal() {
       newErrors.name = 'Account name is required.';
     }
     if (!isEdit) {
-      const balanceNum = parseFloat(initialBalance);
-      if (isNaN(balanceNum) || balanceNum < 0) {
-        newErrors.initialBalance = 'Please enter a valid initial balance (0 or more).';
-      }
+      // Backend StoreAccountRequest: initial_balance min:0.
+      const balanceErr = validateAmountText(initialBalance, { label: 'Initial balance', min: 0 });
+      if (balanceErr) newErrors.initialBalance = balanceErr;
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -108,7 +108,7 @@ export default function AccountFormModal() {
     if (!validate()) return;
 
     if (!isEdit) {
-      const balanceNum = parseFloat(initialBalance);
+      const balanceNum = parseValidatedAmount(initialBalance);
 
       createMutation.mutate(
         {

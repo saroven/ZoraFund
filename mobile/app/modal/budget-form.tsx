@@ -22,6 +22,7 @@ import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { validateAmountText, parseValidatedAmount } from '../../src/utils/moneyValidation';
 import { useToastStore } from '../../src/store/toastStore';
 
 export default function BudgetFormModal() {
@@ -78,9 +79,10 @@ export default function BudgetFormModal() {
     if (!selectedCategoryId) {
       newErrors.categoryId = 'Please select an expense category.';
     }
-    const amountNum = parseFloat(amount);
-    if (isNaN(amountNum) || amountNum <= 0) {
-      newErrors.amount = 'Please enter a valid monthly budget amount greater than zero.';
+    // Backend StoreBudgetRequest: amount min:0.01.
+    const amountErr = validateAmountText(amount, { label: 'Budget amount' });
+    if (amountErr) {
+      newErrors.amount = amountErr;
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -90,7 +92,7 @@ export default function BudgetFormModal() {
     if (isPending) return;
     if (!validate()) return;
 
-    const amountNum = parseFloat(amount);
+    const amountNum = parseValidatedAmount(amount);
 
     setMutation.mutate(
       {

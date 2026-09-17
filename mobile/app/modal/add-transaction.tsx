@@ -46,6 +46,7 @@ import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { validateAmountText, validateTransferAccounts, parseValidatedAmount } from '../../src/utils/moneyValidation';
 import { formatCurrency } from '../../src/utils/currency';
 import { resolveMediaUrl } from '../../src/utils/imageUrl';
 
@@ -180,11 +181,14 @@ export default function AddTransactionModal() {
     if (isPending) return;
     setGeneralError('');
 
-    const parsedAmount = parseFloat(amount);
-    if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      setGeneralError('Please enter a valid amount greater than 0.');
+    // Backend StoreTransactionRequest: amount min:0.01 — garbage must fail
+    // here with a clear message, not coerce to 0 or NaN.
+    const amountErr = validateAmountText(amount, { label: 'Amount' });
+    if (amountErr) {
+      setGeneralError(amountErr);
       return;
     }
+    const parsedAmount = parseValidatedAmount(amount);
 
     if (accounts.length === 0) {
       Alert.alert(
@@ -230,12 +234,9 @@ export default function AddTransactionModal() {
     };
 
     if (type === 'transfer') {
-      if (!selectedToAccountId) {
-        setGeneralError('Please select a destination (To) account for transfer.');
-        return;
-      }
-      if (selectedToAccountId === accountId) {
-        setGeneralError('Source and destination accounts must be different.');
+      const transferErr = validateTransferAccounts(accountId, selectedToAccountId, true);
+      if (transferErr) {
+        setGeneralError(transferErr);
         return;
       }
       payload.to_account_id = selectedToAccountId;

@@ -254,13 +254,6 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
 
-  // ── Loader ───────────────────────────────────────────────────────
-  loaderContainer: {
-    height: 300,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
   // ── Section Header ───────────────────────────────────────────────
   sectionHeader: {
     flexDirection: 'row',
@@ -293,21 +286,5 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     paddingHorizontal: 12,
     overflow: 'hidden',
-  },
-  emptyState: {
-    paddingVertical: 32,
-    alignItems: 'center',
-  },
-  emptyLabel: {
-    ...typography.body.md,
-    fontSize: 14,
-    color: colors.textPrimary,
-    fontWeight: '600',
-    marginBottom: 4,
-  },
-  emptySubtext: {
-    ...typography.body.sm,
-    color: colors.textMuted,
-    textAlign: 'center',
   },
 });

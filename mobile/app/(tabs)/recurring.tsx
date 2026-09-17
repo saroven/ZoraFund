@@ -508,7 +508,6 @@ const styles = StyleSheet.create({
   },
 
   listContent: { padding: 16, paddingBottom: TAB_SCROLL_PADDING_BOTTOM },
-  loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 
   // ── Summary Card — Identical to Transactions & Accounts page ──────
   summaryCard: {
@@ -589,11 +588,6 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 2,
     borderBottomRightRadius: 2,
   },
-
-  emptyContainer: { paddingVertical: 60, alignItems: 'center' },
-  emptyTitle: { ...typography.heading.md, fontSize: 16, color: colors.textPrimary },
-  emptySubtitle: { ...typography.body.sm, color: colors.textMuted, marginTop: 4, textAlign: 'center', marginBottom: 14 },
-  emptyButton: { minWidth: 200 },
 
   // ── Audit Card Styles ──────────────────────────────────────────────
   auditCard: {
