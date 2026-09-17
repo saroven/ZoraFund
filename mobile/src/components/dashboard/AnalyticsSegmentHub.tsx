@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { TrendingUp, BarChart2, PieChart, type LucideIcon } from 'lucide-react-native';
+import { TrendingUp, BarChart2, PieChart } from 'lucide-react-native';
 import { NetWorthChart } from './NetWorthChart';
 import { CashflowComparisonChart } from './CashflowComparisonChart';
 import { CategoryDistributionWidget } from './CategoryDistributionWidget';

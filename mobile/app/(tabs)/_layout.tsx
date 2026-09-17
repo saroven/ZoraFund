@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { LayoutDashboard, Wallet, Receipt, PieChart, Menu, Plus, type LucideIcon } from 'lucide-react-native';
-import { Routes, goAddTransaction } from '../../src/navigation/routes';
+import { goAddTransaction } from '../../src/navigation/routes';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 

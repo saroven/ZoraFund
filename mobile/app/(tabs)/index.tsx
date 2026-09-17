@@ -46,6 +46,27 @@ export default function DashboardScreen() {
     []
   );
 
+  const recentTransactions = React.useMemo(() => {
+    if (!dashboard?.recent_transactions || dashboard.recent_transactions.length === 0) {
+      return (
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyLabel}>NO TRANSACTIONS YET</Text>
+          <Text style={styles.emptySubtext}>
+            Tap ENTRY below to log your first transaction.
+          </Text>
+        </View>
+      );
+    }
+    return dashboard.recent_transactions.map((tx, index, transactions) => (
+      <TransactionItem
+        key={tx.id ?? `tx-${tx.created_at}`}
+        transaction={tx}
+        isLast={index === transactions.length - 1}
+        showActions={false}
+      />
+    ));
+  }, [dashboard?.recent_transactions]);
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -142,26 +163,7 @@ export default function DashboardScreen() {
             </View>
 
             <View style={styles.ledgerContainer}>
-              {React.useMemo(() => {
-                if (!dashboard?.recent_transactions || dashboard.recent_transactions.length === 0) {
-                  return (
-                    <View style={styles.emptyState}>
-                      <Text style={styles.emptyLabel}>NO TRANSACTIONS YET</Text>
-                      <Text style={styles.emptySubtext}>
-                        Tap ENTRY below to log your first transaction.
-                      </Text>
-                    </View>
-                  );
-                }
-                return dashboard.recent_transactions.map((tx, index) => (
-                  <TransactionItem
-                    key={tx.id ?? `tx-${tx.created_at}`}
-                    transaction={tx}
-                    isLast={index === (dashboard.recent_transactions?.length ?? 0) - 1}
-                    showActions={false}
-                  />
-                ));
-              }, [dashboard?.recent_transactions])}
+              {recentTransactions}
             </View>
           </>
         )}

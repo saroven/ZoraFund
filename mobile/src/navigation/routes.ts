@@ -2,7 +2,7 @@ import type { Href } from 'expo-router';
 
 export const Routes = {
   tabs: '/(tabs)',
-  index: '/(tabs)/index',
+  index: '/(tabs)',
   accounts: '/(tabs)/accounts',
   transactions: '/(tabs)/transactions',
   budgets: '/(tabs)/budgets',
@@ -27,7 +27,7 @@ export const Routes = {
   modalSettlementHistory: '/modal/settlement-history',
   modalTransactionDetail: '/modal/transaction-detail',
   modalCameraCapture: '/modal/camera-capture',
-} as const;
+} as const satisfies Record<string, Href>;
 
 /** Optional UUID validation guard for route params (M6 audit). */
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -38,30 +38,30 @@ export function validateUuid(id?: string): boolean {
 
 export type ModalRouteName = Extract<keyof typeof Routes, `modal${string}`>;
 
-export function goAddTransaction(): Href<typeof Routes.modalAddTransaction> {
-  return Routes.modalAddTransaction as Href<typeof Routes.modalAddTransaction>;
+export function goAddTransaction() {
+  return Routes.modalAddTransaction satisfies Href;
 }
-export function goAccountForm(id?: string): Href<typeof Routes.modalAccountForm> {
+export function goAccountForm(id?: string) {
   if (id && !validateUuid(id)) throw new Error(`Invalid UUID for account-form: ${id}`);
-  return { pathname: Routes.modalAccountForm, params: { id } } as Href<typeof Routes.modalAccountForm>;
+  return { pathname: Routes.modalAccountForm, params: { id } } satisfies Href;
 }
-export function goDebtForm(id?: string): Href<typeof Routes.modalDebtForm> {
+export function goDebtForm(id?: string) {
   if (id && !validateUuid(id)) throw new Error(`Invalid UUID for debt-form: ${id}`);
-  return { pathname: Routes.modalDebtForm, params: { id } } as Href<typeof Routes.modalDebtForm>;
+  return { pathname: Routes.modalDebtForm, params: { id } } satisfies Href;
 }
-export function goGoalForm(id?: string): Href<typeof Routes.modalGoalForm> {
+export function goGoalForm(id?: string) {
   if (id && !validateUuid(id)) throw new Error(`Invalid UUID for goal-form: ${id}`);
-  return { pathname: Routes.modalGoalForm, params: { id } } as Href<typeof Routes.modalGoalForm>;
+  return { pathname: Routes.modalGoalForm, params: { id } } satisfies Href;
 }
-export function goTransactionDetail(id: string): Href<typeof Routes.modalTransactionDetail> {
+export function goTransactionDetail(id: string) {
   if (!validateUuid(id)) throw new Error(`Invalid UUID for transaction-detail: ${id}`);
-  return { pathname: Routes.modalTransactionDetail, params: { id } } as Href<typeof Routes.modalTransactionDetail>;
+  return { pathname: Routes.modalTransactionDetail, params: { id } } satisfies Href;
 }
-export function goRecurringForm(id?: string): Href<typeof Routes.modalRecurringForm> {
+export function goRecurringForm(id?: string) {
   if (id && !validateUuid(id)) throw new Error(`Invalid UUID for recurring-form: ${id}`);
-  return { pathname: Routes.modalRecurringForm, params: { id } } as Href<typeof Routes.modalRecurringForm>;
+  return { pathname: Routes.modalRecurringForm, params: { id } } satisfies Href;
 }
-export function goSettlementHistory(id?: string): Href<typeof Routes.modalSettlementHistory> {
+export function goSettlementHistory(id?: string) {
   if (id && !validateUuid(id)) throw new Error(`Invalid UUID for settlement-history: ${id}`);
-  return { pathname: Routes.modalSettlementHistory, params: { id } } as Href<typeof Routes.modalSettlementHistory>;
+  return { pathname: Routes.modalSettlementHistory, params: { id } } satisfies Href;
 }
