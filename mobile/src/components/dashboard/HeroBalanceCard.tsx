@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Eye, EyeOff, Plus, ShieldCheck, TrendingUp } from 'lucide-react-native';
-import { colors } from '../../theme/colors';
+import { Eye, EyeOff, Plus, TrendingUp } from 'lucide-react-native';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
-import { formatCurrency, getCurrencySymbol } from '../../utils/currency';
+import { MoneyText } from '../ui/MoneyText';
 
 interface HeroBalanceCardProps {
   netWorth: number;
@@ -29,99 +29,135 @@ export function HeroBalanceCard({
   healthScore,
 }: HeroBalanceCardProps) {
   const router = useRouter();
+  const { colors } = useTheme();
   const [hideBalance, setHideBalance] = useState(false);
 
   return (
     <View style={styles.heroContainer}>
+      {/* Header Row */}
       <View style={styles.cardHeader}>
         <View style={styles.titleRow}>
-          <Text style={styles.sectionLabel}>Net Worth</Text>
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+            Net Worth
+          </Text>
           <TouchableOpacity
             style={styles.eyeBtn}
             onPress={() => setHideBalance(!hideBalance)}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            accessibilityLabel={hideBalance ? "Reveal balance" : "Hide balance"}
+            accessibilityLabel={hideBalance ? 'Reveal balance' : 'Hide balance'}
             accessibilityRole="button"
           >
             {hideBalance ? (
-              <EyeOff size={14} color={colors.textMuted} />
+              <EyeOff size={15} color={colors.textMuted} />
             ) : (
-              <Eye size={14} color={colors.textMuted} />
+              <Eye size={15} color={colors.textMuted} />
             )}
           </TouchableOpacity>
         </View>
 
-        {healthScore && healthScore.score != null ? (
-          <TouchableOpacity
-            style={styles.healthLink}
-            onPress={() => router.push('/modal/health-diagnostics')}
-            activeOpacity={0.7}
-          >
-            <ShieldCheck size={13} color={colors.income} />
-            <Text style={styles.healthScoreText}>Health Score: {healthScore.score}</Text>
-          </TouchableOpacity>
-        ) : userName ? (
-          <Text style={styles.greetingText}>
-            Portfolio • <Text style={styles.userName}>{userName}</Text>
+        {userName ? (
+          <Text style={[styles.greetingText, { color: colors.textMuted }]}>
+            Portfolio • <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>{userName}</Text>
           </Text>
         ) : null}
       </View>
 
+      {/* Hero Net Worth Balance (resting directly on page background) */}
       <View style={styles.balanceContainer}>
-        <Text
-          style={styles.netWorthText}
-          numberOfLines={1}
-          adjustsFontSizeToFit={true}
-          minimumFontScale={0.6}
-        >
-          {hideBalance ? `${getCurrencySymbol(currency)} ••••••••` : formatCurrency(netWorth, currency)}
-        </Text>
+        <MoneyText
+          value={netWorth}
+          currency={currency}
+          variant="hero"
+          privacy={hideBalance}
+          style={styles.heroMoneyText}
+        />
       </View>
 
-      <View style={styles.cashflowBar}>
+      {/* Cash Flow Shelf */}
+      <View
+        style={[
+          styles.cashflowBar,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.borderSubtle,
+          },
+        ]}
+      >
         <View style={styles.cashflowItem}>
-          <Text style={styles.cashflowLabel}>Inflow</Text>
-          <Text style={[styles.cashflowValue, { color: colors.income }]} numberOfLines={1}>
-            {hideBalance ? '••••' : `+${formatCurrency(monthlyIncome, currency)}`}
+          <Text style={[styles.cashflowLabel, { color: colors.textMuted }]}>
+            Inflow
           </Text>
+          <MoneyText
+            value={monthlyIncome}
+            currency={currency}
+            variant="sm"
+            tone="income"
+            showSign={true}
+            privacy={hideBalance}
+          />
         </View>
 
-        <View style={styles.verticalDivider} />
+        <View style={[styles.verticalDivider, { backgroundColor: colors.borderSubtle }]} />
 
         <View style={styles.cashflowItem}>
-          <Text style={styles.cashflowLabel}>Outflow</Text>
-          <Text style={[styles.cashflowValue, { color: colors.expense }]} numberOfLines={1}>
-            {hideBalance ? '••••' : `-${formatCurrency(monthlyExpenses, currency)}`}
+          <Text style={[styles.cashflowLabel, { color: colors.textMuted }]}>
+            Outflow
           </Text>
+          <MoneyText
+            value={monthlyExpenses}
+            currency={currency}
+            variant="sm"
+            tone="expense"
+            showSign={true}
+            privacy={hideBalance}
+          />
         </View>
 
-        <View style={styles.verticalDivider} />
+        <View style={[styles.verticalDivider, { backgroundColor: colors.borderSubtle }]} />
 
         <View style={styles.cashflowItem}>
-          <Text style={styles.cashflowLabel}>Liquid Assets</Text>
-          <Text style={styles.cashflowValue} numberOfLines={1}>
-            {hideBalance ? '••••' : formatCurrency(liquidAssets, currency)}
+          <Text style={[styles.cashflowLabel, { color: colors.textMuted }]}>
+            Liquid Assets
           </Text>
+          <MoneyText
+            value={liquidAssets}
+            currency={currency}
+            variant="sm"
+            tone="neutral"
+            privacy={hideBalance}
+          />
         </View>
       </View>
 
+      {/* Action Row */}
       <View style={styles.actionRow}>
         <TouchableOpacity
-          style={styles.actionBtnPrimary}
+          style={[styles.actionBtnPrimary, { backgroundColor: colors.brandPrimary }]}
           onPress={() => router.push('/modal/add-transaction')}
           activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Record transaction entry"
         >
           <Plus size={15} color={colors.brandPrimaryText} strokeWidth={2.5} />
-          <Text style={styles.actionBtnPrimaryText}>Record Entry</Text>
+          <Text style={[styles.actionBtnPrimaryText, { color: colors.brandPrimaryText }]}>
+            Record Entry
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.actionBtnSecondary}
+          style={[
+            styles.actionBtnSecondary,
+            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+          ]}
           onPress={() => router.push('/modal/insights')}
           activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="View financial insights"
         >
           <TrendingUp size={14} color={colors.textSecondary} />
-          <Text style={styles.actionBtnSecondaryText}>Insights</Text>
+          <Text style={[styles.actionBtnSecondaryText, { color: colors.textSecondary }]}>
+            Insights
+          </Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -147,28 +183,20 @@ const styles = StyleSheet.create({
   sectionLabel: {
     ...typography.body.md,
     fontSize: 13,
-    color: colors.textSecondary,
     fontWeight: '500',
   },
   eyeBtn: {
-    padding: 2,
+    padding: 3,
   },
   greetingText: {
     ...typography.body.sm,
-    color: colors.textMuted,
     fontSize: 12,
-  },
-  userName: {
-    color: colors.textSecondary,
-    fontWeight: '600',
   },
   healthLink: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(16, 185, 129, 0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(16, 185, 129, 0.2)',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 4,
@@ -176,7 +204,6 @@ const styles = StyleSheet.create({
   healthScoreText: {
     ...typography.tabular.sm,
     fontSize: 11,
-    color: colors.income,
     fontWeight: '600',
   },
   balanceContainer: {
@@ -185,20 +212,15 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     marginTop: 2,
   },
-  netWorthText: {
-    ...typography.display.hero,
-    fontSize: 36,
-    color: colors.textPrimary,
+  heroMoneyText: {
+    fontSize: 34,
     fontWeight: '700',
-    width: '100%',
   },
   cashflowBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
     paddingVertical: 12,
     paddingHorizontal: 10,
     borderRadius: 6,
@@ -207,24 +229,16 @@ const styles = StyleSheet.create({
   cashflowItem: {
     flex: 1,
     alignItems: 'center',
+    gap: 3,
   },
   verticalDivider: {
     width: 1,
-    height: 24,
-    backgroundColor: colors.borderSubtle,
+    height: 26,
   },
   cashflowLabel: {
     ...typography.body.sm,
     fontSize: 11,
-    color: colors.textMuted,
-    marginBottom: 3,
     fontWeight: '500',
-  },
-  cashflowValue: {
-    ...typography.tabular.sm,
-    fontSize: 13,
-    color: colors.textPrimary,
-    fontWeight: '600',
   },
   actionRow: {
     flexDirection: 'row',
@@ -236,14 +250,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: colors.brandPrimary,
     paddingVertical: 12,
-    borderRadius: 4,
+    borderRadius: 6,
+    minHeight: 44,
   },
   actionBtnPrimaryText: {
     fontFamily: typography.sans,
-    fontSize: 12,
-    color: colors.brandPrimaryText,
+    fontSize: 13,
     fontWeight: '600',
   },
   actionBtnSecondary: {
@@ -252,16 +265,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
     paddingVertical: 12,
-    borderRadius: 4,
+    borderRadius: 6,
+    minHeight: 44,
   },
   actionBtnSecondaryText: {
     ...typography.body.sm,
-    fontSize: 12,
-    color: colors.textSecondary,
+    fontSize: 13,
     fontWeight: '600',
   },
 });

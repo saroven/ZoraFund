@@ -33,4 +33,12 @@ export const Dimensions = {
   addEventListener: (_event: string, _handler: Handler) => ({ remove: () => {} }),
 };
 
-export default { Alert, AppState, Dimensions, Platform, StyleSheet };
+export const useColorScheme = () => 'dark' as const;
+
+export const Text = 'Text';
+export const View = 'View';
+export const TouchableOpacity = 'TouchableOpacity';
+export const TextInput = 'TextInput';
+
+export default { Alert, AppState, Dimensions, Platform, StyleSheet, useColorScheme, Text, View, TouchableOpacity, TextInput };
+

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, useWindowDimensions, TouchableOpacity } from 'react-native';
 import Svg, { Path, Defs, LinearGradient, Stop, Line, Circle } from 'react-native-svg';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
-import { formatCurrency } from '../../utils/currency';
+import { MoneyText } from '../ui/MoneyText';
 
 interface DataPoint {
   label: string;
@@ -39,6 +39,8 @@ export function NetWorthChart({
   height = 180,
 }: NetWorthChartProps) {
   const { width: windowWidth } = useWindowDimensions();
+  const { colors } = useTheme();
+
   const chartData: DataPoint[] = React.useMemo(() => {
     if (propData && propData.length >= 2) return propData;
 
@@ -70,9 +72,16 @@ export function NetWorthChart({
 
   if (!chartData || chartData.length < 2) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.chartTitle}>Net Worth Trend</Text>
-        <Text style={styles.emptyText}>
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+        ]}
+      >
+        <Text style={[styles.chartTitle, { color: colors.textSecondary }]}>
+          Net Worth Trend
+        </Text>
+        <Text style={[styles.emptyText, { color: colors.textMuted }]}>
           Snapshot history accumulating. Your net worth trajectory will chart here as balance changes are recorded across multiple billing periods.
         </Text>
       </View>
@@ -86,7 +95,7 @@ export function NetWorthChart({
   const paddingTop = 20;
   const paddingBottom = 30;
 
-  const chartWidth = Math.max(windowWidth - 72, 200); // Padding from card, min 200
+  const chartWidth = Math.max(windowWidth - 72, 200);
   const chartHeight = height - paddingTop - paddingBottom;
 
   const values = data.map((d) => d.value);
@@ -114,16 +123,39 @@ export function NetWorthChart({
   const isPositive = parseFloat(pctChange) >= 0;
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+      ]}
+    >
       <View style={styles.chartHeader}>
         <View>
-          <Text style={styles.chartTitle}>Net Worth Trend</Text>
-          <Text style={styles.selectedAmount}>
-            {formatCurrency(selectedPoint.value, currency)}
+          <Text style={[styles.chartTitle, { color: colors.textSecondary }]}>
+            Net Worth Trend
           </Text>
+          <MoneyText
+            value={selectedPoint.value}
+            currency={currency}
+            variant="lg"
+            style={{ marginTop: 2 }}
+          />
         </View>
-        <View style={[styles.badge, isPositive ? styles.badgePositive : styles.badgeNegative]}>
-          <Text style={[styles.badgeText, isPositive ? styles.badgeTextPositive : styles.badgeTextNegative]}>
+        <View
+          style={[
+            styles.badge,
+            {
+              backgroundColor: isPositive ? colors.incomeMuted : colors.expenseMuted,
+              borderColor: isPositive ? colors.income : colors.expense,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.badgeText,
+              { color: isPositive ? colors.income : colors.expense },
+            ]}
+          >
             {isPositive ? '+' : ''}{pctChange}%
           </Text>
         </View>
@@ -133,8 +165,8 @@ export function NetWorthChart({
         <Svg width={chartWidth} height={height}>
           <Defs>
             <LinearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0%" stopColor={colors.primary} stopOpacity="0.08" />
-              <Stop offset="100%" stopColor={colors.primary} stopOpacity="0.0" />
+              <Stop offset="0%" stopColor={colors.chartLine} stopOpacity="0.08" />
+              <Stop offset="100%" stopColor={colors.chartLine} stopOpacity="0.0" />
             </LinearGradient>
           </Defs>
 
@@ -147,7 +179,7 @@ export function NetWorthChart({
                 y1={y}
                 x2={chartWidth - paddingRight}
                 y2={y}
-                stroke={colors.borderSubtle}
+                stroke={colors.chartGrid}
                 strokeWidth={1}
                 strokeDasharray="4 4"
               />
@@ -156,14 +188,14 @@ export function NetWorthChart({
 
           <Path d={areaD} fill="url(#chartGradient)" />
 
-          <Path d={pathD} stroke={colors.primary} strokeWidth={2} fill="none" />
+          <Path d={pathD} stroke={colors.chartLine} strokeWidth={2} fill="none" />
 
           <Line
             x1={selectedPoint.x}
             y1={paddingTop}
             x2={selectedPoint.x}
             y2={height - paddingBottom}
-            stroke={colors.primary}
+            stroke={colors.chartLine}
             strokeWidth={1}
             strokeDasharray="3 3"
           />
@@ -176,8 +208,8 @@ export function NetWorthChart({
                 cx={pt.x}
                 cy={pt.y}
                 r={isSelected ? 5 : 3}
-                fill={isSelected ? colors.primary : colors.background}
-                stroke={colors.primary}
+                fill={isSelected ? colors.chartLine : colors.background}
+                stroke={colors.chartLine}
                 strokeWidth={isSelected ? 2 : 1}
               />
             );
@@ -202,6 +234,7 @@ export function NetWorthChart({
             key={idx}
             style={[
               styles.xLabel,
+              { color: idx === selectedIndex ? colors.textPrimary : colors.textMuted },
               idx === selectedIndex && styles.xLabelActive,
             ]}
           >
@@ -215,9 +248,7 @@ export function NetWorthChart({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
     padding: 16,
     borderRadius: 6,
     marginTop: 12,
@@ -226,67 +257,42 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   chartTitle: {
     ...typography.body.md,
     fontSize: 13,
-    color: colors.textSecondary,
     fontWeight: '500',
   },
-  selectedAmount: {
-    ...typography.tabular.lg,
-    fontSize: 22,
-    color: colors.textPrimary,
-    marginTop: 2,
-    fontWeight: '700',
-  },
   badge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: 4,
     borderWidth: 1,
-  },
-  badgePositive: {
-    backgroundColor: 'rgba(16, 185, 129, 0.08)',
-    borderColor: 'rgba(16, 185, 129, 0.25)',
-  },
-  badgeNegative: {
-    backgroundColor: 'rgba(244, 63, 94, 0.08)',
-    borderColor: 'rgba(244, 63, 94, 0.25)',
   },
   badgeText: {
     ...typography.tabular.sm,
     fontSize: 11,
     fontWeight: '600',
   },
-  badgeTextPositive: {
-    color: colors.income,
-  },
-  badgeTextNegative: {
-    color: colors.expense,
-  },
   xAxisRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    marginTop: 4,
+    marginTop: 8,
+    paddingHorizontal: 10,
   },
   xLabel: {
-    ...typography.body.sm,
-    fontSize: 11,
-    color: colors.textMuted,
+    ...typography.tabular.sm,
+    fontSize: 10,
+    fontWeight: '500',
   },
   xLabelActive: {
-    color: colors.textPrimary,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   emptyText: {
-    ...typography.body.sm,
-    color: colors.textMuted,
-    marginTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSubtle,
-    paddingTop: 12,
+    ...typography.body.md,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 8,
   },
 });

@@ -6,6 +6,8 @@ import {
   RefreshControl,
   TouchableOpacity,
   StyleSheet,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -13,13 +15,14 @@ import { Bell } from 'lucide-react-native';
 import { useDashboard } from '../../src/api/hooks/useDashboard';
 import { useAuthStore } from '../../src/store/authStore';
 import { useCurrency } from '../../src/hooks/useCurrency';
+import { useTheme } from '../../src/theme/useTheme';
 import { HeroBalanceCard } from '../../src/components/dashboard/HeroBalanceCard';
 import { AnalyticsSegmentHub } from '../../src/components/dashboard/AnalyticsSegmentHub';
 import { UpcomingCommitmentsWidget } from '../../src/components/dashboard/UpcomingCommitmentsWidget';
-import { TransactionItem } from '../../src/components/transactions/TransactionItem';
-import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
+import { TransactionRow } from '../../src/components/ui/TransactionRow';
+import { Skeleton } from '../../src/components/ui/Skeleton';
+import { ErrorState, EmptyState } from '../../src/components/ui/QueryState';
 import { getErrorMessage } from '../../src/utils/errorMessage';
-import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 
@@ -36,12 +39,13 @@ function formatFreshness(updatedAt: number): string {
 export default function DashboardScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const user = useAuthStore((state) => state.user);
   const { currency } = useCurrency();
   const { data: dashboard, isLoading, isError, error, refetch, isRefetching, dataUpdatedAt } = useDashboard();
+
   const periodLabel = React.useMemo(
-    () =>
-      new Date().toLocaleString('en-US', { month: 'short', year: 'numeric' }),
+    () => new Date().toLocaleString('en-US', { month: 'short', year: 'numeric' }),
     []
   );
 
@@ -49,23 +53,28 @@ export default function DashboardScreen() {
     if (!dashboard?.recent_transactions || dashboard.recent_transactions.length === 0) {
       return (
         <EmptyState
-          title="NO TRANSACTIONS YET"
+          title="No transactions yet"
           message="Tap Record Entry above to log your first transaction."
         />
       );
     }
     return dashboard.recent_transactions.map((tx, index, transactions) => (
-      <TransactionItem
+      <TransactionRow
         key={tx.id ?? `tx-${tx.created_at}`}
         transaction={tx}
         isLast={index === transactions.length - 1}
-        showActions={false}
+        onPress={() => {
+          if (tx.id) {
+            router.push({ pathname: '/modal/transaction-detail', params: { id: tx.id } });
+          }
+        }}
+        currency={currency}
       />
     ));
-  }, [dashboard?.recent_transactions]);
+  }, [dashboard?.recent_transactions, currency, router]);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 14 }]}
         refreshControl={
@@ -77,29 +86,34 @@ export default function DashboardScreen() {
           />
         }
       >
+        {/* Page Header */}
         <View style={styles.pageHeader}>
           <View style={styles.pageHeaderLeft}>
-            <View style={styles.logoMark}>
-              <Text style={styles.logoLetter}>Z</Text>
+            <View style={[styles.logoMark, { backgroundColor: colors.brandPrimary }]}>
+              <Text style={[styles.logoLetter, { color: colors.brandPrimaryText }]}>Z</Text>
             </View>
             <View>
-              <Text style={styles.pageTitle}>Financial Summary</Text>
+              <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>Financial Summary</Text>
               {dashboard && dataUpdatedAt > 0 ? (
-                <Text style={styles.freshnessText}>
+                <Text style={[styles.freshnessText, { color: colors.textMuted }]}>
                   Synced {formatFreshness(dataUpdatedAt)}
                 </Text>
               ) : null}
             </View>
           </View>
+
           <TouchableOpacity
-            style={styles.bellButton}
+            style={[
+              styles.bellButton,
+              { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+            ]}
             onPress={() => router.push('/modal/notifications')}
             accessibilityLabel="Open notifications"
             accessibilityRole="button"
           >
             <Bell size={16} color={colors.textSecondary} />
             {(dashboard?.unread_notifications_count || 0) > 0 && (
-              <View style={styles.notificationBadge}>
+              <View style={[styles.notificationBadge, { backgroundColor: colors.income, borderColor: colors.background }]}>
                 <Text style={styles.notificationBadgeText}>
                   {dashboard!.unread_notifications_count}
                 </Text>
@@ -108,13 +122,21 @@ export default function DashboardScreen() {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.headerRule} />
+        <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
 
         {isLoading && !dashboard ? (
-          <LoadingState message="LOADING DASHBOARD" />
+          <View style={styles.skeletonContainer}>
+            <Skeleton width="30%" height={16} style={{ marginBottom: 8 }} />
+            <Skeleton width="60%" height={38} style={{ marginBottom: 16 }} />
+            <SkeletonCard height={80} style={{ marginBottom: 16 }} />
+            <SkeletonCard height={180} style={{ marginBottom: 16 }} />
+            <SkeletonRow />
+            <SkeletonRow />
+            <SkeletonRow />
+          </View>
         ) : isError && !dashboard ? (
           <ErrorState
-            message={getErrorMessage(error, 'Could not load your dashboard.')}
+            message={getErrorMessage(error, 'Could not load your financial dashboard.')}
             onRetry={() => refetch()}
           />
         ) : (
@@ -145,16 +167,21 @@ export default function DashboardScreen() {
             />
 
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Recent Transactions</Text>
+              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Recent Transactions</Text>
               <TouchableOpacity
                 style={styles.seeAllBtn}
                 onPress={() => router.push('/(tabs)/transactions')}
               >
-                <Text style={styles.seeAllText}>View all →</Text>
+                <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>View all →</Text>
               </TouchableOpacity>
             </View>
 
-            <View style={styles.ledgerContainer}>
+            <View
+              style={[
+                styles.ledgerContainer,
+                { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+              ]}
+            >
               {recentTransactions}
             </View>
           </>
@@ -164,17 +191,51 @@ export default function DashboardScreen() {
   );
 }
 
+function SkeletonCard({ height = 110, style }: { height?: number; style?: StyleProp<ViewStyle> }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={[
+        {
+          height,
+          backgroundColor: colors.surface,
+          borderColor: colors.borderSubtle,
+          borderWidth: 1,
+          borderRadius: 6,
+          padding: 16,
+          justifyContent: 'center',
+        },
+        style,
+      ]}
+    >
+      <Skeleton width="40%" height={14} style={{ marginBottom: 8 }} />
+      <Skeleton width="70%" height={24} />
+    </View>
+  );
+}
+
+function SkeletonRow() {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle, gap: 12 }}>
+      <Skeleton width={32} height={32} borderRadius={16} />
+      <View style={{ flex: 1, gap: 6 }}>
+        <Skeleton width="50%" height={13} />
+        <Skeleton width="30%" height={10} />
+      </View>
+      <Skeleton width={60} height={16} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   scrollContent: {
     paddingHorizontal: 16,
     paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
   },
-
-  // ── Page Header ──────────────────────────────────────────────────
   pageHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -187,38 +248,27 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   logoMark: {
-    width: 30,
-    height: 30,
-    backgroundColor: colors.brandPrimary,
-    borderRadius: 4,
+    width: 32,
+    height: 32,
+    borderRadius: 6,
     justifyContent: 'center',
     alignItems: 'center',
   },
   logoLetter: {
     ...typography.display.md,
-    color: colors.brandPrimaryText,
     fontSize: 16,
     fontWeight: '800',
-  },
-  commandLabel: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-    fontSize: 9,
-    letterSpacing: 1.1,
   },
   pageTitle: {
     ...typography.display.md,
     fontSize: 18,
-    color: colors.textPrimary,
     fontWeight: '600',
   },
   bellButton: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: 6,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -228,33 +278,30 @@ const styles = StyleSheet.create({
     right: -4,
     minWidth: 16,
     height: 16,
-    backgroundColor: colors.income,
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 3,
     borderWidth: 1.5,
-    borderColor: colors.background,
   },
   notificationBadgeText: {
     ...typography.monoPrimary.tiny,
-    color: colors.white,
+    color: '#FFFFFF',
     fontSize: 9,
     fontWeight: '700',
   },
   headerRule: {
     height: 1,
-    backgroundColor: colors.borderSubtle,
-    marginBottom: 10,
+    marginBottom: 12,
   },
   freshnessText: {
     ...typography.body.sm,
     fontSize: 11,
-    color: colors.textMuted,
     marginTop: 1,
   },
-
-  // ── Section Header ───────────────────────────────────────────────
+  skeletonContainer: {
+    paddingVertical: 12,
+  },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -265,7 +312,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     ...typography.display.md,
     fontSize: 16,
-    color: colors.textPrimary,
     fontWeight: '600',
   },
   seeAllBtn: {
@@ -274,15 +320,10 @@ const styles = StyleSheet.create({
   seeAllText: {
     ...typography.body.sm,
     fontSize: 12,
-    color: colors.textSecondary,
     fontWeight: '500',
   },
-
-  // ── Ledger container ─────────────────────────────────────────────
   ledgerContainer: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
     borderRadius: 6,
     paddingHorizontal: 12,
     overflow: 'hidden',

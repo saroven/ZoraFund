@@ -62,6 +62,7 @@ export const typography = {
     lg:   { fontFamily: sansFont, fontSize: 15, fontWeight: '400' as const, lineHeight: 22 },
     md:   { fontFamily: sansFont, fontSize: 13, fontWeight: '400' as const, lineHeight: 19 },
     sm:   { fontFamily: sansFont, fontSize: 11, fontWeight: '400' as const, lineHeight: 16 },
+    xs:   { fontFamily: sansFont, fontSize: 10, fontWeight: '400' as const, lineHeight: 14 },
     bold: { fontFamily: sansFont, fontSize: 13, fontWeight: '600' as const },
   },
 } as const;

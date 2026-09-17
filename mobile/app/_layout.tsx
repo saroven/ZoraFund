@@ -15,6 +15,8 @@ import { ForceUpdateModal } from '../src/components/common/ForceUpdateModal';
 import { ToastContainer } from '../src/components/ui/ToastContainer';
 import { colors } from '../src/theme/colors';
 import { typography } from '../src/theme/typography';
+import { useTheme } from '../src/theme/useTheme';
+import { useThemeStore } from '../src/store/themeStore';
 import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
 import { useOfflineQueueStore } from '../src/store/offlineQueueStore';
 import { restoreQueryCache, setupQueryCachePersister, setQueryCacheOwner } from '../src/utils/queryPersister';
@@ -24,12 +26,18 @@ import { initSyncWorker } from '../src/services/syncWorker';
 setupAlertPolyfill();
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const { colors } = useTheme();
   return (
-    <View style={styles.errorContainer}>
-      <Text style={styles.errorTitle}>SYSTEM EXCEPTION</Text>
-      <Text style={styles.errorMessage}>{error.message || 'An unexpected runtime error occurred.'}</Text>
-      <TouchableOpacity style={styles.retryButton} onPress={retry}>
-        <Text style={styles.retryButtonText}>RELOAD APP</Text>
+    <View style={[styles.errorContainer, { backgroundColor: colors.background }]}>
+      <Text style={[styles.errorTitle, { color: colors.danger }]}>Application Notice</Text>
+      <Text style={[styles.errorMessage, { color: colors.textPrimary }]}>{error.message || 'An unexpected runtime error occurred.'}</Text>
+      <TouchableOpacity
+        style={[styles.retryButton, { backgroundColor: colors.brandPrimary }]}
+        onPress={retry}
+        accessibilityRole="button"
+        accessibilityLabel="Reload application"
+      >
+        <Text style={[styles.retryButtonText, { color: colors.brandPrimaryText }]}>Reload Application</Text>
       </TouchableOpacity>
     </View>
   );
@@ -131,17 +139,19 @@ function RootNavigation() {
     }
   }, [isAuthenticated, user?.email_verified_at, isLoading, appReady, rootSegment, segKey, router]);
 
+  const { colors, isDark } = useTheme();
+
   if (!appReady || isLoading) {
     return (
-      <View style={styles.loadingContainer}>
+      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <OfflineBanner />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
@@ -175,6 +185,7 @@ export default function RootLayout() {
   );
 
   useEffect(() => {
+    useThemeStore.getState().initializeTheme();
     initDatabase();
     const unregisterResetter = registerSessionResetter(() => {
       queryClient.clear();

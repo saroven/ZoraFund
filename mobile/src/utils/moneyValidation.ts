@@ -27,6 +27,37 @@ export interface AmountRule {
   optional?: boolean;
 }
 
+function isValidAmountFormat(text: string): boolean {
+  if (/[a-zA-Z]/.test(text)) return false;
+  if (/--|\+\+/.test(text)) return false;
+
+  const s = text.trim();
+  const signStripped = s.startsWith('-') || s.startsWith('+') ? s.slice(1).trim() : s;
+  if (!/\d/.test(signStripped)) return false;
+
+  if (signStripped.includes(',') && signStripped.includes('.')) {
+    const lastComma = signStripped.lastIndexOf(',');
+    const lastDot = signStripped.lastIndexOf('.');
+    if (lastComma > lastDot) {
+      return /^\d{1,3}(\.\d{3})*,\d+$/.test(signStripped);
+    } else {
+      return /^\d{1,3}(,\d{3})*\.\d+$/.test(signStripped);
+    }
+  }
+
+  if (signStripped.includes('.')) {
+    return /^\d+\.\d+$/.test(signStripped);
+  }
+
+  if (signStripped.includes(',')) {
+    if (/^\d{1,3}(,\d{3})+$/.test(signStripped)) return true;
+    if (/^\d+,\d{1,2}$/.test(signStripped)) return true;
+    return false;
+  }
+
+  return /^\d+$/.test(signStripped);
+}
+
 /**
  * Validates a free-text amount field. Returns an error message or null.
  * Never returns NaN/Infinity — unparseable input is an error, not zero.
@@ -40,7 +71,7 @@ export function validateAmountText(raw: string, rule: AmountRule = {}): string |
   if (!text) {
     return rule.optional ? null : `${label} is required.`;
   }
-  if (!/\d/.test(text)) {
+  if (!isValidAmountFormat(text)) {
     return `Enter a valid ${label.toLowerCase()}.`;
   }
   const value = parseCurrencyString(text);

@@ -8,28 +8,19 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { AlertTriangle, Inbox, RefreshCw } from 'lucide-react-native';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { Button } from './Button';
 
-/**
- * Shared query-state primitives.
- *
- * Every data-driven screen must render exactly one of LOADING / ERROR /
- * EMPTY / SUCCESS. "Empty" must never mean "the API failed" — use
- * `ErrorState` (icon + message + retry) for failures and `EmptyState`
- * (icon + guidance + optional CTA) for genuinely empty data.
- */
-
-const MIN_TOUCH = 44;
-
 export function LoadingState({
-  message = 'LOADING',
+  message = 'Loading...',
   style,
 }: {
   message?: string;
   style?: ViewStyle;
 }) {
+  const { colors } = useTheme();
+
   return (
     <View
       style={[styles.container, style]}
@@ -38,34 +29,46 @@ export function LoadingState({
       accessibilityLabel={message}
     >
       <ActivityIndicator size="large" color={colors.primary} />
-      <Text style={styles.loadingText}>{message}</Text>
+      <Text style={[styles.loadingText, { color: colors.textMuted }]}>{message}</Text>
     </View>
   );
 }
 
 export function ErrorState({
   message = 'Something went wrong. Please try again.',
+  title = 'Something went wrong',
   onRetry,
-  retryText = 'RETRY',
+  retryText = 'Retry',
   style,
 }: {
   message?: string;
+  title?: string;
   onRetry?: () => void;
   retryText?: string;
   style?: ViewStyle;
 }) {
+  const { colors } = useTheme();
+
   return (
     <View
-      style={[styles.container, styles.card, style]}
+      style={[
+        styles.container,
+        styles.card,
+        { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+        style,
+      ]}
       accessible
       accessibilityRole="alert"
       accessibilityLabel={`Error: ${message}`}
     >
-      <View style={[styles.iconBox, styles.iconBoxError]} accessible={false}>
-        <AlertTriangle size={22} color={colors.danger} />
+      <View
+        style={[styles.iconBox, { backgroundColor: colors.expenseMuted, borderColor: colors.danger }]}
+        accessible={false}
+      >
+        <AlertTriangle size={20} color={colors.danger} />
       </View>
-      <Text style={styles.title}>SOMETHING WENT WRONG</Text>
-      <Text style={styles.message}>{message}</Text>
+      <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
+      <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
       {onRetry ? (
         <Button
           title={retryText}
@@ -94,18 +97,30 @@ export function EmptyState({
   icon?: React.ReactNode;
   style?: ViewStyle;
 }) {
+  const { colors } = useTheme();
+
   return (
     <View
-      style={[styles.container, styles.card, style]}
+      style={[
+        styles.container,
+        styles.card,
+        { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+        style,
+      ]}
       accessible
       accessibilityRole="summary"
       accessibilityLabel={`${title}${message ? `. ${message}` : ''}`}
     >
-      <View style={styles.iconBox} accessible={false}>
+      <View
+        style={[styles.iconBox, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}
+        accessible={false}
+      >
         {icon ?? <Inbox size={22} color={colors.textMuted} />}
       </View>
-      <Text style={styles.title}>{title}</Text>
-      {message ? <Text style={styles.message}>{message}</Text> : null}
+      <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
+      {message ? (
+        <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
+      ) : null}
       {actionText && onAction ? (
         <TouchableOpacity
           onPress={onAction}
@@ -114,7 +129,7 @@ export function EmptyState({
           accessibilityRole="button"
           accessibilityLabel={actionText}
         >
-          <Text style={styles.linkText}>{actionText}</Text>
+          <Text style={[styles.linkText, { color: colors.primary }]}>{actionText}</Text>
         </TouchableOpacity>
       ) : null}
     </View>
@@ -122,6 +137,7 @@ export function EmptyState({
 }
 
 export function RefreshIcon() {
+  const { colors } = useTheme();
   return <RefreshCw size={14} color={colors.textSecondary} />;
 }
 
@@ -134,62 +150,48 @@ const styles = StyleSheet.create({
     minHeight: 200,
   },
   card: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 4,
-    marginHorizontal: 16,
-    marginTop: 16,
+    borderRadius: 6,
+    marginVertical: 12,
+  },
+  loadingText: {
+    ...typography.body.sm,
+    fontSize: 12,
+    marginTop: 12,
   },
   iconBox: {
-    width: MIN_TOUCH,
-    height: MIN_TOUCH,
+    width: 44,
+    height: 44,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surfaceElevated,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
   },
-  iconBoxError: {
-    borderColor: colors.danger,
-    backgroundColor: colors.expenseMuted,
-  },
-  loadingText: {
-    ...typography.monoPrimary.label,
-    color: colors.textSecondary,
-    marginTop: 12,
-    letterSpacing: 1,
-  },
   title: {
-    ...typography.monoPrimary.label,
-    color: colors.textPrimary,
-    letterSpacing: 1,
-    textAlign: 'center',
+    ...typography.heading.sm,
+    fontSize: 15,
+    fontWeight: '600',
     marginBottom: 6,
+    textAlign: 'center',
   },
   message: {
     ...typography.body.md,
-    color: colors.textSecondary,
+    fontSize: 13,
     textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 4,
+    lineHeight: 18,
+    marginBottom: 16,
   },
   action: {
-    marginTop: 12,
-    minHeight: MIN_TOUCH,
-    justifyContent: 'center',
+    minWidth: 120,
   },
   linkAction: {
-    marginTop: 12,
-    minHeight: MIN_TOUCH,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
   },
   linkText: {
-    ...typography.monoPrimary.label,
-    color: colors.secondary,
-    letterSpacing: 1,
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

@@ -1,37 +1,54 @@
-import React from "react";
+import React from 'react';
 import {
-  View, Text, FlatList, StyleSheet, Platform,
-  TouchableOpacity, RefreshControl,
-} from "react-native";
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  Platform,
+  TouchableOpacity,
+  RefreshControl,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from "expo-router";
-import { Plus, Clock, Flame, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react-native";
-import { useRecurringData, useDeleteRecurring, useSettleRecurring, useRecurringAudit, usePauseStaleRecurring } from "../../src/api/hooks/useRecurring";
-import { RecurringItem } from "../../src/components/recurring/RecurringItem";
-import { OfflineBanner } from "../../src/components/common/OfflineBanner";
-import { Card } from "../../src/components/ui/Card";
-import { HeaderTag } from "../../src/components/ui/HeaderTag";
-import { LoadingState, ErrorState, EmptyState } from "../../src/components/ui/QueryState";
-import { colors } from "../../src/theme/colors";
-import { typography } from "../../src/theme/typography";
-import { TAB_SCROLL_PADDING_BOTTOM } from "../../src/theme/layout";
-import { useCurrency } from "../../src/hooks/useCurrency";
-import { useToastStore } from "../../src/store/toastStore";
-import { getErrorMessage } from "../../src/utils/errorMessage";
-import type { Recurring } from "../../src/api/client";
+import { useRouter } from 'expo-router';
+import { Plus, Clock, Flame, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react-native';
+import {
+  useRecurringData,
+  useDeleteRecurring,
+  useSettleRecurring,
+  useRecurringAudit,
+  usePauseStaleRecurring,
+} from '../../src/api/hooks/useRecurring';
+import { RecurringItem } from '../../src/components/recurring/RecurringItem';
+import { OfflineBanner } from '../../src/components/common/OfflineBanner';
+import { Card } from '../../src/components/ui/Card';
+import { MoneyText } from '../../src/components/ui/MoneyText';
+import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
+import { useTheme } from '../../src/theme/useTheme';
+import { typography } from '../../src/theme/typography';
+import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
+import { useCurrency } from '../../src/hooks/useCurrency';
+import { useToastStore } from '../../src/store/toastStore';
+import { getErrorMessage } from '../../src/utils/errorMessage';
+import type { Recurring } from '../../src/api/client';
 
 const MULTIPLIERS: Record<string, number> = {
-  daily: 30, weekly: 4.33, biweekly: 2.17, monthly: 1, quarterly: 0.33, yearly: 0.083,
+  daily: 30,
+  weekly: 4.33,
+  biweekly: 2.17,
+  monthly: 1,
+  quarterly: 0.33,
+  yearly: 0.083,
 };
 
 function monthlyAmount(item: Recurring): number {
-  return Number(item.amount ?? 0) * (MULTIPLIERS[item.frequency ?? "monthly"] ?? 1);
+  return Number(item.amount ?? 0) * (MULTIPLIERS[item.frequency ?? 'monthly'] ?? 1);
 }
 
 export default function RecurringScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { format, currency } = useCurrency();
+  const { colors } = useTheme();
+  const { currency } = useCurrency();
   const [selectedFilter, setSelectedFilter] = React.useState<string>('all');
   const { data: recurringData, isLoading, isError, error, refetch, isRefetching } = useRecurringData();
   const { data: audit, refetch: refetchAudit, isRefetching: isRefetchingAudit } = useRecurringAudit();
@@ -51,26 +68,26 @@ export default function RecurringScreen() {
   const handlePauseAllStale = () => {
     if (!audit?.stale_count) return;
     useToastStore.getState().showConfirm({
-      title: "Pause Stale Subscriptions",
+      title: 'Pause Stale Subscriptions',
       message: `Pause all ${audit.stale_count} dormant subscription(s)? You can resume any rule later.`,
-      confirmText: "Pause All",
-      cancelText: "Cancel",
-      tone: "warning",
+      confirmText: 'Pause All',
+      cancelText: 'Cancel',
+      tone: 'warning',
       onConfirm: () => {
         pauseStaleMutation.mutate(undefined, {
           onSuccess: (res) => {
             const count = res?.data?.paused_count ?? audit.stale_count;
             useToastStore.getState().showToast({
-              type: "success",
-              title: "Subscriptions Paused",
+              type: 'success',
+              title: 'Subscriptions Paused',
               message: `Paused ${count} dormant subscription(s).`,
             });
           },
           onError: (e: unknown) => {
             useToastStore.getState().showToast({
-              type: "error",
-              title: "Error",
-              message: getErrorMessage(e, "Failed to pause stale subscriptions."),
+              type: 'error',
+              title: 'Error',
+              message: getErrorMessage(e, 'Failed to pause stale subscriptions.'),
             });
           },
         });
@@ -99,50 +116,52 @@ export default function RecurringScreen() {
     });
   }, [items, selectedFilter, staleSubIds]);
 
-  const totalMonthly = summary?.monthly_outflow ?? items.filter((i) => i.status !== 'paused').reduce((s, i) => s + monthlyAmount(i), 0);
+  const totalMonthly =
+    summary?.monthly_outflow ??
+    items.filter((i) => i.status !== 'paused').reduce((s, i) => s + monthlyAmount(i), 0);
   const activeCount = summary?.active_count ?? items.filter((i) => i.status !== 'paused').length;
   const pausedCount = summary?.paused_count ?? items.filter((i) => i.status === 'paused').length;
 
   const handleDelete = (item: Recurring) => {
     if (!item.id) return;
     useToastStore.getState().showConfirm({
-      title: "Delete Rule",
-      message: "Remove " + (item.name ?? "this rule") + "?",
-      confirmText: "DELETE",
+      title: 'Delete Rule',
+      message: 'Remove ' + (item.name ?? 'this rule') + '?',
+      confirmText: 'Delete',
       isDestructive: true,
       onConfirm: () =>
         deleteMutation.mutate(item.id!, {
           onSuccess: () => {
             useToastStore.getState().showToast({
-              type: "success",
-              title: "Rule Deleted",
+              type: 'success',
+              title: 'Rule Deleted',
               message: `"${item.name || 'Rule'}" was removed.`,
             });
           },
           onError: (e: unknown) =>
             useToastStore.getState().showToast({
-              type: "error",
-              title: "Delete Failed",
-              message: getErrorMessage(e, "Failed to delete recurring rule."),
+              type: 'error',
+              title: 'Delete Failed',
+              message: getErrorMessage(e, 'Failed to delete recurring rule.'),
             }),
         }),
     });
   };
 
   const handleEdit = (item: Recurring) => {
-    router.push({ pathname: "/modal/recurring-form", params: { id: item.id } });
+    router.push({ pathname: '/modal/recurring-form', params: { id: item.id } });
   };
 
   const handleHistory = (item: Recurring) => {
-    router.push({ pathname: "/modal/settlement-history", params: { id: item.id } });
+    router.push({ pathname: '/modal/settlement-history', params: { id: item.id } });
   };
 
   const handleSettle = (item: Recurring) => {
     useToastStore.getState().showConfirm({
-      title: "Settle Schedule",
-      message: `Record settlement for ${item.name ?? "this schedule"}?`,
-      confirmText: "Settle Now",
-      cancelText: "Cancel",
+      title: 'Settle Schedule',
+      message: `Record settlement for ${item.name ?? 'this schedule'}?`,
+      confirmText: 'Settle Now',
+      cancelText: 'Cancel',
       onConfirm: () => {
         const accountId = item.account?.id || undefined;
         settleMutation.mutate(
@@ -156,15 +175,15 @@ export default function RecurringScreen() {
           {
             onSuccess: () =>
               useToastStore.getState().showToast({
-                type: "success",
-                title: "Settlement Recorded",
-                message: "Settlement recorded successfully.",
+                type: 'success',
+                title: 'Settlement Recorded',
+                message: 'Settlement recorded successfully.',
               }),
             onError: (e: unknown) =>
               useToastStore.getState().showToast({
-                type: "error",
-                title: "Error",
-                message: getErrorMessage(e, "Failed to settle item."),
+                type: 'error',
+                title: 'Error',
+                message: getErrorMessage(e, 'Failed to settle item.'),
               }),
           }
         );
@@ -173,56 +192,65 @@ export default function RecurringScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <OfflineBanner />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerTopRow}>
           <View>
-            <HeaderTag label="AUTOMATED SCHEDULE" />
-            <Text style={styles.title}>Recurring Rules</Text>
+            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Automated Schedules</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Recurring</Text>
           </View>
           <TouchableOpacity
-            style={styles.addButton}
-            onPress={() => router.push("/modal/recurring-form")}
+            style={[styles.addButton, { backgroundColor: colors.brandPrimary }]}
+            onPress={() => router.push('/modal/recurring-form')}
             activeOpacity={0.8}
             accessibilityLabel="Add new recurring rule"
             accessibilityRole="button"
           >
-            <Plus size={15} color={colors.textInverse} />
-            <Text style={styles.addButtonText}>ADD RULE</Text>
+            <Plus size={15} color={colors.brandPrimaryText} />
+            <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>New Rule</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.filterRow}>
-          {filterTabs.map((tab) => (
-            <TouchableOpacity
-              key={tab.value}
-              style={[
-                styles.filterPill,
-                selectedFilter === tab.value ? styles.filterPillActive : null,
-              ]}
-              onPress={() => setSelectedFilter(tab.value)}
-            >
-              <Text
+          {filterTabs.map((tab) => {
+            const isActive = selectedFilter === tab.value;
+            return (
+              <TouchableOpacity
+                key={tab.value}
                 style={[
-                  styles.filterPillText,
-                  selectedFilter === tab.value ? styles.filterPillTextActive : null,
+                  styles.filterPill,
+                  {
+                    borderColor: isActive ? colors.primary : colors.borderSubtle,
+                    backgroundColor: isActive ? `${colors.primary}20` : colors.surface,
+                  },
                 ]}
+                onPress={() => setSelectedFilter(tab.value)}
               >
-                {tab.label.toUpperCase()}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Text
+                  style={[
+                    styles.filterPillText,
+                    {
+                      color: isActive ? colors.primary : colors.textMuted,
+                      fontWeight: isActive ? '600' : '500',
+                    },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </View>
 
-      <View style={styles.headerRule} />
+      <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
 
       {isLoading && items.length === 0 ? (
-        <LoadingState message="LOADING RECURRING RULES" />
+        <LoadingState message="Loading recurring rules..." />
       ) : isError && items.length === 0 ? (
         <ErrorState
-          message={getErrorMessage(error, "Could not load recurring rules.")}
+          message={getErrorMessage(error, 'Could not load recurring rules.')}
           onRetry={() => refetch()}
         />
       ) : (
@@ -244,48 +272,61 @@ export default function RecurringScreen() {
           ListHeaderComponent={
             <>
               {items.length > 0 && (
-                <Card style={styles.summaryCard}>
+                <Card style={[styles.summaryCard, { borderColor: colors.borderSubtle }]}>
                   <View style={styles.summaryTopRow}>
                     <View style={styles.summaryTitleGroup}>
-                      <Clock size={14} color={colors.primary} />
-                      <Text style={styles.summaryTitle}>SCHEDULE SUMMARY</Text>
+                      <Clock size={15} color={colors.primary} />
+                      <Text style={[styles.summaryTitle, { color: colors.textPrimary }]}>Schedule Summary</Text>
                     </View>
-                    <View style={[styles.summaryBadge, { borderColor: `${colors.expense}60`, backgroundColor: `${colors.expense}15` }]}>
-                      <Text style={[styles.summaryBadgeText, { color: colors.expense }]}>
-                        {format(totalMonthly)} / MO
-                      </Text>
+                    <View
+                      style={[
+                        styles.summaryBadge,
+                        { borderColor: `${colors.expense}40`, backgroundColor: `${colors.expense}15` },
+                      ]}
+                    >
+                      <MoneyText value={totalMonthly} currency={currency} variant="sm" tone="expense" />
+                      <Text style={[styles.summaryBadgeSub, { color: colors.expense }]}> / mo</Text>
                     </View>
                   </View>
 
                   <View style={styles.summaryMetricsGrid}>
                     <View style={styles.metricCol}>
-                      <Text style={styles.metricLabel}>EST. MONTHLY</Text>
-                      <Text style={[styles.metricValue, { color: colors.expense }]}>{format(totalMonthly)}</Text>
+                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Est. Monthly</Text>
+                      <MoneyText value={totalMonthly} currency={currency} variant="sm" tone="expense" />
                     </View>
-                    <View style={styles.metricDivider} />
+                    <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
                     <View style={styles.metricCol}>
-                      <Text style={styles.metricLabel}>ACTIVE</Text>
+                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Active</Text>
                       <Text style={[styles.metricValue, { color: colors.primary }]}>{activeCount}</Text>
                     </View>
-                    <View style={styles.metricDivider} />
+                    <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
                     <View style={styles.metricCol}>
-                      <Text style={styles.metricLabel}>PAUSED</Text>
-                      <Text style={[styles.metricValue, { color: pausedCount > 0 ? colors.warning : colors.textPrimary }]}>{pausedCount}</Text>
+                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Paused</Text>
+                      <Text
+                        style={[
+                          styles.metricValue,
+                          { color: pausedCount > 0 ? colors.warning : colors.textPrimary },
+                        ]}
+                      >
+                        {pausedCount}
+                      </Text>
                     </View>
                   </View>
                 </Card>
               )}
 
               {audit && audit.subscription_count > 0 && (
-                <Card style={styles.auditCard}>
+                <Card style={[styles.auditCard, { borderColor: colors.borderSubtle }]}>
                   <View style={styles.summaryTopRow}>
                     <View style={styles.summaryTitleGroup}>
-                      <Flame size={14} color={colors.warning} />
-                      <Text style={styles.summaryTitle}>SUBSCRIPTION AUDIT</Text>
+                      <Flame size={15} color={colors.warning} />
+                      <Text style={[styles.summaryTitle, { color: colors.textPrimary }]}>Subscription Audit</Text>
                       {audit.stale_count > 0 && (
-                        <View style={styles.staleIndicatorBadge}>
+                        <View style={[styles.staleIndicatorBadge, { borderColor: colors.warning, backgroundColor: `${colors.warning}15` }]}>
                           <AlertTriangle size={10} color={colors.warning} />
-                          <Text style={styles.staleIndicatorText}>{audit.stale_count} STALE</Text>
+                          <Text style={[styles.staleIndicatorText, { color: colors.warning }]}>
+                            {audit.stale_count} stale
+                          </Text>
                         </View>
                       )}
                     </View>
@@ -293,96 +334,101 @@ export default function RecurringScreen() {
                       onPress={() => setIsAuditExpanded(!isAuditExpanded)}
                       style={styles.expandAuditButton}
                       activeOpacity={0.7}
-                      accessibilityLabel={isAuditExpanded ? "Collapse audit details" : "Expand audit details"}
+                      accessibilityLabel={isAuditExpanded ? 'Collapse audit details' : 'Expand audit details'}
                     >
-                      <Text style={styles.expandAuditText}>
-                        {isAuditExpanded ? 'LESS' : 'DETAILS'}
+                      <Text style={[styles.expandAuditText, { color: colors.textSecondary }]}>
+                        {isAuditExpanded ? 'Less' : 'Details'}
                       </Text>
                       {isAuditExpanded ? (
-                        <ChevronUp size={12} color={colors.textSecondary} />
+                        <ChevronUp size={14} color={colors.textSecondary} />
                       ) : (
-                        <ChevronDown size={12} color={colors.textSecondary} />
+                        <ChevronDown size={14} color={colors.textSecondary} />
                       )}
                     </TouchableOpacity>
                   </View>
 
                   <View style={styles.summaryMetricsGrid}>
                     <View style={styles.metricCol}>
-                      <Text style={styles.metricLabel}>EST. ANNUAL BURN</Text>
-                      <Text style={[styles.metricValue, { color: colors.expense }]}>
-                        {format(audit.annual_burn)}
-                      </Text>
+                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Annual Burn</Text>
+                      <MoneyText value={Number(audit.annual_burn)} currency={currency} variant="sm" tone="expense" />
                     </View>
-                    <View style={styles.metricDivider} />
+                    <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
                     <View style={styles.metricCol}>
-                      <Text style={styles.metricLabel}>PAID (90D)</Text>
-                      <Text style={[styles.metricValue, { color: colors.income }]}>
-                        {format(audit.paid_last_90d)}
-                      </Text>
+                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Paid (90d)</Text>
+                      <MoneyText value={Number(audit.paid_last_90d)} currency={currency} variant="sm" tone="income" />
                     </View>
-                    <View style={styles.metricDivider} />
+                    <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
                     <View style={styles.metricCol}>
-                      <Text style={styles.metricLabel}>STALE RULES</Text>
-                      <Text style={[styles.metricValue, { color: audit.stale_count > 0 ? colors.warning : colors.primary }]}>
+                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Stale Rules</Text>
+                      <Text
+                        style={[
+                          styles.metricValue,
+                          { color: audit.stale_count > 0 ? colors.warning : colors.primary },
+                        ]}
+                      >
                         {audit.stale_count}
                       </Text>
                     </View>
                   </View>
 
                   {audit.stale_count > 0 && (
-                    <View style={styles.auditStaleAlert}>
+                    <View style={[styles.auditStaleAlert, { backgroundColor: `${colors.warning}10`, borderColor: `${colors.warning}40` }]}>
                       <TouchableOpacity
                         style={styles.auditStaleAlertLeft}
                         onPress={() => setSelectedFilter('stale')}
                         activeOpacity={0.8}
                       >
-                        <AlertTriangle size={12} color={colors.warning} />
-                        <Text style={styles.auditStaleAlertText}>
+                        <AlertTriangle size={14} color={colors.warning} />
+                        <Text style={[styles.auditStaleAlertText, { color: colors.warning }]}>
                           {audit.stale_count} rule(s) without payment in 90d.
                         </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        style={styles.pauseAllStaleBtn}
+                        style={[styles.pauseAllStaleBtn, { backgroundColor: colors.warning }]}
                         onPress={handlePauseAllStale}
                         disabled={pauseStaleMutation.isPending}
                         activeOpacity={0.7}
                       >
-                        <Text style={styles.pauseAllStaleBtnText}>
-                          {pauseStaleMutation.isPending ? "PAUSING..." : "PAUSE ALL"}
+                        <Text style={[styles.pauseAllStaleBtnText, { color: colors.textInverse }]}>
+                          {pauseStaleMutation.isPending ? 'Pausing...' : 'Pause All'}
                         </Text>
                       </TouchableOpacity>
                     </View>
                   )}
 
                   {isAuditExpanded && (
-                    <View style={styles.auditExpandedContent}>
-                      <Text style={styles.auditExpandedHeader}>TOP ANNUAL COMMITMENTS</Text>
+                    <View style={[styles.auditExpandedContent, { borderTopColor: colors.borderSubtle }]}>
+                      <Text style={[styles.auditExpandedHeader, { color: colors.textSecondary }]}>
+                        Top Commitments
+                      </Text>
                       {audit.subscriptions.slice(0, 3).map((sub) => (
                         <View key={sub.id} style={styles.auditSubRow}>
                           <View style={styles.auditSubInfo}>
                             <View style={styles.auditSubNameRow}>
-                              <Text style={styles.auditSubName} numberOfLines={1}>{sub.name}</Text>
+                              <Text style={[styles.auditSubName, { color: colors.textPrimary }]} numberOfLines={1}>
+                                {sub.name}
+                              </Text>
                               {sub.top_spend && (
-                                <View style={styles.topSpendBadge}>
-                                   <Text style={styles.topSpendBadgeText}>TOP</Text>
+                                <View style={[styles.topSpendBadge, { backgroundColor: `${colors.primary}20` }]}>
+                                  <Text style={[styles.topSpendBadgeText, { color: colors.primary }]}>Top</Text>
                                 </View>
                               )}
                               {sub.stale && (
-                                <View style={styles.staleBadge}>
-                                  <Text style={styles.staleBadgeText}>STALE</Text>
+                                <View style={[styles.staleBadge, { backgroundColor: `${colors.warning}20` }]}>
+                                  <Text style={[styles.staleBadgeText, { color: colors.warning }]}>Stale</Text>
                                 </View>
                               )}
                             </View>
-                            <Text style={styles.auditSubMeta}>
-                              {format(sub.amount)} / {sub.frequency}
+                            <Text style={[styles.auditSubMeta, { color: colors.textMuted }]}>
+                              <MoneyText value={Number(sub.amount)} currency={currency} variant="sm" tone="muted" /> / {sub.frequency}
                             </Text>
                           </View>
                           <View style={styles.auditSubAmountCol}>
-                            <Text style={styles.auditSubBurn}>
-                              {format(sub.yearly_amount)}/yr
+                            <Text style={[styles.auditSubBurn, { color: colors.textPrimary }]}>
+                              <MoneyText value={Number(sub.yearly_amount)} currency={currency} variant="sm" tone="neutral" />/yr
                             </Text>
-                            <Text style={styles.auditSubPaid}>
-                              {format(sub.paid_90d)} (90d)
+                            <Text style={[styles.auditSubPaid, { color: colors.textMuted }]}>
+                              <MoneyText value={Number(sub.paid_90d)} currency={currency} variant="sm" tone="muted" /> (90d)
                             </Text>
                           </View>
                         </View>
@@ -396,9 +442,12 @@ export default function RecurringScreen() {
           renderItem={({ item, index }) => (
             <View
               style={[
-                styles.ledgerRow,
-                index === 0 && styles.ledgerRowFirst,
-                index === filteredItems.length - 1 && styles.ledgerRowLast,
+                styles.recurringRowWrapper,
+                {
+                  backgroundColor: colors.surface,
+                  borderBottomColor: colors.borderSubtle,
+                },
+                index === filteredItems.length - 1 && { borderBottomWidth: 0 },
               ]}
             >
               <RecurringItem
@@ -414,16 +463,16 @@ export default function RecurringScreen() {
           )}
           ListEmptyComponent={
             <EmptyState
-              title="NO RECURRING RULES"
+              title="No Recurring Rules"
               message={
                 selectedFilter === 'all'
-                  ? 'Automate subscriptions, rent, salary and other repeating transactions.'
+                  ? 'Automate subscriptions, rent, salary, and other repeating transactions.'
                   : `No ${selectedFilter} recurring rules logged yet.`
               }
-              actionText={selectedFilter === 'all' ? 'ADD FIRST RULE' : 'CLEAR FILTER'}
+              actionText={selectedFilter === 'all' ? 'Add First Rule' : 'Clear Filter'}
               onAction={
                 selectedFilter === 'all'
-                  ? () => router.push("/modal/recurring-form")
+                  ? () => router.push('/modal/recurring-form')
                   : () => setSelectedFilter('all')
               }
             />
@@ -439,17 +488,13 @@ export default function RecurringScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-
-  // ── Header — Identical to Transactions & Accounts screen ──────────
+  container: { flex: 1 },
   header: {
     paddingHorizontal: 16,
     paddingBottom: 12,
-    backgroundColor: colors.background,
   },
   headerRule: {
-    height: 2,
-    backgroundColor: colors.borderStrong,
+    height: 1,
   },
   headerTopRow: {
     flexDirection: 'row',
@@ -458,61 +503,49 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   headerSubtitle: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
+    ...typography.body.sm,
+    fontSize: 12,
     marginBottom: 2,
   },
   title: {
     ...typography.display.lg,
     fontSize: 22,
-    color: colors.textPrimary,
+    fontWeight: '700',
   },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: colors.primary,
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: colors.primaryDark,
+    paddingVertical: 7,
+    borderRadius: 6,
   },
   addButtonText: {
-    ...typography.monoPrimary.label,
-    color: colors.textInverse,
-    fontSize: 10,
-    letterSpacing: 1.2,
+    ...typography.body.sm,
+    fontSize: 12,
+    fontWeight: '600',
   },
-  filterRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  filterRow: {
+    flexDirection: 'row',
+    gap: 6,
+    flexWrap: 'wrap',
+  },
   filterPill: {
     paddingHorizontal: 12,
-    minHeight: 44,
-    justifyContent: 'center',
-    borderRadius: 2,
+    paddingVertical: 6,
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
-  },
-  filterPillActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary,
   },
   filterPillText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.textMuted,
+    ...typography.body.xs,
+    fontSize: 12,
   },
-  filterPillTextActive: {
-    color: colors.white,
-    fontWeight: '700',
+  listContent: {
+    padding: 16,
+    paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
   },
-
-  listContent: { padding: 16, paddingBottom: TAB_SCROLL_PADDING_BOTTOM },
-
-  // ── Summary Card — Identical to Transactions & Accounts page ──────
   summaryCard: {
-    padding: 12,
+    padding: 14,
     marginBottom: 12,
   },
   summaryTopRow: {
@@ -527,20 +560,19 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   summaryTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.textPrimary,
+    ...typography.heading.sm,
+    fontSize: 13,
   },
   summaryBadge: {
-    paddingHorizontal: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 2,
+    borderRadius: 4,
     borderWidth: 1,
   },
-  summaryBadgeText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    fontWeight: '700',
+  summaryBadgeSub: {
+    ...typography.body.xs,
   },
   summaryMetricsGrid: {
     flexDirection: 'row',
@@ -554,94 +586,52 @@ const styles = StyleSheet.create({
   },
   metricDivider: {
     width: 1,
-    height: 22,
-    backgroundColor: colors.borderStrong,
+    height: 24,
   },
   metricLabel: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8.5,
-    color: colors.textMuted,
+    ...typography.body.xs,
+    fontSize: 11,
     marginBottom: 2,
   },
   metricValue: {
-    ...typography.monoPrimary.sm,
-    fontSize: 11.5,
-    color: colors.textPrimary,
-    fontWeight: '700',
+    ...typography.tabular.sm,
+    fontWeight: '600',
   },
-
-  // ── Ledger rows — segments join into one bordered container ──
-  ledgerRow: {
-    backgroundColor: colors.surface,
-    borderLeftWidth: 1.5,
-    borderRightWidth: 1.5,
-    borderColor: colors.borderStrong,
-    paddingHorizontal: 12,
-    overflow: 'hidden',
-  },
-  ledgerRowFirst: {
-    borderTopWidth: 1.5,
-    borderTopLeftRadius: 2,
-    borderTopRightRadius: 2,
-  },
-  ledgerRowLast: {
-    borderBottomWidth: 1.5,
-    borderBottomLeftRadius: 2,
-    borderBottomRightRadius: 2,
-  },
-
-  // ── Audit Card Styles ──────────────────────────────────────────────
   auditCard: {
-    padding: 12,
+    padding: 14,
     marginBottom: 12,
-    borderColor: colors.borderHard,
   },
   staleIndicatorBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    backgroundColor: `${colors.warning}20`,
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: colors.warning,
-    borderRadius: 2,
-    marginLeft: 4,
   },
   staleIndicatorText: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8.5,
-    color: colors.warning,
-    fontWeight: '700',
+    ...typography.body.xs,
+    fontSize: 10,
+    fontWeight: '600',
   },
   expandAuditButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: 2,
-    backgroundColor: colors.surfaceElevated,
+    gap: 4,
   },
   expandAuditText: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
-    color: colors.textSecondary,
-    fontWeight: '700',
+    ...typography.body.xs,
+    fontWeight: '600',
   },
   auditStaleAlert: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
-    marginTop: 10,
-    padding: 8,
-    backgroundColor: `${colors.warning}15`,
+    alignItems: 'center',
+    padding: 10,
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: `${colors.warning}50`,
-    borderRadius: 2,
+    marginTop: 12,
   },
   auditStaleAlertLeft: {
     flexDirection: 'row',
@@ -650,109 +640,86 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   auditStaleAlertText: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9.5,
-    color: colors.warning,
-    fontWeight: '600',
-    flex: 1,
+    ...typography.body.xs,
+    fontWeight: '500',
   },
   pauseAllStaleBtn: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    backgroundColor: colors.warning,
-    borderRadius: 2,
+    borderRadius: 4,
   },
   pauseAllStaleBtnText: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8.5,
-    color: colors.textInverse,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    ...typography.body.xs,
+    fontWeight: '700',
   },
   auditExpandedContent: {
-    marginTop: 10,
-    paddingTop: 8,
+    marginTop: 12,
+    paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: colors.borderStrong,
+    gap: 8,
   },
   auditExpandedHeader: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
-    color: colors.textMuted,
-    marginBottom: 6,
-    letterSpacing: 0.8,
+    ...typography.body.xs,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    fontWeight: '600',
+    marginBottom: 4,
   },
   auditSubRow: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 6,
-    borderBottomWidth: 0.5,
-    borderBottomColor: colors.border,
+    alignItems: 'center',
+    paddingVertical: 4,
   },
   auditSubInfo: {
     flex: 1,
-    marginRight: 8,
+    gap: 2,
   },
   auditSubNameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
   },
   auditSubName: {
     ...typography.body.sm,
-    fontSize: 12,
-    color: colors.textPrimary,
     fontWeight: '600',
-    flexShrink: 1,
   },
   topSpendBadge: {
-    paddingHorizontal: 4,
-    paddingVertical: 0.5,
-    backgroundColor: colors.slate900,
-    borderWidth: 1,
-    borderColor: colors.warning,
-    borderRadius: 2,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 3,
   },
   topSpendBadgeText: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8,
-    color: colors.warning,
+    ...typography.body.xs,
+    fontSize: 9,
     fontWeight: '700',
   },
   staleBadge: {
-    paddingHorizontal: 4,
-    paddingVertical: 0.5,
-    backgroundColor: `${colors.warning}20`,
-    borderWidth: 1,
-    borderColor: colors.warning,
-    borderRadius: 2,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 3,
   },
   staleBadgeText: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8,
-    color: colors.warning,
+    ...typography.body.xs,
+    fontSize: 9,
     fontWeight: '700',
   },
   auditSubMeta: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9,
-    color: colors.textMuted,
-    marginTop: 1,
+    ...typography.body.xs,
   },
   auditSubAmountCol: {
     alignItems: 'flex-end',
+    gap: 2,
   },
   auditSubBurn: {
-    ...typography.monoPrimary.sm,
-    fontSize: 11,
-    color: colors.expense,
-    fontWeight: '700',
+    ...typography.body.sm,
+    fontWeight: '600',
   },
   auditSubPaid: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8.5,
-    color: colors.textMuted,
-    marginTop: 1,
+    ...typography.body.xs,
+  },
+  recurringRowWrapper: {
+    paddingHorizontal: 12,
+    borderBottomWidth: 1,
   },
 });

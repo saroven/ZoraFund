@@ -28,6 +28,11 @@ export const borderWidth = {
   heavy: 2,
 } as const;
 
+export const layoutTokens = {
+  minTouchTarget: 44,
+} as const;
+
 export type Radii = typeof radii;
 export type Spacing = typeof spacing;
 export type BorderWidth = typeof borderWidth;
+export type LayoutTokens = typeof layoutTokens;

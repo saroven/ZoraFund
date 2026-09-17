@@ -23,6 +23,15 @@ describe('moneyValidation (mirrors backend FormRequest rules)', () => {
       expect(validateAmountText('Infinity')).not.toBeNull();
     });
 
+    it.each(['.', '1.2.3', '--12', 'abc12', '1e3', '1,2,3', '12,34.56'])('rejects malformed %s even when zero is allowed', (raw) => {
+      expect(validateAmountText(raw, { min: 0 })).not.toBeNull();
+    });
+
+    it('distinguishes valid zero from malformed input', () => {
+      expect(validateAmountText('0.00', { min: 0 })).toBeNull();
+      expect(validateAmountText('0.00')).not.toBeNull();
+    });
+
     it('enforces the backend min of 0.01 by default', () => {
       expect(validateAmountText('0')).not.toBeNull();
       expect(validateAmountText('0.001')).not.toBeNull();

@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { AlertTriangle } from 'lucide-react-native';
 import { RecurringItem } from '../recurring/RecurringItem';
 import { DebtItem } from '../debts/DebtItem';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { useCurrency } from '../../hooks/useCurrency';
 import type { Recurring, Debt } from '../../api/client';
@@ -16,6 +16,7 @@ interface UpcomingCommitmentsWidgetProps {
 
 export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCommitmentsWidgetProps) {
   const router = useRouter();
+  const { colors } = useTheme();
   const { format } = useCurrency();
   const upcomingItems = items;
   const upcomingDebts = debts;
@@ -35,20 +36,27 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
   return (
     <View style={styles.container}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Upcoming & Due Soon</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          Upcoming & Due Soon
+        </Text>
         <TouchableOpacity
           style={styles.seeAllBtn}
           onPress={() => router.push('/(tabs)/recurring')}
           activeOpacity={0.7}
         >
-          <Text style={styles.seeAllText}>View all →</Text>
+          <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>View all →</Text>
         </TouchableOpacity>
       </View>
 
       {attentionCount > 0 && (
-        <View style={styles.overdueBanner}>
+        <View
+          style={[
+            styles.overdueBanner,
+            { backgroundColor: colors.expenseMuted, borderColor: colors.danger },
+          ]}
+        >
           <AlertTriangle size={14} color={colors.danger} />
-          <Text style={styles.overdueBannerText}>
+          <Text style={[styles.overdueBannerText, { color: colors.danger }]}>
             {attentionCount === 1
               ? '1 payment requires attention'
               : `${attentionCount} payments require attention`}
@@ -57,7 +65,12 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
       )}
 
       {upcomingItems.length > 0 && (
-        <View style={styles.ledgerContainer}>
+        <View
+          style={[
+            styles.ledgerContainer,
+            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+          ]}
+        >
           {upcomingItems.map((item, index) => (
             <RecurringItem
               key={item.id}
@@ -73,16 +86,23 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
         <>
           <View style={styles.debtSubHeader}>
             <View style={styles.headerTitleGroup}>
-              <Text style={styles.sectionTitle}>Debt Payments Due</Text>
-              <Text style={styles.debtSummary}>
+              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+                Debt Obligations Due
+              </Text>
+              <Text style={[styles.debtSummary, { color: colors.textMuted }]}>
                 {upcomingDebts.length} active · {format(debtMinDueTotal)} minimum due
               </Text>
             </View>
             <TouchableOpacity onPress={() => router.push('/(tabs)/debts')} activeOpacity={0.7}>
-              <Text style={styles.seeAllText}>View debts →</Text>
+              <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>View debts →</Text>
             </TouchableOpacity>
           </View>
-          <View style={styles.ledgerContainer}>
+          <View
+            style={[
+              styles.ledgerContainer,
+              { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+            ]}
+          >
             {upcomingDebts.map((debt, index) => (
               <DebtItem
                 key={debt.id}
@@ -108,14 +128,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
+  debtSubHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 16,
+    marginBottom: 10,
+  },
   headerTitleGroup: {
     gap: 2,
   },
   sectionTitle: {
     ...typography.display.md,
     fontSize: 16,
-    color: colors.textPrimary,
     fontWeight: '600',
+  },
+  debtSummary: {
+    ...typography.body.sm,
+    fontSize: 11,
   },
   seeAllBtn: {
     paddingVertical: 2,
@@ -123,16 +153,13 @@ const styles = StyleSheet.create({
   seeAllText: {
     ...typography.body.sm,
     fontSize: 12,
-    color: colors.textSecondary,
     fontWeight: '500',
   },
   overdueBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(244, 63, 94, 0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(244, 63, 94, 0.25)',
     borderRadius: 4,
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -140,27 +167,11 @@ const styles = StyleSheet.create({
   },
   overdueBannerText: {
     ...typography.body.sm,
-    color: colors.danger,
     fontWeight: '600',
     fontSize: 11,
   },
-  debtSubHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    marginTop: 18,
-    marginBottom: 10,
-  },
-  debtSummary: {
-    ...typography.body.sm,
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
   ledgerContainer: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
     borderRadius: 6,
     paddingHorizontal: 12,
     overflow: 'hidden',

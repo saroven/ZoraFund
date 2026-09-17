@@ -2,7 +2,8 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ArrowDownLeft, ArrowUpRight, Repeat, Edit2, Trash2 } from 'lucide-react-native';
 import type { Recurring } from '../../api/client';
-import { colors } from '../../theme/colors';
+import { MoneyText } from '../ui/MoneyText';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { useCurrency } from '../../hooks/useCurrency';
 import { formatDate } from '../../utils/dates';
@@ -18,38 +19,30 @@ interface RecurringItemProps {
 }
 
 const FREQ_LABELS: Record<string, string> = {
-  daily: 'daily',
-  weekly: 'weekly',
-  biweekly: 'biweekly',
-  monthly: 'monthly',
-  quarterly: 'quarterly',
-  yearly: 'yearly',
+  daily: 'Daily',
+  weekly: 'Weekly',
+  biweekly: 'Bi-weekly',
+  monthly: 'Monthly',
+  quarterly: 'Quarterly',
+  yearly: 'Yearly',
 };
 
-export function RecurringItem({ item, currency, isLast, onEdit, onDelete, onHistory, onSettle }: RecurringItemProps) {
-  const { format, resolveCurrency } = useCurrency();
+export function RecurringItem({
+  item,
+  currency,
+  isLast,
+  onEdit,
+  onDelete,
+  onHistory,
+}: RecurringItemProps) {
+  const { colors } = useTheme();
+  const { resolveCurrency } = useCurrency();
   const itemCurrency = resolveCurrency(currency || item.currency || item.account?.currency);
   const amount = Number(item.amount ?? 0);
   const type = item.type || 'expense';
   const kind = type === 'income' ? 'income' : type === 'transfer' ? 'transfer' : 'expense';
 
-  const amountColor =
-    kind === 'income' ? colors.income :
-    kind === 'expense' ? colors.expense :
-    colors.transfer;
-
-  const prefix = kind === 'income' ? '+' : kind === 'expense' ? '-' : '';
-
-  const pillStyle =
-    kind === 'income' ? styles.pillIncome :
-    kind === 'expense' ? styles.pillExpense :
-    styles.pillTransfer;
-
-  const pillTextStyle =
-    kind === 'income' ? styles.pillTextIncome :
-    kind === 'expense' ? styles.pillTextExpense :
-    styles.pillTextTransfer;
-
+  const tone = kind === 'income' ? 'income' : kind === 'expense' ? 'expense' : 'transfer';
   const Icon = kind === 'income' ? ArrowDownLeft : kind === 'expense' ? ArrowUpRight : Repeat;
 
   const handleRowPress = () => {
@@ -69,7 +62,13 @@ export function RecurringItem({ item, currency, isLast, onEdit, onDelete, onHist
   const rowLabel = `recurring rule ${item.name ?? ''}`.trim();
 
   return (
-    <View style={[styles.row, isLast && { borderBottomWidth: 0 }]}>
+    <View
+      style={[
+        styles.row,
+        { borderBottomColor: colors.borderSubtle },
+        isLast && { borderBottomWidth: 0 },
+      ]}
+    >
       <TouchableOpacity
         style={styles.mainPressable}
         onPress={handleRowPress}
@@ -78,53 +77,75 @@ export function RecurringItem({ item, currency, isLast, onEdit, onDelete, onHist
         accessibilityLabel={rowLabel}
         accessibilityHint="Opens settlement history"
       >
-        <View style={[styles.iconMark, { backgroundColor: `${amountColor}18` }]}>
-          <Icon size={14} color={amountColor} />
+        <View
+          style={[
+            styles.iconMark,
+            {
+              backgroundColor: `${colors[tone]}15`,
+              borderColor: `${colors[tone]}30`,
+            },
+          ]}
+        >
+          <Icon size={14} color={colors[tone]} />
         </View>
 
         <View style={styles.details}>
           <View style={styles.titleRow}>
-            <Text style={styles.description} numberOfLines={1}>
+            <Text style={[styles.description, { color: colors.textPrimary }]} numberOfLines={1}>
               {item.name}
             </Text>
           </View>
           <View style={styles.metaRow}>
-            <View style={[styles.typePill, pillStyle]}>
-              <Text style={[styles.typePillText, pillTextStyle]}>
+            <View
+              style={[
+                styles.typePill,
+                {
+                  borderColor: colors.borderSubtle,
+                  backgroundColor: colors.surfaceElevated,
+                },
+              ]}
+            >
+              <Text style={[styles.typePillText, { color: colors.textSecondary }]}>
                 {FREQ_LABELS[item.frequency ?? 'monthly'] ?? item.frequency}
               </Text>
             </View>
+
             {item.next_due_date != null && (
-              <Text style={styles.date}>Next: {formatDate(item.next_due_date)}</Text>
+              <Text style={[styles.date, { color: colors.textMuted }]}>
+                Next: {formatDate(item.next_due_date)}
+              </Text>
             )}
+
             {item.status === 'paused' ? (
-              <View style={styles.pillPaused}>
-                <Text style={styles.pillTextPaused}>PAUSED</Text>
+              <View style={[styles.statusPill, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceDeep }]}>
+                <Text style={[styles.statusPillText, { color: colors.textMuted }]}>Paused</Text>
               </View>
             ) : item.is_overdue ? (
-              <View style={styles.pillOverdue}>
-                <Text style={styles.pillTextOverdue}>OVERDUE</Text>
+              <View style={[styles.statusPill, { borderColor: colors.danger, backgroundColor: `${colors.danger}15` }]}>
+                <Text style={[styles.statusPillText, { color: colors.danger }]}>Overdue</Text>
               </View>
             ) : item.days_until_due === 0 ? (
-              <View style={styles.pillDueToday}>
-                <Text style={styles.pillTextDueToday}>DUE TODAY</Text>
+              <View style={[styles.statusPill, { borderColor: colors.warning, backgroundColor: `${colors.warning}15` }]}>
+                <Text style={[styles.statusPillText, { color: colors.warning }]}>Due today</Text>
               </View>
             ) : item.is_due_soon ? (
-              <View style={styles.pillDueSoon}>
-                <Text style={styles.pillTextDueSoon}>DUE SOON</Text>
+              <View style={[styles.statusPill, { borderColor: colors.secondary, backgroundColor: `${colors.secondary}15` }]}>
+                <Text style={[styles.statusPillText, { color: colors.secondary }]}>Due soon</Text>
               </View>
             ) : null}
           </View>
         </View>
 
         <View style={styles.rightInfo}>
-          <Text style={[styles.amount, { color: amountColor }]}>
-            {prefix}{format(amount, itemCurrency)}
-          </Text>
+          <MoneyText value={amount} currency={itemCurrency} variant="sm" tone={tone} />
           {item.account?.name ? (
-            <Text style={styles.account} numberOfLines={1}>{item.account.name}</Text>
+            <Text style={[styles.account, { color: colors.textMuted }]} numberOfLines={1}>
+              {item.account.name}
+            </Text>
           ) : (
-            <Text style={styles.account}>{item.cycles_completed ?? 0} cycles</Text>
+            <Text style={[styles.account, { color: colors.textMuted }]}>
+              {item.cycles_completed ?? 0} cycles
+            </Text>
           )}
         </View>
       </TouchableOpacity>
@@ -134,23 +155,23 @@ export function RecurringItem({ item, currency, isLast, onEdit, onDelete, onHist
           <TouchableOpacity
             style={styles.actionBtn}
             onPress={handleEditPress}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             accessibilityRole="button"
             accessibilityLabel={`Edit ${rowLabel}`}
           >
-            <Edit2 size={16} color={colors.textMuted} />
+            <Edit2 size={13} color={colors.textMuted} />
           </TouchableOpacity>
         )}
         {onDelete != null && (
           <TouchableOpacity
             style={styles.actionBtn}
             onPress={handleDeletePress}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             accessibilityRole="button"
             accessibilityLabel={`Delete ${rowLabel}`}
             accessibilityHint="Asks for confirmation"
           >
-            <Trash2 size={16} color={colors.danger} />
+            <Trash2 size={13} color={colors.textMuted} />
           </TouchableOpacity>
         )}
       </View>
@@ -162,30 +183,28 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: colors.borderStrong,
     gap: 8,
   },
   mainPressable: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
     minWidth: 0,
   },
   iconMark: {
     width: 32,
     height: 32,
-    borderRadius: 2,
+    borderRadius: 6,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.borderStrong,
   },
   details: {
     flex: 1,
-    gap: 3,
+    gap: 4,
     paddingRight: 4,
   },
   titleRow: {
@@ -195,115 +214,55 @@ const styles = StyleSheet.create({
   },
   description: {
     flex: 1,
-    ...typography.heading.card,
-    color: colors.textPrimary,
+    ...typography.body.md,
+    fontWeight: '600',
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
     flexWrap: 'wrap',
   },
   typePill: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     borderWidth: 1,
-    borderRadius: 2,
+    borderRadius: 4,
   },
   typePillText: {
-    ...typography.monoPrimary.tiny,
-    textTransform: 'uppercase',
+    ...typography.body.xs,
+    fontSize: 10.5,
+    fontWeight: '500',
   },
-  pillIncome:      { borderColor: colors.income,    backgroundColor: 'rgba(16,185,129,0.12)' },
-  pillExpense:     { borderColor: colors.expense,   backgroundColor: 'rgba(244,63,94,0.12)' },
-  pillTransfer:    { borderColor: colors.secondary, backgroundColor: 'rgba(56,189,248,0.12)' },
-  pillTextIncome:  { color: colors.income },
-  pillTextExpense: { color: colors.expense },
-  pillTextTransfer:{ color: colors.secondary },
-
-  pillPaused: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
+  statusPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     borderWidth: 1,
-    borderRadius: 2,
-    borderColor: colors.warning,
-    backgroundColor: 'rgba(245,158,11,0.15)',
+    borderRadius: 4,
   },
-  pillTextPaused: {
-    ...typography.monoPrimary.tiny,
-    color: colors.warning,
-  },
-  pillOverdue: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderWidth: 1,
-    borderRadius: 2,
-    borderColor: colors.danger,
-    backgroundColor: 'rgba(244,63,94,0.15)',
-  },
-  pillTextOverdue: {
-    ...typography.monoPrimary.tiny,
-    color: colors.danger,
-    fontWeight: '700',
-  },
-  pillDueToday: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderWidth: 1,
-    borderRadius: 2,
-    borderColor: colors.warning,
-    backgroundColor: 'rgba(245,158,11,0.15)',
-  },
-  pillTextDueToday: {
-    ...typography.monoPrimary.tiny,
-    color: colors.warning,
-    fontWeight: '700',
-  },
-  pillDueSoon: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderWidth: 1,
-    borderRadius: 2,
-    borderColor: colors.secondary,
-    backgroundColor: 'rgba(56,189,248,0.15)',
-  },
-  pillTextDueSoon: {
-    ...typography.monoPrimary.tiny,
-    color: colors.secondary,
-    fontWeight: '700',
+  statusPillText: {
+    ...typography.body.xs,
+    fontSize: 10.5,
+    fontWeight: '600',
   },
   date: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-  },
-  rightGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+    ...typography.body.xs,
   },
   rightInfo: {
     alignItems: 'flex-end',
     gap: 2,
   },
-  amount: {
-    ...typography.monoPrimary.sm,
-  },
   account: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
+    ...typography.body.xs,
   },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   actionBtn: {
     width: 28,
     height: 28,
-    borderRadius: 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },

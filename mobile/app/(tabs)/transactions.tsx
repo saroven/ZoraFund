@@ -17,14 +17,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Plus, Search, X, Calendar, ChevronDown, Check } from 'lucide-react-native';
 import { useTransactions, useTransactionSummary, useTransactionTags } from '../../src/api/hooks/useTransactions';
-import { TransactionItem } from '../../src/components/transactions/TransactionItem';
-import { colors } from '../../src/theme/colors';
+import { TransactionRow } from '../../src/components/ui/TransactionRow';
+import { MoneyText } from '../../src/components/ui/MoneyText';
+import { Skeleton } from '../../src/components/ui/Skeleton';
+import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 import { useCurrency } from '../../src/hooks/useCurrency';
 import { DatePicker } from '../../src/components/ui/DatePicker';
-import { LoadingState, ErrorState } from '../../src/components/ui/QueryState';
+import { ErrorState, EmptyState } from '../../src/components/ui/QueryState';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import type { Transaction } from '../../src/api/client';
 
 type DatePreset = 'all' | 'this_month' | 'last_month' | 'last_30_days' | 'custom';
 
@@ -53,7 +56,8 @@ const DATE_PRESETS: { label: string; value: DatePreset }[] = [
 export default function TransactionsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { format, currency } = useCurrency();
+  const { colors } = useTheme();
+  const { currency } = useCurrency();
 
   const [selectedType, setSelectedType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -66,7 +70,6 @@ export default function TransactionsScreen() {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const { data: allTags = [] } = useTransactionTags();
 
-  // Debounce search input changes (300ms)
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearchQuery(searchQuery);
@@ -74,42 +77,28 @@ export default function TransactionsScreen() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Calculate date range strings based on preset
   const { dateFrom, dateTo } = useMemo(() => {
     const now = new Date();
     if (datePreset === 'this_month') {
       const start = new Date(now.getFullYear(), now.getMonth(), 1);
-      return {
-        dateFrom: toYMDLocal(start),
-        dateTo: toYMDLocal(now),
-      };
+      return { dateFrom: toYMDLocal(start), dateTo: toYMDLocal(now) };
     }
     if (datePreset === 'last_month') {
       const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
       const end = new Date(now.getFullYear(), now.getMonth(), 0);
-      return {
-        dateFrom: toYMDLocal(start),
-        dateTo: toYMDLocal(end),
-      };
+      return { dateFrom: toYMDLocal(start), dateTo: toYMDLocal(end) };
     }
     if (datePreset === 'last_30_days') {
       const start = new Date(now);
       start.setDate(start.getDate() - 30);
-      return {
-        dateFrom: toYMDLocal(start),
-        dateTo: toYMDLocal(now),
-      };
+      return { dateFrom: toYMDLocal(start), dateTo: toYMDLocal(now) };
     }
     if (datePreset === 'custom') {
-      return {
-        dateFrom: customFrom || undefined,
-        dateTo: customTo || undefined,
-      };
+      return { dateFrom: customFrom || undefined, dateTo: customTo || undefined };
     }
     return { dateFrom: undefined, dateTo: undefined };
   }, [datePreset, customFrom, customTo]);
 
-  // Construct query params
   const queryParams = useMemo(() => {
     const params: Record<string, string | string[]> = {};
     if (selectedType !== 'all') {
@@ -159,37 +148,46 @@ export default function TransactionsScreen() {
   const recordCount = !searching && typeof summary?.total_count === 'number' ? summary.total_count : items.length;
 
   return (
-    <View style={styles.container}>
-      {/* ── Fixed Control Header ──────────────────────────────────────── */}
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Control Header */}
       <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
         <View style={styles.headerTopRow}>
           <View>
-            <Text style={styles.title}>Transactions</Text>
-            <Text style={styles.subtitle}>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Transactions</Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
               {searching
                 ? `Search results · ${items.length} record${items.length === 1 ? '' : 's'}`
                 : `${recordCount} total record${recordCount === 1 ? '' : 's'}`}
             </Text>
           </View>
           <TouchableOpacity
-            style={styles.addButton}
+            style={[styles.addButton, { backgroundColor: colors.brandPrimary }]}
             onPress={() => router.push('/modal/add-transaction')}
             activeOpacity={0.8}
             accessibilityLabel="Record new entry"
             accessibilityRole="button"
           >
             <Plus size={15} color={colors.brandPrimaryText} strokeWidth={2.5} />
-            <Text style={styles.addButtonText}>Record Entry</Text>
+            <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>Record Entry</Text>
           </TouchableOpacity>
         </View>
 
         {/* Search & Date Filter Bar */}
         <View style={styles.controlRow}>
-          <View style={[styles.searchBar, isSearchFocused && styles.searchBarFocused]}>
+          <View
+            style={[
+              styles.searchBar,
+              {
+                backgroundColor: colors.surface,
+                borderColor: isSearchFocused ? colors.primary : colors.borderStrong,
+              },
+            ]}
+          >
             <Search size={15} color={isSearchFocused ? colors.primary : colors.textMuted} style={styles.searchIcon} />
             <TextInput
               style={[
                 styles.searchInput,
+                { color: colors.textPrimary },
                 Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as TextStyle),
               ]}
               placeholder="Search description, payee..."
@@ -202,20 +200,32 @@ export default function TransactionsScreen() {
               autoCorrect={false}
               selectionColor={colors.primary}
             />
-            {searchQuery.length > 0 && (
+            {searchQuery.length > 0 ? (
               <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <X size={15} color={colors.textMuted} />
               </TouchableOpacity>
-            )}
+            ) : null}
           </View>
 
           <TouchableOpacity
-            style={[styles.dateTriggerBtn, datePreset !== 'all' && styles.dateTriggerBtnActive]}
+            style={[
+              styles.dateTriggerBtn,
+              {
+                backgroundColor: colors.surface,
+                borderColor: datePreset !== 'all' ? colors.primary : colors.borderStrong,
+              },
+            ]}
             onPress={() => setShowDropdown(true)}
             activeOpacity={0.8}
           >
             <Calendar size={13} color={datePreset !== 'all' ? colors.primary : colors.textMuted} />
-            <Text style={[styles.dateTriggerText, datePreset !== 'all' && styles.dateTriggerTextActive]} numberOfLines={1}>
+            <Text
+              style={[
+                styles.dateTriggerText,
+                { color: datePreset !== 'all' ? colors.primary : colors.textSecondary },
+              ]}
+              numberOfLines={1}
+            >
               {datePreset === 'custom' ? 'Custom' : DATE_PRESETS.find((dp) => dp.value === datePreset)?.label || 'All Time'}
             </Text>
             <ChevronDown size={12} color={datePreset !== 'all' ? colors.primary : colors.textMuted} />
@@ -229,11 +239,23 @@ export default function TransactionsScreen() {
             return (
               <TouchableOpacity
                 key={tab.value}
-                style={[styles.filterPill, isActive && styles.filterPillActive]}
+                style={[
+                  styles.filterPill,
+                  {
+                    backgroundColor: isActive ? colors.surfaceElevated : colors.surface,
+                    borderColor: isActive ? colors.primary : colors.borderSubtle,
+                  },
+                ]}
                 onPress={() => setSelectedType(tab.value)}
                 activeOpacity={0.8}
               >
-                <Text style={[styles.filterPillText, isActive && styles.filterPillTextActive]}>
+                <Text
+                  style={[
+                    styles.filterPillText,
+                    { color: isActive ? colors.textPrimary : colors.textMuted },
+                    isActive && { fontWeight: '600' },
+                  ]}
+                >
                   {tab.label}
                 </Text>
               </TouchableOpacity>
@@ -241,15 +263,21 @@ export default function TransactionsScreen() {
           })}
         </View>
 
-        {/* Tag Filters (if available) */}
-        {allTags.length > 0 && (
+        {/* Tag Filters */}
+        {allTags.length > 0 ? (
           <View style={styles.tagRow}>
             {allTags.slice(0, 15).map((tag) => {
               const isSelected = selectedTags.includes(tag);
               return (
                 <TouchableOpacity
                   key={tag}
-                  style={[styles.tagPill, isSelected && styles.tagPillActive]}
+                  style={[
+                    styles.tagPill,
+                    {
+                      backgroundColor: isSelected ? colors.incomeMuted : colors.surface,
+                      borderColor: isSelected ? colors.income : colors.borderSubtle,
+                    },
+                  ]}
                   onPress={() =>
                     setSelectedTags((prev) =>
                       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
@@ -258,27 +286,32 @@ export default function TransactionsScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Filter by tag ${tag}`}
                 >
-                  <Text style={[styles.tagPillText, isSelected && styles.tagPillTextActive]}>
+                  <Text
+                    style={[
+                      styles.tagPillText,
+                      { color: isSelected ? colors.income : colors.textMuted },
+                    ]}
+                  >
                     #{tag}
                   </Text>
                 </TouchableOpacity>
               );
             })}
-            {selectedTags.length > 0 && (
+            {selectedTags.length > 0 ? (
               <TouchableOpacity
                 style={styles.tagClearBtn}
                 onPress={() => setSelectedTags([])}
                 accessibilityRole="button"
                 accessibilityLabel="Clear tag filters"
               >
-                <Text style={styles.tagClearText}>Clear</Text>
+                <Text style={[styles.tagClearText, { color: colors.primary }]}>Clear</Text>
               </TouchableOpacity>
-            )}
+            ) : null}
           </View>
-        )}
+        ) : null}
 
         {/* Custom Date Range Picker */}
-        {datePreset === 'custom' && (
+        {datePreset === 'custom' ? (
           <View style={styles.customDateRow}>
             <View style={{ flex: 1 }}>
               <DatePicker
@@ -299,74 +332,33 @@ export default function TransactionsScreen() {
               />
             </View>
           </View>
-        )}
+        ) : null}
       </View>
 
-      <View style={styles.headerRule} />
+      <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
 
-      {/* ── Date Preset Modal ─────────────────────────────────────────── */}
-      <Modal
-        visible={showDropdown}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowDropdown(false)}
-      >
-        <Pressable style={styles.modalOverlay} onPress={() => setShowDropdown(false)}>
-          <View style={styles.dropdownCard}>
-            <View style={styles.dropdownHeader}>
-              <Text style={styles.dropdownTitle}>Filter by Date Range</Text>
-              <TouchableOpacity onPress={() => setShowDropdown(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <X size={16} color={colors.textMuted} />
-              </TouchableOpacity>
-            </View>
-
-            {DATE_PRESETS.map((dp) => {
-              const isSelected = datePreset === dp.value;
-              return (
-                <TouchableOpacity
-                  key={dp.value}
-                  style={[styles.dropdownItem, isSelected && styles.dropdownItemActive]}
-                  onPress={() => {
-                    setDatePreset(dp.value);
-                    setShowDropdown(false);
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.dropdownItemText, isSelected && styles.dropdownItemTextActive]}>
-                    {dp.label}
-                  </Text>
-                  {isSelected && <Check size={14} color={colors.primary} />}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </Pressable>
-      </Modal>
-
-      {/* ── Main Ledger List ──────────────────────────────────────────── */}
+      {/* Main List */}
       {isLoading && !data ? (
-        <LoadingState message="LOADING TRANSACTIONS" />
+        <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
+        </View>
       ) : isError && !data ? (
         <ErrorState
-          message={getErrorMessage(error, 'Could not load transactions.')}
+          message={getErrorMessage(error, 'Could not load your transactions.')}
           onRetry={() => refetch()}
         />
       ) : (
         <FlatList
           data={items}
-          keyExtractor={(item, idx) => item.id || `tx-${idx}`}
+          keyExtractor={(item: Transaction, idx: number) => item.id ?? `tx-${idx}`}
           contentContainerStyle={styles.listContent}
-          onEndReached={() => {
-            if (hasNextPage && !isFetchingNextPage) fetchNextPage();
-          }}
-          onEndReachedThreshold={0.5}
-          ListFooterComponent={
-            isFetchingNextPage ? (
-              <View style={styles.footerLoader}>
-                <ActivityIndicator size="small" color={colors.textMuted} />
-              </View>
-            ) : null
-          }
+          initialNumToRender={12}
+          maxToRenderPerBatch={12}
+          windowSize={5}
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}
@@ -376,91 +368,152 @@ export default function TransactionsScreen() {
             />
           }
           ListHeaderComponent={
-            items.length > 0 ? (
-              <View style={styles.summaryShelf}>
-                <View style={styles.summaryCol}>
-                  <Text style={styles.summaryLabel}>Inflow</Text>
-                  <Text style={[styles.summaryValue, { color: colors.income }]}>
-                    +{format(totalIncomeNum)}
-                  </Text>
+            summary ? (
+              <View
+                style={[
+                  styles.summaryShelf,
+                  { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+                ]}
+              >
+                <View style={styles.summaryItem}>
+                  <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>Inflow</Text>
+                  <MoneyText
+                    value={totalIncomeNum}
+                    currency={currency}
+                    tone="income"
+                    showSign={true}
+                    variant="sm"
+                  />
                 </View>
-                <View style={styles.summaryDivider} />
-                <View style={styles.summaryCol}>
-                  <Text style={styles.summaryLabel}>Outflow</Text>
-                  <Text style={[styles.summaryValue, { color: colors.expense }]}>
-                    -{format(totalExpenseNum)}
-                  </Text>
+                <View style={[styles.summaryDivider, { backgroundColor: colors.borderSubtle }]} />
+                <View style={styles.summaryItem}>
+                  <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>Outflow</Text>
+                  <MoneyText
+                    value={totalExpenseNum}
+                    currency={currency}
+                    tone="expense"
+                    showSign={true}
+                    variant="sm"
+                  />
                 </View>
-                <View style={styles.summaryDivider} />
-                <View style={styles.summaryCol}>
-                  <Text style={styles.summaryLabel}>Net Cashflow</Text>
-                  <Text style={[styles.summaryValue, { color: netTotal >= 0 ? colors.income : colors.expense }]}>
-                    {netTotal >= 0 ? '+' : ''}{format(netTotal)}
-                  </Text>
+                <View style={[styles.summaryDivider, { backgroundColor: colors.borderSubtle }]} />
+                <View style={styles.summaryItem}>
+                  <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>Net</Text>
+                  <MoneyText
+                    value={netTotal}
+                    currency={currency}
+                    tone="auto"
+                    showSign={true}
+                    variant="sm"
+                  />
                 </View>
               </View>
             ) : null
           }
-          renderItem={({ item, index }) => {
-            const isFirst = index === 0;
-            const isLast = index === items.length - 1;
-            return (
-              <View
-                style={[
-                  styles.ledgerItemWrapper,
-                  isFirst && styles.ledgerItemFirst,
-                  isLast && styles.ledgerItemLast,
-                ]}
-              >
-                <TransactionItem transaction={item} isLast={isLast} currency={currency} showActions={false} />
-              </View>
-            );
+          renderItem={({ item, index }) => (
+            <TransactionRow
+              transaction={item}
+              isLast={index === items.length - 1}
+              onPress={() => {
+                if (item.id) {
+                  router.push({ pathname: '/modal/transaction-detail', params: { id: item.id } });
+                }
+              }}
+              currency={currency}
+            />
+          )}
+          onEndReached={() => {
+            if (hasNextPage && !isFetchingNextPage) {
+              fetchNextPage();
+            }
           }}
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyTitle}>No transactions found</Text>
-              <Text style={styles.emptySubtitle}>
-                {searchQuery
-                  ? `No records matching "${searchQuery}"`
-                  : selectedType === 'all'
-                  ? 'Get started by recording your first transaction.'
-                  : `No ${selectedType} transactions logged yet.`}
-              </Text>
-              {searching || selectedType !== 'all' || datePreset !== 'all' || selectedTags.length > 0 ? (
-                <TouchableOpacity
-                  style={styles.clearFiltersBtn}
-                  onPress={() => {
-                    setSearchQuery('');
-                    setSelectedType('all');
-                    setDatePreset('all');
-                    setSelectedTags([]);
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.clearFiltersText}>Reset Filters</Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
+          onEndReachedThreshold={0.4}
+          ListFooterComponent={
+            isFetchingNextPage ? (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color={colors.primary} />
+              </View>
+            ) : null
           }
-          removeClippedSubviews={Platform.OS !== 'web'}
-          maxToRenderPerBatch={15}
-          windowSize={7}
+          ListEmptyComponent={
+            <EmptyState
+              title="No transactions found"
+              message={
+                searching || selectedType !== 'all' || datePreset !== 'all'
+                  ? 'No records match your active search filters.'
+                  : 'Tap Record Entry above to record your first transaction.'
+              }
+              actionText={
+                searching || selectedType !== 'all' || datePreset !== 'all'
+                  ? 'Reset Filters'
+                  : 'Record Entry'
+              }
+              onAction={
+                searching || selectedType !== 'all' || datePreset !== 'all'
+                  ? () => {
+                      setSearchQuery('');
+                      setSelectedType('all');
+                      setDatePreset('all');
+                      setSelectedTags([]);
+                    }
+                  : () => router.push('/modal/add-transaction')
+              }
+            />
+          }
         />
       )}
+
+      {/* Date Preset Dropdown Modal */}
+      <Modal visible={showDropdown} transparent animationType="fade" onRequestClose={() => setShowDropdown(false)}>
+        <Pressable style={styles.modalOverlay} onPress={() => setShowDropdown(false)}>
+          <View
+            style={[
+              styles.dropdownMenu,
+              { backgroundColor: colors.surfaceElevated, borderColor: colors.borderStrong },
+            ]}
+          >
+            <Text style={[styles.dropdownHeader, { color: colors.textSecondary }]}>Filter by Date Range</Text>
+            {DATE_PRESETS.map((preset) => {
+              const isSelected = datePreset === preset.value;
+              return (
+                <TouchableOpacity
+                  key={preset.value}
+                  style={[
+                    styles.dropdownItem,
+                    isSelected && { backgroundColor: colors.surface },
+                  ]}
+                  onPress={() => {
+                    setDatePreset(preset.value);
+                    setShowDropdown(false);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.dropdownItemText,
+                      { color: isSelected ? colors.primary : colors.textPrimary },
+                      isSelected && { fontWeight: '600' },
+                    ]}
+                  >
+                    {preset.label}
+                  </Text>
+                  {isSelected ? <Check size={14} color={colors.primary} /> : null}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: {
+    flex: 1,
+  },
   header: {
     paddingHorizontal: 16,
-    paddingBottom: 12,
-    backgroundColor: colors.background,
-  },
-  headerRule: {
-    height: 1,
-    backgroundColor: colors.borderSubtle,
+    paddingBottom: 10,
   },
   headerTopRow: {
     flexDirection: 'row',
@@ -470,34 +523,31 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.display.lg,
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   subtitle: {
     ...typography.body.sm,
-    fontSize: 11,
-    color: colors.textMuted,
+    fontSize: 12,
     marginTop: 1,
   },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 9,
-    backgroundColor: colors.brandPrimary,
-    borderRadius: 4,
+    borderRadius: 6,
+    minHeight: 38,
   },
   addButtonText: {
     fontFamily: typography.sans,
-    color: colors.brandPrimaryText,
     fontSize: 12,
     fontWeight: '600',
   },
   controlRow: {
     flexDirection: 'row',
-    alignItems: 'center',
     gap: 8,
     marginBottom: 10,
   },
@@ -505,77 +555,49 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    borderRadius: 6,
-    paddingHorizontal: 12,
     height: 40,
-  },
-  searchBarFocused: {
-    borderColor: colors.textSecondary,
+    borderWidth: 1,
+    borderRadius: 4,
+    paddingHorizontal: 10,
   },
   searchIcon: {
-    marginRight: 8,
+    marginRight: 6,
   },
   searchInput: {
     flex: 1,
     height: '100%',
-    ...typography.body.sm,
+    ...typography.body.md,
     fontSize: 13,
-    color: colors.textPrimary,
-    paddingVertical: Platform.OS === 'ios' ? 8 : 4,
+    padding: 0,
   },
   dateTriggerBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 10,
     height: 40,
-    borderRadius: 6,
+    paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    backgroundColor: colors.surface,
-  },
-  dateTriggerBtnActive: {
-    borderColor: 'rgba(16, 185, 129, 0.4)',
-    backgroundColor: 'rgba(16, 185, 129, 0.08)',
+    borderRadius: 4,
   },
   dateTriggerText: {
     ...typography.body.sm,
-    fontSize: 11,
-    color: colors.textSecondary,
+    fontSize: 12,
     fontWeight: '500',
-  },
-  dateTriggerTextActive: {
-    color: colors.income,
-    fontWeight: '600',
   },
   filterRow: {
     flexDirection: 'row',
     gap: 6,
   },
   filterPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    backgroundColor: colors.surface,
-  },
-  filterPillActive: {
-    backgroundColor: colors.surfaceElevated,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   filterPillText: {
     ...typography.body.sm,
     fontSize: 12,
-    color: colors.textMuted,
     fontWeight: '500',
-  },
-  filterPillTextActive: {
-    color: colors.textPrimary,
-    fontWeight: '600',
   },
   tagRow: {
     flexDirection: 'row',
@@ -585,178 +607,96 @@ const styles = StyleSheet.create({
   },
   tagPill: {
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 3,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    backgroundColor: colors.surface,
-  },
-  tagPillActive: {
-    backgroundColor: colors.surfaceElevated,
-    borderColor: colors.textSecondary,
   },
   tagPillText: {
-    ...typography.body.sm,
+    ...typography.tabular.sm,
     fontSize: 11,
-    color: colors.textMuted,
-  },
-  tagPillTextActive: {
-    color: colors.textPrimary,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   tagClearBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    justifyContent: 'center',
-    borderRadius: 4,
-    backgroundColor: colors.surfaceElevated,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
   },
   tagClearText: {
     ...typography.body.sm,
     fontSize: 11,
-    color: colors.textSecondary,
+    fontWeight: '600',
   },
   customDateRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+    gap: 10,
     marginTop: 10,
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  dropdownCard: {
-    width: '100%',
-    maxWidth: 320,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    borderRadius: 6,
-    padding: 16,
-  },
-  dropdownHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-  },
-  dropdownTitle: {
-    ...typography.body.md,
-    fontSize: 13,
-    color: colors.textSecondary,
-    fontWeight: '600',
-  },
-  dropdownItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: 4,
-    marginBottom: 2,
-  },
-  dropdownItemActive: {
-    backgroundColor: colors.surfaceElevated,
-  },
-  dropdownItemText: {
-    ...typography.body.sm,
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  dropdownItemTextActive: {
-    color: colors.textPrimary,
-    fontWeight: '600',
+  headerRule: {
+    height: 1,
   },
   listContent: {
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 8,
     paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
   },
   summaryShelf: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
     borderRadius: 6,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginBottom: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginVertical: 10,
   },
-  summaryCol: {
+  summaryItem: {
     flex: 1,
     alignItems: 'center',
+    gap: 3,
   },
   summaryDivider: {
     width: 1,
-    height: 24,
-    backgroundColor: colors.borderSubtle,
+    height: 22,
   },
   summaryLabel: {
     ...typography.body.sm,
     fontSize: 11,
-    color: colors.textMuted,
-    marginBottom: 3,
     fontWeight: '500',
   },
-  summaryValue: {
-    ...typography.tabular.sm,
-    fontSize: 13,
-    fontWeight: '600',
+  footerLoader: {
+    paddingVertical: 16,
+    alignItems: 'center',
   },
-  ledgerItemWrapper: {
-    backgroundColor: colors.surface,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    borderColor: colors.borderSubtle,
-    paddingHorizontal: 14,
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
   },
-  ledgerItemFirst: {
-    borderTopWidth: 1,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
-  },
-  ledgerItemLast: {
-    borderBottomWidth: 1,
-    borderBottomLeftRadius: 6,
-    borderBottomRightRadius: 6,
-  },
-  loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  footerLoader: { paddingVertical: 16, alignItems: 'center' },
-  emptyContainer: { paddingVertical: 60, alignItems: 'center' },
-  emptyTitle: {
-    ...typography.display.md,
-    fontSize: 16,
-    color: colors.textPrimary,
-    fontWeight: '600',
-  },
-  emptySubtitle: {
-    ...typography.body.sm,
-    color: colors.textMuted,
-    marginTop: 4,
-    textAlign: 'center',
-  },
-  clearFiltersBtn: {
-    marginTop: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 4,
+  dropdownMenu: {
+    width: '100%',
+    maxWidth: 320,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    backgroundColor: colors.surfaceElevated,
+    borderRadius: 8,
+    paddingVertical: 8,
+    overflow: 'hidden',
   },
-  clearFiltersText: {
+  dropdownHeader: {
     ...typography.body.sm,
     fontSize: 12,
-    color: colors.textSecondary,
     fontWeight: '600',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  dropdownItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  dropdownItemText: {
+    ...typography.body.md,
+    fontSize: 14,
   },
 });

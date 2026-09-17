@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
-import { formatCurrency } from '../../utils/currency';
+import { MoneyText } from '../ui/MoneyText';
 
 interface CashflowComparisonChartProps {
   monthlyIncome: number;
@@ -17,13 +17,22 @@ export function CashflowComparisonChart({
   periodLabel,
   currency = 'BDT',
 }: CashflowComparisonChartProps) {
+  const { colors } = useTheme();
+
   if (monthlyIncome <= 0 && monthlyExpenses <= 0) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.chartTitle}>Cash Flow{periodLabel ? ` · ${periodLabel}` : ''}</Text>
-        <Text style={styles.title}>Inflow vs Outflow</Text>
-        <Text style={styles.emptyText}>
-          No cashflow recorded{periodLabel ? ` for ${periodLabel}` : ' yet'}.
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+        ]}
+      >
+        <Text style={[styles.chartTitle, { color: colors.textSecondary }]}>
+          Cash Flow{periodLabel ? ` · ${periodLabel}` : ''}
+        </Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>Inflow vs Outflow</Text>
+        <Text style={[styles.emptyText, { color: colors.textMuted }]}>
+          No cash flow recorded{periodLabel ? ` for ${periodLabel}` : ' yet'}.
         </Text>
       </View>
     );
@@ -37,14 +46,34 @@ export function CashflowComparisonChart({
   const isPositive = net >= 0;
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+      ]}
+    >
       <View style={styles.header}>
         <View>
-          <Text style={styles.chartTitle}>Cash Flow{periodLabel ? ` · ${periodLabel}` : ''}</Text>
-          <Text style={styles.title}>Inflow vs Outflow</Text>
+          <Text style={[styles.chartTitle, { color: colors.textSecondary }]}>
+            Cash Flow{periodLabel ? ` · ${periodLabel}` : ''}
+          </Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>Inflow vs Outflow</Text>
         </View>
-        <View style={[styles.badge, isPositive ? styles.badgePositive : styles.badgeNegative]}>
-          <Text style={[styles.badgeText, isPositive ? styles.badgeTextPositive : styles.badgeTextNegative]}>
+        <View
+          style={[
+            styles.badge,
+            {
+              backgroundColor: isPositive ? colors.incomeMuted : colors.expenseMuted,
+              borderColor: isPositive ? colors.income : colors.expense,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.badgeText,
+              { color: isPositive ? colors.income : colors.expense },
+            ]}
+          >
             {isPositive ? 'Surplus' : 'Deficit'}
           </Text>
         </View>
@@ -52,17 +81,33 @@ export function CashflowComparisonChart({
 
       {/* Net Velocity Callout */}
       <View style={styles.netRow}>
-        <Text style={styles.netCalloutLabel}>Net Cash Flow</Text>
-        <Text style={[styles.netCalloutAmount, { color: isPositive ? colors.income : colors.expense }]}>
-          {isPositive ? '+' : '-'}{formatCurrency(Math.abs(net), currency)}
+        <Text style={[styles.netCalloutLabel, { color: colors.textSecondary }]}>
+          Net Margin
         </Text>
+        <MoneyText
+          value={net}
+          currency={currency}
+          tone="auto"
+          showSign={true}
+          variant="lg"
+        />
       </View>
 
       {/* Dual Velocity Ratio Bar */}
-      <View style={styles.ratioBarContainer}>
-        <View style={[styles.ratioSegment, { flex: Math.max(1, incomePct), backgroundColor: colors.income }]} />
-        <View style={styles.ratioDivider} />
-        <View style={[styles.ratioSegment, { flex: Math.max(1, expensePct), backgroundColor: colors.expense }]} />
+      <View style={[styles.ratioBarContainer, { backgroundColor: colors.surfaceElevated }]}>
+        <View
+          style={[
+            styles.ratioSegment,
+            { flex: Math.max(1, incomePct), backgroundColor: colors.income },
+          ]}
+        />
+        <View style={[styles.ratioDivider, { backgroundColor: colors.surface }]} />
+        <View
+          style={[
+            styles.ratioSegment,
+            { flex: Math.max(1, expensePct), backgroundColor: colors.expense },
+          ]}
+        />
       </View>
 
       {/* Metrics Row */}
@@ -70,21 +115,33 @@ export function CashflowComparisonChart({
         <View style={styles.metricItem}>
           <View style={styles.metricLabelGroup}>
             <View style={[styles.dot, { backgroundColor: colors.income }]} />
-            <Text style={styles.metricLabel}>Inflow ({incomePct}%)</Text>
+            <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
+              Inflow ({incomePct}%)
+            </Text>
           </View>
-          <Text style={[styles.metricValue, { color: colors.income }]}>
-            +{formatCurrency(monthlyIncome, currency)}
-          </Text>
+          <MoneyText
+            value={monthlyIncome}
+            currency={currency}
+            tone="income"
+            showSign={true}
+            variant="sm"
+          />
         </View>
 
         <View style={styles.metricItemRight}>
           <View style={styles.metricLabelGroup}>
             <View style={[styles.dot, { backgroundColor: colors.expense }]} />
-            <Text style={styles.metricLabel}>Outflow ({expensePct}%)</Text>
+            <Text style={[styles.metricLabel, { color: colors.textMuted }]}>
+              Outflow ({expensePct}%)
+            </Text>
           </View>
-          <Text style={[styles.metricValue, { color: colors.expense }]}>
-            -{formatCurrency(monthlyExpenses, currency)}
-          </Text>
+          <MoneyText
+            value={monthlyExpenses}
+            currency={currency}
+            tone="expense"
+            showSign={true}
+            variant="sm"
+          />
         </View>
       </View>
     </View>
@@ -93,9 +150,7 @@ export function CashflowComparisonChart({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
     padding: 16,
     borderRadius: 6,
     marginTop: 12,
@@ -109,65 +164,42 @@ const styles = StyleSheet.create({
   chartTitle: {
     ...typography.body.md,
     fontSize: 13,
-    color: colors.textSecondary,
     fontWeight: '500',
   },
   title: {
     ...typography.display.md,
     fontSize: 18,
-    color: colors.textPrimary,
     marginTop: 2,
     fontWeight: '600',
   },
   badge: {
     paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: 4,
     borderWidth: 1,
-  },
-  badgePositive: {
-    backgroundColor: 'rgba(16, 185, 129, 0.08)',
-    borderColor: 'rgba(16, 185, 129, 0.25)',
-  },
-  badgeNegative: {
-    backgroundColor: 'rgba(244, 63, 94, 0.08)',
-    borderColor: 'rgba(244, 63, 94, 0.25)',
   },
   badgeText: {
     ...typography.tabular.sm,
     fontSize: 11,
     fontWeight: '600',
   },
-  badgeTextPositive: {
-    color: colors.income,
-  },
-  badgeTextNegative: {
-    color: colors.expense,
-  },
   netRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'baseline',
-    marginBottom: 8,
+    alignItems: 'center',
+    marginBottom: 12,
   },
   netCalloutLabel: {
-    ...typography.body.sm,
-    fontSize: 12,
-    color: colors.textMuted,
+    ...typography.body.md,
+    fontSize: 13,
     fontWeight: '500',
   },
-  netCalloutAmount: {
-    ...typography.tabular.md,
-    fontSize: 16,
-    fontWeight: '700',
-  },
   ratioBarContainer: {
-    height: 8,
     flexDirection: 'row',
+    height: 8,
     borderRadius: 4,
     overflow: 'hidden',
-    backgroundColor: colors.surfaceElevated,
-    marginBottom: 14,
+    marginBottom: 16,
   },
   ratioSegment: {
     height: '100%',
@@ -175,24 +207,19 @@ const styles = StyleSheet.create({
   ratioDivider: {
     width: 2,
     height: '100%',
-    backgroundColor: colors.background,
   },
   metricsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSubtle,
-    paddingTop: 12,
+    alignItems: 'center',
   },
   metricItem: {
-    flex: 1,
-    gap: 4,
+    alignItems: 'flex-start',
+    gap: 3,
   },
   metricItemRight: {
-    flex: 1,
-    gap: 4,
     alignItems: 'flex-end',
+    gap: 3,
   },
   metricLabelGroup: {
     flexDirection: 'row',
@@ -207,20 +234,10 @@ const styles = StyleSheet.create({
   metricLabel: {
     ...typography.body.sm,
     fontSize: 11,
-    color: colors.textMuted,
-    fontWeight: '500',
-  },
-  metricValue: {
-    ...typography.tabular.sm,
-    fontSize: 13,
-    fontWeight: '600',
   },
   emptyText: {
-    ...typography.body.sm,
-    color: colors.textMuted,
-    marginTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSubtle,
-    paddingTop: 12,
+    ...typography.body.md,
+    fontSize: 13,
+    marginTop: 8,
   },
 });

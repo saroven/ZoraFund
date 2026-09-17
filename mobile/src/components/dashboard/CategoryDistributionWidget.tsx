@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
-import { formatCurrency } from '../../utils/currency';
+import { MoneyText } from '../ui/MoneyText';
 import type { CategoryBreakdownItem } from '../../api/client';
 
 interface CategoryDistributionWidgetProps {
@@ -18,42 +18,52 @@ interface DisplaySlice {
   color: string;
 }
 
-const DEFAULT_COLORS = [colors.primary, '#8b5cf6', '#ec4899', colors.warning, colors.primary, '#06b6d4'];
-
 export function CategoryDistributionWidget({
   items = [],
   periodLabel,
   currency = 'BDT',
 }: CategoryDistributionWidgetProps) {
+  const { colors } = useTheme();
+
+  const defaultColors = [colors.primary, '#8b5cf6', '#ec4899', colors.warning, '#06b6d4', colors.secondary];
+
   const slices = useMemo<DisplaySlice[]>(
     () =>
       (items ?? []).map((c, idx) => ({
         key: c.category_id ?? `row-${idx}`,
         name: (c.category_name ?? '').trim() || 'Uncategorized',
         amount: typeof c.total === 'number' ? c.total : Number(c.total ?? 0) || 0,
-        color: c.category_color || DEFAULT_COLORS[idx % DEFAULT_COLORS.length],
+        color: c.category_color || defaultColors[idx % defaultColors.length],
       })),
-    [items]
+    [items, colors.primary, colors.warning, colors.secondary]
   );
 
   const totalSpent = slices.reduce((sum, item) => sum + (item.amount || 0), 0);
 
   if (slices.length === 0 || totalSpent <= 0) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.chartTitle}>
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+        ]}
+      >
+        <Text style={[styles.chartTitle, { color: colors.textSecondary }]}>
           Spending Breakdown{periodLabel ? ` · ${periodLabel}` : ''}
         </Text>
-        <Text style={styles.heroAmount}>{formatCurrency(0, currency)}</Text>
-        <Text style={styles.emptyText}>
+        <MoneyText
+          value={0}
+          currency={currency}
+          variant="lg"
+          style={{ marginTop: 2 }}
+        />
+        <Text style={[styles.emptyText, { color: colors.textMuted }]}>
           No spending recorded{periodLabel ? ` for ${periodLabel}` : ' yet'}.
         </Text>
       </View>
     );
   }
 
-  // Collapse the long tail into a single "Other" bucket so the card
-  // stays scannable no matter how many categories exist.
   const MAX_SLICES = 7;
   const sorted = [...slices].sort((a, b) => (b.amount || 0) - (a.amount || 0));
   let displayItems: DisplaySlice[] = sorted;
@@ -68,25 +78,39 @@ export function CategoryDistributionWidget({
   }
 
   return (
-    <View style={styles.container}>
-      {/* ── Header ────────────────────────────────────────────── */}
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+      ]}
+    >
       <View style={styles.header}>
         <View>
-          <Text style={styles.chartTitle}>
+          <Text style={[styles.chartTitle, { color: colors.textSecondary }]}>
             Spending Breakdown{periodLabel ? ` · ${periodLabel}` : ''}
           </Text>
-          <Text style={styles.heroAmount}>{formatCurrency(totalSpent, currency)}</Text>
+          <MoneyText
+            value={totalSpent}
+            currency={currency}
+            variant="lg"
+            style={{ marginTop: 2 }}
+          />
         </View>
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>
+        <View
+          style={[
+            styles.badge,
+            { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle },
+          ]}
+        >
+          <Text style={[styles.badgeText, { color: colors.textSecondary }]}>
             {slices.length} {slices.length === 1 ? 'category' : 'categories'}
           </Text>
         </View>
       </View>
 
-      {/* ── Stacked bar ────────────────────────────────────────── */}
+      {/* Stacked bar visualization */}
       <View style={styles.vizBlock}>
-        <View style={styles.stackedBar}>
+        <View style={[styles.stackedBar, { backgroundColor: colors.surfaceElevated }]}>
           {displayItems.map((item) => {
             const pct = ((item.amount / totalSpent) * 100).toFixed(1);
             return (
@@ -102,28 +126,36 @@ export function CategoryDistributionWidget({
           })}
         </View>
 
-        {/* ── Ledger rows ───────────────────────────────────────── */}
+        {/* Breakdown rows */}
         {displayItems.map((item) => {
           const pct = Math.round((item.amount / totalSpent) * 100);
           const itemColor = item.color;
           const isLast = item.key === displayItems[displayItems.length - 1].key;
 
           return (
-            <View key={item.key} style={[styles.row, isLast && { borderBottomWidth: 0 }]}>
+            <View
+              key={item.key}
+              style={[
+                styles.row,
+                { borderBottomColor: colors.borderSubtle },
+                isLast && { borderBottomWidth: 0 },
+              ]}
+            >
               <View style={[styles.iconMark, { backgroundColor: `${itemColor}18` }]}>
                 <View style={[styles.iconDot, { backgroundColor: itemColor }]} />
               </View>
               <View style={styles.details}>
-                <Text style={styles.description} numberOfLines={1}>
+                <Text style={[styles.description, { color: colors.textPrimary }]} numberOfLines={1}>
                   {item.name}
                 </Text>
-                <View style={styles.metaRow}>
-                  <Text style={styles.shareText}>{pct}% of total</Text>
-                </View>
+                <Text style={[styles.shareText, { color: colors.textMuted }]}>{pct}% of total</Text>
               </View>
-              <Text style={styles.amount}>
-                {formatCurrency(item.amount, currency)}
-              </Text>
+              <MoneyText
+                value={item.amount}
+                currency={currency}
+                variant="sm"
+                tone="neutral"
+              />
             </View>
           );
         })}
@@ -134,9 +166,7 @@ export function CategoryDistributionWidget({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
     padding: 16,
     borderRadius: 6,
     marginTop: 12,
@@ -150,57 +180,42 @@ const styles = StyleSheet.create({
   chartTitle: {
     ...typography.body.md,
     fontSize: 13,
-    color: colors.textSecondary,
     fontWeight: '500',
-  },
-  heroAmount: {
-    ...typography.tabular.lg,
-    fontSize: 22,
-    color: colors.textPrimary,
-    fontWeight: '700',
-    marginTop: 2,
   },
   badge: {
     paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: 4,
     borderWidth: 1,
-    backgroundColor: 'rgba(56,189,248,0.08)',
-    borderColor: 'rgba(56,189,248,0.25)',
   },
   badgeText: {
-    ...typography.body.sm,
+    ...typography.tabular.sm,
     fontSize: 11,
-    color: colors.secondary,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   vizBlock: {
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSubtle,
-    paddingTop: 14,
+    marginTop: 4,
   },
   stackedBar: {
     flexDirection: 'row',
     height: 8,
-    backgroundColor: colors.surfaceElevated,
     borderRadius: 4,
     overflow: 'hidden',
-    marginBottom: 8,
+    marginBottom: 14,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
     gap: 10,
   },
   iconMark: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    justifyContent: 'center',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   iconDot: {
     width: 8,
@@ -210,37 +225,19 @@ const styles = StyleSheet.create({
   details: {
     flex: 1,
     gap: 2,
-    paddingRight: 4,
   },
   description: {
-    flex: 1,
-    ...typography.heading.card,
+    ...typography.body.bold,
     fontSize: 13,
-    color: colors.textPrimary,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    flexWrap: 'wrap',
+    fontWeight: '600',
   },
   shareText: {
     ...typography.body.sm,
     fontSize: 11,
-    color: colors.textMuted,
-  },
-  amount: {
-    ...typography.tabular.sm,
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textPrimary,
   },
   emptyText: {
-    ...typography.body.sm,
-    color: colors.textMuted,
-    marginTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSubtle,
-    paddingTop: 12,
+    ...typography.body.md,
+    fontSize: 13,
+    marginTop: 8,
   },
 });

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Text,
@@ -6,69 +6,88 @@ import {
   RefreshControl,
   StyleSheet,
   TouchableOpacity,
-  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { AlertCircle, CheckCircle2, Plus, Edit2, Wallet } from 'lucide-react-native';
+import { Plus, AlertCircle, CheckCircle2, Wallet } from 'lucide-react-native';
 import { useBudgets } from '../../src/api/hooks/useBudgets';
 import { Card } from '../../src/components/ui/Card';
-import { HeaderTag } from '../../src/components/ui/HeaderTag';
-import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
-import { getErrorMessage } from '../../src/utils/errorMessage';
-import { colors } from '../../src/theme/colors';
+import { MoneyText } from '../../src/components/ui/MoneyText';
+import { Progress } from '../../src/components/ui/Progress';
+import { Skeleton } from '../../src/components/ui/Skeleton';
+import { ErrorState, EmptyState } from '../../src/components/ui/QueryState';
+import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
-import { formatCurrency } from '../../src/utils/currency';
+import { useCurrency } from '../../src/hooks/useCurrency';
+import { getErrorMessage } from '../../src/utils/errorMessage';
+import type { BudgetCategoryItem } from '../../src/api/client';
 
 export default function BudgetsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const { currency } = useCurrency();
+
   const now = new Date();
   const currentMonth = now.getMonth() + 1;
   const currentYear = now.getFullYear();
 
   const { data: overview, isLoading, isError, error, refetch, isRefetching } = useBudgets(currentMonth, currentYear);
-  const categories = overview?.categories ?? [];
+  const categories: BudgetCategoryItem[] = overview?.categories ?? [];
 
   const monthNames = [
-    'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
-    'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
   ];
   const currentMonthLabel = `${monthNames[currentMonth - 1]} ${currentYear}`;
 
-  const totalSpent = categories.reduce((sum, b) => sum + Number(b.spent_amount ?? 0), 0);
-  const totalLimit = categories.reduce((sum, b) => sum + Number(b.budget_amount ?? 0), 0);
+  const totalSpent = useMemo(
+    () => categories.reduce((sum, b) => sum + Number(b.spent_amount ?? 0), 0),
+    [categories]
+  );
+  const totalLimit = useMemo(
+    () => categories.reduce((sum, b) => sum + Number(b.budget_amount ?? 0), 0),
+    [categories]
+  );
   const totalRemaining = Math.max(0, totalLimit - totalSpent);
   const overallPercentage = totalLimit > 0 ? Math.min(100, Math.round((totalSpent / totalLimit) * 100)) : 0;
   const isOverallOver = totalSpent > totalLimit && totalLimit > 0;
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Header */}
+      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
         <View style={styles.headerLeft}>
-          <HeaderTag label={`${currentMonthLabel} BUDGET POOL`} />
-          <Text style={styles.title}>Category Budgets</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>Category Budgets</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{currentMonthLabel}</Text>
         </View>
+
         <TouchableOpacity
-          style={styles.addButton}
+          style={[styles.addButton, { backgroundColor: colors.brandPrimary }]}
           onPress={() => router.push('/modal/budget-form')}
           activeOpacity={0.8}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityLabel="Add new budget"
           accessibilityRole="button"
         >
-          <Plus size={14} color={colors.textInverse} strokeWidth={2.5} />
-          <Text style={styles.addButtonText}>ADD BUDGET</Text>
+          <Plus size={14} color={colors.brandPrimaryText} strokeWidth={2.5} />
+          <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>Add Budget</Text>
         </TouchableOpacity>
       </View>
-      <View style={styles.headerRule} />
+
+      <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
 
       {isLoading && !overview ? (
-        <LoadingState message="LOADING BUDGETS" />
+        <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>
+          <Skeleton.Card height={120} style={{ marginBottom: 16 }} />
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
+        </View>
       ) : isError && !overview ? (
         <ErrorState
-          message={getErrorMessage(error, 'Could not load budgets.')}
+          message={getErrorMessage(error, 'Could not load your budgets.')}
           onRetry={() => refetch()}
         />
       ) : (
@@ -76,6 +95,7 @@ export default function BudgetsScreen() {
           data={categories}
           keyExtractor={(item) => item.id ?? `budget-${item.category_id}`}
           contentContainerStyle={styles.listContent}
+          initialNumToRender={10}
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}
@@ -89,163 +109,227 @@ export default function BudgetsScreen() {
               <Card style={styles.summaryCard}>
                 <View style={styles.summaryTopRow}>
                   <View style={styles.summaryTitleGroup}>
-                    <Wallet size={14} color={colors.primary} />
-                    <Text style={styles.summaryTitle}>TOTAL POOL BURN</Text>
+                    <Wallet size={15} color={colors.textSecondary} />
+                    <Text style={[styles.summaryTitle, { color: colors.textSecondary }]}>
+                      Total Monthly Burn
+                    </Text>
                   </View>
-                  <View style={[styles.summaryBadge, { borderColor: isOverallOver ? `${colors.danger}60` : `${colors.primary}60`, backgroundColor: isOverallOver ? `${colors.danger}15` : `${colors.primary}15` }]}>
-                    <Text style={[styles.summaryBadgeText, { color: isOverallOver ? colors.danger : colors.primary }]}>
-                      {overallPercentage}% USED
+                  <View
+                    style={[
+                      styles.summaryBadge,
+                      {
+                        backgroundColor: isOverallOver ? colors.expenseMuted : colors.incomeMuted,
+                        borderColor: isOverallOver ? colors.danger : colors.primary,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.summaryBadgeText,
+                        { color: isOverallOver ? colors.danger : colors.primary },
+                      ]}
+                    >
+                      {overallPercentage}% Used
                     </Text>
                   </View>
                 </View>
 
-                <View style={styles.poolTrack}>
-                  <View
-                    style={[
-                      styles.poolFill,
-                      {
-                        width: `${overallPercentage}%`,
-                        backgroundColor: isOverallOver ? colors.danger : colors.primary,
-                      },
-                    ]}
-                  />
-                </View>
+                <Progress
+                  value={totalSpent}
+                  max={totalLimit}
+                  tone="auto"
+                  height={6}
+                  style={{ marginVertical: 12 }}
+                />
 
                 <View style={styles.summaryMetricsGrid}>
                   <View style={styles.metricCol}>
-                    <Text style={styles.metricLabel}>TOTAL SPENT</Text>
-                    <Text style={[styles.metricValue, { color: isOverallOver ? colors.danger : colors.textPrimary }]}>{formatCurrency(totalSpent)}</Text>
+                    <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Total Spent</Text>
+                    <MoneyText
+                      value={totalSpent}
+                      currency={currency}
+                      variant="md"
+                      tone={isOverallOver ? 'expense' : 'neutral'}
+                    />
                   </View>
-                  <View style={styles.metricDivider} />
+                  <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
                   <View style={styles.metricCol}>
-                    <Text style={styles.metricLabel}>BUDGET POOL</Text>
-                    <Text style={styles.metricValue}>{formatCurrency(totalLimit)}</Text>
+                    <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Budget Pool</Text>
+                    <MoneyText
+                      value={totalLimit}
+                      currency={currency}
+                      variant="md"
+                      tone="neutral"
+                    />
                   </View>
-                  <View style={styles.metricDivider} />
+                  <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
                   <View style={styles.metricCol}>
-                    <Text style={styles.metricLabel}>REMAINING</Text>
-                    <Text style={[styles.metricValue, { color: colors.primary }]}>{formatCurrency(totalRemaining)}</Text>
+                    <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Remaining</Text>
+                    <MoneyText
+                      value={totalRemaining}
+                      currency={currency}
+                      variant="md"
+                      tone={totalRemaining === 0 ? 'expense' : 'income'}
+                    />
                   </View>
                 </View>
               </Card>
             ) : null
           }
-          renderItem={({ item }) => {
-            const percentage = item.percentage ?? 0;
-            const isOver = item.status === 'exceeded';
-            const isWarning = item.status === 'warning';
-
+          renderItem={({ item, index }) => {
             const spent = Number(item.spent_amount ?? 0);
             const limit = Number(item.budget_amount ?? 0);
-            const remaining = Math.max(0, limit - spent);
-
-            const progressColor = isOver
-              ? colors.danger
-              : isWarning
-              ? colors.warning
-              : colors.primary;
-
-            const statusLabel = isOver
-              ? `OVER (${Math.round(percentage)}%)`
-              : isWarning
-              ? `WARN (${Math.round(percentage)}%)`
-              : `${Math.round(percentage)}%`;
+            const hasBudget = limit > 0;
+            const isExplicitZero = item.id != null && limit === 0;
+            const isUnbudgeted = item.status === 'unbudgeted' || (!item.id && limit === 0);
+            const isOver = hasBudget ? spent > limit : isExplicitZero ? spent > 0 : false;
+            const pct = hasBudget ? Math.round((spent / limit) * 100) : 0;
+            const remaining = hasBudget ? Math.max(0, limit - spent) : 0;
+            const isLast = index === categories.length - 1;
 
             return (
               <TouchableOpacity
-                activeOpacity={0.75}
+                style={[
+                  styles.budgetItemRow,
+                  {
+                    backgroundColor: colors.surface,
+                    borderBottomColor: colors.borderSubtle,
+                  },
+                  isLast && { borderBottomWidth: 0 },
+                ]}
                 onPress={() =>
                   router.push({
                     pathname: '/modal/budget-form',
-                    params: {
-                      id: item.id || '',
-                      categoryId: item.category_id || '',
-                      categoryName: item.category_name || '',
-                      amount: String(item.budget_amount ?? ''),
-                    },
+                    params: { id: item.id || '', category_id: item.category_id || '' },
                   })
                 }
+                activeOpacity={0.7}
                 accessibilityRole="button"
-                accessibilityLabel={`Budget ${item.category_name || 'category'}, ${statusLabel}`}
-                accessibilityHint="Opens budget editor"
+                accessibilityLabel={`${item.category_name || 'Category'} budget: ${
+                  hasBudget
+                    ? `${spent} of ${limit}, ${isOver ? 'over budget' : `${remaining} remaining`}`
+                    : isUnbudgeted
+                    ? `Unbudgeted, ${spent} spent`
+                    : `$0 budget, ${spent} spent`
+                }`}
+                accessibilityHint="Tap to edit budget"
               >
-                <Card style={[styles.budgetCard, isOver ? styles.budgetCardOver : null]}>
-                  <View style={styles.titleRow}>
-                    <Text style={styles.categoryName} numberOfLines={1}>
+                {/* Header Row: Category & Amounts */}
+                <View style={styles.budgetHeader}>
+                  <View style={styles.categoryInfo}>
+                    {item.category_color ? (
+                      <View style={[styles.colorDot, { backgroundColor: item.category_color }]} />
+                    ) : null}
+                    <Text style={[styles.categoryName, { color: colors.textPrimary }]} numberOfLines={1}>
                       {item.category_name || 'Category'}
                     </Text>
+                  </View>
 
-                    <View style={styles.statusGroup}>
-                      <View
-                        style={[
-                          styles.statusBadge,
-                          {
-                            borderColor: isOver ? colors.danger : isWarning ? colors.warning : `${colors.primary}60`,
-                            backgroundColor: isOver ? `${colors.danger}15` : isWarning ? `${colors.warning}15` : `${colors.primary}12`,
-                          },
-                        ]}
-                      >
-                        {isOver ? (
-                          <AlertCircle size={10} color={colors.danger} style={{ marginRight: 3 }} />
-                        ) : (
-                          <CheckCircle2 size={10} color={progressColor} style={{ marginRight: 3 }} />
-                        )}
-                        <Text style={[styles.statusText, { color: progressColor }]}>
-                          {statusLabel}
+                  <View style={styles.budgetAmounts}>
+                    {hasBudget ? (
+                      <View style={styles.amountGroup}>
+                        <MoneyText
+                          value={spent}
+                          currency={currency}
+                          variant="md"
+                          tone={isOver ? 'expense' : 'neutral'}
+                        />
+                        <Text style={[styles.limitText, { color: colors.textMuted }]}>
+                          {' of '}
+                          <MoneyText value={limit} currency={currency} variant="sm" tone="muted" />
                         </Text>
                       </View>
-
-                      <View style={styles.editBtn} accessible={false}>
-                        <Edit2 size={12} color={colors.textSecondary} />
+                    ) : isExplicitZero ? (
+                      <View style={styles.amountGroup}>
+                        <MoneyText
+                          value={spent}
+                          currency={currency}
+                          variant="md"
+                          tone={spent > 0 ? 'expense' : 'neutral'}
+                        />
+                        <Text style={[styles.limitText, { color: colors.textMuted }]}>
+                          {' ($0 limit)'}
+                        </Text>
                       </View>
-                    </View>
+                    ) : (
+                      <View style={styles.amountGroup}>
+                        <MoneyText
+                          value={spent}
+                          currency={currency}
+                          variant="md"
+                          tone="neutral"
+                        />
+                        <Text style={[styles.limitText, { color: colors.textMuted }]}>
+                          {' spent'}
+                        </Text>
+                      </View>
+                    )}
                   </View>
+                </View>
 
-                  <View style={styles.progressBarBackground}>
-                    <View
-                      style={[
-                        styles.progressBarFill,
-                        {
-                          width: `${Math.min(percentage, 100)}%`,
-                          backgroundColor: progressColor,
-                        },
-                      ]}
-                    />
-                  </View>
+                {/* Progress bar only for categories with actual budget limits */}
+                {hasBudget ? (
+                  <Progress
+                    value={spent}
+                    max={limit}
+                    tone="auto"
+                    height={4}
+                    style={{ marginTop: 8, marginBottom: 2 }}
+                  />
+                ) : null}
 
-                  <View style={styles.amountsRow}>
-                    <Text style={styles.amountText}>
-                      <Text style={{ color: colors.textMuted }}>SPENT: </Text>
-                      <Text style={{ color: isOver ? colors.danger : colors.textPrimary, fontWeight: '700' }}>
-                        {formatCurrency(spent)}
+                {/* Footer Status Row */}
+                <View style={[styles.budgetFooter, !hasBudget && { marginTop: 4 }]}>
+                  {hasBudget ? (
+                    <>
+                      <View style={styles.footerLeft}>
+                        {isOver ? (
+                          <View style={styles.statusGroup}>
+                            <AlertCircle size={12} color={colors.danger} />
+                            <Text style={[styles.overText, { color: colors.danger }]}>
+                              Over by <MoneyText value={spent - limit} currency={currency} variant="tiny" tone="expense" />
+                            </Text>
+                          </View>
+                        ) : (
+                          <View style={styles.statusGroup}>
+                            <CheckCircle2 size={12} color={colors.income} />
+                            <Text style={[styles.safeText, { color: colors.textSecondary }]}>
+                              <MoneyText value={remaining} currency={currency} variant="tiny" tone="income" /> remaining
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                      <Text style={[styles.pctLabel, { color: isOver ? colors.danger : colors.textSecondary }]}>
+                        {pct}%
                       </Text>
-                      <Text style={{ color: colors.textMuted }}> / {formatCurrency(limit)}</Text>
-                    </Text>
-
-                    <Text style={styles.remainingText}>
-                      {isOver ? (
-                        <Text style={{ color: colors.danger, fontWeight: '700' }}>+{formatCurrency(spent - limit)} OVER</Text>
-                      ) : (
-                        <Text style={{ color: colors.primary, fontWeight: '700' }}>{formatCurrency(remaining)} LEFT</Text>
-                      )}
-                    </Text>
-                  </View>
-                </Card>
+                    </>
+                  ) : isExplicitZero ? (
+                    <>
+                      <Text style={{ color: spent > 0 ? colors.danger : colors.textSecondary, fontSize: 11 }}>
+                        {spent > 0 ? 'Exceeded zero budget limit' : 'On track ($0 limit)'}
+                      </Text>
+                      <Text style={{ color: colors.textSecondary, fontSize: 11 }}>Edit →</Text>
+                    </>
+                  ) : (
+                    <>
+                      <Text style={{ color: colors.textMuted, fontSize: 11 }}>Unbudgeted</Text>
+                      <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '500' }}>
+                        Set limit →
+                      </Text>
+                    </>
+                  )}
+                </View>
               </TouchableOpacity>
             );
           }}
           ListEmptyComponent={
             <EmptyState
-              title={`NO BUDGETS FOR ${monthNames[currentMonth - 1]}`}
-              message="Set category limits to track monthly spending thresholds."
-              actionText="SET CATEGORY BUDGET"
+              title="No budgets configured"
+              message={`You haven't set any spending limits for ${currentMonthLabel}. Create category budgets to track and cap your outflow.`}
+              actionText="Create Budget"
               onAction={() => router.push('/modal/budget-form')}
             />
           }
-          removeClippedSubviews={Platform.OS !== 'web'}
-          initialNumToRender={12}
-          maxToRenderPerBatch={15}
-          windowSize={7}
         />
       )}
     </View>
@@ -255,67 +339,56 @@ export default function BudgetsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     paddingHorizontal: 16,
     paddingBottom: 12,
   },
-  headerRule: {
-    height: 2,
-    backgroundColor: colors.borderStrong,
-  },
   headerLeft: {
-    flex: 1,
-  },
-  headerSubtitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
-    color: colors.textMuted,
-    marginBottom: 2,
+    gap: 2,
   },
   title: {
     ...typography.display.lg,
     fontSize: 22,
-    color: colors.textPrimary,
+    fontWeight: '700',
+  },
+  subtitle: {
+    ...typography.body.sm,
+    fontSize: 12,
   },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: colors.primary,
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: colors.primaryDark,
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 6,
+    minHeight: 38,
   },
   addButtonText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.textInverse,
+    fontFamily: typography.sans,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  headerRule: {
+    height: 1,
   },
   listContent: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 12,
     paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
   },
   summaryCard: {
-    padding: 12,
-    marginBottom: 12,
-  },
-  budgetRow: {
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderStrong,
+    marginBottom: 16,
+    padding: 16,
   },
   summaryTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
   },
   summaryTitleGroup: {
     flexDirection: 'row',
@@ -323,132 +396,113 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   summaryTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.textPrimary,
+    ...typography.body.md,
+    fontSize: 13,
+    fontWeight: '500',
   },
   summaryBadge: {
-    paddingHorizontal: 7,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 2,
+    borderRadius: 4,
     borderWidth: 1,
   },
   summaryBadgeText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  poolTrack: {
-    height: 6,
-    backgroundColor: colors.background,
-    borderRadius: 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    overflow: 'hidden',
-    marginBottom: 10,
-  },
-  poolFill: {
-    height: '100%',
-    borderRadius: 1,
+    ...typography.tabular.sm,
+    fontSize: 11,
+    fontWeight: '600',
   },
   summaryMetricsGrid: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 2,
+    alignItems: 'center',
+    marginTop: 6,
   },
   metricCol: {
     flex: 1,
     alignItems: 'center',
+    gap: 2,
   },
   metricDivider: {
     width: 1,
-    height: 22,
-    backgroundColor: colors.borderStrong,
+    height: 24,
   },
   metricLabel: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8.5,
-    color: colors.textMuted,
-    marginBottom: 2,
+    ...typography.body.sm,
+    fontSize: 11,
   },
-  metricValue: {
-    ...typography.monoPrimary.sm,
-    fontSize: 11.5,
-    color: colors.textPrimary,
-    fontWeight: '700',
+  budgetItemRow: {
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    borderBottomWidth: 1,
+    minHeight: 56,
   },
-  budgetCard: {
-    marginBottom: 10,
-    padding: 12,
+  colorDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: 8,
   },
-  budgetCardOver: {
-    borderColor: colors.danger,
+  amountGroup: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 2,
   },
-  titleRow: {
+  budgetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  categoryInfo: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  categoryName: {
+    ...typography.body.bold,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  categoryMeta: {
+    ...typography.body.sm,
+    fontSize: 11,
+  },
+  budgetAmounts: {
+    alignItems: 'flex-end',
+    gap: 1,
+  },
+  limitText: {
+    ...typography.body.sm,
+    fontSize: 11,
+  },
+  budgetFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginTop: 8,
   },
-  categoryName: {
-    ...typography.heading.card,
-    color: colors.textPrimary,
-    flex: 1,
-    paddingRight: 8,
+  footerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   statusGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
   },
-  statusBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 2,
-    borderWidth: 1,
+  safeText: {
+    ...typography.body.sm,
+    fontSize: 11,
   },
-  statusText: {
-    ...typography.monoPrimary.tiny,
+  overText: {
+    ...typography.body.sm,
+    fontSize: 11,
+    fontWeight: '600',
   },
-  editBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  progressBarBackground: {
-    height: 6,
-    borderRadius: 2,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    overflow: 'hidden',
-    marginBottom: 6,
-  },
-  progressBarFill: {
-    height: '100%',
-    borderRadius: 1,
-  },
-  amountsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  amountText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-  },
-  remainingText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
+  pctLabel: {
+    ...typography.tabular.sm,
+    fontSize: 11,
+    fontWeight: '600',
   },
 });
-
-

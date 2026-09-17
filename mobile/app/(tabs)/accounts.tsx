@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -6,190 +6,133 @@ import {
   TouchableOpacity,
   RefreshControl,
   StyleSheet,
-  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Landmark, CreditCard, PiggyBank, Briefcase, Plus, Edit2, Trash2, Wallet, ArrowLeftRight, RotateCcw } from 'lucide-react-native';
-import { useAccounts, useDeleteAccount, useTrashedAccounts, useRestoreAccount } from '../../src/api/hooks/useAccounts';
+import { Plus, ArrowLeftRight, Wallet } from 'lucide-react-native';
+import { useAccounts, useTrashedAccounts } from '../../src/api/hooks/useAccounts';
 import type { Account } from '../../src/api/client';
 import { Card } from '../../src/components/ui/Card';
-import { HeaderTag } from '../../src/components/ui/HeaderTag';
+import { AccountRow } from '../../src/components/ui/AccountRow';
+import { MoneyText } from '../../src/components/ui/MoneyText';
+import { SegmentedControl } from '../../src/components/ui/SegmentedControl';
 import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
-import { colors } from '../../src/theme/colors';
+import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 import { useCurrency } from '../../src/hooks/useCurrency';
-import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+
+type AccountFilter = 'all' | 'bank' | 'wallet' | 'cash' | 'credit_card' | 'trashed';
 
 export default function AccountsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { format, resolveCurrency } = useCurrency();
-  const [selectedFilter, setSelectedFilter] = useState<string>('all');
+  const { colors } = useTheme();
+  const { currency } = useCurrency();
+  const [selectedFilter, setSelectedFilter] = useState<AccountFilter>('all');
+
   const { data, isLoading, isError, error, refetch, isRefetching } = useAccounts();
-  const deleteMutation = useDeleteAccount();
-  const restoreMutation = useRestoreAccount();
   const isTrashedView = selectedFilter === 'trashed';
-  const { data: trashedAccounts = [], isLoading: isTrashedLoading, refetch: refetchTrashed } = useTrashedAccounts(isTrashedView);
+  const {
+    data: trashedAccounts = [],
+    isLoading: isTrashedLoading,
+    refetch: refetchTrashed,
+  } = useTrashedAccounts(isTrashedView);
 
-  const accounts = Array.isArray(data?.accounts) ? data.accounts : [];
+  const accounts = useMemo(() => (Array.isArray(data?.accounts) ? data.accounts : []), [data?.accounts]);
 
-  // Filter accounts by type if filter active
-  const filteredAccounts = isTrashedView
-    ? []
-    : selectedFilter === 'all'
-    ? accounts
-    : accounts.filter((a) => a.type === selectedFilter);
+  const filteredAccounts = useMemo(() => {
+    if (isTrashedView) return trashedAccounts;
+    if (selectedFilter === 'all') return accounts;
+    return accounts.filter((a) => a.type === selectedFilter);
+  }, [isTrashedView, selectedFilter, accounts, trashedAccounts]);
 
-  // Total balance sum
-  const totalBalance = accounts.reduce((sum, a) => sum + Number(a.balance || 0), 0);
+  const totalBalance = useMemo(
+    () => accounts.reduce((sum, a) => sum + Number(a.balance || 0), 0),
+    [accounts]
+  );
 
-  // Category totals for asset distribution
-  const bankTotal = accounts.filter((a) => a.type === 'bank').reduce((sum, a) => sum + Number(a.balance || 0), 0);
-  const walletTotal = accounts.filter((a) => a.type === 'wallet').reduce((sum, a) => sum + Number(a.balance || 0), 0);
-  const cashTotal = accounts.filter((a) => a.type === 'cash').reduce((sum, a) => sum + Number(a.balance || 0), 0);
+  const bankTotal = useMemo(
+    () => accounts.filter((a) => a.type === 'bank').reduce((sum, a) => sum + Number(a.balance || 0), 0),
+    [accounts]
+  );
+  const walletTotal = useMemo(
+    () => accounts.filter((a) => a.type === 'wallet').reduce((sum, a) => sum + Number(a.balance || 0), 0),
+    [accounts]
+  );
+  const cashTotal = useMemo(
+    () => accounts.filter((a) => a.type === 'cash').reduce((sum, a) => sum + Number(a.balance || 0), 0),
+    [accounts]
+  );
 
   const filterTabs = [
-    { label: 'ALL', value: 'all' },
-    { label: 'BANK', value: 'bank' },
-    { label: 'WALLET', value: 'wallet' },
-    { label: 'CASH', value: 'cash' },
-    { label: 'CREDIT CARD', value: 'credit_card' },
-    { label: 'TRASHED', value: 'trashed' },
+    { label: 'All', value: 'all' as AccountFilter },
+    { label: 'Bank', value: 'bank' as AccountFilter },
+    { label: 'Wallet', value: 'wallet' as AccountFilter },
+    { label: 'Cash', value: 'cash' as AccountFilter },
+    { label: 'Cards', value: 'credit_card' as AccountFilter },
+    { label: 'Trash', value: 'trashed' as AccountFilter },
   ];
 
-  const getAccountIcon = (type?: string) => {
-    switch (type) {
-      case 'bank':
-        return <Landmark size={14} color={colors.primary} />;
-      case 'wallet':
-        return <PiggyBank size={14} color={colors.secondary} />;
-      case 'credit_card':
-        return <CreditCard size={14} color={colors.danger} />;
-      case 'cash':
-        return <Briefcase size={14} color={colors.textPrimary} />;
-      default:
-        return <Landmark size={14} color={colors.textPrimary} />;
-    }
-  };
-
-  const handleDelete = (id?: string, name?: string) => {
-    if (!id) return;
-    useToastStore.getState().showConfirm({
-      title: 'Delete Account',
-      message: `Are you sure you want to delete "${name || 'this account'}"? Historical transactions will remain preserved.`,
-      confirmText: 'DELETE',
-      isDestructive: true,
-      onConfirm: () =>
-        deleteMutation.mutate(id, {
-          onSuccess: () => {
-            useToastStore.getState().showToast({
-              type: 'success',
-              title: 'Account Deleted',
-              message: `"${name || 'Account'}" was moved to trash.`,
-            });
-          },
-          onError: (err: unknown) => {
-            useToastStore.getState().showToast({
-              type: 'error',
-              title: 'Delete Failed',
-              message: getErrorMessage(err, 'Failed to delete account.'),
-            });
-          },
-        }),
-    });
-  };
-
-  const handleRestore = (id?: string, name?: string) => {
-    if (!id) return;
-    useToastStore.getState().showConfirm({
-      title: 'Restore Account',
-      message: `Restore "${name || 'this account'}" to your portfolio?`,
-      confirmText: 'RESTORE',
-      isDestructive: false,
-      onConfirm: () =>
-        restoreMutation.mutate(id, {
-          onSuccess: () => {
-            refetchTrashed();
-            useToastStore.getState().showToast({
-              type: 'success',
-              title: 'Restored',
-              message: `"${name || 'Account'}" is back in your portfolio.`,
-            });
-          },
-          onError: (e: unknown) =>
-            useToastStore.getState().showToast({
-              type: 'error',
-              title: 'Restore Failed',
-              message: getErrorMessage(e, 'Failed to restore account.'),
-            }),
-        }),
-    });
-  };
-
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
         <View style={styles.headerTopRow}>
           <View>
-            <HeaderTag label="ACCOUNTS" />
-            <Text style={styles.title}>Accounts</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Accounts</Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+              Balance Sheet & Holdings
+            </Text>
           </View>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
+
+          <View style={styles.headerActions}>
             <TouchableOpacity
-              style={styles.transferButton}
+              style={[
+                styles.actionBtnSecondary,
+                { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+              ]}
               onPress={() => router.push('/modal/account-transfer')}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Transfer funds between accounts"
             >
               <ArrowLeftRight size={13} color={colors.textPrimary} />
-              <Text style={styles.transferButtonText}>TRANSFER</Text>
+              <Text style={[styles.actionBtnSecondaryText, { color: colors.textPrimary }]}>
+                Transfer
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.addButton}
+              style={[styles.actionBtnPrimary, { backgroundColor: colors.brandPrimary }]}
               onPress={() => router.push('/modal/account-form')}
               activeOpacity={0.8}
-              accessibilityLabel="Add new account"
               accessibilityRole="button"
+              accessibilityLabel="Add new account"
             >
               <Plus size={14} color={colors.brandPrimaryText} strokeWidth={2.5} />
-              <Text style={styles.addButtonText}>ADD</Text>
+              <Text style={[styles.actionBtnPrimaryText, { color: colors.brandPrimaryText }]}>
+                Add
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* Filter tabs */}
-        <View style={styles.filterRow}>
-          {filterTabs.map((tab) => (
-            <TouchableOpacity
-              key={tab.value}
-              style={[
-                styles.filterPill,
-                selectedFilter === tab.value ? styles.filterPillActive : null,
-              ]}
-              onPress={() => setSelectedFilter(tab.value)}
-            >
-              <Text
-                style={[
-                  styles.filterPillText,
-                  selectedFilter === tab.value ? styles.filterPillTextActive : null,
-                ]}
-              >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+        {/* Filter Segment Tabs */}
+        <View style={styles.filterContainer}>
+          <SegmentedControl
+            tabs={filterTabs}
+            activeTab={selectedFilter}
+            onChange={(tab) => setSelectedFilter(tab as AccountFilter)}
+          />
         </View>
       </View>
 
-      {/* Subtle bottom rule */}
-      <View style={styles.headerRule} />
+      <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
 
       {isLoading && !data ? (
-        <LoadingState message="LOADING ACCOUNTS" />
+        <LoadingState message="Loading accounts..." />
       ) : isError && !data ? (
         <ErrorState
           message={getErrorMessage(error, 'Could not load your accounts.')}
@@ -197,226 +140,110 @@ export default function AccountsScreen() {
         />
       ) : (
         <FlatList
-          data={isTrashedView ? trashedAccounts : filteredAccounts}
+          data={filteredAccounts}
           keyExtractor={(item: Account, idx: number) => item.id ?? `account-${idx}`}
           contentContainerStyle={styles.listContent}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={5}
           refreshControl={
             <RefreshControl
               refreshing={isTrashedView ? isTrashedLoading : isRefetching}
               onRefresh={isTrashedView ? refetchTrashed : refetch}
-              tintColor={colors.brandPrimary}
-              colors={[colors.brandPrimary]}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
             />
           }
           ListHeaderComponent={
-            <Card style={styles.summaryCard}>
-              <View style={styles.summaryTopRow}>
-                <View style={styles.summaryTitleGroup}>
-                  <Wallet size={14} color={colors.textSecondary} />
-                  <Text style={styles.summaryTitle}>PORTFOLIO SUMMARY</Text>
-                </View>
-                <View style={[styles.summaryBadge, { borderColor: totalBalance >= 0 ? 'rgba(16,185,129,0.3)' : 'rgba(244,63,94,0.3)', backgroundColor: totalBalance >= 0 ? colors.incomeMuted : colors.expenseMuted }]}>
-                  <Text style={[styles.summaryBadgeText, { color: totalBalance >= 0 ? colors.income : colors.expense }]}>
-                    {format(totalBalance)}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.summaryMetricsGrid}>
-                <View style={styles.metricCol}>
-                  <Text style={styles.metricLabel}>TOTAL PORTFOLIO ASSETS</Text>
-                  <Text style={[styles.metricValue, { color: totalBalance >= 0 ? colors.income : colors.expense }]}>{format(totalBalance)}</Text>
-                </View>
-                <View style={styles.metricDivider} />
-                <View style={styles.metricCol}>
-                  <Text style={styles.metricLabel}>ACTIVE ACCOUNTS</Text>
-                  <Text style={styles.metricValue}>{accounts.length}</Text>
-                </View>
-              </View>
-
-              {accounts.length > 0 && (
-                <View style={styles.distributionBox}>
-                  <Text style={styles.distributionLabel}>ASSET ALLOCATION DISTRIBUTIONS</Text>
-                  <View style={styles.distributionTrack}>
-                    {bankTotal > 0 && <View style={{ flex: Math.max(1, bankTotal), backgroundColor: colors.primary, height: '100%' }} />}
-                    {walletTotal > 0 && <View style={{ flex: Math.max(1, walletTotal), backgroundColor: colors.secondary, height: '100%' }} />}
-                    {cashTotal > 0 && <View style={{ flex: Math.max(1, cashTotal), backgroundColor: colors.textPrimary, height: '100%' }} />}
-                  </View>
-
-                  <View style={styles.distributionLegend}>
-                    <Text style={styles.legendItem}>
-                      <Text style={{ color: colors.primary }}>■</Text> BANK ({format(bankTotal)})
-                    </Text>
-                    <Text style={styles.legendItem}>
-                      <Text style={{ color: colors.secondary }}>■</Text> WALLET ({format(walletTotal)})
-                    </Text>
-                    <Text style={styles.legendItem}>
-                      <Text style={{ color: colors.textPrimary }}>■</Text> CASH ({format(cashTotal)})
+            !isTrashedView ? (
+              <Card style={styles.summaryCard}>
+                <View style={styles.summaryTopRow}>
+                  <View style={styles.summaryTitleGroup}>
+                    <Wallet size={15} color={colors.textSecondary} />
+                    <Text style={[styles.summaryTitle, { color: colors.textSecondary }]}>
+                      Total Portfolio Balance
                     </Text>
                   </View>
+                  <MoneyText
+                    value={totalBalance}
+                    currency={currency}
+                    variant="lg"
+                    tone={totalBalance < 0 ? 'expense' : 'neutral'}
+                  />
                 </View>
-              )}
-            </Card>
-          }
-          renderItem={({ item, index }: { item: Account; index: number }) => {
-            const list = (isTrashedView ? trashedAccounts : filteredAccounts) as Account[];
-            const first = index === 0;
-            const last = index === list.length - 1;
-            return (
-              <View
-                style={[
-                  styles.ledgerRow,
-                  first && styles.ledgerRowFirst,
-                  last && styles.ledgerRowLast,
-                ]}
-              >
-                {isTrashedView ? (
-                  <View style={[styles.row, last && { borderBottomWidth: 0 }]}>
-                    <View
-                      style={[
-                        styles.iconMark,
-                        { backgroundColor: `${colors.primary}20` },
-                      ]}
-                    >
-                      {getAccountIcon(item.type)}
+
+                {accounts.length > 0 ? (
+                  <View style={styles.distributionBox}>
+                    <View style={styles.distributionTrack}>
+                      {bankTotal > 0 && (
+                        <View
+                          style={{
+                            flex: Math.max(1, bankTotal),
+                            backgroundColor: colors.primary,
+                            height: '100%',
+                          }}
+                        />
+                      )}
+                      {walletTotal > 0 && (
+                        <View
+                          style={{
+                            flex: Math.max(1, walletTotal),
+                            backgroundColor: colors.secondary,
+                            height: '100%',
+                          }}
+                        />
+                      )}
+                      {cashTotal > 0 && (
+                        <View
+                          style={{
+                            flex: Math.max(1, cashTotal),
+                            backgroundColor: colors.textPrimary,
+                            height: '100%',
+                          }}
+                        />
+                      )}
                     </View>
 
-                    <View style={styles.details}>
-                      <View style={styles.titleRow}>
-                        <Text style={styles.accountName} numberOfLines={1}>
-                          {item.name}
-                        </Text>
-                      </View>
-                      <Text style={styles.institutionName} numberOfLines={1}>
-                        {item.provider || item.type?.toUpperCase()}
+                    <View style={styles.distributionLegend}>
+                      <Text style={[styles.legendItem, { color: colors.textMuted }]}>
+                        <Text style={{ color: colors.primary }}>■</Text> Bank
+                      </Text>
+                      <Text style={[styles.legendItem, { color: colors.textMuted }]}>
+                        <Text style={{ color: colors.secondary }}>■</Text> Wallet
+                      </Text>
+                      <Text style={[styles.legendItem, { color: colors.textMuted }]}>
+                        <Text style={{ color: colors.textPrimary }}>■</Text> Cash
                       </Text>
                     </View>
-
-                    <View style={styles.rightGroup}>
-                      <TouchableOpacity
-                        style={styles.restoreButton}
-                        onPress={() => handleRestore(item.id, item.name)}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Restore ${item.name ?? 'account'}`}
-                      >
-                        <RotateCcw size={12} color={colors.primary} />
-                        <Text style={styles.restoreButtonText}>RESTORE</Text>
-                      </TouchableOpacity>
-                    </View>
                   </View>
-                ) : (
-                  <View style={[styles.row, last && { borderBottomWidth: 0 }]}>
-                    <TouchableOpacity
-                      style={styles.mainPressable}
-                      activeOpacity={0.75}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/modal/account-detail',
-                          params: { id: item.id },
-                        })
-                      }
-                      accessibilityRole="button"
-                      accessibilityLabel={`Account ${item.name ?? ''}`}
-                      accessibilityHint="Opens account details"
-                    >
-                      <View
-                        style={[
-                          styles.iconMark,
-                          { backgroundColor: `${colors.primary}20` },
-                        ]}
-                        accessible={false}
-                      >
-                        {getAccountIcon(item.type)}
-                      </View>
-
-                      <View style={styles.details}>
-                        <View style={styles.titleRow}>
-                          <Text style={styles.accountName} numberOfLines={1}>
-                            {item.name}
-                          </Text>
-                          {item.is_active === false && (
-                            <View style={styles.inactiveBadge}>
-                              <Text style={styles.inactiveBadgeText}>INACTIVE</Text>
-                            </View>
-                          )}
-                        </View>
-                        <Text style={styles.institutionName} numberOfLines={1}>
-                          {item.provider || item.type?.toUpperCase()}
-                          {item.account_number ? ` • **** ${String(item.account_number).slice(-4)}` : ''}
-                        </Text>
-                      </View>
-
-                      <View style={styles.rightInfo}>
-                        <Text
-                          style={[
-                            styles.balance,
-                            { color: (item.balance || 0) < 0 ? colors.danger : colors.textPrimary },
-                          ]}
-                        >
-                          {format(item.balance || 0, item.currency)}
-                        </Text>
-                        <Text style={styles.currencyTag}>{resolveCurrency(item.currency)}</Text>
-                      </View>
-                    </TouchableOpacity>
-
-                    <View style={styles.actions}>
-                      <TouchableOpacity
-                        style={styles.actionBtn}
-                        onPress={() => {
-                          router.push({
-                            pathname: '/modal/account-form',
-                            params: { id: item.id },
-                          });
-                        }}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Edit ${item.name ?? 'account'}`}
-                      >
-                        <Edit2 size={16} color={colors.textMuted} />
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.actionBtn, deleteMutation.isPending && { opacity: 0.5 }]}
-                        onPress={() => {
-                          handleDelete(item.id, item.name);
-                        }}
-                        disabled={deleteMutation.isPending}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Delete ${item.name ?? 'account'}`}
-                        accessibilityHint="Asks for confirmation"
-                      >
-                        <Trash2 size={16} color={colors.danger} />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                )}
-              </View>
-            );
-          }}
-          ListEmptyComponent={
-            isTrashedView ? (
-              <EmptyState
-                title="TRASH IS EMPTY"
-                message="Deleted accounts will appear here for restore."
-              />
-            ) : (
-              <EmptyState
-                title="NO ACCOUNTS FOUND"
-                message={
-                  selectedFilter === 'all'
-                    ? 'Add your bank, cash, or mobile wallet accounts to start tracking your finances.'
-                    : `No ${selectedFilter.replace('_', ' ')} accounts added yet.`
-                }
-                actionText="ADD FIRST ACCOUNT"
-                onAction={() => router.push('/modal/account-form')}
-              />
-            )
+                ) : null}
+              </Card>
+            ) : null
           }
-          removeClippedSubviews={Platform.OS !== 'web'}
-          initialNumToRender={12}
-          maxToRenderPerBatch={15}
-          windowSize={7}
+          renderItem={({ item, index }) => (
+            <AccountRow
+              account={item}
+              isLast={index === filteredAccounts.length - 1}
+              onPress={() => {
+                if (item.id) {
+                  router.push({ pathname: '/modal/account-detail', params: { id: item.id } });
+                }
+              }}
+              currency={currency}
+            />
+          )}
+          ListEmptyComponent={
+            <EmptyState
+              title={isTrashedView ? 'No trashed accounts' : 'No accounts found'}
+              message={
+                isTrashedView
+                  ? 'No deleted accounts in the trash bin.'
+                  : 'Tap Add above to link or create your first account.'
+              }
+              actionText={!isTrashedView ? 'Add Account' : undefined}
+              onAction={!isTrashedView ? () => router.push('/modal/account-form') : undefined}
+            />
+          }
         />
       )}
     </View>
@@ -424,105 +251,83 @@ export default function AccountsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-
-  // ── Header — Identical to Transactions screen ────────────────────
+  container: {
+    flex: 1,
+  },
   header: {
     paddingHorizontal: 16,
     paddingBottom: 12,
-    backgroundColor: colors.background,
-  },
-  headerRule: {
-    height: 2,
-    backgroundColor: colors.borderStrong,
   },
   headerTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     marginBottom: 12,
-  },
-  headerSubtitle: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-    marginBottom: 2,
   },
   title: {
     ...typography.display.lg,
     fontSize: 22,
-    color: colors.textPrimary,
-  },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: colors.brandPrimary,
-    borderRadius: 4,
-  },
-  addButtonText: {
-    ...typography.monoPrimary.label,
-    color: colors.brandPrimaryText,
-    fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 1.1,
   },
-  transferButton: {
+  subtitle: {
+    ...typography.body.sm,
+    fontSize: 12,
+    marginTop: 1,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  actionBtnPrimary: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: colors.surfaceElevated,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-  },
-  transferButtonText: {
-    ...typography.monoPrimary.label,
-    color: colors.textPrimary,
-    fontSize: 10,
-    letterSpacing: 1.1,
-  },
-
-  filterRow: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
-  filterPill: {
-    paddingHorizontal: 12,
-    minHeight: 38,
     justifyContent: 'center',
-    borderRadius: 4,
+    gap: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 6,
+    minHeight: 38,
+  },
+  actionBtnPrimaryText: {
+    fontFamily: typography.sans,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  actionBtnSecondary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    backgroundColor: colors.surface,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 6,
+    minHeight: 38,
   },
-  filterPillActive: {
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceElevated,
+  actionBtnSecondaryText: {
+    ...typography.body.sm,
+    fontSize: 12,
+    fontWeight: '500',
   },
-  filterPillText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.textMuted,
+  filterContainer: {
+    marginTop: 4,
   },
-  filterPillTextActive: {
-    color: colors.textPrimary,
-    fontWeight: '700',
+  headerRule: {
+    height: 1,
   },
-
-  listContent: { padding: 16, paddingBottom: TAB_SCROLL_PADDING_BOTTOM },
-
-  // ── Summary Card — Identical to Transactions page ────────────────
+  listContent: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
+  },
   summaryCard: {
+    marginBottom: 14,
     padding: 14,
-    marginBottom: 12,
-    borderRadius: 4,
   },
   summaryTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
   },
   summaryTitleGroup: {
     flexDirection: 'row',
@@ -530,206 +335,27 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   summaryTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.textSecondary,
-    letterSpacing: 0.8,
-  },
-  summaryBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-    borderWidth: 1,
-  },
-  summaryBadgeText: {
-    ...typography.tabular.sm,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  summaryMetricsGrid: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 4,
-  },
-  metricCol: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  metricDivider: {
-    width: 1,
-    height: 22,
-    backgroundColor: colors.borderSubtle,
-  },
-  metricLabel: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8.5,
-    color: colors.textMuted,
-    marginBottom: 2,
-    letterSpacing: 0.8,
-  },
-  metricValue: {
-    ...typography.tabular.md,
-    fontSize: 14,
-    color: colors.textPrimary,
-    fontWeight: '700',
-  },
-
-  ledgerRow: {
-    backgroundColor: colors.surface,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    borderColor: colors.borderSubtle,
-    paddingHorizontal: 12,
-    overflow: 'hidden',
-  },
-  ledgerRowFirst: {
-    borderTopWidth: 1,
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
-  },
-  ledgerRowLast: {
-    borderBottomWidth: 1,
-    borderBottomLeftRadius: 4,
-    borderBottomRightRadius: 4,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSubtle,
-    gap: 10,
-  },
-  mainPressable: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minWidth: 0,
-  },
-  iconMark: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  details: {
-    flex: 1,
-    gap: 3,
-    paddingRight: 4,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  accountName: {
-    ...typography.heading.card,
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
-  institutionName: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-    fontSize: 9,
-  },
-  inactiveBadge: {
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: 2,
-    backgroundColor: colors.surfaceElevated,
-  },
-  inactiveBadgeText: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8,
-    color: colors.textMuted,
-  },
-
-  rightGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  rightInfo: {
-    alignItems: 'flex-end',
-    gap: 2,
-  },
-  balance: {
-    ...typography.tabular.sm,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  currencyTag: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-    fontSize: 8,
-  },
-
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  actionBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    backgroundColor: colors.surfaceElevated,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  restoreButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: `${colors.primary}15`,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 2,
-    borderWidth: 1,
-    borderColor: `${colors.primary}60`,
-  },
-  restoreButtonText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.primary,
-    fontWeight: '800',
+    ...typography.body.md,
+    fontSize: 13,
+    fontWeight: '500',
   },
   distributionBox: {
-    marginTop: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderStrong,
-  },
-  distributionLabel: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8.5,
-    color: colors.textMuted,
-    marginBottom: 6,
+    marginTop: 12,
   },
   distributionTrack: {
-    height: 8,
-    backgroundColor: colors.background,
-    borderRadius: 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    overflow: 'hidden',
     flexDirection: 'row',
-    marginBottom: 6,
+    height: 6,
+    borderRadius: 3,
+    overflow: 'hidden',
   },
   distributionLegend: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+    justifyContent: 'flex-start',
+    gap: 16,
+    marginTop: 8,
   },
   legendItem: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8.5,
-    color: colors.textMuted,
+    ...typography.body.sm,
+    fontSize: 11,
   },
 });

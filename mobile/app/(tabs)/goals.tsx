@@ -1,29 +1,36 @@
-import React from "react";
+import React from 'react';
 import {
-  View, Text, FlatList, StyleSheet, Platform,
-  TouchableOpacity, RefreshControl,
-} from "react-native";
+  View,
+  Text,
+  FlatList,
+  StyleSheet,
+  Platform,
+  TouchableOpacity,
+  RefreshControl,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from "expo-router";
-import { Plus, Target } from "lucide-react-native";
-import { useGoals, useDeleteGoal } from "../../src/api/hooks/useGoals";
-import { GoalCard } from "../../src/components/goals/GoalCard";
-import { OfflineBanner } from "../../src/components/common/OfflineBanner";
-import { Card } from "../../src/components/ui/Card";
-import { HeaderTag } from "../../src/components/ui/HeaderTag";
-import { LoadingState, ErrorState, EmptyState } from "../../src/components/ui/QueryState";
-import { colors } from "../../src/theme/colors";
-import { typography } from "../../src/theme/typography";
-import { TAB_SCROLL_PADDING_BOTTOM } from "../../src/theme/layout";
-import { useCurrency } from "../../src/hooks/useCurrency";
-import { useToastStore } from "../../src/store/toastStore";
-import { getErrorMessage } from "../../src/utils/errorMessage";
-import type { Goal } from "../../src/api/client";
+import { useRouter } from 'expo-router';
+import { Plus, Target } from 'lucide-react-native';
+import { useGoals, useDeleteGoal } from '../../src/api/hooks/useGoals';
+import { GoalCard } from '../../src/components/goals/GoalCard';
+import { OfflineBanner } from '../../src/components/common/OfflineBanner';
+import { Card } from '../../src/components/ui/Card';
+import { MoneyText } from '../../src/components/ui/MoneyText';
+import { Progress } from '../../src/components/ui/Progress';
+import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
+import { useTheme } from '../../src/theme/useTheme';
+import { typography } from '../../src/theme/typography';
+import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
+import { useCurrency } from '../../src/hooks/useCurrency';
+import { useToastStore } from '../../src/store/toastStore';
+import { getErrorMessage } from '../../src/utils/errorMessage';
+import type { Goal } from '../../src/api/client';
 
 export default function GoalsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { format, currency } = useCurrency();
+  const { colors } = useTheme();
+  const { currency } = useCurrency();
   const { data: goals = [], isLoading, isError, error, refetch, isRefetching } = useGoals();
   const deleteMutation = useDeleteGoal();
 
@@ -40,31 +47,31 @@ export default function GoalsScreen() {
   const handleDelete = (goal: Goal) => {
     if (!goal.id) return;
     useToastStore.getState().showConfirm({
-      title: "Delete Goal",
-      message: "Are you sure you want to remove " + (goal.name ?? "this goal") + "?",
-      confirmText: "DELETE",
+      title: 'Delete Goal',
+      message: 'Are you sure you want to remove ' + (goal.name ?? 'this goal') + '?',
+      confirmText: 'Delete',
       isDestructive: true,
       onConfirm: () =>
         deleteMutation.mutate(goal.id!, {
           onSuccess: () => {
             useToastStore.getState().showToast({
-              type: "success",
-              title: "Goal Deleted",
+              type: 'success',
+              title: 'Goal Deleted',
               message: `"${goal.name || 'Goal'}" was deleted.`,
             });
           },
           onError: (e: unknown) =>
             useToastStore.getState().showToast({
-              type: "error",
-              title: "Delete Failed",
-              message: getErrorMessage(e, "Failed to delete goal."),
+              type: 'error',
+              title: 'Delete Failed',
+              message: getErrorMessage(e, 'Failed to delete goal.'),
             }),
         }),
     });
   };
 
   const handleEdit = (goal: Goal) => {
-    router.push({ pathname: "/modal/goal-form", params: { id: goal.id } });
+    router.push({ pathname: '/modal/goal-form', params: { id: goal.id } });
   };
 
   const handlePress = (goal: Goal) => {
@@ -72,32 +79,32 @@ export default function GoalsScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <OfflineBanner />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerLeft}>
-          <HeaderTag label="SAVINGS TARGETS" />
-          <Text style={styles.title}>Goal Trackers</Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Savings Targets</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>Goals</Text>
         </View>
         <TouchableOpacity
-          style={styles.addBtn}
-          onPress={() => router.push("/modal/goal-form")}
+          style={[styles.addBtn, { backgroundColor: colors.brandPrimary }]}
+          onPress={() => router.push('/modal/goal-form')}
           activeOpacity={0.8}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityLabel="Add new savings goal"
           accessibilityRole="button"
         >
-          <Plus size={14} color={colors.textInverse} strokeWidth={2.5} />
-          <Text style={styles.addBtnText}>ADD GOAL</Text>
+          <Plus size={14} color={colors.brandPrimaryText} strokeWidth={2.5} />
+          <Text style={[styles.addBtnText, { color: colors.brandPrimaryText }]}>New Goal</Text>
         </TouchableOpacity>
       </View>
-      <View style={styles.headerRule} />
+      <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
 
       {isLoading && goals.length === 0 ? (
-        <LoadingState message="LOADING GOALS" />
+        <LoadingState message="Loading goals..." />
       ) : isError && goals.length === 0 ? (
         <ErrorState
-          message={getErrorMessage(error, "Could not load your goals.")}
+          message={getErrorMessage(error, 'Could not load your goals.')}
           onRetry={() => refetch()}
         />
       ) : (
@@ -105,61 +112,80 @@ export default function GoalsScreen() {
           data={goals}
           keyExtractor={(goal) => goal.id ?? `goal-${goal.name}`}
           contentContainerStyle={styles.content}
-          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} tintColor={colors.primary} colors={[colors.primary]} />}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={refetch}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
           ListHeaderComponent={
             goals && goals.length > 0 ? (
-              <Card style={styles.summaryCard}>
+              <Card style={[styles.summaryCard, { borderColor: colors.borderSubtle }]}>
                 <View style={styles.summaryTopRow}>
                   <View style={styles.summaryTitleGroup}>
-                    <Target size={14} color={colors.primary} />
-                    <Text style={styles.summaryTitle}>TOTAL SAVINGS PROGRESS</Text>
+                    <Target size={15} color={colors.primary} />
+                    <Text style={[styles.summaryTitle, { color: colors.textPrimary }]}>
+                      Total Savings Progress
+                    </Text>
                   </View>
-                  <View style={[styles.summaryBadge, { borderColor: `${colors.primary}60`, backgroundColor: `${colors.primary}15` }]}>
+                  <View
+                    style={[
+                      styles.summaryBadge,
+                      { borderColor: `${colors.primary}40`, backgroundColor: `${colors.primary}15` },
+                    ]}
+                  >
                     <Text style={[styles.summaryBadgeText, { color: colors.primary }]}>
-                      {overallPct}% SAVED
+                      {overallPct}% Saved
                     </Text>
                   </View>
                 </View>
 
-                <View style={styles.poolTrack}>
-                  <View
-                    style={[
-                      styles.poolFill,
-                      {
-                        width: `${overallPct}%`,
-                      },
-                    ]}
-                  />
-                </View>
+                <Progress
+                  value={totalSaved}
+                  max={totalTarget}
+                  tone="income"
+                  height={6}
+                  style={styles.poolProgress}
+                />
 
                 <View style={styles.summaryMetricsGrid}>
                   <View style={styles.metricCol}>
-                    <Text style={styles.metricLabel}>CURRENT SAVED</Text>
-                    <Text style={[styles.metricValue, { color: colors.primary }]}>{format(totalSaved)}</Text>
+                    <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Current Saved</Text>
+                    <MoneyText value={totalSaved} currency={currency} variant="sm" tone="income" />
                   </View>
-                  <View style={styles.metricDivider} />
+                  <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
                   <View style={styles.metricCol}>
-                    <Text style={styles.metricLabel}>TARGET POOL</Text>
-                    <Text style={styles.metricValue}>{format(totalTarget)}</Text>
+                    <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Target Pool</Text>
+                    <MoneyText value={totalTarget} currency={currency} variant="sm" tone="neutral" />
                   </View>
-                  <View style={styles.metricDivider} />
+                  <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
                   <View style={styles.metricCol}>
-                    <Text style={styles.metricLabel}>COMPLETED</Text>
-                    <Text style={styles.metricValue}>{completed}/{goals.length}</Text>
+                    <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Completed</Text>
+                    <Text style={[styles.metricValue, { color: colors.textPrimary }]}>
+                      {completed} / {goals.length}
+                    </Text>
                   </View>
                 </View>
               </Card>
             ) : null
           }
           renderItem={({ item: goal }) => (
-            <GoalCard goal={goal} currency={currency} onPress={handlePress} onEdit={handleEdit} onDelete={handleDelete} />
+            <GoalCard
+              goal={goal}
+              currency={currency}
+              onPress={handlePress}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+            />
           )}
           ListEmptyComponent={
             <EmptyState
-              title="NO SAVINGS GOALS"
-              message="Set up dedicated targets for your emergency funds, big purchases, or long-term financial milestones."
-              actionText="SET FIRST SAVINGS GOAL"
-              onAction={() => router.push("/modal/goal-form")}
+              title="No Savings Goals"
+              message="Set up dedicated targets for emergency funds, big purchases, or long-term financial milestones."
+              actionText="Create First Goal"
+              onAction={() => router.push('/modal/goal-form')}
             />
           }
           removeClippedSubviews={Platform.OS !== 'web'}
@@ -175,7 +201,6 @@ export default function GoalsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
@@ -185,45 +210,40 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   headerRule: {
-    height: 2,
-    backgroundColor: colors.borderStrong,
+    height: 1,
   },
   headerLeft: {
     flex: 1,
   },
   headerSubtitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
-    color: colors.textMuted,
+    ...typography.body.sm,
+    fontSize: 12,
     marginBottom: 2,
   },
   title: {
     ...typography.display.lg,
     fontSize: 22,
-    color: colors.textPrimary,
+    fontWeight: '700',
   },
   addBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 2,
-    backgroundColor: colors.primary,
-    borderWidth: 1.5,
-    borderColor: colors.primaryDark,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 6,
   },
   addBtnText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.textInverse,
+    ...typography.body.sm,
+    fontWeight: '600',
+    fontSize: 12,
   },
   content: {
     padding: 16,
     paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
   },
   summaryCard: {
-    padding: 12,
+    padding: 14,
     marginBottom: 12,
   },
   summaryTopRow: {
@@ -238,34 +258,21 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   summaryTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.textPrimary,
+    ...typography.heading.sm,
+    fontSize: 13,
   },
   summaryBadge: {
-    paddingHorizontal: 7,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 2,
+    borderRadius: 4,
     borderWidth: 1,
   },
   summaryBadgeText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    fontWeight: '700',
+    ...typography.body.xs,
+    fontWeight: '600',
   },
-  poolTrack: {
-    height: 6,
-    backgroundColor: colors.background,
-    borderRadius: 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    overflow: 'hidden',
-    marginBottom: 10,
-  },
-  poolFill: {
-    height: '100%',
-    backgroundColor: colors.primary,
-    borderRadius: 1,
+  poolProgress: {
+    marginBottom: 12,
   },
   summaryMetricsGrid: {
     flexDirection: 'row',
@@ -279,24 +286,15 @@ const styles = StyleSheet.create({
   },
   metricDivider: {
     width: 1,
-    height: 22,
-    backgroundColor: colors.borderStrong,
+    height: 24,
   },
   metricLabel: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 8.5,
-    color: colors.textMuted,
+    ...typography.body.xs,
+    fontSize: 11,
     marginBottom: 2,
   },
   metricValue: {
-    ...typography.monoPrimary.sm,
-    fontSize: 11.5,
-    color: colors.textPrimary,
-    fontWeight: '700',
-  },
-  summaryMetricText: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
-    color: colors.textMuted,
+    ...typography.tabular.sm,
+    fontWeight: '600',
   },
 });
