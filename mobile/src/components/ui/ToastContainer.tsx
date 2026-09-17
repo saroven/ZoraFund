@@ -113,28 +113,29 @@ export function ToastContainer() {
           <View style={styles.modalOverlay}>
             <View style={styles.confirmCard}>
               {(() => {
-                const isPause =
-                  activeConfirm.title?.toLowerCase().includes('pause') ||
-                  activeConfirm.confirmText?.toLowerCase().includes('pause');
+                const tone = activeConfirm.tone
+                  ?? (activeConfirm.isDestructive ? 'destructive' : 'info');
+                const isWarning = tone === 'warning';
+                const isDestructiveTone = tone === 'destructive';
 
-                const iconBgColor = isPause
+                const iconBgColor = isWarning
                   ? `${colors.warning}20`
-                  : activeConfirm.isDestructive
+                  : isDestructiveTone
                   ? `${colors.danger}20`
                   : `${colors.primary}20`;
 
-                const titleColor = isPause
+                const titleColor = isWarning
                   ? colors.warning
-                  : activeConfirm.isDestructive
+                  : isDestructiveTone
                   ? colors.danger
                   : colors.textPrimary;
 
                 return (
                   <View style={styles.confirmHeaderRow}>
                     <View style={[styles.confirmIconBox, { backgroundColor: iconBgColor }]}>
-                      {isPause ? (
+                      {isWarning ? (
                         <AlertTriangle size={20} color={colors.warning} />
-                      ) : activeConfirm.isDestructive ? (
+                      ) : isDestructiveTone ? (
                         <Trash2 size={20} color={colors.danger} />
                       ) : (
                         <HelpCircle size={20} color={colors.primary} />

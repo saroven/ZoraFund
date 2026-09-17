@@ -24,6 +24,12 @@ export interface ConfirmDialogItem {
   confirmText?: string;
   cancelText?: string;
   isDestructive?: boolean;
+  /**
+   * Explicit visual tone. Replaces string-sniffing the title (e.g. a dialog
+   * titled "Pause …" must pass tone:'warning' — copy changes must never
+   * silently change severity).
+   */
+  tone?: 'warning' | 'destructive' | 'info';
   onConfirm: () => void;
   onCancel?: () => void;
   // Multi-option dialogs (3+ Alert.alert buttons, e.g. Take Photo /

@@ -106,6 +106,7 @@ export default function SettlementHistoryModal() {
       message: `Are you sure you want to ${isCurrentlyActive ? 'pause' : 'resume'} "${schedule.name}"?`,
       confirmText: isCurrentlyActive ? "PAUSE" : "RESUME",
       isDestructive: false,
+      tone: isCurrentlyActive ? "warning" : undefined,
       onConfirm: () => {
         toggleMutation.mutate(recurringId, {
           onSuccess: () => {

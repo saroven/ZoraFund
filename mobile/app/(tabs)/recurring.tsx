@@ -55,6 +55,7 @@ export default function RecurringScreen() {
       message: `Pause all ${audit.stale_count} dormant subscription(s)? You can resume any rule later.`,
       confirmText: "Pause All",
       cancelText: "Cancel",
+      tone: "warning",
       onConfirm: () => {
         pauseStaleMutation.mutate(undefined, {
           onSuccess: (res) => {
