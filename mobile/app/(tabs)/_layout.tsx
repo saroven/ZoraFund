@@ -88,7 +88,7 @@ export default function TabsLayout() {
                         label={labels[route.name] ?? route.name}
                         icon={icons[route.name] ?? LayoutDashboard}
                         focused={focused}
-                        onPress={() => router.push(route.name === 'index' ? Routes.index : route.name === 'accounts' ? Routes.accounts : route.name === 'transactions' ? Routes.transactions : route.name === 'budgets' ? Routes.budgets : Routes.more)}
+                        onPress={() => props.navigation.navigate(route.name)}
                       />
                     );
                   })}
