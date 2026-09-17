@@ -307,47 +307,47 @@ export default function AccountsScreen() {
                     </View>
                   </View>
                 ) : (
-                  <TouchableOpacity
-                    style={[styles.row, last && { borderBottomWidth: 0 }]}
-                    activeOpacity={0.75}
-                    onPress={() =>
-                      router.push({
-                        pathname: '/modal/account-detail',
-                        params: { id: item.id },
-                      })
-                    }
-                    accessibilityRole="button"
-                    accessibilityLabel={`Account ${item.name ?? ''}`}
-                    accessibilityHint="Opens account details"
-                  >
-                    <View
-                      style={[
-                        styles.iconMark,
-                        { backgroundColor: `${colors.primary}20` },
-                      ]}
-                      accessible={false}
+                  <View style={[styles.row, last && { borderBottomWidth: 0 }]}>
+                    <TouchableOpacity
+                      style={styles.mainPressable}
+                      activeOpacity={0.75}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/modal/account-detail',
+                          params: { id: item.id },
+                        })
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel={`Account ${item.name ?? ''}`}
+                      accessibilityHint="Opens account details"
                     >
-                      {getAccountIcon(item.type)}
-                    </View>
-
-                    <View style={styles.details}>
-                      <View style={styles.titleRow}>
-                        <Text style={styles.accountName} numberOfLines={1}>
-                          {item.name}
-                        </Text>
-                        {item.is_active === false && (
-                          <View style={styles.inactiveBadge}>
-                            <Text style={styles.inactiveBadgeText}>INACTIVE</Text>
-                          </View>
-                        )}
+                      <View
+                        style={[
+                          styles.iconMark,
+                          { backgroundColor: `${colors.primary}20` },
+                        ]}
+                        accessible={false}
+                      >
+                        {getAccountIcon(item.type)}
                       </View>
-                      <Text style={styles.institutionName} numberOfLines={1}>
-                        {item.provider || item.type?.toUpperCase()}
-                        {item.account_number ? ` • **** ${String(item.account_number).slice(-4)}` : ''}
-                      </Text>
-                    </View>
 
-                    <View style={styles.rightGroup}>
+                      <View style={styles.details}>
+                        <View style={styles.titleRow}>
+                          <Text style={styles.accountName} numberOfLines={1}>
+                            {item.name}
+                          </Text>
+                          {item.is_active === false && (
+                            <View style={styles.inactiveBadge}>
+                              <Text style={styles.inactiveBadgeText}>INACTIVE</Text>
+                            </View>
+                          )}
+                        </View>
+                        <Text style={styles.institutionName} numberOfLines={1}>
+                          {item.provider || item.type?.toUpperCase()}
+                          {item.account_number ? ` • **** ${String(item.account_number).slice(-4)}` : ''}
+                        </Text>
+                      </View>
+
                       <View style={styles.rightInfo}>
                         <Text
                           style={[
@@ -359,40 +359,38 @@ export default function AccountsScreen() {
                         </Text>
                         <Text style={styles.currencyTag}>{item.currency || 'BDT'}</Text>
                       </View>
+                    </TouchableOpacity>
 
-                      <View style={styles.actions}>
-                        <TouchableOpacity
-                          style={styles.actionBtn}
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            router.push({
-                              pathname: '/modal/account-form',
-                              params: { id: item.id },
-                            });
-                          }}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Edit ${item.name ?? 'account'}`}
-                        >
-                          <Edit2 size={16} color={colors.textMuted} />
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          style={[styles.actionBtn, deleteMutation.isPending && { opacity: 0.5 }]}
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            handleDelete(item.id, item.name);
-                          }}
-                          disabled={deleteMutation.isPending}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Delete ${item.name ?? 'account'}`}
-                          accessibilityHint="Asks for confirmation"
-                        >
-                          <Trash2 size={16} color={colors.danger} />
-                        </TouchableOpacity>
-                      </View>
+                    <View style={styles.actions}>
+                      <TouchableOpacity
+                        style={styles.actionBtn}
+                        onPress={() => {
+                          router.push({
+                            pathname: '/modal/account-form',
+                            params: { id: item.id },
+                          });
+                        }}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Edit ${item.name ?? 'account'}`}
+                      >
+                        <Edit2 size={16} color={colors.textMuted} />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.actionBtn, deleteMutation.isPending && { opacity: 0.5 }]}
+                        onPress={() => {
+                          handleDelete(item.id, item.name);
+                        }}
+                        disabled={deleteMutation.isPending}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Delete ${item.name ?? 'account'}`}
+                        accessibilityHint="Asks for confirmation"
+                      >
+                        <Trash2 size={16} color={colors.danger} />
+                      </TouchableOpacity>
                     </View>
-                  </TouchableOpacity>
+                  </View>
                 )}
               </View>
             );
@@ -590,6 +588,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.borderStrong,
     gap: 8,
+  },
+  mainPressable: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minWidth: 0,
   },
   iconMark: {
     width: 32,

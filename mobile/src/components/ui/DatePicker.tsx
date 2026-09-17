@@ -206,44 +206,49 @@ export function DatePicker({
           ) : null}
         </View>
       ) : (
-        <TouchableOpacity
+        <View
           style={[
             styles.pickerButton,
             isFocused && styles.focusedBorder,
             error ? styles.errorBorder : null,
             disabled ? styles.disabledContainer : null,
           ]}
-          onPress={() => {
-            if (!disabled) {
-              setIsFocused(true);
-              setShowNativePicker(true);
-            }
-          }}
-          disabled={disabled}
-          activeOpacity={0.8}
         >
-          <View style={styles.pickerLeft}>
-            <CalendarIcon size={16} color={colors.primary} />
-            <Text style={[styles.pickerText, disabled && styles.disabledText]}>
-              {value ? formatDate(value) : 'Select date...'}
-            </Text>
-          </View>
-
-          <View style={styles.pickerRight}>
-            {allowClear && value && !disabled ? (
-              <TouchableOpacity
-                onPress={(e) => {
-                  e.stopPropagation();
-                  onChange('');
-                }}
-                style={styles.clearBtn}
-              >
-                <X size={14} color={colors.textMuted} />
-              </TouchableOpacity>
-            ) : null}
+          <TouchableOpacity
+            style={styles.pickerMain}
+            onPress={() => {
+              if (!disabled) {
+                setIsFocused(true);
+                setShowNativePicker(true);
+              }
+            }}
+            disabled={disabled}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={value ? formatDate(value) : 'Select date'}
+          >
+            <View style={styles.pickerLeft}>
+              <CalendarIcon size={16} color={colors.primary} />
+              <Text style={[styles.pickerText, disabled && styles.disabledText]}>
+                {value ? formatDate(value) : 'Select date...'}
+              </Text>
+            </View>
             <ChevronDown size={16} color={colors.textMuted} />
-          </View>
-        </TouchableOpacity>
+          </TouchableOpacity>
+
+          {allowClear && value && !disabled ? (
+            <TouchableOpacity
+              onPress={() => {
+                onChange('');
+              }}
+              style={styles.clearBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Clear date"
+            >
+              <X size={14} color={colors.textMuted} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
       )}
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -346,6 +351,14 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     paddingHorizontal: 12,
     height: 44,
+    gap: 8,
+  },
+  pickerMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minWidth: 0,
   },
   webPickerContainer: {
     flexDirection: 'row',

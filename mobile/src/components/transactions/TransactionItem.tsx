@@ -56,8 +56,7 @@ export function TransactionItem({
     kind === 'expense' ? styles.pillTextExpense :
     styles.pillTextTransfer;
 
-  const handleEditPress = (e: any) => {
-    e.stopPropagation();
+  const handleEditPress = () => {
     if (onEdit) {
       onEdit(transaction);
     } else if (transaction.id) {
@@ -65,8 +64,7 @@ export function TransactionItem({
     }
   };
 
-  const handleDeletePress = (e: any) => {
-    e.stopPropagation();
+  const handleDeletePress = () => {
     if (onDelete) {
       onDelete(transaction);
     } else if (transaction.id) {
@@ -115,41 +113,41 @@ export function TransactionItem({
   const rowLabel = `${kind} ${transaction.description || transaction.category?.name || 'transaction'} ${formatCurrency(transaction.amount || 0, itemCurrency)}`;
 
   return (
-    <TouchableOpacity
-      style={[styles.row, isLast && { borderBottomWidth: 0 }]}
-      onPress={handlePress}
-      activeOpacity={0.75}
-      accessibilityRole="button"
-      accessibilityLabel={rowLabel}
-      accessibilityHint="Opens transaction details"
-    >
-      <View style={[styles.iconMark, { backgroundColor: `${amountColor}18` }]} accessible={false}>
-        <Icon size={14} color={amountColor} />
-      </View>
-
-      <View style={styles.details}>
-        <View style={styles.titleRow}>
-          <Text style={styles.description} numberOfLines={1}>
-            {transaction.description || transaction.category?.name || 'Transaction'}
-          </Text>
-          {(transaction.has_receipt || !!transaction.receipt_url) && (
-            <View accessible={false}>
-              <Paperclip size={11} color={colors.textMuted} />
-            </View>
-          )}
+    <View style={[styles.row, isLast && { borderBottomWidth: 0 }]}>
+      <TouchableOpacity
+        style={styles.mainPressable}
+        onPress={handlePress}
+        activeOpacity={0.75}
+        accessibilityRole="button"
+        accessibilityLabel={rowLabel}
+        accessibilityHint="Opens transaction details"
+      >
+        <View style={[styles.iconMark, { backgroundColor: `${amountColor}18` }]} accessible={false}>
+          <Icon size={14} color={amountColor} />
         </View>
-        <View style={styles.metaRow}>
-          <View style={[styles.typePill, pillStyle]}>
-            <Text style={[styles.typePillText, pillTextStyle]}>{kind}</Text>
+
+        <View style={styles.details}>
+          <View style={styles.titleRow}>
+            <Text style={styles.description} numberOfLines={1}>
+              {transaction.description || transaction.category?.name || 'Transaction'}
+            </Text>
+            {(transaction.has_receipt || !!transaction.receipt_url) && (
+              <View accessible={false}>
+                <Paperclip size={11} color={colors.textMuted} />
+              </View>
+            )}
           </View>
-          {transaction.category?.name && (
-            <Text style={styles.category} numberOfLines={1}>{transaction.category.name}</Text>
-          )}
-          <Text style={styles.date}>{formatDate(transaction.transaction_date || '')}</Text>
+          <View style={styles.metaRow}>
+            <View style={[styles.typePill, pillStyle]}>
+              <Text style={[styles.typePillText, pillTextStyle]}>{kind}</Text>
+            </View>
+            {transaction.category?.name && (
+              <Text style={styles.category} numberOfLines={1}>{transaction.category.name}</Text>
+            )}
+            <Text style={styles.date}>{formatDate(transaction.transaction_date || '')}</Text>
+          </View>
         </View>
-      </View>
 
-      <View style={styles.rightGroup}>
         <View style={styles.rightInfo}>
           <Text style={[styles.amount, { color: amountColor }]}>
             {prefix}{formatCurrency(transaction.amount || 0, itemCurrency)}
@@ -158,33 +156,33 @@ export function TransactionItem({
             <Text style={styles.account} numberOfLines={1}>{transaction.account.name}</Text>
           )}
         </View>
+      </TouchableOpacity>
 
-        {showActions && (
-          <View style={styles.actions}>
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={handleEditPress}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel={`Edit ${rowLabel}`}
-            >
-              <Edit2 size={16} color={colors.textMuted} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.actionBtn, deleteMutation.isPending && { opacity: 0.5 }]}
-              onPress={handleDeletePress}
-              disabled={deleteMutation.isPending}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel={`Delete ${rowLabel}`}
-              accessibilityHint="Asks for confirmation"
-            >
-              <Trash2 size={16} color={colors.danger} />
-            </TouchableOpacity>
-          </View>
-        )}
-      </View>
-    </TouchableOpacity>
+      {showActions && (
+        <View style={styles.actions}>
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={handleEditPress}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${rowLabel}`}
+          >
+            <Edit2 size={16} color={colors.textMuted} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.actionBtn, deleteMutation.isPending && { opacity: 0.5 }]}
+            onPress={handleDeletePress}
+            disabled={deleteMutation.isPending}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={`Delete ${rowLabel}`}
+            accessibilityHint="Asks for confirmation"
+          >
+            <Trash2 size={16} color={colors.danger} />
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -196,6 +194,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.borderStrong,
     gap: 8,
+  },
+  mainPressable: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minWidth: 0,
   },
   iconMark: {
     width: 32,

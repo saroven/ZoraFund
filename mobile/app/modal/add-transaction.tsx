@@ -92,7 +92,7 @@ export default function AddTransactionModal() {
 
   const { data: accountsData } = useAccounts();
   const accounts = accountsData?.accounts ?? [];
-  const { data: categories = [], refetch: refetchCategories } = useCategories();
+  const { data: categories = [], refetch: refetchCategories, isLoading: isCategoriesLoading } = useCategories();
   const { data: existingTx } = useTransaction(params.id);
   const { data: availableTags = [] } = useTransactionTags();
 
@@ -139,8 +139,9 @@ export default function AddTransactionModal() {
   }, [existingTx, isEdit]);
 
   const filteredCategories = categories.filter((c) => {
-    if (type === 'expense') return c.type === 'expense' || !c.type;
-    if (type === 'income') return c.type === 'income' || !c.type;
+    const catType = (c.type || '').toLowerCase();
+    if (type === 'expense') return catType === 'expense' || catType === 'debit' || !catType;
+    if (type === 'income') return catType === 'income' || catType === 'credit' || !catType;
     return true;
   });
 
@@ -795,8 +796,23 @@ export default function AddTransactionModal() {
             </View>
 
             <ScrollView style={{ maxHeight: 320 }}>
-              {activePicker === 'category'
-                ? filteredCategories.map((cat) => {
+              {activePicker === 'category' ? (
+                isCategoriesLoading ? (
+                  <View style={styles.pickerEmptyBox}>
+                    <ActivityIndicator size="small" color={colors.primary} />
+                    <Text style={styles.pickerEmptyText}>Loading categories...</Text>
+                  </View>
+                ) : filteredCategories.length === 0 ? (
+                  <View style={styles.pickerEmptyBox}>
+                    <Text style={styles.pickerEmptyTitle}>No {type} categories found</Text>
+                    <Text style={styles.pickerEmptyText}>
+                      {categories.length === 0
+                        ? 'No categories synced yet. Pull to refresh or create one with + NEW.'
+                        : `No categories match "${type}". Try another type or create one with + NEW.`}
+                    </Text>
+                  </View>
+                ) : (
+                  filteredCategories.map((cat) => {
                     const isSelected = selectedCategoryId === cat.id;
                     return (
                       <TouchableOpacity
@@ -824,7 +840,8 @@ export default function AddTransactionModal() {
                       </TouchableOpacity>
                     );
                   })
-                : (activePicker === 'toAccount'
+                )
+              ) : (activePicker === 'toAccount'
                     ? accounts.filter((acc) => !selectedAccountId || acc.id !== selectedAccountId)
                     : accounts
                   ).map((acc) => {
@@ -1057,6 +1074,23 @@ const styles = StyleSheet.create({
     ...typography.monoPrimary.label,
     fontSize: 11,
     color: colors.primary,
+  },
+  pickerEmptyBox: {
+    paddingVertical: 24,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    gap: 6,
+  },
+  pickerEmptyTitle: {
+    ...typography.monoPrimary.label,
+    fontSize: 11,
+    color: colors.textPrimary,
+  },
+  pickerEmptyText: {
+    ...typography.body.sm,
+    fontSize: 12,
+    color: colors.textMuted,
+    textAlign: 'center',
   },
   pickerItem: {
     flexDirection: 'row',

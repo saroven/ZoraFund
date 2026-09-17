@@ -43,7 +43,12 @@ export function useCategories() {
     queryKey: ['categories'],
     queryFn: async () => {
       const response = await api.getCategories();
-      return Array.isArray(response.data) ? response.data : [];
+      const raw = response.data as unknown;
+      if (Array.isArray(raw)) return raw;
+      if (raw && typeof raw === 'object' && Array.isArray((raw as { categories?: unknown }).categories)) {
+        return (raw as { categories: Schemas['CategoryResource'][] }).categories;
+      }
+      return [];
     },
     enabled: isAuthenticated,
     staleTime: 1000 * 60 * 10,

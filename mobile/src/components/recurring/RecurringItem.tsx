@@ -55,67 +55,65 @@ export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSet
     }
   };
 
-  const handleEditPress = (e: any) => {
-    e.stopPropagation();
+  const handleEditPress = () => {
     if (onEdit) onEdit(item);
   };
 
-  const handleDeletePress = (e: any) => {
-    e.stopPropagation();
+  const handleDeletePress = () => {
     if (onDelete) onDelete(item);
   };
 
   const rowLabel = `recurring rule ${item.name ?? ''}`.trim();
 
   return (
-    <TouchableOpacity
-      style={[styles.row, isLast && { borderBottomWidth: 0 }]}
-      onPress={handleRowPress}
-      activeOpacity={0.75}
-      accessibilityRole="button"
-      accessibilityLabel={rowLabel}
-      accessibilityHint="Opens settlement history"
-    >
-      <View style={[styles.iconMark, { backgroundColor: `${amountColor}18` }]}>
-        <Icon size={14} color={amountColor} />
-      </View>
-
-      <View style={styles.details}>
-        <View style={styles.titleRow}>
-          <Text style={styles.description} numberOfLines={1}>
-            {item.name}
-          </Text>
+    <View style={[styles.row, isLast && { borderBottomWidth: 0 }]}>
+      <TouchableOpacity
+        style={styles.mainPressable}
+        onPress={handleRowPress}
+        activeOpacity={0.75}
+        accessibilityRole="button"
+        accessibilityLabel={rowLabel}
+        accessibilityHint="Opens settlement history"
+      >
+        <View style={[styles.iconMark, { backgroundColor: `${amountColor}18` }]}>
+          <Icon size={14} color={amountColor} />
         </View>
-        <View style={styles.metaRow}>
-          <View style={[styles.typePill, pillStyle]}>
-            <Text style={[styles.typePillText, pillTextStyle]}>
-              {FREQ_LABELS[item.frequency ?? 'monthly'] ?? item.frequency}
+
+        <View style={styles.details}>
+          <View style={styles.titleRow}>
+            <Text style={styles.description} numberOfLines={1}>
+              {item.name}
             </Text>
           </View>
-          {item.next_due_date != null && (
-            <Text style={styles.date}>Next: {formatDate(item.next_due_date)}</Text>
-          )}
-          {item.status === 'paused' ? (
-            <View style={styles.pillPaused}>
-              <Text style={styles.pillTextPaused}>PAUSED</Text>
+          <View style={styles.metaRow}>
+            <View style={[styles.typePill, pillStyle]}>
+              <Text style={[styles.typePillText, pillTextStyle]}>
+                {FREQ_LABELS[item.frequency ?? 'monthly'] ?? item.frequency}
+              </Text>
             </View>
-          ) : item.is_overdue ? (
-            <View style={styles.pillOverdue}>
-              <Text style={styles.pillTextOverdue}>OVERDUE</Text>
-            </View>
-          ) : item.days_until_due === 0 ? (
-            <View style={styles.pillDueToday}>
-              <Text style={styles.pillTextDueToday}>DUE TODAY</Text>
-            </View>
-          ) : item.is_due_soon ? (
-            <View style={styles.pillDueSoon}>
-              <Text style={styles.pillTextDueSoon}>DUE SOON</Text>
-            </View>
-          ) : null}
+            {item.next_due_date != null && (
+              <Text style={styles.date}>Next: {formatDate(item.next_due_date)}</Text>
+            )}
+            {item.status === 'paused' ? (
+              <View style={styles.pillPaused}>
+                <Text style={styles.pillTextPaused}>PAUSED</Text>
+              </View>
+            ) : item.is_overdue ? (
+              <View style={styles.pillOverdue}>
+                <Text style={styles.pillTextOverdue}>OVERDUE</Text>
+              </View>
+            ) : item.days_until_due === 0 ? (
+              <View style={styles.pillDueToday}>
+                <Text style={styles.pillTextDueToday}>DUE TODAY</Text>
+              </View>
+            ) : item.is_due_soon ? (
+              <View style={styles.pillDueSoon}>
+                <Text style={styles.pillTextDueSoon}>DUE SOON</Text>
+              </View>
+            ) : null}
+          </View>
         </View>
-      </View>
 
-      <View style={styles.rightGroup}>
         <View style={styles.rightInfo}>
           <Text style={[styles.amount, { color: amountColor }]}>
             {prefix}{formatCurrency(amount)}
@@ -126,34 +124,34 @@ export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSet
             <Text style={styles.account}>{item.cycles_completed ?? 0} cycles</Text>
           )}
         </View>
+      </TouchableOpacity>
 
-        <View style={styles.actions}>
-          {onEdit != null && (
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={handleEditPress}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel={`Edit ${rowLabel}`}
-            >
-              <Edit2 size={16} color={colors.textMuted} />
-            </TouchableOpacity>
-          )}
-          {onDelete != null && (
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={handleDeletePress}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel={`Delete ${rowLabel}`}
-              accessibilityHint="Asks for confirmation"
-            >
-              <Trash2 size={16} color={colors.danger} />
-            </TouchableOpacity>
-          )}
-        </View>
+      <View style={styles.actions}>
+        {onEdit != null && (
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={handleEditPress}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${rowLabel}`}
+          >
+            <Edit2 size={16} color={colors.textMuted} />
+          </TouchableOpacity>
+        )}
+        {onDelete != null && (
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={handleDeletePress}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={`Delete ${rowLabel}`}
+            accessibilityHint="Asks for confirmation"
+          >
+            <Trash2 size={16} color={colors.danger} />
+          </TouchableOpacity>
+        )}
       </View>
-    </TouchableOpacity>
+    </View>
   );
 }
 
@@ -165,6 +163,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.borderStrong,
     gap: 8,
+  },
+  mainPressable: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minWidth: 0,
   },
   iconMark: {
     width: 32,
