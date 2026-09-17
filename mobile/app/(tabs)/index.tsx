@@ -5,7 +5,6 @@ import {
   ScrollView,
   RefreshControl,
   TouchableOpacity,
-  ActivityIndicator,
   StyleSheet,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +17,8 @@ import { HeroBalanceCard } from '../../src/components/dashboard/HeroBalanceCard'
 import { AnalyticsSegmentHub } from '../../src/components/dashboard/AnalyticsSegmentHub';
 import { UpcomingCommitmentsWidget } from '../../src/components/dashboard/UpcomingCommitmentsWidget';
 import { TransactionItem } from '../../src/components/transactions/TransactionItem';
+import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
+import { getErrorMessage } from '../../src/utils/errorMessage';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
@@ -37,7 +38,7 @@ export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const user = useAuthStore((state) => state.user);
   const { currency } = useCurrency();
-  const { data: dashboard, isLoading, refetch, isRefetching, dataUpdatedAt } = useDashboard();
+  const { data: dashboard, isLoading, isError, error, refetch, isRefetching, dataUpdatedAt } = useDashboard();
   const periodLabel = React.useMemo(
     () =>
       new Date().toLocaleString('en-US', { month: 'short', year: 'numeric' }),
@@ -47,12 +48,10 @@ export default function DashboardScreen() {
   const recentTransactions = React.useMemo(() => {
     if (!dashboard?.recent_transactions || dashboard.recent_transactions.length === 0) {
       return (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyLabel}>No transactions yet</Text>
-          <Text style={styles.emptySubtext}>
-            Tap Record Entry above to log your first transaction.
-          </Text>
-        </View>
+        <EmptyState
+          title="NO TRANSACTIONS YET"
+          message="Tap Record Entry above to log your first transaction."
+        />
       );
     }
     return dashboard.recent_transactions.map((tx, index, transactions) => (
@@ -112,9 +111,12 @@ export default function DashboardScreen() {
         <View style={styles.headerRule} />
 
         {isLoading && !dashboard ? (
-          <View style={styles.loaderContainer}>
-            <ActivityIndicator size="large" color={colors.brandPrimary} />
-          </View>
+          <LoadingState message="LOADING DASHBOARD" />
+        ) : isError && !dashboard ? (
+          <ErrorState
+            message={getErrorMessage(error, 'Could not load your dashboard.')}
+            onRetry={() => refetch()}
+          />
         ) : (
           <>
             <HeroBalanceCard

@@ -5,7 +5,6 @@ import {
   FlatList,
   TouchableOpacity,
   RefreshControl,
-  ActivityIndicator,
   StyleSheet,
   Platform,
 } from 'react-native';
@@ -16,7 +15,7 @@ import { useAccounts, useDeleteAccount, useTrashedAccounts, useRestoreAccount } 
 import type { Account } from '../../src/api/client';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
-import { Button } from '../../src/components/ui/Button';
+import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
@@ -29,7 +28,7 @@ export default function AccountsScreen() {
   const insets = useSafeAreaInsets();
   const { format, resolveCurrency } = useCurrency();
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
-  const { data, isLoading, refetch, isRefetching } = useAccounts();
+  const { data, isLoading, isError, error, refetch, isRefetching } = useAccounts();
   const deleteMutation = useDeleteAccount();
   const restoreMutation = useRestoreAccount();
   const isTrashedView = selectedFilter === 'trashed';
@@ -190,9 +189,12 @@ export default function AccountsScreen() {
       <View style={styles.headerRule} />
 
       {isLoading && !data ? (
-        <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color={colors.brandPrimary} />
-        </View>
+        <LoadingState message="LOADING ACCOUNTS" />
+      ) : isError && !data ? (
+        <ErrorState
+          message={getErrorMessage(error, 'Could not load your accounts.')}
+          onRetry={() => refetch()}
+        />
       ) : (
         <FlatList
           data={isTrashedView ? trashedAccounts : filteredAccounts}
@@ -394,26 +396,21 @@ export default function AccountsScreen() {
           }}
           ListEmptyComponent={
             isTrashedView ? (
-              <View style={styles.emptyContainer}>
-                <Text style={styles.emptyTitle}>Trash is empty</Text>
-                <Text style={styles.emptySubtitle}>
-                  Deleted accounts will appear here for restore.
-                </Text>
-              </View>
+              <EmptyState
+                title="TRASH IS EMPTY"
+                message="Deleted accounts will appear here for restore."
+              />
             ) : (
-              <View style={styles.emptyContainer}>
-                <Text style={styles.emptyTitle}>No accounts found</Text>
-                <Text style={styles.emptySubtitle}>
-                  {selectedFilter === 'all'
+              <EmptyState
+                title="NO ACCOUNTS FOUND"
+                message={
+                  selectedFilter === 'all'
                     ? 'Add your bank, cash, or mobile wallet accounts to start tracking your finances.'
-                    : `No ${selectedFilter.replace('_', ' ')} accounts added yet.`}
-                </Text>
-                <Button
-                  title="ADD FIRST ACCOUNT"
-                  onPress={() => router.push('/modal/account-form')}
-                  style={styles.emptyButton}
-                />
-              </View>
+                    : `No ${selectedFilter.replace('_', ' ')} accounts added yet.`
+                }
+                actionText="ADD FIRST ACCOUNT"
+                onAction={() => router.push('/modal/account-form')}
+              />
             )
           }
           removeClippedSubviews={Platform.OS !== 'web'}

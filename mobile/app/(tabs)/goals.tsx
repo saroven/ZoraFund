@@ -1,7 +1,7 @@
 import React from "react";
 import {
   View, Text, FlatList, StyleSheet, Platform,
-  TouchableOpacity, RefreshControl, ActivityIndicator,
+  TouchableOpacity, RefreshControl,
 } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
@@ -11,7 +11,7 @@ import { GoalCard } from "../../src/components/goals/GoalCard";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
 import { Card } from "../../src/components/ui/Card";
 import { HeaderTag } from "../../src/components/ui/HeaderTag";
-import { Button } from "../../src/components/ui/Button";
+import { LoadingState, ErrorState, EmptyState } from "../../src/components/ui/QueryState";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
 import { TAB_SCROLL_PADDING_BOTTOM } from "../../src/theme/layout";
@@ -24,7 +24,7 @@ export default function GoalsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { format, currency } = useCurrency();
-  const { data: goals = [], isLoading, refetch, isRefetching } = useGoals();
+  const { data: goals = [], isLoading, isError, error, refetch, isRefetching } = useGoals();
   const deleteMutation = useDeleteGoal();
 
   const totalTarget = goals.reduce((s, g) => s + Number(g.target_amount ?? 0), 0);
@@ -94,7 +94,12 @@ export default function GoalsScreen() {
       <View style={styles.headerRule} />
 
       {isLoading && goals.length === 0 ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
+        <LoadingState message="LOADING GOALS" />
+      ) : isError && goals.length === 0 ? (
+        <ErrorState
+          message={getErrorMessage(error, "Could not load your goals.")}
+          onRetry={() => refetch()}
+        />
       ) : (
         <FlatList
           data={goals}
@@ -150,20 +155,12 @@ export default function GoalsScreen() {
             <GoalCard goal={goal} currency={currency} onPress={handlePress} onEdit={handleEdit} onDelete={handleDelete} />
           )}
           ListEmptyComponent={
-            <Card style={styles.emptyCard}>
-              <View style={styles.emptyIconBox}>
-                <Target size={36} color={colors.primary} />
-              </View>
-              <Text style={styles.emptyTitle}>No Savings Goals Created</Text>
-              <Text style={styles.emptyDesc}>
-                Set up dedicated targets for your emergency funds, big purchases, or long-term financial milestones.
-              </Text>
-              <Button
-                title="SET FIRST SAVINGS GOAL"
-                onPress={() => router.push("/modal/goal-form")}
-                style={{ marginTop: 12 }}
-              />
-            </Card>
+            <EmptyState
+              title="NO SAVINGS GOALS"
+              message="Set up dedicated targets for your emergency funds, big purchases, or long-term financial milestones."
+              actionText="SET FIRST SAVINGS GOAL"
+              onAction={() => router.push("/modal/goal-form")}
+            />
           }
           removeClippedSubviews={Platform.OS !== 'web'}
           initialNumToRender={12}

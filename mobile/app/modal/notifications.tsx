@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   RefreshControl,
-  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +20,7 @@ import type { InAppNotification } from '../../src/api/client';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { colors } from '../../src/theme/colors';
@@ -31,7 +31,7 @@ import { formatDate } from '../../src/utils/dates';
 export default function NotificationsModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { data, isLoading, refetch, isRefetching } = useNotifications();
+  const { data, isLoading, isError, error, refetch, isRefetching } = useNotifications();
   const markReadMutation = useMarkNotificationRead();
   const markAllReadMutation = useMarkAllNotificationsRead();
   const deleteMutation = useDeleteNotification();
@@ -140,9 +140,12 @@ export default function NotificationsModal() {
       </View>
 
       {isLoading && !data ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
+        <LoadingState message="LOADING NOTIFICATIONS" />
+      ) : isError && !data ? (
+        <ErrorState
+          message={getErrorMessage(error, 'Could not load notifications.')}
+          onRetry={() => refetch()}
+        />
       ) : (
         <FlatList
           data={notifications}
@@ -215,15 +218,10 @@ export default function NotificationsModal() {
             );
           }}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <View style={styles.emptyIconCircle}>
-                <Bell size={32} color={colors.textMuted} />
-              </View>
-              <Text style={styles.emptyTitle}>No Notifications</Text>
-              <Text style={styles.emptyDesc}>
-                You are all caught up! Account alerts, budget warnings, and scheduled reminders will appear here.
-              </Text>
-            </View>
+            <EmptyState
+              title="NO NOTIFICATIONS"
+              message="You are all caught up! Account alerts, budget warnings, and scheduled reminders will appear here."
+            />
           }
         />
       )}

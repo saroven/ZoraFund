@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import {
@@ -28,6 +27,7 @@ import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { LoadingState, ErrorState } from '../../src/components/ui/QueryState';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
@@ -42,7 +42,7 @@ export default function DebtDetailModal() {
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentAccountId, setPaymentAccountId] = useState('');
 
-  const { data: debt, isLoading } = useDebt(id);
+  const { data: debt, isLoading, isError, error, refetch } = useDebt(id);
   const debtCurrency = resolveCurrency(debt?.currency || debt?.account?.currency);
   const format = (val: number | string | null | undefined) => formatBase(val, debtCurrency);
   const { data: accountsData } = useAccounts();
@@ -55,9 +55,20 @@ export default function DebtDetailModal() {
 
   if (isLoading && !debt) {
     return (
-      <View style={styles.loaderContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
+      <ModalSheet style={styles.container}>
+        <LoadingState message="LOADING DEBT" />
+      </ModalSheet>
+    );
+  }
+
+  if (isError && !debt) {
+    return (
+      <ModalSheet style={styles.container}>
+        <ErrorState
+          message={getErrorMessage(error, 'Could not load this debt.')}
+          onRetry={() => refetch()}
+        />
+      </ModalSheet>
     );
   }
 

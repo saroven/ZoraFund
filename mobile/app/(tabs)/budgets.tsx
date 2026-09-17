@@ -4,18 +4,18 @@ import {
   Text,
   FlatList,
   RefreshControl,
-  ActivityIndicator,
   StyleSheet,
   TouchableOpacity,
   Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { AlertCircle, CheckCircle2, Plus, Edit2, PieChart, Wallet } from 'lucide-react-native';
+import { AlertCircle, CheckCircle2, Plus, Edit2, Wallet } from 'lucide-react-native';
 import { useBudgets } from '../../src/api/hooks/useBudgets';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
-import { Button } from '../../src/components/ui/Button';
+import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
+import { getErrorMessage } from '../../src/utils/errorMessage';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
@@ -28,7 +28,7 @@ export default function BudgetsScreen() {
   const currentMonth = now.getMonth() + 1;
   const currentYear = now.getFullYear();
 
-  const { data: overview, isLoading, refetch, isRefetching } = useBudgets(currentMonth, currentYear);
+  const { data: overview, isLoading, isError, error, refetch, isRefetching } = useBudgets(currentMonth, currentYear);
   const categories = overview?.categories ?? [];
 
   const monthNames = [
@@ -65,9 +65,12 @@ export default function BudgetsScreen() {
       <View style={styles.headerRule} />
 
       {isLoading && !overview ? (
-        <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
+        <LoadingState message="LOADING BUDGETS" />
+      ) : isError && !overview ? (
+        <ErrorState
+          message={getErrorMessage(error, 'Could not load budgets.')}
+          onRetry={() => refetch()}
+        />
       ) : (
         <FlatList
           data={categories}
@@ -232,20 +235,12 @@ export default function BudgetsScreen() {
             );
           }}
           ListEmptyComponent={
-            <Card style={styles.emptyCard}>
-              <View style={styles.emptyIconBox}>
-                <PieChart size={30} color={colors.primary} />
-              </View>
-              <Text style={styles.emptyTitle}>No Budgets Set For {monthNames[currentMonth - 1]}</Text>
-              <Text style={styles.emptySubtitle}>
-                Set category limits to track monthly spending thresholds.
-              </Text>
-              <Button
-                title="SET CATEGORY BUDGET"
-                onPress={() => router.push('/modal/budget-form')}
-                style={styles.emptyButton}
-              />
-            </Card>
+            <EmptyState
+              title={`NO BUDGETS FOR ${monthNames[currentMonth - 1]}`}
+              message="Set category limits to track monthly spending thresholds."
+              actionText="SET CATEGORY BUDGET"
+              onAction={() => router.push('/modal/budget-form')}
+            />
           }
           removeClippedSubviews={Platform.OS !== 'web'}
           initialNumToRender={12}

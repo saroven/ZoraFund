@@ -23,6 +23,8 @@ import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 import { useCurrency } from '../../src/hooks/useCurrency';
 import { DatePicker } from '../../src/components/ui/DatePicker';
+import { LoadingState, ErrorState } from '../../src/components/ui/QueryState';
+import { getErrorMessage } from '../../src/utils/errorMessage';
 
 type DatePreset = 'all' | 'this_month' | 'last_month' | 'last_30_days' | 'custom';
 
@@ -127,6 +129,8 @@ export default function TransactionsScreen() {
   const {
     data,
     isLoading,
+    isError,
+    error,
     refetch,
     isRefetching,
     fetchNextPage,
@@ -341,9 +345,12 @@ export default function TransactionsScreen() {
 
       {/* ── Main Ledger List ──────────────────────────────────────────── */}
       {isLoading && !data ? (
-        <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color={colors.brandPrimary} />
-        </View>
+        <LoadingState message="LOADING TRANSACTIONS" />
+      ) : isError && !data ? (
+        <ErrorState
+          message={getErrorMessage(error, 'Could not load transactions.')}
+          onRetry={() => refetch()}
+        />
       ) : (
         <FlatList
           data={items}

@@ -42,6 +42,7 @@ import {
   useDeleteReceipt,
 } from '../../src/api/hooks/useTransactions';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { LoadingState, ErrorState } from '../../src/components/ui/QueryState';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
@@ -62,7 +63,7 @@ export default function TransactionDetailModal() {
   const [receiptError, setReceiptError] = useState<string | null>(null);
   const [previewVisible, setPreviewVisible] = useState<boolean>(false);
 
-  const { data: transaction, isLoading } = useTransaction(id);
+  const { data: transaction, isLoading, isError, error, refetch } = useTransaction(id);
   const deleteTxMutation = useDeleteTransaction();
   const uploadReceiptMutation = useUploadReceipt();
   const deleteReceiptMutation = useDeleteReceipt();
@@ -108,11 +109,26 @@ export default function TransactionDetailModal() {
     }, [handleUploadMediaAsset])
   );
 
-  if (isLoading || !transaction) {
+  if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.brandPrimary} />
-      </View>
+      <ModalSheet style={styles.container}>
+        <LoadingState message="LOADING TRANSACTION" />
+      </ModalSheet>
+    );
+  }
+
+  if (isError || !transaction) {
+    return (
+      <ModalSheet style={styles.container}>
+        <ErrorState
+          message={
+            !isError
+              ? 'This transaction could not be found. It may have been deleted.'
+              : getErrorMessage(error, 'Could not load this transaction.')
+          }
+          onRetry={() => refetch()}
+        />
+      </ModalSheet>
     );
   }
 

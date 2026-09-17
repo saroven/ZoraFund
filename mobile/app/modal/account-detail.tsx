@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import {
@@ -23,6 +22,7 @@ import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { LoadingState, ErrorState } from '../../src/components/ui/QueryState';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
@@ -35,14 +35,29 @@ export default function AccountDetailModal() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
 
-  const { data: account, isLoading } = useAccount(id);
+  const { data: account, isLoading, isError, error, refetch } = useAccount(id);
   const deleteMutation = useDeleteAccount();
 
-  if (isLoading || !account) {
+  if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
+      <ModalSheet style={styles.container}>
+        <LoadingState message="LOADING ACCOUNT" />
+      </ModalSheet>
+    );
+  }
+
+  if (isError || !account) {
+    return (
+      <ModalSheet style={styles.container}>
+        <ErrorState
+          message={
+            !isError
+              ? 'This account could not be found. It may have been deleted.'
+              : getErrorMessage(error, 'Could not load this account.')
+          }
+          onRetry={() => refetch()}
+        />
+      </ModalSheet>
     );
   }
 

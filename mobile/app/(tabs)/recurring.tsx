@@ -1,7 +1,7 @@
 import React from "react";
 import {
   View, Text, FlatList, StyleSheet, Platform,
-  TouchableOpacity, RefreshControl, ActivityIndicator,
+  TouchableOpacity, RefreshControl,
 } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
@@ -11,7 +11,7 @@ import { RecurringItem } from "../../src/components/recurring/RecurringItem";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
 import { Card } from "../../src/components/ui/Card";
 import { HeaderTag } from "../../src/components/ui/HeaderTag";
-import { Button } from "../../src/components/ui/Button";
+import { LoadingState, ErrorState, EmptyState } from "../../src/components/ui/QueryState";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
 import { TAB_SCROLL_PADDING_BOTTOM } from "../../src/theme/layout";
@@ -33,7 +33,7 @@ export default function RecurringScreen() {
   const insets = useSafeAreaInsets();
   const { format, currency } = useCurrency();
   const [selectedFilter, setSelectedFilter] = React.useState<string>('all');
-  const { data: recurringData, isLoading, refetch, isRefetching } = useRecurringData();
+  const { data: recurringData, isLoading, isError, error, refetch, isRefetching } = useRecurringData();
   const { data: audit, refetch: refetchAudit, isRefetching: isRefetchingAudit } = useRecurringAudit();
   const [isAuditExpanded, setIsAuditExpanded] = React.useState(false);
   const items = recurringData?.recurring || [];
@@ -218,9 +218,12 @@ export default function RecurringScreen() {
       <View style={styles.headerRule} />
 
       {isLoading && items.length === 0 ? (
-        <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
+        <LoadingState message="LOADING RECURRING RULES" />
+      ) : isError && items.length === 0 ? (
+        <ErrorState
+          message={getErrorMessage(error, "Could not load recurring rules.")}
+          onRetry={() => refetch()}
+        />
       ) : (
         <FlatList
           data={filteredItems}
@@ -409,21 +412,20 @@ export default function RecurringScreen() {
             </View>
           )}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyTitle}>No recurring rules found</Text>
-              <Text style={styles.emptySubtitle}>
-                {selectedFilter === 'all'
+            <EmptyState
+              title="NO RECURRING RULES"
+              message={
+                selectedFilter === 'all'
                   ? 'Automate subscriptions, rent, salary and other repeating transactions.'
-                  : `No ${selectedFilter} recurring rules logged yet.`}
-              </Text>
-              {selectedFilter === 'all' && (
-                <Button
-                  title="ADD FIRST RULE"
-                  onPress={() => router.push("/modal/recurring-form")}
-                  style={styles.emptyButton}
-                />
-              )}
-            </View>
+                  : `No ${selectedFilter} recurring rules logged yet.`
+              }
+              actionText={selectedFilter === 'all' ? 'ADD FIRST RULE' : 'CLEAR FILTER'}
+              onAction={
+                selectedFilter === 'all'
+                  ? () => router.push("/modal/recurring-form")
+                  : () => setSelectedFilter('all')
+              }
+            />
           }
           removeClippedSubviews={Platform.OS !== 'web'}
           initialNumToRender={12}

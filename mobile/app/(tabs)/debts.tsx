@@ -1,17 +1,17 @@
 import React from "react";
 import {
   View, Text, FlatList, StyleSheet, Platform,
-  TouchableOpacity, RefreshControl, ActivityIndicator,
+  TouchableOpacity, RefreshControl,
 } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
-import { Plus, Scale, AlertTriangle, TrendingDown, Calculator } from "lucide-react-native";
+import { Plus, AlertTriangle, TrendingDown, Calculator } from "lucide-react-native";
 import { useDebts, useDeleteDebt } from "../../src/api/hooks/useDebts";
 import { DebtCard } from "../../src/components/debts/DebtCard";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
 import { Card } from "../../src/components/ui/Card";
 import { HeaderTag } from "../../src/components/ui/HeaderTag";
-import { Button } from "../../src/components/ui/Button";
+import { LoadingState, ErrorState, EmptyState } from "../../src/components/ui/QueryState";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
 import { TAB_SCROLL_PADDING_BOTTOM } from "../../src/theme/layout";
@@ -24,7 +24,7 @@ export default function DebtsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { format, currency } = useCurrency();
-  const { data: debts = [], isLoading, refetch, isRefetching } = useDebts();
+  const { data: debts = [], isLoading, isError, error, refetch, isRefetching } = useDebts();
   const deleteMutation = useDeleteDebt();
 
   const totalBalance = debts.reduce((s, d) => s + Number(d.current_balance ?? 0), 0);
@@ -104,7 +104,12 @@ export default function DebtsScreen() {
       <View style={styles.headerRule} />
 
       {isLoading && debts.length === 0 ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
+        <LoadingState message="LOADING DEBTS" />
+      ) : isError && debts.length === 0 ? (
+        <ErrorState
+          message={getErrorMessage(error, "Could not load your debts.")}
+          onRetry={() => refetch()}
+        />
       ) : (
         <FlatList
           data={debts}
@@ -160,20 +165,12 @@ export default function DebtsScreen() {
             <DebtCard debt={debt} currency={currency} onPress={handlePress} onEdit={handleEdit} onDelete={handleDelete} />
           )}
           ListEmptyComponent={
-            <Card style={styles.emptyCard}>
-              <View style={styles.emptyIconBox}>
-                <Scale size={36} color={colors.primary} />
-              </View>
-              <Text style={styles.emptyTitle}>No Debts Tracked</Text>
-              <Text style={styles.emptySubtitle}>
-                Track loans, credit cards, and other obligations to plan your payoff strategy.
-              </Text>
-              <Button
-                title="ADD FIRST DEBT"
-                onPress={() => router.push("/modal/debt-form")}
-                style={{ marginTop: 12 }}
-              />
-            </Card>
+            <EmptyState
+              title="NO DEBTS TRACKED"
+              message="Track loans, credit cards, and other obligations to plan your payoff strategy."
+              actionText="ADD FIRST DEBT"
+              onAction={() => router.push("/modal/debt-form")}
+            />
           }
           removeClippedSubviews={Platform.OS !== 'web'}
           initialNumToRender={12}

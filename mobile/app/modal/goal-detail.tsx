@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import {
@@ -28,6 +27,7 @@ import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { LoadingState, ErrorState } from '../../src/components/ui/QueryState';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
@@ -43,7 +43,7 @@ export default function GoalDetailModal() {
   const [depositAmount, setDepositAmount] = useState('');
   const [depositAccountId, setDepositAccountId] = useState('');
 
-  const { data: goal, isLoading } = useGoal(id);
+  const { data: goal, isLoading, isError, error, refetch } = useGoal(id);
   const goalCurrency = resolveCurrency(goal?.currency || goal?.account?.currency);
   const format = (val: number | string | null | undefined) => formatBase(val, goalCurrency);
   const { data: accountsData } = useAccounts();
@@ -56,9 +56,20 @@ export default function GoalDetailModal() {
 
   if (isLoading && !goal) {
     return (
-      <View style={styles.loaderContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
+      <ModalSheet style={styles.container}>
+        <LoadingState message="LOADING GOAL" />
+      </ModalSheet>
+    );
+  }
+
+  if (isError && !goal) {
+    return (
+      <ModalSheet style={styles.container}>
+        <ErrorState
+          message={getErrorMessage(error, 'Could not load this goal.')}
+          onRetry={() => refetch()}
+        />
+      </ModalSheet>
     );
   }
 
