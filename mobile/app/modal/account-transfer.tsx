@@ -28,6 +28,8 @@ import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { useCurrency } from '../../src/hooks/useCurrency';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { validateAmountText, parseValidatedAmount } from '../../src/utils/moneyValidation';
+import { generateUuid } from '../../src/utils/uuid';
 import { useToastStore } from '../../src/store/toastStore';
 
 export default function AccountTransferModal() {
@@ -74,19 +76,25 @@ export default function AccountTransferModal() {
   };
 
   const handleExecuteTransfer = () => {
+    if (createTxMutation.isPending) return;
     if (!fromAccountId || !toAccountId) {
       return Alert.alert('Validation Error', 'Please select both source and destination accounts.');
     }
     if (fromAccountId === toAccountId) {
       return Alert.alert('Validation Error', 'Source and destination accounts must be distinct.');
     }
-    if (!isValidAmount) {
-      return Alert.alert('Validation Error', 'Please enter a valid transfer amount.');
+    const amountErr = validateAmountText(amount, { label: 'Transfer amount' });
+    if (amountErr || !isValidAmount) {
+      return Alert.alert('Validation Error', amountErr ?? 'Please enter a valid transfer amount.');
     }
 
     const fromName = fromAccount?.name || 'Source Account';
     const toName = toAccount?.name || 'Destination Account';
     const formattedAmountStr = format(transferVal, fromAccount?.currency);
+    // Idempotency key minted once per confirmed intent: a retry of the same
+    // confirmation (double-tap, timeout retry, offline replay) returns the
+    // original transaction instead of creating a second one.
+    const idempotencyKey = generateUuid();
 
     useToastStore.getState().showConfirm({
       title: 'Confirm Transfer',
@@ -94,15 +102,19 @@ export default function AccountTransferModal() {
       confirmText: 'CONFIRM TRANSFER',
       isDestructive: false,
       onConfirm: () => {
+        if (createTxMutation.isPending) return;
         createTxMutation.mutate(
           {
-            type: 'transfer',
-            account_id: fromAccountId,
-            to_account_id: toAccountId,
-            amount: transferVal,
-            transaction_date: transferDate,
-            description: description.trim() || `Transfer to ${toName}`,
-          } as Schemas['StoreTransactionRequest'],
+            payload: {
+              type: 'transfer',
+              account_id: fromAccountId,
+              to_account_id: toAccountId,
+              amount: parseValidatedAmount(amount),
+              transaction_date: transferDate,
+              description: description.trim() || `Transfer to ${toName}`,
+            } as Schemas['StoreTransactionRequest'],
+            idempotencyKey,
+          },
           {
             onSuccess: () => {
               useToastStore.getState().showToast({

@@ -32,6 +32,7 @@ export default function LoginScreen() {
   const loginMutation = useLogin();
 
   const handleLogin = async () => {
+    if (loginMutation.isPending) return;
     setFieldErrors({});
     setGeneralError(null);
 

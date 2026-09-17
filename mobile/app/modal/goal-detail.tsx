@@ -22,6 +22,7 @@ import { useGoal, useDeleteGoal, useDepositGoal } from '../../src/api/hooks/useG
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import type { Account } from '../../src/api/client';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { validateAmountText, parseValidatedAmount } from '../../src/utils/moneyValidation';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
@@ -121,14 +122,16 @@ export default function GoalDetailModal() {
   }
 
   const handleDeposit = () => {
-    const amountToAdd = Number(depositAmount);
-    if (!amountToAdd || isNaN(amountToAdd) || amountToAdd <= 0) {
+    if (depositMutation.isPending) return;
+    const amountErr = validateAmountText(depositAmount, { label: 'Deposit amount' });
+    if (amountErr) {
       return useToastStore.getState().showToast({
         type: 'warning',
         title: 'Validation Error',
-        message: 'Please enter a valid deposit amount.',
+        message: amountErr,
       });
     }
+    const amountToAdd = parseValidatedAmount(depositAmount);
     const accountId = depositAccountId || accounts[0]?.id;
     if (!accountId) {
       return useToastStore.getState().showToast({

@@ -44,6 +44,7 @@ export default function RegisterScreen() {
   const registerMutation = useRegister();
 
   const handleRegister = () => {
+    if (registerMutation.isPending) return;
     setFieldErrors({});
     setGeneralError(null);
 

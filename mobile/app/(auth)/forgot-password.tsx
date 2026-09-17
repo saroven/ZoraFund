@@ -38,6 +38,7 @@ export default function ForgotPasswordScreen() {
   const resetMutation = useResetPassword();
 
   const handleRequestOtp = () => {
+    if (forgotMutation.isPending) return;
     setFieldErrors({});
     setGeneralError(null);
 
@@ -74,6 +75,7 @@ export default function ForgotPasswordScreen() {
   };
 
   const handleResetPassword = () => {
+    if (resetMutation.isPending) return;
     setFieldErrors({});
     setGeneralError(null);
 

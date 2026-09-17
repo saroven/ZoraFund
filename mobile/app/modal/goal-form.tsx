@@ -9,6 +9,7 @@ import { X, Trash2 } from "lucide-react-native";
 import { useCreateGoal, useUpdateGoal, useDeleteGoal, useGoals } from "../../src/api/hooks/useGoals";
 import type { Schemas } from "../../src/api/client";
 import { getErrorMessage } from "../../src/utils/errorMessage";
+import { validateAmountText, parseValidatedAmount } from "../../src/utils/moneyValidation";
 import { Input } from "../../src/components/ui/Input";
 import { HeaderTag } from "../../src/components/ui/HeaderTag";
 import { DatePicker } from "../../src/components/ui/DatePicker";
@@ -49,7 +50,7 @@ export default function GoalFormModal() {
   );
   const [priority, setPriority] = useState<string>(existing?.priority ?? "medium");
   const [status, setStatus] = useState<string>(existing?.status ?? "active");
-  const [errors, setErrors] = useState<{ name?: string; targetAmount?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; targetAmount?: string; currentAmount?: string }>({});
 
   useEffect(() => {
     if (existing) {
@@ -69,11 +70,22 @@ export default function GoalFormModal() {
   const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
   const validate = () => {
-    const newErrors: { name?: string; targetAmount?: string } = {};
+    const newErrors: { name?: string; targetAmount?: string; currentAmount?: string } = {};
     if (!name.trim()) newErrors.name = "Goal name is required.";
-    const targetNum = Number(targetAmount);
-    if (!targetAmount || isNaN(targetNum) || targetNum <= 0) {
-      newErrors.targetAmount = "Enter a valid target amount greater than zero.";
+    // Backend StoreGoalRequest: target_amount min:1.
+    const targetErr = validateAmountText(targetAmount, { label: 'Target amount', min: 1 });
+    if (targetErr) newErrors.targetAmount = targetErr;
+    if (isEdit) {
+      // current_amount is ledger-adjusted server-side, but never send garbage.
+      const currentErr = validateAmountText(currentAmount, { label: 'Current amount', min: 0, optional: true });
+      if (currentErr) {
+        newErrors.currentAmount = currentErr;
+      } else if (currentAmount.trim() && !targetErr) {
+        const targetNum = parseValidatedAmount(targetAmount);
+        if (parseValidatedAmount(currentAmount) > targetNum) {
+          newErrors.currentAmount = "Current amount cannot exceed the target amount.";
+        }
+      }
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -87,7 +99,7 @@ export default function GoalFormModal() {
       name: name.trim(),
       title: name.trim(),
       description: description.trim() || undefined,
-      target_amount: Number(targetAmount),
+      target_amount: parseValidatedAmount(targetAmount),
       target_date: targetDate || undefined,
       priority: priority as Schemas['StoreGoalRequest']['priority'],
     };
@@ -95,7 +107,7 @@ export default function GoalFormModal() {
     if (isEdit) {
       // Opening balance is ledger-owned: only deposits move it. Never send
       // current_amount/status on create (backend forces 0/active).
-      payload.current_amount = currentAmount ? Number(currentAmount) : 0;
+      payload.current_amount = currentAmount.trim() ? parseValidatedAmount(currentAmount) : 0;
       payload.status = status;
     }
 
@@ -216,7 +228,11 @@ export default function GoalFormModal() {
             label="Current Saved Amount"
             placeholder="0"
             value={currentAmount}
-            onChangeText={setCurrentAmount}
+            onChangeText={(v) => {
+              setCurrentAmount(v);
+              if (errors.currentAmount) setErrors((prev) => ({ ...prev, currentAmount: undefined }));
+            }}
+            error={errors.currentAmount}
             keyboardType="decimal-pad"
           />
         ) : null}

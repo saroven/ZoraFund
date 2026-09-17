@@ -10,6 +10,7 @@ import { useCreateDebt, useUpdateDebt, useDeleteDebt, useDebts } from "../../src
 import { useAccounts } from "../../src/api/hooks/useAccounts";
 import type { Account, Schemas } from "../../src/api/client";
 import { getErrorMessage } from "../../src/utils/errorMessage";
+import { validateAmountText, validateIntText, parseValidatedAmount } from "../../src/utils/moneyValidation";
 import { Input } from "../../src/components/ui/Input";
 import { DatePicker } from "../../src/components/ui/DatePicker";
 import { HeaderTag } from "../../src/components/ui/HeaderTag";
@@ -60,7 +61,14 @@ export default function DebtFormModal() {
   const [accountId, setAccountId] = useState(
     (existing?.linked_account_id ?? existing?.account_id ?? "") as string
   );
-  const [errors, setErrors] = useState<{ name?: string; currentBalance?: string }>({});
+  const [errors, setErrors] = useState<{
+    name?: string;
+    totalAmount?: string;
+    currentBalance?: string;
+    interestRate?: string;
+    minimumPayment?: string;
+    tenureMonths?: string;
+  }>({});
 
   useEffect(() => {
     if (existing) {
@@ -95,11 +103,34 @@ export default function DebtFormModal() {
   const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
   const validate = () => {
-    const newErrors: { name?: string; currentBalance?: string } = {};
+    // Mirrors backend StoreDebtRequest: total min:0.01, current min:0,
+    // rate 0-100, minimum min:0. Garbage must never become Number(NaN).
+    const newErrors: {
+      name?: string;
+      totalAmount?: string;
+      currentBalance?: string;
+      interestRate?: string;
+      minimumPayment?: string;
+      tenureMonths?: string;
+    } = {};
     if (!name.trim()) newErrors.name = "Name is required.";
-    if (!currentBalance || isNaN(Number(currentBalance)) || Number(currentBalance) < 0) {
-      newErrors.currentBalance = "Enter a valid current balance.";
+    const totalErr = validateAmountText(totalAmount || currentBalance, { label: 'Total amount', min: 0.01 });
+    if (totalErr) newErrors.totalAmount = totalErr;
+    const currentErr = validateAmountText(currentBalance, { label: 'Current balance', min: 0 });
+    if (currentErr) {
+      newErrors.currentBalance = currentErr;
+    } else if (!totalErr) {
+      const totalNum = parseValidatedAmount(totalAmount || currentBalance);
+      if (parseValidatedAmount(currentBalance) > totalNum) {
+        newErrors.currentBalance = "Current balance cannot exceed the total amount.";
+      }
     }
+    const rateErr = validateAmountText(interestRate, { label: 'Interest rate', min: 0, max: 100, optional: true });
+    if (rateErr) newErrors.interestRate = rateErr;
+    const minimumErr = validateAmountText(minimumPayment, { label: 'Minimum payment', min: 0, optional: true });
+    if (minimumErr) newErrors.minimumPayment = minimumErr;
+    const tenureErr = validateIntText(tenureMonths, { label: 'Tenure', min: 1, optional: true });
+    if (tenureErr) newErrors.tenureMonths = tenureErr;
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -112,12 +143,12 @@ export default function DebtFormModal() {
       name: name.trim(),
       type: type as Schemas['StoreDebtRequest']['type'],
       lender_name: lenderName.trim() || undefined,
-      total_amount: totalAmount ? Number(totalAmount) : Number(currentBalance),
-      interest_rate: interestRate ? Number(interestRate) : 0,
-      minimum_payment: minimumPayment ? Number(minimumPayment) : 0,
+      total_amount: parseValidatedAmount(totalAmount || currentBalance),
+      interest_rate: interestRate.trim() ? parseValidatedAmount(interestRate) : 0,
+      minimum_payment: minimumPayment.trim() ? parseValidatedAmount(minimumPayment) : 0,
       next_payment_date: nextPaymentDate || undefined,
       start_date: startDate || undefined,
-      tenure_months: tenureMonths ? Number(tenureMonths) : undefined,
+      tenure_months: tenureMonths.trim() ? Number(tenureMonths) : undefined,
       notes: notes.trim() || undefined,
     };
 
@@ -135,7 +166,7 @@ export default function DebtFormModal() {
       createMutation.mutate(
         {
           ...basePayload,
-          current_balance: Number(currentBalance),
+          current_balance: parseValidatedAmount(currentBalance),
           account_id: accountId || undefined,
         } as Schemas['StoreDebtRequest'],
         {
@@ -247,7 +278,11 @@ export default function DebtFormModal() {
           label="Total / Original Principal"
           placeholder="200000"
           value={totalAmount}
-          onChangeText={setTotalAmount}
+          onChangeText={(v) => {
+            setTotalAmount(v);
+            if (errors.totalAmount) setErrors((prev) => ({ ...prev, totalAmount: undefined }));
+          }}
+          error={errors.totalAmount}
           keyboardType="decimal-pad"
         />
 
@@ -267,7 +302,11 @@ export default function DebtFormModal() {
           label="Interest Rate APR (%)"
           placeholder="12.5"
           value={interestRate}
-          onChangeText={setInterestRate}
+          onChangeText={(v) => {
+            setInterestRate(v);
+            if (errors.interestRate) setErrors((prev) => ({ ...prev, interestRate: undefined }));
+          }}
+          error={errors.interestRate}
           keyboardType="decimal-pad"
         />
 
@@ -275,7 +314,11 @@ export default function DebtFormModal() {
           label="Minimum Monthly Payment"
           placeholder="5000"
           value={minimumPayment}
-          onChangeText={setMinimumPayment}
+          onChangeText={(v) => {
+            setMinimumPayment(v);
+            if (errors.minimumPayment) setErrors((prev) => ({ ...prev, minimumPayment: undefined }));
+          }}
+          error={errors.minimumPayment}
           keyboardType="decimal-pad"
         />
 
@@ -316,7 +359,11 @@ export default function DebtFormModal() {
           label="Tenure (months, optional)"
           placeholder="e.g. 24"
           value={tenureMonths}
-          onChangeText={setTenureMonths}
+          onChangeText={(v) => {
+            setTenureMonths(v);
+            if (errors.tenureMonths) setErrors((prev) => ({ ...prev, tenureMonths: undefined }));
+          }}
+          error={errors.tenureMonths}
           keyboardType="number-pad"
         />
 

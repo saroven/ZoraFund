@@ -10,6 +10,7 @@ import { useAccounts } from "../../src/api/hooks/useAccounts";
 import { useCategories } from "../../src/api/hooks/useTransactions";
 import { Account, Category, type Schemas } from "../../src/api/client";
 import { getErrorMessage } from "../../src/utils/errorMessage";
+import { validateAmountText, validateDateOrder, parseValidatedAmount } from "../../src/utils/moneyValidation";
 import { formatCurrency } from "../../src/utils/currency";
 import { Input } from "../../src/components/ui/Input";
 import { HeaderTag } from "../../src/components/ui/HeaderTag";
@@ -157,8 +158,18 @@ export default function RecurringFormModal() {
   const handleSubmit = () => {
     if (isPending) return;
     if (!name.trim()) return Alert.alert("Validation", "Rule name is required.");
-    if (!amount || isNaN(Number(amount))) return Alert.alert("Validation", "Enter a valid amount.");
+    // Backend StoreRecurringTransactionRequest: amount min:0.01 — "0" must fail.
+    const amountErr = validateAmountText(amount, { label: 'Amount' });
+    if (amountErr) return Alert.alert("Validation", amountErr);
     if (!nextDueDate) return Alert.alert("Validation", "Next due date is required.");
+    if (type === 'transfer' && !toAccountId) {
+      return Alert.alert("Validation", "Choose a destination account for transfers.");
+    }
+    if (type === 'transfer' && toAccountId && toAccountId === (accountId || accounts[0]?.id)) {
+      return Alert.alert("Validation", "Destination account must differ from the source account.");
+    }
+    const endErr = validateDateOrder(nextDueDate, endDate.trim(), 'End date');
+    if (endErr) return Alert.alert("Validation", `${endErr} (must be on or after the next due date).`);
 
     // Mirror backend limits (Store/UpdateRecurringTransactionRequest) so users
     // get a clear message instead of a raw 422.
@@ -197,7 +208,7 @@ export default function RecurringFormModal() {
       title: name.trim(),
       description: description.trim() || undefined,
       type: type as Schemas['StoreRecurringRequest']['type'],
-      amount: Number(amount),
+      amount: parseValidatedAmount(amount),
       frequency: (frequency === 'biweekly' ? 'fortnightly' : frequency) as Schemas['StoreRecurringRequest']['frequency'],
       billing_day: billingDay ? Number(billingDay) : undefined,
       next_due_date: nextDueDate,

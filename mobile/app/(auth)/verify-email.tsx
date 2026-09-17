@@ -55,6 +55,9 @@ export default function VerifyEmailScreen() {
   }, [resendCooldown]);
 
   const handleVerify = (providedCode?: string) => {
+    // Guarded: OtpInput auto-fires onComplete AND the manual button can be
+    // tapped — without this, a paste-autocomplete + tap double-submits.
+    if (verifyMutation.isPending) return;
     const fullCode = (providedCode || code).trim();
     if (fullCode.length < 6) {
       setErrorMessage('Please enter the full 6-digit verification code.');
