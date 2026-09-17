@@ -23,7 +23,7 @@ import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
-import { formatCurrency } from '../../src/utils/currency';
+import { useCurrency } from '../../src/hooks/useCurrency';
 import { DatePicker } from '../../src/components/ui/DatePicker';
 
 type DatePreset = 'all' | 'this_month' | 'last_month' | 'last_30_days' | 'custom';
@@ -53,6 +53,7 @@ const DATE_PRESETS: { label: string; value: DatePreset }[] = [
 export default function TransactionsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { format, currency } = useCurrency();
 
   const [selectedType, setSelectedType] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -382,7 +383,7 @@ export default function TransactionsScreen() {
                     ]}
                   >
                     <Text style={[styles.summaryBadgeText, { color: netTotal >= 0 ? colors.income : colors.expense }]}>
-                      NET {netTotal >= 0 ? '+' : ''}{formatCurrency(netTotal)}
+                      NET {netTotal >= 0 ? '+' : ''}{format(netTotal)}
                     </Text>
                   </View>
                 </View>
@@ -390,12 +391,12 @@ export default function TransactionsScreen() {
                 <View style={styles.summaryMetricsGrid}>
                   <View style={styles.metricCol}>
                     <Text style={styles.metricLabel}>TOTAL INFLOW</Text>
-                    <Text style={[styles.metricValue, { color: colors.income }]}>+{formatCurrency(totalIncomeNum)}</Text>
+                    <Text style={[styles.metricValue, { color: colors.income }]}>+{format(totalIncomeNum)}</Text>
                   </View>
                   <View style={styles.metricDivider} />
                   <View style={styles.metricCol}>
                     <Text style={styles.metricLabel}>TOTAL OUTFLOW</Text>
-                    <Text style={[styles.metricValue, { color: colors.expense }]}>-{formatCurrency(totalExpenseNum)}</Text>
+                    <Text style={[styles.metricValue, { color: colors.expense }]}>-{format(totalExpenseNum)}</Text>
                   </View>
                   <View style={styles.metricDivider} />
                   <View style={styles.metricCol}>
@@ -417,7 +418,7 @@ export default function TransactionsScreen() {
                   isLast && styles.ledgerItemLast,
                 ]}
               >
-                <TransactionItem transaction={item} isLast={isLast} />
+                <TransactionItem transaction={item} isLast={isLast} currency={currency} />
               </View>
             );
           }}

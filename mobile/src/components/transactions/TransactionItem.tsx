@@ -10,6 +10,7 @@ import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 import { formatCurrency } from '../../utils/currency';
 import { formatDate } from '../../utils/dates';
+import { useCurrency } from '../../hooks/useCurrency';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -110,7 +111,8 @@ export function TransactionItem({
     kind === 'expense' ? ArrowUpRight :
     Repeat;
 
-  const itemCurrency = currency || transaction.currency || transaction.account?.currency || 'BDT';
+  const { resolveCurrency } = useCurrency();
+  const itemCurrency = resolveCurrency(currency || transaction.currency || transaction.account?.currency);
   const rowLabel = `${kind} ${transaction.description || transaction.category?.name || 'transaction'} ${formatCurrency(transaction.amount || 0, itemCurrency)}`;
 
   return (

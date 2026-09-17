@@ -28,7 +28,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
-import { formatCurrency } from '../../src/utils/currency';
+import { useCurrency } from '../../src/hooks/useCurrency';
 import { formatDate } from '../../src/utils/dates';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage } from '../../src/utils/errorMessage';
@@ -37,6 +37,7 @@ import type { SettlementTransaction } from '../../src/api/client';
 export default function SettlementHistoryModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { format } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const recurringId = id || null;
 
@@ -213,7 +214,7 @@ export default function SettlementHistoryModal() {
                 </View>
 
                 <Text style={[styles.amountText, { color: amountColor }]}>
-                  {prefix}{formatCurrency(Number(schedule.amount || 0))}
+                  {prefix}{format(Number(schedule.amount || 0))}
                 </Text>
                 <Text style={styles.descriptionText}>{schedule.name}</Text>
 
@@ -366,7 +367,7 @@ export default function SettlementHistoryModal() {
 
                           <View style={styles.logMainRight}>
                             <Text style={[styles.logAmount, { color: txAmountColor }]}>
-                              {txPrefix}{formatCurrency(Number(tx.amount || 0))}
+                              {txPrefix}{format(Number(tx.amount || 0))}
                             </Text>
                             <View style={styles.settledBadge}>
                               <Text style={styles.settledBadgeText}>SETTLED</Text>

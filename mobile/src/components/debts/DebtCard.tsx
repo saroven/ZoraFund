@@ -6,6 +6,7 @@ import { colors } from "../../theme/colors";
 import { typography } from "../../theme/typography";
 import type { Debt } from "../../api/client";
 import { formatCurrency } from "../../utils/currency";
+import { useCurrency } from "../../hooks/useCurrency";
 
 interface DebtCardProps {
   debt: Debt;
@@ -16,7 +17,8 @@ interface DebtCardProps {
 }
 
 export function DebtCard({ debt, onPress, onEdit, onDelete, currency }: DebtCardProps) {
-  const debtCurrency = currency || debt.currency || debt.account?.currency || 'BDT';
+  const { resolveCurrency } = useCurrency();
+  const debtCurrency = resolveCurrency(currency || debt.currency || debt.account?.currency);
   const balance = Number(debt.current_balance ?? 0);
   const original = Number(debt.total_amount ?? debt.original_balance ?? balance);
 
@@ -96,7 +98,7 @@ export function DebtCard({ debt, onPress, onEdit, onDelete, currency }: DebtCard
 
       <View style={styles.footerRow}>
         <Text style={styles.paidLabel}>
-          {formatCurrency(paid)} paid of {formatCurrency(original)}
+          {formatCurrency(paid, debtCurrency)} paid of {formatCurrency(original, debtCurrency)}
         </Text>
       </View>
       </Card>

@@ -20,13 +20,14 @@ import { Button } from '../../src/components/ui/Button';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
-import { formatCurrency } from '../../src/utils/currency';
+import { useCurrency } from '../../src/hooks/useCurrency';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 
 export default function AccountsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { format, formatWith, resolveCurrency } = useCurrency();
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
   const { data, isLoading, refetch, isRefetching } = useAccounts();
   const deleteMutation = useDeleteAccount();
@@ -214,7 +215,7 @@ export default function AccountsScreen() {
                 </View>
                 <View style={[styles.summaryBadge, { borderColor: `${colors.primary}60`, backgroundColor: `${colors.primary}15` }]}>
                   <Text style={[styles.summaryBadgeText, { color: colors.primary }]}>
-                    NET {formatCurrency(totalBalance, 'BDT')}
+                    NET {format(totalBalance)}
                   </Text>
                 </View>
               </View>
@@ -222,7 +223,7 @@ export default function AccountsScreen() {
               <View style={styles.summaryMetricsGrid}>
                 <View style={styles.metricCol}>
                   <Text style={styles.metricLabel}>TOTAL BALANCE</Text>
-                  <Text style={[styles.metricValue, { color: totalBalance >= 0 ? colors.income : colors.expense }]}>{formatCurrency(totalBalance, 'BDT')}</Text>
+                  <Text style={[styles.metricValue, { color: totalBalance >= 0 ? colors.income : colors.expense }]}>{format(totalBalance)}</Text>
                 </View>
                 <View style={styles.metricDivider} />
                 <View style={styles.metricCol}>
@@ -247,13 +248,13 @@ export default function AccountsScreen() {
 
                   <View style={styles.distributionLegend}>
                     <Text style={styles.legendItem}>
-                      <Text style={{ color: colors.primary }}>■</Text> BANK ({formatCurrency(bankTotal)})
+                      <Text style={{ color: colors.primary }}>■</Text> BANK ({format(bankTotal)})
                     </Text>
                     <Text style={styles.legendItem}>
-                      <Text style={{ color: colors.secondary }}>■</Text> WALLET ({formatCurrency(walletTotal)})
+                      <Text style={{ color: colors.secondary }}>■</Text> WALLET ({format(walletTotal)})
                     </Text>
                     <Text style={styles.legendItem}>
-                      <Text style={{ color: colors.textPrimary }}>■</Text> CASH ({formatCurrency(cashTotal)})
+                      <Text style={{ color: colors.textPrimary }}>■</Text> CASH ({format(cashTotal)})
                     </Text>
                   </View>
                 </View>
@@ -356,9 +357,9 @@ export default function AccountsScreen() {
                             { color: (item.balance || 0) < 0 ? colors.danger : colors.textPrimary },
                           ]}
                         >
-                          {formatCurrency(item.balance || 0, item.currency || 'BDT')}
+                          {formatWith(item.balance || 0, item.currency)}
                         </Text>
-                        <Text style={styles.currencyTag}>{item.currency || 'BDT'}</Text>
+                        <Text style={styles.currencyTag}>{resolveCurrency(item.currency)}</Text>
                       </View>
                     </TouchableOpacity>
 

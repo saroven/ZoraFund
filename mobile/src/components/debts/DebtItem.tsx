@@ -4,16 +4,19 @@ import { ArrowUpRight } from 'lucide-react-native';
 import type { Debt } from '../../api/client';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
-import { formatCurrency } from '../../utils/currency';
+import { useCurrency } from '../../hooks/useCurrency';
 import { formatDate } from '../../utils/dates';
 
 interface DebtItemProps {
   item: Debt;
+  currency?: string;
   isLast?: boolean;
   onPress?: (item: Debt) => void;
 }
 
-export function DebtItem({ item, isLast, onPress }: DebtItemProps) {
+export function DebtItem({ item, currency, isLast, onPress }: DebtItemProps) {
+  const { formatWith, resolveCurrency } = useCurrency();
+  const debtCurrency = resolveCurrency(currency || item.currency || item.account?.currency);
   const amount = Number(item.minimum_payment ?? 0);
   const days = item.days_until_due;
   const dueSoon = !item.is_overdue && days != null && days > 0 && days <= 7;
@@ -62,7 +65,7 @@ export function DebtItem({ item, isLast, onPress }: DebtItemProps) {
       <View style={styles.rightGroup}>
         <View style={styles.rightInfo}>
           <Text style={[styles.amount, { color: colors.expense }]}>
-            -{formatCurrency(amount)}
+            -{formatWith(amount, debtCurrency)}
           </Text>
           {item.lender ? (
             <Text style={styles.lender} numberOfLines={1}>{item.lender}</Text>

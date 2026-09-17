@@ -78,6 +78,7 @@ export type Goal = Schemas['GoalResource'] & {
 export type Recurring = Schemas['RecurringResource'] & {
   name?: string;
   type?: string;
+  currency?: string | null;
   status?: string;
   is_overdue?: boolean;
   is_due_soon?: boolean;
@@ -95,7 +96,7 @@ export type Recurring = Schemas['RecurringResource'] & {
   category_id?: string | null;
   billing_day?: number | null;
   total_cycles?: number | null;
-  account?: { id?: string; name?: string; type?: string } | null;
+  account?: { id?: string; name?: string; type?: string; currency?: string | null } | null;
   cycles_completed?: number;
 };
 export type DashboardData = Schemas['DashboardResponse']['data'] & {
@@ -589,7 +590,7 @@ export class ZoraFundApiClient {
   }
 
   getTransaction(transactionId: string) {
-    return this.request<Schemas['TransactionSingleResponse']>(`/api/v1/transactions/${transactionId}`);
+    return this.request<{ data?: Transaction }>(`/api/v1/transactions/${transactionId}`);
   }
 
   getTransactionSummary(params?: QueryParams) {

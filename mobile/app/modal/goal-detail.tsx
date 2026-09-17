@@ -31,18 +31,21 @@ import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
-import { formatCurrency } from '../../src/utils/currency';
+import { useCurrency } from '../../src/hooks/useCurrency';
 import { formatDate } from '../../src/utils/dates';
 import { useToastStore } from '../../src/store/toastStore';
 
 export default function GoalDetailModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { formatWith, resolveCurrency } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [depositAmount, setDepositAmount] = useState('');
   const [depositAccountId, setDepositAccountId] = useState('');
 
   const { data: goal, isLoading } = useGoal(id);
+  const goalCurrency = resolveCurrency(goal?.currency || goal?.account?.currency);
+  const format = (val: number | string | null | undefined) => formatWith(val, goalCurrency);
   const { data: accountsData } = useAccounts();
   const accounts = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
 
@@ -135,10 +138,10 @@ export default function GoalDetailModal() {
           setDepositAmount('');
           useToastStore.getState().showToast({
             type: 'success',
-            title: 'Savings Logged!',
-            message: `Successfully added ${formatCurrency(cappedAmount)} to ${title}.${
-              cappedAmount < amountToAdd ? ` Capped at remaining ${formatCurrency(remaining)}.` : ''
-            }${cappedAmount >= remaining ? ' Goal Achieved!' : ''}`,
+            title: 'Deposit Logged!',
+            message: `Successfully added ${format(cappedAmount)} to ${title}.${
+              cappedAmount < amountToAdd ? ` Capped at remaining ${format(remaining)}.` : ''
+            }${cappedAmount >= remaining ? ' Savings Goal Achieved!' : ''}`,
           });
         },
         onError: (e: unknown) =>
@@ -255,7 +258,7 @@ export default function GoalDetailModal() {
           <View style={styles.heroTopRow}>
             <View>
               <Text style={styles.heroLabel}>CURRENT SAVED</Text>
-              <Text style={styles.heroAmount}>{formatCurrency(current)}</Text>
+              <Text style={styles.heroAmount}>{format(current)}</Text>
             </View>
             <View
               style={[
@@ -285,14 +288,14 @@ export default function GoalDetailModal() {
 
           <View style={styles.heroFooterRow}>
             <Text style={styles.heroFooterText}>
-              Target: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{formatCurrency(target)}</Text>
+              Target: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{format(target)}</Text>
             </Text>
             <Text style={styles.heroFooterText}>
               {isCompleted ? (
                 <Text style={{ color: colors.primary, fontWeight: '700' }}>GOAL REACHED!</Text>
               ) : (
                 <Text style={{ color: colors.textMuted }}>
-                  Remaining: <Text style={{ color: colors.warning, fontWeight: '700' }}>{formatCurrency(remaining)}</Text>
+                  Remaining: <Text style={{ color: colors.warning, fontWeight: '700' }}>{format(remaining)}</Text>
                 </Text>
               )}
             </Text>
@@ -345,13 +348,13 @@ export default function GoalDetailModal() {
                   }}
                   disabled={isPending}
                 >
-                  <Text style={styles.presetChipText}>+{formatCurrency(preset).replace('.00', '')}</Text>
+                  <Text style={styles.presetChipText}>+{format(preset).replace('.00', '')}</Text>
                 </TouchableOpacity>
               ))}
             </View>
 
             <Button
-              title="ADD TO SAVINGS BALANCE"
+              title="DEPOSIT FUNDS"
               onPress={() => handleDeposit()}
               loading={isPending}
               style={{ marginTop: 6 }}
@@ -369,7 +372,7 @@ export default function GoalDetailModal() {
           <View style={styles.metricsGrid}>
             <View style={styles.gridCol}>
               <Text style={styles.gridLabel}>REMAINING</Text>
-              <Text style={[styles.gridValue, { color: colors.primary }]}>{formatCurrency(remaining)}</Text>
+              <Text style={[styles.gridValue, { color: colors.primary }]}>{format(remaining)}</Text>
             </View>
             <View style={styles.gridDivider} />
             <View style={styles.gridCol}>
@@ -382,7 +385,7 @@ export default function GoalDetailModal() {
             <View style={styles.gridCol}>
               <Text style={styles.gridLabel}>REQ. PACE</Text>
               <Text style={[styles.gridValue, { color: colors.warning }]}>
-                {monthlyPace ? `${formatCurrency(monthlyPace)}/mo` : 'N/A'}
+                {monthlyPace ? `${format(monthlyPace)}/mo` : 'N/A'}
               </Text>
             </View>
           </View>

@@ -21,7 +21,7 @@ import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
-import { formatCurrency } from '../../src/utils/currency';
+import { useCurrency } from '../../src/hooks/useCurrency';
 
 interface PayoffEntry {
   id?: string;
@@ -61,6 +61,7 @@ function StrategyCard({
     );
   }
 
+  const { format } = useCurrency();
   const months = result.months ?? result.months_to_debt_free ?? 0;
   const interest = result.total_interest ?? result.total_interest_paid ?? 0;
   const debtFreeDate = result.debt_free_date ?? null;
@@ -87,7 +88,7 @@ function StrategyCard({
         <View style={styles.gridDivider} />
         <View style={styles.gridCol}>
           <Text style={styles.gridLabel}>INTEREST</Text>
-          <Text style={[styles.gridValue, { color: colors.warning }]}>{formatCurrency(interest)}</Text>
+          <Text style={[styles.gridValue, { color: colors.warning }]}>{format(interest)}</Text>
         </View>
         <View style={styles.gridDivider} />
         <View style={styles.gridCol}>

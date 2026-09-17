@@ -47,7 +47,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
-import { formatCurrency } from '../../src/utils/currency';
+import { useCurrency } from '../../src/hooks/useCurrency';
 import { formatDate } from '../../src/utils/dates';
 import { resolveMediaUrl } from '../../src/utils/imageUrl';
 import { useToastStore } from '../../src/store/toastStore';
@@ -56,6 +56,7 @@ import { getErrorMessage } from '../../src/utils/errorMessage';
 export default function TransactionDetailModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { formatWith, resolveCurrency } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { hasFeature } = useEntitlements();
   const canUploadReceipt = hasFeature('receipt_upload');
@@ -229,7 +230,7 @@ export default function TransactionDetailModal() {
           </View>
 
           <Text style={[styles.amountText, { color: amountColor }]}>
-            {prefix}{formatCurrency(transaction.amount || 0, 'BDT')}
+            {prefix}{formatWith(transaction.amount || 0, resolveCurrency(transaction.currency || transaction.account?.currency))}
           </Text>
 
           <Text style={styles.descriptionText}>

@@ -7,6 +7,7 @@ import { typography } from "../../theme/typography";
 import type { Goal } from "../../api/client";
 import { formatCurrency } from "../../utils/currency";
 import { formatDate } from "../../utils/dates";
+import { useCurrency } from "../../hooks/useCurrency";
 
 interface GoalCardProps {
   goal: Goal;
@@ -17,7 +18,8 @@ interface GoalCardProps {
 }
 
 export function GoalCard({ goal, onPress, onEdit, onDelete, currency }: GoalCardProps) {
-  const goalCurrency = currency || goal.currency || goal.account?.currency || 'BDT';
+  const { resolveCurrency } = useCurrency();
+  const goalCurrency = resolveCurrency(currency || goal.currency || goal.account?.currency);
   const current = Number(goal.current_amount ?? 0);
   const target = Number(goal.target_amount ?? 1);
   const remaining = Math.max(0, target - current);

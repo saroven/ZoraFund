@@ -15,7 +15,7 @@ import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
 import { TAB_SCROLL_PADDING_BOTTOM } from "../../src/theme/layout";
-import { formatCurrency } from "../../src/utils/currency";
+import { useCurrency } from "../../src/hooks/useCurrency";
 import { useToastStore } from "../../src/store/toastStore";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import type { Debt } from "../../src/api/client";
@@ -23,6 +23,7 @@ import type { Debt } from "../../src/api/client";
 export default function DebtsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { format, currency } = useCurrency();
   const { data: debts = [], isLoading, refetch, isRefetching } = useDebts();
   const deleteMutation = useDeleteDebt();
 
@@ -121,7 +122,7 @@ export default function DebtsScreen() {
                     </View>
                     <View style={[styles.summaryBadge, { borderColor: `${colors.expense}60`, backgroundColor: `${colors.expense}15` }]}>
                       <Text style={[styles.summaryBadgeText, { color: colors.expense }]}>
-                        {formatCurrency(totalBalance)}
+                        {format(totalBalance)}
                       </Text>
                     </View>
                   </View>
@@ -156,7 +157,7 @@ export default function DebtsScreen() {
             </>
           }
           renderItem={({ item: debt }) => (
-            <DebtCard debt={debt} onPress={handlePress} onEdit={handleEdit} onDelete={handleDelete} />
+            <DebtCard debt={debt} currency={currency} onPress={handlePress} onEdit={handleEdit} onDelete={handleDelete} />
           )}
           ListEmptyComponent={
             <Card style={styles.emptyCard}>

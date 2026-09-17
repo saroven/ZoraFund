@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router';
 import { Bell, Activity } from 'lucide-react-native';
 import { useDashboard } from '../../src/api/hooks/useDashboard';
 import { useAuthStore } from '../../src/store/authStore';
+import { useCurrency } from '../../src/hooks/useCurrency';
 import { HeroBalanceCard } from '../../src/components/dashboard/HeroBalanceCard';
 import { AnalyticsSegmentHub } from '../../src/components/dashboard/AnalyticsSegmentHub';
 import { UpcomingCommitmentsWidget } from '../../src/components/dashboard/UpcomingCommitmentsWidget';
@@ -22,10 +23,10 @@ import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 
 function formatFreshness(updatedAt: number): string {
-  const secs = Math.max(0, Math.floor((Date.now() - updatedAt) / 1000));
-  if (secs < 60) return 'JUST NOW';
-  const mins = Math.floor(secs / 60);
-  if (mins < 60) return `${mins} MIN AGO`;
+  const diffMs = Date.now() - updatedAt;
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'JUST NOW';
+  if (mins < 60) return `${mins}M AGO`;
   const hours = Math.floor(mins / 60);
   if (hours < 24) return `${hours} HR AGO`;
   return new Date(updatedAt)
@@ -37,6 +38,7 @@ export default function DashboardScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const user = useAuthStore((state) => state.user);
+  const { currency } = useCurrency();
   const { data: dashboard, isLoading, refetch, isRefetching, dataUpdatedAt } = useDashboard();
   const periodLabel = React.useMemo(
     () =>
@@ -126,7 +128,7 @@ export default function DashboardScreen() {
               liquidAssets={dashboard?.liquid_assets ?? 0}
               monthlyIncome={dashboard?.monthly_totals?.income ?? 0}
               monthlyExpenses={dashboard?.monthly_totals?.expense ?? 0}
-              currency={user?.currency || 'BDT'}
+              currency={currency}
               userName={user?.name}
               healthScore={dashboard?.health_score}
             />
@@ -138,7 +140,7 @@ export default function DashboardScreen() {
               categoryBreakdown={dashboard?.category_breakdown || []}
               monthlyTrend={dashboard?.monthly_trend || []}
               periodLabel={periodLabel}
-              currency={user?.currency || 'BDT'}
+              currency={currency}
             />
 
             <UpcomingCommitmentsWidget

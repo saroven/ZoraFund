@@ -15,7 +15,7 @@ import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
 import { TAB_SCROLL_PADDING_BOTTOM } from "../../src/theme/layout";
-import { formatCurrency } from "../../src/utils/currency";
+import { useCurrency } from "../../src/hooks/useCurrency";
 import { useToastStore } from "../../src/store/toastStore";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import type { Goal } from "../../src/api/client";
@@ -23,6 +23,7 @@ import type { Goal } from "../../src/api/client";
 export default function GoalsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { format, currency } = useCurrency();
   const { data: goals = [], isLoading, refetch, isRefetching } = useGoals();
   const deleteMutation = useDeleteGoal();
 
@@ -129,12 +130,12 @@ export default function GoalsScreen() {
                 <View style={styles.summaryMetricsGrid}>
                   <View style={styles.metricCol}>
                     <Text style={styles.metricLabel}>CURRENT SAVED</Text>
-                    <Text style={[styles.metricValue, { color: colors.primary }]}>{formatCurrency(totalSaved)}</Text>
+                    <Text style={[styles.metricValue, { color: colors.primary }]}>{format(totalSaved)}</Text>
                   </View>
                   <View style={styles.metricDivider} />
                   <View style={styles.metricCol}>
                     <Text style={styles.metricLabel}>TARGET POOL</Text>
-                    <Text style={styles.metricValue}>{formatCurrency(totalTarget)}</Text>
+                    <Text style={styles.metricValue}>{format(totalTarget)}</Text>
                   </View>
                   <View style={styles.metricDivider} />
                   <View style={styles.metricCol}>
@@ -146,7 +147,7 @@ export default function GoalsScreen() {
             ) : null
           }
           renderItem={({ item: goal }) => (
-            <GoalCard goal={goal} onPress={handlePress} onEdit={handleEdit} onDelete={handleDelete} />
+            <GoalCard goal={goal} currency={currency} onPress={handlePress} onEdit={handleEdit} onDelete={handleDelete} />
           )}
           ListEmptyComponent={
             <Card style={styles.emptyCard}>

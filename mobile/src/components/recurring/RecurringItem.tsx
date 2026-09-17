@@ -4,11 +4,12 @@ import { ArrowDownLeft, ArrowUpRight, Repeat, Edit2, Trash2 } from 'lucide-react
 import type { Recurring } from '../../api/client';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
-import { formatCurrency } from '../../utils/currency';
+import { useCurrency } from '../../hooks/useCurrency';
 import { formatDate } from '../../utils/dates';
 
 interface RecurringItemProps {
   item: Recurring;
+  currency?: string;
   isLast?: boolean;
   onEdit?: (item: Recurring) => void;
   onDelete?: (item: Recurring) => void;
@@ -25,7 +26,9 @@ const FREQ_LABELS: Record<string, string> = {
   yearly: 'yearly',
 };
 
-export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSettle }: RecurringItemProps) {
+export function RecurringItem({ item, currency, isLast, onEdit, onDelete, onHistory, onSettle }: RecurringItemProps) {
+  const { formatWith, resolveCurrency } = useCurrency();
+  const itemCurrency = resolveCurrency(currency || item.currency || item.account?.currency);
   const amount = Number(item.amount ?? 0);
   const type = item.type || 'expense';
   const kind = type === 'income' ? 'income' : type === 'transfer' ? 'transfer' : 'expense';
@@ -116,7 +119,7 @@ export function RecurringItem({ item, isLast, onEdit, onDelete, onHistory, onSet
 
         <View style={styles.rightInfo}>
           <Text style={[styles.amount, { color: amountColor }]}>
-            {prefix}{formatCurrency(amount)}
+            {prefix}{formatWith(amount, itemCurrency)}
           </Text>
           {item.account?.name ? (
             <Text style={styles.account} numberOfLines={1}>{item.account.name}</Text>

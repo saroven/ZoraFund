@@ -15,7 +15,7 @@ import { Button } from "../../src/components/ui/Button";
 import { colors } from "../../src/theme/colors";
 import { typography } from "../../src/theme/typography";
 import { TAB_SCROLL_PADDING_BOTTOM } from "../../src/theme/layout";
-import { formatCurrency } from "../../src/utils/currency";
+import { useCurrency } from "../../src/hooks/useCurrency";
 import { useToastStore } from "../../src/store/toastStore";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import type { Recurring } from "../../src/api/client";
@@ -31,6 +31,7 @@ function monthlyAmount(item: Recurring): number {
 export default function RecurringScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { format, currency } = useCurrency();
   const [selectedFilter, setSelectedFilter] = React.useState<string>('all');
   const { data: recurringData, isLoading, refetch, isRefetching } = useRecurringData();
   const { data: audit, refetch: refetchAudit, isRefetching: isRefetchingAudit } = useRecurringAudit();
@@ -247,7 +248,7 @@ export default function RecurringScreen() {
                     </View>
                     <View style={[styles.summaryBadge, { borderColor: `${colors.expense}60`, backgroundColor: `${colors.expense}15` }]}>
                       <Text style={[styles.summaryBadgeText, { color: colors.expense }]}>
-                        {formatCurrency(totalMonthly)} / MO
+                        {format(totalMonthly)} / MO
                       </Text>
                     </View>
                   </View>
@@ -255,7 +256,7 @@ export default function RecurringScreen() {
                   <View style={styles.summaryMetricsGrid}>
                     <View style={styles.metricCol}>
                       <Text style={styles.metricLabel}>EST. MONTHLY</Text>
-                      <Text style={[styles.metricValue, { color: colors.expense }]}>{formatCurrency(totalMonthly)}</Text>
+                      <Text style={[styles.metricValue, { color: colors.expense }]}>{format(totalMonthly)}</Text>
                     </View>
                     <View style={styles.metricDivider} />
                     <View style={styles.metricCol}>
@@ -305,14 +306,14 @@ export default function RecurringScreen() {
                     <View style={styles.metricCol}>
                       <Text style={styles.metricLabel}>EST. ANNUAL BURN</Text>
                       <Text style={[styles.metricValue, { color: colors.expense }]}>
-                        {formatCurrency(audit.annual_burn)}
+                        {format(audit.annual_burn)}
                       </Text>
                     </View>
                     <View style={styles.metricDivider} />
                     <View style={styles.metricCol}>
                       <Text style={styles.metricLabel}>PAID (90D)</Text>
                       <Text style={[styles.metricValue, { color: colors.income }]}>
-                        {formatCurrency(audit.paid_last_90d)}
+                        {format(audit.paid_last_90d)}
                       </Text>
                     </View>
                     <View style={styles.metricDivider} />
@@ -359,7 +360,7 @@ export default function RecurringScreen() {
                               <Text style={styles.auditSubName} numberOfLines={1}>{sub.name}</Text>
                               {sub.top_spend && (
                                 <View style={styles.topSpendBadge}>
-                                  <Text style={styles.topSpendBadgeText}>TOP</Text>
+                                   <Text style={styles.topSpendBadgeText}>TOP</Text>
                                 </View>
                               )}
                               {sub.stale && (
@@ -369,15 +370,15 @@ export default function RecurringScreen() {
                               )}
                             </View>
                             <Text style={styles.auditSubMeta}>
-                              {formatCurrency(sub.amount)} / {sub.frequency}
+                              {format(sub.amount)} / {sub.frequency}
                             </Text>
                           </View>
                           <View style={styles.auditSubAmountCol}>
                             <Text style={styles.auditSubBurn}>
-                              {formatCurrency(sub.yearly_amount)}/yr
+                              {format(sub.yearly_amount)}/yr
                             </Text>
                             <Text style={styles.auditSubPaid}>
-                              {formatCurrency(sub.paid_90d)} (90d)
+                              {format(sub.paid_90d)} (90d)
                             </Text>
                           </View>
                         </View>
@@ -398,6 +399,7 @@ export default function RecurringScreen() {
             >
               <RecurringItem
                 item={item}
+                currency={currency}
                 isLast={index === filteredItems.length - 1}
                 onEdit={handleEdit}
                 onDelete={handleDelete}

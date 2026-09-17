@@ -8,9 +8,11 @@ import {
   ScrollView,
   StyleSheet,
   Alert,
+  Modal,
+  Pressable,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, AlertCircle, Eye, EyeOff, Check, Shield } from 'lucide-react-native';
+import { ArrowLeft, AlertCircle, Eye, EyeOff, Check, Shield, ChevronDown, X } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useRegister } from '../../src/api/hooks/useAuth';
@@ -18,14 +20,10 @@ import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
 import { colors } from '../../src/theme/colors';
 import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
+import { getCurrencyConfig, getGroupedCurrencies } from '../../src/utils/currency';
 
-const CURRENCIES = [
-  { code: 'BDT', name: 'Taka (৳)' },
-  { code: 'USD', name: 'Dollar ($)' },
-  { code: 'EUR', name: 'Euro (€)' },
-  { code: 'GBP', name: 'Pound (£)' },
-  { code: 'INR', name: 'Rupee (₹)' },
-];
+const GROUPED_CURRENCIES = getGroupedCurrencies();
+const REGION_ORDER = ['South Asia', 'Americas', 'Europe', 'East & Southeast Asia', 'Middle East', 'Africa', 'Oceania'];
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -34,6 +32,7 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [currency, setCurrency] = useState('BDT');
+  const [pickerVisible, setPickerVisible] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -203,28 +202,56 @@ export default function RegisterScreen() {
           {/* Primary Currency Selector */}
           <View style={styles.currencySection}>
             <Text style={styles.currencyLabel}>Primary Currency</Text>
-            <View style={styles.currencyGrid}>
-              {CURRENCIES.map((item) => {
-                const isActive = currency === item.code;
-                return (
-                  <TouchableOpacity
-                    key={item.code}
-                    activeOpacity={0.8}
-                    style={[
-                      styles.currencyPill,
-                      isActive && styles.currencyPillActive,
-                    ]}
-                    onPress={() => setCurrency(item.code)}
-                  >
-                    {isActive && <Check size={11} color={colors.primary} style={{ marginRight: 3 }} />}
-                    <Text style={[styles.currencyCode, isActive && styles.currencyCodeActive]}>
-                      {item.code}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            <TouchableOpacity style={styles.currencyTrigger} onPress={() => setPickerVisible(true)} activeOpacity={0.8}>
+              <View style={styles.currencyTriggerLeft}>
+                <Text style={styles.currencySymbolLarge}>{getCurrencyConfig(currency).symbol}</Text>
+                <View>
+                  <Text style={styles.currencyTriggerCode}>{currency}</Text>
+                  <Text style={styles.currencyTriggerName}>{getCurrencyConfig(currency).name}</Text>
+                </View>
+              </View>
+              <ChevronDown size={16} color={colors.primary} />
+            </TouchableOpacity>
           </View>
+
+          <Modal transparent visible={pickerVisible} animationType="slide" onRequestClose={() => setPickerVisible(false)}>
+            <Pressable style={styles.pickerOverlay} onPress={() => setPickerVisible(false)}>
+              <Pressable style={styles.pickerCard} onStartShouldSetResponder={() => true}>
+                <View style={styles.pickerHeader}>
+                  <Text style={styles.pickerTitle}>SELECT CURRENCY</Text>
+                  <TouchableOpacity onPress={() => setPickerVisible(false)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+                    <X size={20} color={colors.textMuted} />
+                  </TouchableOpacity>
+                </View>
+                <ScrollView style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>
+                  {REGION_ORDER.filter(r => GROUPED_CURRENCIES[r]).map((region) => (
+                    <View key={region}>
+                      <Text style={styles.regionHeader}>{region.toUpperCase()}</Text>
+                      {GROUPED_CURRENCIES[region].map((cfg) => {
+                        const isSelected = currency === cfg.code;
+                        return (
+                          <TouchableOpacity
+                            key={cfg.code}
+                            style={[styles.pickerItem, isSelected && styles.pickerItemSelected]}
+                            onPress={() => { setCurrency(cfg.code); setPickerVisible(false); }}
+                          >
+                            <View style={styles.pickerItemLeft}>
+                              <Text style={styles.pickerSymbol}>{cfg.symbol}</Text>
+                              <View>
+                                <Text style={[styles.pickerCode, isSelected && styles.pickerCodeActive]}>{cfg.code}</Text>
+                                <Text style={styles.pickerName}>{cfg.name}</Text>
+                              </View>
+                            </View>
+                            {isSelected && <Check size={15} color={colors.primary} />}
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  ))}
+                </ScrollView>
+              </Pressable>
+            </Pressable>
+          </Modal>
 
           {/* Submit Button */}
           <Button
@@ -386,34 +413,114 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     fontWeight: '700',
   },
-  currencyGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  currencyPill: {
+  currencyTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    justifyContent: 'space-between',
+    padding: 12,
     backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
     borderRadius: radii.sharp,
   },
-  currencyPillActive: {
-    backgroundColor: `${colors.primary}18`,
-    borderColor: colors.primary,
+  currencyTriggerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
-  currencyCode: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  currencyCodeActive: {
+  currencySymbolLarge: {
+    fontSize: 20,
+    fontWeight: '800',
     color: colors.primary,
-    fontWeight: '900',
+    width: 28,
+    textAlign: 'center',
+  },
+  currencyTriggerCode: {
+    ...typography.monoPrimary.tiny,
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  currencyTriggerName: {
+    fontSize: 10,
+    color: colors.textMuted,
+    marginTop: 1,
+  },
+  // Picker
+  pickerOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(9,13,22,0.85)',
+    justifyContent: 'flex-end',
+  },
+  pickerCard: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 14,
+    borderTopRightRadius: 14,
+    borderTopWidth: 2,
+    borderColor: colors.borderStrong,
+    padding: 16,
+    paddingBottom: 32,
+  },
+  pickerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+    paddingBottom: 10,
+    borderBottomWidth: 1.5,
+    borderBottomColor: colors.borderStrong,
+  },
+  pickerTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.primary,
+    letterSpacing: 1,
+  },
+  regionHeader: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: colors.textMuted,
+    letterSpacing: 1.5,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    marginTop: 4,
+  },
+  pickerItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: radii.sharp,
+    marginBottom: 2,
+  },
+  pickerItemSelected: {
+    backgroundColor: `${colors.primary}15`,
+  },
+  pickerItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  pickerSymbol: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.textSecondary,
+    width: 28,
+    textAlign: 'center',
+  },
+  pickerCode: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  pickerCodeActive: {
+    color: colors.primary,
+  },
+  pickerName: {
+    fontSize: 10,
+    color: colors.textMuted,
+    marginTop: 1,
   },
   submitButton: {
     height: 48,

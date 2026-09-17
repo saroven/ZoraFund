@@ -31,17 +31,20 @@ import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
-import { formatCurrency } from '../../src/utils/currency';
+import { useCurrency } from '../../src/hooks/useCurrency';
 import { useToastStore } from '../../src/store/toastStore';
 
 export default function DebtDetailModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { formatWith, resolveCurrency } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentAccountId, setPaymentAccountId] = useState('');
 
   const { data: debt, isLoading } = useDebt(id);
+  const debtCurrency = resolveCurrency(debt?.currency || debt?.account?.currency);
+  const format = (val: number | string | null | undefined) => formatWith(val, debtCurrency);
   const { data: accountsData } = useAccounts();
   const accounts = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
 
@@ -122,8 +125,8 @@ export default function DebtDetailModal() {
           useToastStore.getState().showToast({
             type: 'success',
             title: 'Repayment Logged!',
-            message: `Successfully applied ${formatCurrency(cappedAmount)} to ${debt.name}.${
-              cappedAmount < amountToPay ? ` Capped at outstanding ${formatCurrency(currentBalance)}.` : ''
+            message: `Successfully applied ${format(cappedAmount)} to ${debt.name}.${
+              cappedAmount < amountToPay ? ` Capped at outstanding ${format(currentBalance)}.` : ''
             }${cappedAmount >= currentBalance ? ' Debt Fully Paid Off!' : ''}`,
           });
         },
@@ -251,7 +254,7 @@ export default function DebtDetailModal() {
           <View style={styles.heroTopRow}>
             <View>
               <Text style={styles.heroLabel}>OUTSTANDING BALANCE</Text>
-              <Text style={styles.heroAmount}>{formatCurrency(currentBalance)}</Text>
+              <Text style={styles.heroAmount}>{format(currentBalance)}</Text>
             </View>
             <View style={styles.percentagePill}>
               <Text style={styles.percentageText}>{pctPaid}% PAID</Text>
@@ -273,10 +276,10 @@ export default function DebtDetailModal() {
 
           <View style={styles.heroFooterRow}>
             <Text style={styles.heroFooterText}>
-              Paid: <Text style={{ color: colors.primary, fontWeight: '700' }}>{formatCurrency(paidOff)}</Text>
+              Paid: <Text style={{ color: colors.primary, fontWeight: '700' }}>{format(paidOff)}</Text>
             </Text>
             <Text style={styles.heroFooterText}>
-              Original: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{formatCurrency(originalBalance)}</Text>
+              Original: <Text style={{ color: colors.textPrimary, fontWeight: '700' }}>{format(originalBalance)}</Text>
             </Text>
           </View>
         </Card>
@@ -328,7 +331,7 @@ export default function DebtDetailModal() {
                   }}
                   disabled={isPending}
                 >
-                  <Text style={styles.presetChipText}>+{formatCurrency(preset).replace('.00', '')}</Text>
+                  <Text style={styles.presetChipText}>+{format(preset).replace('.00', '')}</Text>
                 </TouchableOpacity>
               ))}
               {minPayment && minPayment > 0 ? (
@@ -340,7 +343,7 @@ export default function DebtDetailModal() {
                   }}
                   disabled={isPending}
                 >
-                  <Text style={styles.presetChipMinText}>+MIN ({formatCurrency(minPayment).replace('.00', '')})</Text>
+                  <Text style={styles.presetChipMinText}>+MIN ({format(minPayment).replace('.00', '')})</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -365,14 +368,14 @@ export default function DebtDetailModal() {
             <View style={styles.gridCol}>
               <Text style={styles.gridLabel}>MIN PAYMENT</Text>
               <Text style={styles.gridValue}>
-                {minPayment ? formatCurrency(minPayment) : 'N/A'}
+                {minPayment ? format(minPayment) : 'N/A'}
               </Text>
             </View>
             <View style={styles.gridDivider} />
             <View style={styles.gridCol}>
               <Text style={styles.gridLabel}>EST. MO. INTEREST</Text>
               <Text style={[styles.gridValue, { color: isHighInterest ? colors.danger : colors.warning }]}>
-                {formatCurrency(monthlyInterest)}
+                {format(monthlyInterest)}
               </Text>
             </View>
             <View style={styles.gridDivider} />

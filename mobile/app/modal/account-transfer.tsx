@@ -13,7 +13,7 @@ import {
   Modal,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { X, ArrowRightLeft, ArrowDown, Wallet, ChevronDown, Check, AlertTriangle } from 'lucide-react-native';
+import { X, ArrowDown, Wallet, ChevronDown, Check, AlertTriangle } from 'lucide-react-native';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import { useCreateTransaction } from '../../src/api/hooks/useTransactions';
 import type { Schemas } from '../../src/api/client';
@@ -26,13 +26,14 @@ import { DatePicker } from '../../src/components/ui/DatePicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
-import { formatCurrency } from '../../src/utils/currency';
+import { useCurrency } from '../../src/hooks/useCurrency';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { useToastStore } from '../../src/store/toastStore';
 
 export default function AccountTransferModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { formatWith } = useCurrency();
   const { data: accountsData, isLoading: isLoadingAccounts } = useAccounts();
   const createTxMutation = useCreateTransaction();
 
@@ -87,7 +88,7 @@ export default function AccountTransferModal() {
 
     const fromName = fromAccount?.name || 'Source Account';
     const toName = toAccount?.name || 'Destination Account';
-    const formattedAmountStr = formatCurrency(transferVal);
+    const formattedAmountStr = formatWith(transferVal, fromAccount?.currency);
 
     useToastStore.getState().showConfirm({
       title: 'Confirm Transfer',
@@ -182,7 +183,7 @@ export default function AccountTransferModal() {
                   </Text>
                   <Text style={styles.dropdownSubtext}>
                     {fromAccount
-                      ? `${fromAccount.provider || (fromAccount.type ? fromAccount.type.toUpperCase() : 'ACCOUNT')} • Balance: ${formatCurrency(fromBalanceNum)}`
+                      ? `${fromAccount.provider || (fromAccount.type ? fromAccount.type.toUpperCase() : 'ACCOUNT')} • Balance: ${formatWith(fromBalanceNum, fromAccount.currency)}`
                       : 'Tap to select account'}
                   </Text>
                 </View>
@@ -211,7 +212,7 @@ export default function AccountTransferModal() {
                   </Text>
                   <Text style={styles.dropdownSubtext}>
                     {toAccount
-                      ? `${toAccount.provider || (toAccount.type ? toAccount.type.toUpperCase() : 'ACCOUNT')} • Balance: ${formatCurrency(toBalanceNum)}`
+                      ? `${toAccount.provider || (toAccount.type ? toAccount.type.toUpperCase() : 'ACCOUNT')} • Balance: ${formatWith(toBalanceNum, toAccount.currency)}`
                       : 'Tap to select account'}
                   </Text>
                 </View>
@@ -240,7 +241,7 @@ export default function AccountTransferModal() {
                   style={styles.presetChip}
                   onPress={() => handleQuickPreset(preset)}
                 >
-                  <Text style={styles.presetChipText}>+{formatCurrency(preset).replace('.00', '')}</Text>
+                  <Text style={styles.presetChipText}>+{formatWith(preset, fromAccount?.currency).replace('.00', '')}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -259,23 +260,22 @@ export default function AccountTransferModal() {
             />
           </Card>
 
-          {/* Live Preview Card */}
-          {isValidAmount && fromAccount && toAccount && (
+          {/* LIVE BALANCE IMPACT PREVIEW */}
+          {fromAccount && toAccount && isValidAmount && (
             <Card style={styles.previewCard}>
               <View style={styles.previewHeader}>
-                <ArrowRightLeft size={14} color={colors.primary} />
-                <Text style={styles.previewTitle}>POST-TRANSFER PROJECTIONS</Text>
+                <Text style={styles.previewTitle}>PROJECTED BALANCES</Text>
               </View>
 
               <View style={styles.previewRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.previewLabel}>SOURCE ({fromAccount.name})</Text>
                   <Text style={[styles.previewBalance, { color: fromNewBalance < 0 ? colors.danger : colors.textPrimary }]}>
-                    {formatCurrency(fromNewBalance)}
+                    {formatWith(fromNewBalance, fromAccount.currency)}
                   </Text>
                 </View>
                 <View style={styles.previewArrowBox}>
-                  <Text style={styles.previewDiffText}>-{formatCurrency(transferVal)}</Text>
+                  <Text style={styles.previewDiffText}>-{formatWith(transferVal, fromAccount.currency)}</Text>
                 </View>
               </View>
 
@@ -285,11 +285,11 @@ export default function AccountTransferModal() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.previewLabel}>DESTINATION ({toAccount.name})</Text>
                   <Text style={[styles.previewBalance, { color: colors.primary }]}>
-                    {formatCurrency(toNewBalance)}
+                    {formatWith(toNewBalance, toAccount.currency)}
                   </Text>
                 </View>
                 <View style={styles.previewArrowBox}>
-                  <Text style={[styles.previewDiffText, { color: colors.primary }]}>+{formatCurrency(transferVal)}</Text>
+                  <Text style={[styles.previewDiffText, { color: colors.primary }]}>+{formatWith(transferVal, toAccount.currency)}</Text>
                 </View>
               </View>
 
@@ -365,7 +365,7 @@ export default function AccountTransferModal() {
                             {acc.name}
                           </Text>
                           <Text style={styles.pickerItemSubtext}>
-                            {acc.provider || acc.type?.toUpperCase()} • Balance: {formatCurrency(Number(acc.balance || 0))}
+                            {acc.provider || acc.type?.toUpperCase()} • Balance: {formatWith(Number(acc.balance || 0), acc.currency)}
                           </Text>
                         </View>
                       </View>

@@ -6,7 +6,7 @@ import { RecurringItem } from '../recurring/RecurringItem';
 import { DebtItem } from '../debts/DebtItem';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
-import { formatCurrency } from '../../utils/currency';
+import { useCurrency } from '../../hooks/useCurrency';
 import type { Recurring, Debt } from '../../api/client';
 
 interface UpcomingCommitmentsWidgetProps {
@@ -16,6 +16,7 @@ interface UpcomingCommitmentsWidgetProps {
 
 export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCommitmentsWidgetProps) {
   const router = useRouter();
+  const { format } = useCurrency();
   const upcomingItems = items;
   const upcomingDebts = debts;
 
@@ -83,7 +84,7 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
               </View>
               <Text style={styles.sectionTitle}>Debt Payments Due</Text>
               <Text style={styles.debtSummary}>
-                {upcomingDebts.length} ACTIVE · {formatCurrency(debtMinDueTotal)} MIN DUE
+                {upcomingDebts.length} ACTIVE · {format(debtMinDueTotal)} MIN DUE
               </Text>
             </View>
             <TouchableOpacity onPress={() => router.push('/(tabs)/debts')} activeOpacity={0.7}>
