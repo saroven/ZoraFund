@@ -137,6 +137,8 @@ export function AppLockScreen() {
                   ]}
                   onPress={() => handleKeyPress(digit)}
                   activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={digit}
                 >
                   <Text style={[styles.keypadText, { color: colors.textPrimary }]}>{digit}</Text>
                 </TouchableOpacity>
@@ -149,6 +151,8 @@ export function AppLockScreen() {
                 ]}
                 onPress={() => handleKeyPress('0')}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="0"
               >
                 <Text style={[styles.keypadText, { color: colors.textPrimary }]}>0</Text>
               </TouchableOpacity>
@@ -159,6 +163,8 @@ export function AppLockScreen() {
                 ]}
                 onPress={handleBackspace}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Delete last digit"
               >
                 <Delete size={20} color={colors.textPrimary} />
               </TouchableOpacity>

@@ -342,7 +342,12 @@ export default function AccountTransferModal() {
                 <Text style={[styles.pickerModalTitle, { color: colors.textPrimary }]}>
                   {activePickerModal === 'from' ? 'Select Source Account' : 'Select Destination Account'}
                 </Text>
-                <TouchableOpacity onPress={() => setActivePickerModal(null)}>
+                <TouchableOpacity
+                  onPress={() => setActivePickerModal(null)}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close account picker"
+                >
                   <X size={20} color={colors.textMuted} />
                 </TouchableOpacity>
               </View>

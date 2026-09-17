@@ -212,7 +212,13 @@ export function DatePicker({
             } as React.CSSProperties}
           />
           {allowClear && value && !disabled ? (
-            <TouchableOpacity onPress={() => onChange('')} style={styles.clearBtn} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+            <TouchableOpacity
+              onPress={() => onChange('')}
+              style={styles.clearBtn}
+              hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
+              accessibilityRole="button"
+              accessibilityLabel="Clear date"
+            >
               <X size={13} color={colors.textMuted} />
             </TouchableOpacity>
           ) : null}

@@ -79,7 +79,12 @@ export default function EditProfileModal() {
       >
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
           <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Edit Profile</Text>
-          <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
             <X size={22} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
@@ -119,7 +124,12 @@ export default function EditProfileModal() {
             <Pressable style={[styles.pickerCard, { paddingBottom: insets.bottom + 16, backgroundColor: colors.surface, borderColor: colors.borderSubtle, borderTopWidth: 1 }]} onStartShouldSetResponder={() => true}>
               <View style={[styles.pickerHeader, { borderBottomColor: colors.borderSubtle, borderBottomWidth: 1 }]}>
                 <Text style={[styles.pickerTitle, { color: colors.textSecondary }]}>Select currency</Text>
-                <TouchableOpacity onPress={() => setPickerVisible(false)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+                <TouchableOpacity
+                  onPress={() => setPickerVisible(false)}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close currency picker"
+                >
                   <X size={20} color={colors.textMuted} />
                 </TouchableOpacity>
               </View>

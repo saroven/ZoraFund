@@ -856,7 +856,12 @@ export default function AddTransactionModal() {
                     ? 'Select Destination Account'
                     : 'Select Category'}
                 </Text>
-                <TouchableOpacity onPress={() => setActivePicker(null)}>
+                <TouchableOpacity
+                  onPress={() => setActivePicker(null)}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close picker"
+                >
                   <X size={20} color={colors.textSecondary} />
                 </TouchableOpacity>
               </View>

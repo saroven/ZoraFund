@@ -227,7 +227,12 @@ export default function TransactionsScreen() {
               selectionColor={colors.primary}
             />
             {searchQuery.length > 0 ? (
-              <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <TouchableOpacity
+                onPress={() => setSearchQuery('')}
+                hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+              >
                 <X size={15} color={colors.textMuted} />
               </TouchableOpacity>
             ) : null}

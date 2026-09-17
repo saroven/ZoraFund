@@ -290,6 +290,8 @@ export default function RegisterScreen() {
                   <TouchableOpacity
                     onPress={() => setPickerVisible(false)}
                     hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Close currency picker"
                   >
                     <X size={20} color={colors.textSecondary} />
                   </TouchableOpacity>

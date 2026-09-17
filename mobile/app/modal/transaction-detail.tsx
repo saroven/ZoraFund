@@ -488,7 +488,12 @@ export default function TransactionDetailModal() {
       {/* ── Image Preview Modal ───────────────────────────────────────── */}
       <Modal visible={previewVisible} transparent animationType="fade" onRequestClose={() => setPreviewVisible(false)}>
         <SafeAreaView style={styles.previewBackdrop}>
-          <TouchableOpacity style={styles.previewClose} onPress={() => setPreviewVisible(false)}>
+          <TouchableOpacity
+            style={styles.previewClose}
+            onPress={() => setPreviewVisible(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Close receipt preview"
+          >
             <X size={24} color="#FFFFFF" />
           </TouchableOpacity>
           {transaction.receipt_url && (

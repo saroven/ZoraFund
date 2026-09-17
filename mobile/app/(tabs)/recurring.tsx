@@ -19,7 +19,6 @@ import {
   usePauseStaleRecurring,
 } from '../../src/api/hooks/useRecurring';
 import { RecurringItem } from '../../src/components/recurring/RecurringItem';
-import { OfflineBanner } from '../../src/components/common/OfflineBanner';
 import { Card } from '../../src/components/ui/Card';
 import { MoneyText } from '../../src/components/ui/MoneyText';
 import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
@@ -193,7 +192,6 @@ export default function RecurringScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <OfflineBanner />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerTopRow}>
           <View>

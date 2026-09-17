@@ -13,7 +13,6 @@ import { useRouter } from 'expo-router';
 import { Plus, Target } from 'lucide-react-native';
 import { useGoals, useDeleteGoal } from '../../src/api/hooks/useGoals';
 import { GoalCard } from '../../src/components/goals/GoalCard';
-import { OfflineBanner } from '../../src/components/common/OfflineBanner';
 import { Card } from '../../src/components/ui/Card';
 import { MoneyText } from '../../src/components/ui/MoneyText';
 import { Progress } from '../../src/components/ui/Progress';
@@ -80,7 +79,6 @@ export default function GoalsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <OfflineBanner />
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerLeft}>
           <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Savings Targets</Text>

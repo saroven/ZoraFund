@@ -81,7 +81,12 @@ export default function ChangePasswordModal() {
       >
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
           <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Change Password</Text>
-          <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
             <X size={22} color={colors.textMuted} />
           </TouchableOpacity>
         </View>

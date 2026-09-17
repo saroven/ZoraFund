@@ -13,7 +13,6 @@ import { useRouter } from 'expo-router';
 import { Plus, AlertTriangle, TrendingDown, Calculator } from 'lucide-react-native';
 import { useDebts, useDeleteDebt } from '../../src/api/hooks/useDebts';
 import { DebtCard } from '../../src/components/debts/DebtCard';
-import { OfflineBanner } from '../../src/components/common/OfflineBanner';
 import { Card } from '../../src/components/ui/Card';
 import { MoneyText } from '../../src/components/ui/MoneyText';
 import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
@@ -75,7 +74,6 @@ export default function DebtsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <OfflineBanner />
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <View style={styles.headerLeft}>
