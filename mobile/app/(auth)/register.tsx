@@ -18,8 +18,7 @@ import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useRegister } from '../../src/api/hooks/useAuth';
 import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
-import { colors } from '../../src/theme/colors';
-import { radii } from '../../src/theme/tokens';
+import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { getCurrencyConfig, getGroupedCurrencies } from '../../src/utils/currency';
 
@@ -29,6 +28,8 @@ const REGION_ORDER = ['South Asia', 'Americas', 'Europe', 'East & Southeast Asia
 export default function RegisterScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -101,12 +102,15 @@ export default function RegisterScreen() {
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
-      style={styles.keyboardContainer}
+      style={[styles.keyboardContainer, { backgroundColor: colors.background }]}
     >
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: Math.max(insets.top + 12, 24), paddingBottom: Math.max(insets.bottom + 16, 40) },
+          {
+            paddingTop: Math.max(insets.top + 16, 28),
+            paddingBottom: Math.max(insets.bottom + 20, 40),
+          },
         ]}
         keyboardShouldPersistTaps="handled"
       >
@@ -116,37 +120,49 @@ export default function RegisterScreen() {
             style={styles.backButton}
             onPress={() => router.back()}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityRole="button"
+            accessibilityLabel="Back to sign in"
           >
-            <ArrowLeft size={20} color={colors.textPrimary} />
-            <Text style={styles.backText}>BACK TO LOGIN</Text>
+            <ArrowLeft size={18} color={colors.textSecondary} />
+            <Text style={[styles.backText, { color: colors.textSecondary }]}>Back to sign in</Text>
           </TouchableOpacity>
         </View>
 
         {/* Brand Meta Header */}
         <View style={styles.brandHeader}>
-          <View style={styles.logoBadge}>
-            <Text style={styles.logoLetter}>Z</Text>
+          <View style={[styles.logoBadge, { backgroundColor: colors.primary }]}>
+            <Text style={[styles.logoLetter, { color: colors.white }]}>Z</Text>
           </View>
           <View>
-            <Text style={styles.appName}>ZoraFund</Text>
-            <Text style={styles.tagText}>// CREATE NEW PROFILE</Text>
+            <Text style={[styles.appName, { color: colors.textPrimary }]}>ZoraFund</Text>
+            <Text style={[styles.tagText, { color: colors.textSecondary }]}>Private Wealth Ledger</Text>
           </View>
         </View>
 
         {/* Page Titles */}
         <View style={styles.pageHeader}>
-          <Text style={styles.pageTitle}>Create Account</Text>
-          <Text style={styles.pageSubtitle}>
-            Start mastering your wealth with real-time analytics & offline ledger
+          <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>Create account</Text>
+          <Text style={[styles.pageSubtitle, { color: colors.textSecondary }]}>
+            Begin tracking your net worth, budgets, and cash flow offline and synced.
           </Text>
         </View>
 
         {/* Form Card */}
-        <View style={styles.formCard}>
+        <View
+          style={[
+            styles.formCard,
+            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+          ]}
+        >
           {generalError ? (
-            <View style={styles.errorBanner}>
+            <View
+              style={[
+                styles.errorBanner,
+                { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` },
+              ]}
+            >
               <AlertCircle size={15} color={colors.danger} />
-              <Text style={styles.errorBannerText}>{generalError}</Text>
+              <Text style={[styles.errorBannerText, { color: colors.danger }]}>{generalError}</Text>
             </View>
           ) : null}
 
@@ -179,7 +195,12 @@ export default function RegisterScreen() {
             onChangeText={setPassword}
             error={fieldErrors.password}
             rightAccessory={
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+              <TouchableOpacity
+                onPress={() => setShowPassword(!showPassword)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+              >
                 {showPassword ? (
                   <EyeOff size={18} color={colors.textMuted} />
                 ) : (
@@ -198,7 +219,12 @@ export default function RegisterScreen() {
             onChangeText={setPasswordConfirmation}
             error={fieldErrors.password_confirmation}
             rightAccessory={
-              <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+              <TouchableOpacity
+                onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel={showConfirmPassword ? 'Hide password' : 'Show password'}
+              >
                 {showConfirmPassword ? (
                   <EyeOff size={18} color={colors.textMuted} />
                 ) : (
@@ -210,51 +236,104 @@ export default function RegisterScreen() {
 
           {/* Primary Currency Selector */}
           <View style={styles.currencySection}>
-            <Text style={styles.currencyLabel}>Primary Currency</Text>
-            <TouchableOpacity style={styles.currencyTrigger} onPress={() => setPickerVisible(true)} activeOpacity={0.8}>
+            <Text style={[styles.currencyLabel, { color: colors.textSecondary }]}>Primary Currency</Text>
+            <TouchableOpacity
+              style={[
+                styles.currencyTrigger,
+                { backgroundColor: colors.background, borderColor: colors.borderSubtle },
+              ]}
+              onPress={() => setPickerVisible(true)}
+              activeOpacity={0.8}
+            >
               <View style={styles.currencyTriggerLeft}>
-                <Text style={styles.currencySymbolLarge}>{getCurrencyConfig(currency).symbol}</Text>
+                <Text style={[styles.currencySymbolLarge, { color: colors.primary }]}>
+                  {getCurrencyConfig(currency).symbol}
+                </Text>
                 <View>
-                  <Text style={styles.currencyTriggerCode}>{currency}</Text>
-                  <Text style={styles.currencyTriggerName}>{getCurrencyConfig(currency).name}</Text>
+                  <Text style={[styles.currencyTriggerCode, { color: colors.textPrimary }]}>
+                    {currency}
+                  </Text>
+                  <Text style={[styles.currencyTriggerName, { color: colors.textMuted }]}>
+                    {getCurrencyConfig(currency).name}
+                  </Text>
                 </View>
               </View>
-              <ChevronDown size={16} color={colors.primary} />
+              <ChevronDown size={16} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
-          <Modal transparent visible={pickerVisible} animationType="slide" onRequestClose={() => setPickerVisible(false)}>
-            <Pressable style={styles.pickerOverlay} onPress={() => setPickerVisible(false)}>
+          <Modal
+            transparent
+            visible={pickerVisible}
+            animationType="slide"
+            onRequestClose={() => setPickerVisible(false)}
+          >
+            <Pressable
+              style={styles.pickerOverlay}
+              onPress={() => setPickerVisible(false)}
+            >
               <Pressable
-                style={[styles.pickerCard, { paddingBottom: Math.max(insets.bottom + 16, 32) }]}
+                style={[
+                  styles.pickerCard,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.borderSubtle,
+                    paddingBottom: Math.max(insets.bottom + 16, 32),
+                  },
+                ]}
                 onStartShouldSetResponder={() => true}
               >
-                <View style={styles.pickerHeader}>
-                  <Text style={styles.pickerTitle}>SELECT CURRENCY</Text>
-                  <TouchableOpacity onPress={() => setPickerVisible(false)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-                    <X size={20} color={colors.textMuted} />
+                <View style={[styles.pickerHeader, { borderBottomColor: colors.borderSubtle }]}>
+                  <Text style={[styles.pickerTitle, { color: colors.textPrimary }]}>
+                    Select Primary Currency
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => setPickerVisible(false)}
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  >
+                    <X size={20} color={colors.textSecondary} />
                   </TouchableOpacity>
                 </View>
                 <ScrollView style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>
-                  {REGION_ORDER.filter(r => GROUPED_CURRENCIES[r]).map((region) => (
+                  {REGION_ORDER.filter((r) => GROUPED_CURRENCIES[r]).map((region) => (
                     <View key={region}>
-                      <Text style={styles.regionHeader}>{region.toUpperCase()}</Text>
+                      <Text style={[styles.regionHeader, { color: colors.textMuted }]}>
+                        {region}
+                      </Text>
                       {GROUPED_CURRENCIES[region].map((cfg) => {
                         const isSelected = currency === cfg.code;
                         return (
                           <TouchableOpacity
                             key={cfg.code}
-                            style={[styles.pickerItem, isSelected && styles.pickerItemSelected]}
-                            onPress={() => { setCurrency(cfg.code); setPickerVisible(false); }}
+                            style={[
+                              styles.pickerItem,
+                              isSelected && { backgroundColor: `${colors.primary}15` },
+                            ]}
+                            onPress={() => {
+                              setCurrency(cfg.code);
+                              setPickerVisible(false);
+                            }}
                           >
                             <View style={styles.pickerItemLeft}>
-                              <Text style={styles.pickerSymbol}>{cfg.symbol}</Text>
+                              <Text style={[styles.pickerSymbol, { color: colors.textSecondary }]}>
+                                {cfg.symbol}
+                              </Text>
                               <View>
-                                <Text style={[styles.pickerCode, isSelected && styles.pickerCodeActive]}>{cfg.code}</Text>
-                                <Text style={styles.pickerName}>{cfg.name}</Text>
+                                <Text
+                                  style={[
+                                    styles.pickerCode,
+                                    { color: colors.textPrimary },
+                                    isSelected && { color: colors.primary, fontWeight: '700' },
+                                  ]}
+                                >
+                                  {cfg.code}
+                                </Text>
+                                <Text style={[styles.pickerName, { color: colors.textMuted }]}>
+                                  {cfg.name}
+                                </Text>
                               </View>
                             </View>
-                            {isSelected && <Check size={15} color={colors.primary} />}
+                            {isSelected && <Check size={16} color={colors.primary} />}
                           </TouchableOpacity>
                         );
                       })}
@@ -267,7 +346,7 @@ export default function RegisterScreen() {
 
           {/* Submit Button */}
           <Button
-            title="CREATE FREE ACCOUNT"
+            title="Create Account"
             onPress={handleRegister}
             loading={registerMutation.isPending}
             style={styles.submitButton}
@@ -275,17 +354,26 @@ export default function RegisterScreen() {
         </View>
 
         {/* Sign In Link */}
-        <View style={styles.loginBox}>
-          <Text style={styles.loginPrompt}>Already have an account?</Text>
+        <View
+          style={[
+            styles.loginBox,
+            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+          ]}
+        >
+          <Text style={[styles.loginPrompt, { color: colors.textSecondary }]}>
+            Already have an account?
+          </Text>
           <TouchableOpacity onPress={() => router.push('/(auth)/login')}>
-            <Text style={styles.loginLinkText}>SIGN IN →</Text>
+            <Text style={[styles.loginLinkText, { color: colors.primary }]}>Sign in</Text>
           </TouchableOpacity>
         </View>
 
         {/* Security Footer */}
         <View style={styles.trustBar}>
-          <Shield size={11} color={colors.textMuted} />
-          <Text style={styles.trustText}>Bank-Grade 256-bit Encryption • Zero Third-Party Tracking</Text>
+          <Shield size={12} color={colors.textMuted} />
+          <Text style={[styles.trustText, { color: colors.textMuted }]}>
+            256-bit encryption • Zero third-party tracking
+          </Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -295,18 +383,14 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   keyboardContainer: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
-    paddingBottom: 40,
   },
-
-  // ── Top Nav ────────────────────────────────────────────────────────
   topNav: {
-    marginBottom: 20,
+    marginBottom: 16,
   },
   backButton: {
     flexDirection: 'row',
@@ -314,125 +398,88 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   backText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-    fontSize: 10,
-    letterSpacing: 1,
-    fontWeight: '700',
+    ...typography.body.xs,
+    fontSize: 12,
+    fontWeight: '600',
   },
-
-  // ── Brand Header ───────────────────────────────────────────────────
   brandHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginBottom: 24,
+    marginBottom: 20,
   },
   logoBadge: {
-    width: 42,
-    height: 42,
-    backgroundColor: colors.primary,
+    width: 38,
+    height: 38,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+    borderRadius: 8,
   },
   logoLetter: {
-    ...typography.display.md,
-    color: colors.textInverse,
-    fontSize: 22,
-    fontWeight: '900',
+    fontSize: 20,
+    fontWeight: '800',
   },
   appName: {
-    ...typography.display.md,
-    color: colors.textPrimary,
-    fontSize: 22,
-  },
-  tagText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.primary,
-    fontSize: 9.5,
-    letterSpacing: 1,
+    fontSize: 19,
     fontWeight: '700',
   },
-
-  // ── Page Header ────────────────────────────────────────────────────
+  tagText: {
+    fontSize: 11,
+    marginTop: 1,
+  },
   pageHeader: {
-    marginBottom: 22,
+    marginBottom: 20,
   },
   pageTitle: {
-    ...typography.display.lg,
-    color: colors.textPrimary,
-    fontSize: 26,
+    ...typography.heading.lg,
+    fontSize: 25,
+    fontWeight: '700',
     marginBottom: 4,
   },
   pageSubtitle: {
-    ...typography.body.md,
-    color: colors.textMuted,
+    ...typography.body.sm,
     fontSize: 13,
     lineHeight: 18,
   },
-
-  // ── Form Card ──────────────────────────────────────────────────────
   formCard: {
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderRadius: 2,
-    padding: 22,
-    marginBottom: 20,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 18,
   },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: `${colors.danger}18`,
     borderWidth: 1,
-    borderColor: colors.danger,
-    borderRadius: 2,
+    borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 16,
   },
   errorBannerText: {
     flex: 1,
-    ...typography.body.sm,
-    color: colors.danger,
+    ...typography.body.xs,
     fontSize: 12,
     fontWeight: '600',
   },
-  passwordWrapper: {
-    position: 'relative',
-  },
-  eyeToggle: {
-    position: 'absolute',
-    right: 12,
-    top: 38,
-    zIndex: 10,
-  },
-
-  // ── Currency Section ───────────────────────────────────────────────
   currencySection: {
     marginTop: 4,
-    marginBottom: 22,
+    marginBottom: 20,
   },
   currencyLabel: {
-    ...typography.monoPrimary.label,
-    color: colors.textSecondary,
-    fontSize: 11,
+    ...typography.body.xs,
+    fontSize: 12,
+    fontWeight: '600',
     marginBottom: 8,
-    fontWeight: '700',
   },
   currencyTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 12,
-    backgroundColor: colors.background,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.sharp,
+    borderWidth: 1,
+    borderRadius: 8,
   },
   currencyTriggerLeft: {
     flexDirection: 'row',
@@ -440,58 +487,49 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   currencySymbolLarge: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: colors.primary,
+    fontSize: 18,
+    fontWeight: '700',
     width: 28,
     textAlign: 'center',
   },
   currencyTriggerCode: {
-    ...typography.monoPrimary.tiny,
+    ...typography.body.sm,
     fontSize: 13,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   currencyTriggerName: {
-    fontSize: 10,
-    color: colors.textMuted,
+    ...typography.body.xs,
+    fontSize: 11,
     marginTop: 1,
   },
-  // Picker
   pickerOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(9,13,22,0.85)',
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
     justifyContent: 'flex-end',
   },
   pickerCard: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 14,
-    borderTopRightRadius: 14,
-    borderTopWidth: 2,
-    borderColor: colors.borderStrong,
-    padding: 16,
-    paddingBottom: 32,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    borderTopWidth: 1,
+    padding: 20,
   },
   pickerHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 12,
-    paddingBottom: 10,
-    borderBottomWidth: 1.5,
-    borderBottomColor: colors.borderStrong,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
   },
   pickerTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.primary,
-    letterSpacing: 1,
+    ...typography.body.sm,
+    fontSize: 15,
+    fontWeight: '700',
   },
   regionHeader: {
-    fontSize: 9.5,
-    fontWeight: '800',
-    color: colors.textMuted,
-    letterSpacing: 1.5,
+    ...typography.body.xs,
+    fontSize: 11,
+    fontWeight: '700',
     paddingVertical: 8,
     paddingHorizontal: 4,
     marginTop: 4,
@@ -501,12 +539,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: radii.sharp,
+    paddingHorizontal: 10,
+    borderRadius: 8,
     marginBottom: 2,
-  },
-  pickerItemSelected: {
-    backgroundColor: `${colors.primary}15`,
   },
   pickerItemLeft: {
     flexDirection: 'row',
@@ -515,55 +550,42 @@ const styles = StyleSheet.create({
   },
   pickerSymbol: {
     fontSize: 16,
-    fontWeight: '800',
-    color: colors.textSecondary,
+    fontWeight: '700',
     width: 28,
     textAlign: 'center',
   },
   pickerCode: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  pickerCodeActive: {
-    color: colors.primary,
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '600',
   },
   pickerName: {
-    fontSize: 10,
-    color: colors.textMuted,
+    ...typography.body.xs,
+    fontSize: 11,
     marginTop: 1,
   },
   submitButton: {
     height: 48,
   },
-
-  // ── Login Switch ────────────────────────────────────────────────────
   loginBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.sharp,
+    borderRadius: 8,
     paddingVertical: 14,
-    marginBottom: 24,
+    marginBottom: 20,
   },
   loginPrompt: {
     ...typography.body.sm,
-    color: colors.textMuted,
     fontSize: 13,
   },
   loginLinkText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.primary,
-    fontSize: 10.5,
-    fontWeight: '800',
-    letterSpacing: 1,
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '700',
   },
-
-  // ── Trust Footer ───────────────────────────────────────────────────
   trustBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -571,9 +593,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   trustText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-    fontSize: 9.5,
-    letterSpacing: 0.5,
+    ...typography.body.xs,
+    fontSize: 11,
   },
 });

@@ -1,66 +1,69 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from 'react';
 import {
-  View, Text, ScrollView, StyleSheet,
-  TouchableOpacity, Alert, KeyboardAvoidingView, Platform, ActivityIndicator,
-} from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { X, Trash2 } from "lucide-react-native";
-import { useCreateDebt, useUpdateDebt, useDeleteDebt, useDebts } from "../../src/api/hooks/useDebts";
-import { useAccounts } from "../../src/api/hooks/useAccounts";
-import type { Account, Schemas } from "../../src/api/client";
-import { getErrorMessage } from "../../src/utils/errorMessage";
-import { validateAmountText, validateIntText, parseValidatedAmount } from "../../src/utils/moneyValidation";
-import { Input } from "../../src/components/ui/Input";
-import { DatePicker } from "../../src/components/ui/DatePicker";
-import { HeaderTag } from "../../src/components/ui/HeaderTag";
-import { Button } from "../../src/components/ui/Button";
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
+  ActivityIndicator,
+} from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { X, Trash2 } from 'lucide-react-native';
+import { useCreateDebt, useUpdateDebt, useDeleteDebt, useDebts } from '../../src/api/hooks/useDebts';
+import type { Schemas } from '../../src/api/client';
+import { getErrorMessage } from '../../src/utils/errorMessage';
+import { validateAmountText, validateIntText, parseValidatedAmount } from '../../src/utils/moneyValidation';
+import { Input } from '../../src/components/ui/Input';
+import { DatePicker } from '../../src/components/ui/DatePicker';
+import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
-import { colors } from "../../src/theme/colors";
-import { typography } from "../../src/theme/typography";
-import { useToastStore } from "../../src/store/toastStore";
+import { useTheme } from '../../src/theme/useTheme';
+import { typography } from '../../src/theme/typography';
+import { useToastStore } from '../../src/store/toastStore';
 
 const DEBT_TYPES = [
-  { label: "CARD", value: "credit_card" },
-  { label: "PERSONAL", value: "personal_loan" },
-  { label: "MORTGAGE", value: "mortgage" },
-  { label: "AUTO", value: "car_loan" },
-  { label: "STUDENT", value: "student_loan" },
-  { label: "OTHER", value: "other" },
+  { label: 'Credit Card', value: 'credit_card' },
+  { label: 'Personal Loan', value: 'personal_loan' },
+  { label: 'Mortgage', value: 'mortgage' },
+  { label: 'Auto Loan', value: 'car_loan' },
+  { label: 'Student Loan', value: 'student_loan' },
+  { label: 'Other', value: 'other' },
 ] as const;
 
 const DEBT_STATUSES = [
-  { label: "ACTIVE", value: "active" },
-  { label: "PAID OFF", value: "paid_off" },
-  { label: "PAUSED", value: "paused" },
+  { label: 'Active', value: 'active' },
+  { label: 'Paid Off', value: 'paid_off' },
+  { label: 'Paused', value: 'paused' },
 ] as const;
 
 export default function DebtFormModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const isEdit = id != null && id !== "";
+  const isEdit = id != null && id !== '';
 
   const { data: debts = [], isLoading: debtsLoading } = useDebts();
   const existing = debts.find((d) => d.id === id);
 
-  const [name, setName] = useState(existing?.name ?? "");
-  const [type, setType] = useState<string>(existing?.type ?? "credit_card");
-  const [lenderName, setLenderName] = useState(existing?.lender_name ?? "");
-  const [totalAmount, setTotalAmount] = useState(String(existing?.total_amount ?? existing?.original_balance ?? ""));
-  const [currentBalance, setCurrentBalance] = useState(String(existing?.current_balance ?? existing?.original_balance ?? existing?.balance ?? ""));
-  const [interestRate, setInterestRate] = useState(String(existing?.interest_rate ?? ""));
-  const [minimumPayment, setMinimumPayment] = useState(String(existing?.minimum_payment ?? ""));
+  const [name, setName] = useState(existing?.name ?? '');
+  const [type, setType] = useState<string>(existing?.type ?? 'credit_card');
+  const [lenderName, setLenderName] = useState(existing?.lender_name ?? '');
+  const [totalAmount, setTotalAmount] = useState(String(existing?.total_amount ?? existing?.original_balance ?? ''));
+  const [currentBalance, setCurrentBalance] = useState(String(existing?.current_balance ?? existing?.original_balance ?? existing?.balance ?? ''));
+  const [interestRate, setInterestRate] = useState(String(existing?.interest_rate ?? ''));
+  const [minimumPayment, setMinimumPayment] = useState(String(existing?.minimum_payment ?? ''));
   const [nextPaymentDate, setNextPaymentDate] = useState(
-    (existing?.next_payment_date ?? "") as string
+    (existing?.next_payment_date ?? '') as string
   );
-  const [startDate, setStartDate] = useState((existing?.start_date ?? "") as string);
-  const [tenureMonths, setTenureMonths] = useState(String(existing?.tenure_months ?? ""));
-  const [status, setStatus] = useState<string>(existing?.status ?? "active");
-  const [notes, setNotes] = useState(existing?.notes ?? "");
-  const [accountId, setAccountId] = useState(
-    (existing?.linked_account_id ?? existing?.account_id ?? "") as string
-  );
+  const [startDate, setStartDate] = useState((existing?.start_date ?? '') as string);
+  const [tenureMonths, setTenureMonths] = useState(String(existing?.tenure_months ?? ''));
+  const [status, setStatus] = useState<string>(existing?.status ?? 'active');
+  const [notes, setNotes] = useState(existing?.notes ?? '');
+
   const [errors, setErrors] = useState<{
     name?: string;
     totalAmount?: string;
@@ -72,177 +75,203 @@ export default function DebtFormModal() {
 
   useEffect(() => {
     if (existing) {
-      setName(existing.name ?? "");
-      if (existing.type) setType(existing.type);
-      if (existing.lender_name != null) setLenderName(existing.lender_name);
-      if (existing.total_amount != null || existing.original_balance != null) {
-        setTotalAmount(String(existing.total_amount ?? existing.original_balance ?? ""));
-      }
-      if (existing.current_balance != null || existing.original_balance != null) {
-        setCurrentBalance(String(existing.current_balance ?? existing.original_balance ?? ""));
-      }
-      if (existing.interest_rate != null) setInterestRate(String(existing.interest_rate));
-      if (existing.minimum_payment != null) setMinimumPayment(String(existing.minimum_payment));
-      if (existing.next_payment_date) setNextPaymentDate(String(existing.next_payment_date));
-      if (existing.start_date) setStartDate(String(existing.start_date));
-      if (existing.tenure_months != null) setTenureMonths(String(existing.tenure_months));
-      if (existing.status) setStatus(existing.status);
-      if (existing.notes != null) setNotes(existing.notes);
-      if (existing.linked_account_id || existing.account_id) {
-        setAccountId(String(existing.linked_account_id ?? existing.account_id));
-      }
+      setName(existing?.name ?? '');
+      setType(existing?.type ?? 'credit_card');
+      setLenderName(existing?.lender_name ?? '');
+      if (existing?.total_amount != null) setTotalAmount(String(existing.total_amount));
+      if (existing?.current_balance != null) setCurrentBalance(String(existing.current_balance));
+      if (existing?.interest_rate != null) setInterestRate(String(existing.interest_rate));
+      if (existing?.minimum_payment != null) setMinimumPayment(String(existing.minimum_payment));
+      if (existing?.next_payment_date) setNextPaymentDate(existing.next_payment_date.split('T')[0]);
+      if (existing?.start_date) setStartDate(existing.start_date.split('T')[0]);
+      if (existing?.tenure_months != null) setTenureMonths(String(existing.tenure_months));
+      if (existing?.status) setStatus(existing.status);
+      if (existing?.notes) setNotes(existing.notes);
     }
   }, [existing]);
 
-  const { data: accountsData } = useAccounts();
-  const accounts = accountsData?.accounts ?? [];
+  const createDebt = useCreateDebt();
+  const updateDebt = useUpdateDebt();
+  const deleteDebt = useDeleteDebt();
 
-  const createMutation = useCreateDebt();
-  const updateMutation = useUpdateDebt();
-  const deleteMutation = useDeleteDebt();
-  const isPending = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
+  const validate = (): boolean => {
+    const nextErrors: typeof errors = {};
+    if (!name.trim()) nextErrors.name = 'Debt / creditor name is required.';
 
-  const validate = () => {
-    // Mirrors backend StoreDebtRequest: total min:0.01, current min:0,
-    // rate 0-100, minimum min:0. Garbage must never become Number(NaN).
-    const newErrors: {
-      name?: string;
-      totalAmount?: string;
-      currentBalance?: string;
-      interestRate?: string;
-      minimumPayment?: string;
-      tenureMonths?: string;
-    } = {};
-    if (!name.trim()) newErrors.name = "Name is required.";
-    const totalErr = validateAmountText(totalAmount || currentBalance, { label: 'Total amount', min: 0.01 });
-    if (totalErr) newErrors.totalAmount = totalErr;
-    const currentErr = validateAmountText(currentBalance, { label: 'Current balance', min: 0 });
-    if (currentErr) {
-      newErrors.currentBalance = currentErr;
-    } else if (!totalErr) {
-      const totalNum = parseValidatedAmount(totalAmount || currentBalance);
-      if (parseValidatedAmount(currentBalance) > totalNum) {
-        newErrors.currentBalance = "Current balance cannot exceed the total amount.";
+    const totalErr = validateAmountText(totalAmount, {
+      label: 'Original balance',
+      min: 1,
+    });
+    if (totalErr) nextErrors.totalAmount = totalErr;
+
+    const balanceErr = validateAmountText(currentBalance, {
+      label: 'Current balance',
+      min: 0,
+    });
+    if (balanceErr) nextErrors.currentBalance = balanceErr;
+
+    if (interestRate.trim()) {
+      const apr = Number(interestRate);
+      if (isNaN(apr) || apr < 0 || apr > 100) {
+        nextErrors.interestRate = 'APR must be between 0 and 100%.';
       }
     }
-    const rateErr = validateAmountText(interestRate, { label: 'Interest rate', min: 0, max: 100, optional: true });
-    if (rateErr) newErrors.interestRate = rateErr;
-    const minimumErr = validateAmountText(minimumPayment, { label: 'Minimum payment', min: 0, optional: true });
-    if (minimumErr) newErrors.minimumPayment = minimumErr;
-    const tenureErr = validateIntText(tenureMonths, { label: 'Tenure', min: 1, optional: true });
-    if (tenureErr) newErrors.tenureMonths = tenureErr;
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+
+    if (minimumPayment.trim()) {
+      const minErr = validateAmountText(minimumPayment, {
+        label: 'Minimum payment',
+        min: 0,
+        optional: true,
+      });
+      if (minErr) nextErrors.minimumPayment = minErr;
+    }
+
+    if (tenureMonths.trim()) {
+      const tenureErr = validateIntText(tenureMonths, {
+        label: 'Tenure months',
+        min: 1,
+        max: 600,
+        optional: true,
+      });
+      if (tenureErr) nextErrors.tenureMonths = tenureErr;
+    }
+
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
   const handleSubmit = () => {
-    if (isPending) return;
     if (!validate()) return;
 
-    const basePayload: Schemas['StoreDebtRequest'] = {
+    const payload = {
       name: name.trim(),
       type: type as Schemas['StoreDebtRequest']['type'],
       lender_name: lenderName.trim() || undefined,
-      total_amount: parseValidatedAmount(totalAmount || currentBalance),
-      interest_rate: interestRate.trim() ? parseValidatedAmount(interestRate) : 0,
-      minimum_payment: minimumPayment.trim() ? parseValidatedAmount(minimumPayment) : 0,
+      total_amount: parseValidatedAmount(totalAmount) ?? 0,
+      current_balance: parseValidatedAmount(currentBalance) ?? 0,
+      interest_rate: interestRate.trim() ? Number(interestRate) : undefined,
+      minimum_payment: minimumPayment.trim() ? parseValidatedAmount(minimumPayment) ?? undefined : undefined,
       next_payment_date: nextPaymentDate || undefined,
       start_date: startDate || undefined,
-      tenure_months: tenureMonths.trim() ? Number(tenureMonths) : undefined,
+      tenure_months: tenureMonths.trim() ? parseInt(tenureMonths, 10) : undefined,
+      status,
       notes: notes.trim() || undefined,
     };
 
     if (isEdit && id) {
-      // current_balance + account_id are create-only / ledger-owned: never send on update
-      // (mirrors web Debts/Index.tsx editPayload stripping + UpdateDebtRequest rules).
-      updateMutation.mutate(
-        { id, payload: { ...basePayload, status } as Schemas['UpdateDebtRequest'] },
+      updateDebt.mutate(
+        { id, payload },
         {
-          onSuccess: () => router.back(),
-          onError: (e: unknown) => Alert.alert("Error", getErrorMessage(e, "Failed to update debt.")),
-        }
-      );
-    } else {
-      createMutation.mutate(
-        {
-          ...basePayload,
-          current_balance: parseValidatedAmount(currentBalance),
-          account_id: accountId || undefined,
-        } as Schemas['StoreDebtRequest'],
-        {
-          onSuccess: () => router.back(),
-          onError: (e: unknown) => Alert.alert("Error", getErrorMessage(e, "Failed to add debt.")),
-        }
-      );
-    }
-  };
-
-  const handleDelete = () => {
-    if (!id || isPending) return;
-    useToastStore.getState().showConfirm({
-      title: "Delete Debt",
-      message: "Are you sure you want to delete this debt account?",
-      confirmText: "DELETE",
-      isDestructive: true,
-      onConfirm: () => {
-        deleteMutation.mutate(id, {
           onSuccess: () => {
             useToastStore.getState().showToast({
-              type: "success",
-              title: "Debt Deleted",
-              message: "Debt record was deleted.",
+              type: 'success',
+              title: 'Debt Updated',
+              message: `"${name.trim()}" was updated successfully.`,
             });
             router.back();
           },
           onError: (e: unknown) =>
             useToastStore.getState().showToast({
-              type: "error",
-              title: "Delete Failed",
-              message: getErrorMessage(e, "Failed to delete debt."),
+              type: 'error',
+              title: 'Update Failed',
+              message: getErrorMessage(e, 'Failed to update debt record.'),
+            }),
+        }
+      );
+    } else {
+      createDebt.mutate(payload, {
+        onSuccess: () => {
+          useToastStore.getState().showToast({
+            type: 'success',
+            title: 'Debt Recorded',
+            message: `"${name.trim()}" was added to obligations.`,
+          });
+          router.back();
+        },
+        onError: (e: unknown) =>
+          useToastStore.getState().showToast({
+            type: 'error',
+            title: 'Creation Failed',
+            message: getErrorMessage(e, 'Failed to record debt obligation.'),
+          }),
+      });
+    }
+  };
+
+  const handleDelete = () => {
+    if (!id) return;
+    useToastStore.getState().showConfirm({
+      title: 'Delete Debt Record',
+      message: `Remove "${existing?.name || 'this debt'}"? Associated balance calculations will be updated.`,
+      confirmText: 'Delete Record',
+      isDestructive: true,
+      onConfirm: () => {
+        deleteDebt.mutate(id, {
+          onSuccess: () => {
+            useToastStore.getState().showToast({
+              type: 'success',
+              title: 'Debt Deleted',
+              message: 'Debt record has been removed.',
+            });
+            router.back();
+          },
+          onError: (e: unknown) =>
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Delete Failed',
+              message: getErrorMessage(e, 'Failed to delete debt record.'),
             }),
         });
       },
     });
   };
 
+  const isPending = createDebt.isPending || updateDebt.isPending;
+
   return (
-    <ModalSheet style={styles.container}>
+    <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
         style={{ flex: 1 }}
       >
-        <View style={styles.header}>
-          <View>
-            <HeaderTag label={isEdit ? "EDIT DEBT" : "ADD DEBT"} />
-            <Text style={styles.headerTitle}>{isEdit ? "Update Debt Account" : "New Debt Account"}</Text>
+        {/* Header */}
+        <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+              {isEdit ? 'Edit Debt Liability' : 'New Debt Liability'}
+            </Text>
+            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
+              Principal, APR, and repayment obligation
+            </Text>
           </View>
           <TouchableOpacity
             onPress={() => router.back()}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={styles.closeBtn}
             accessibilityRole="button"
             accessibilityLabel="Close modal"
           >
-            <X size={22} color={colors.textMuted} />
+            <X size={20} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
 
         {isEdit && debtsLoading && !existing ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={styles.loadingText}>LOADING DEBT...</Text>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text style={[styles.loadingText, { color: colors.textMuted }]}>Loading debt details...</Text>
           </View>
         ) : (
           <ScrollView
             contentContainerStyle={[
               styles.form,
-              { paddingBottom: Math.max(insets.bottom + 20, 32) },
+              { paddingBottom: Math.max(insets.bottom + 24, 40) },
             ]}
             keyboardShouldPersistTaps="handled"
           >
             <Input
               label="Creditor / Debt Name"
-              placeholder="e.g. BRAC Bank Credit Card, Student Loan"
+              placeholder="e.g. Standard Chartered Card, Student Loan"
               value={name}
               onChangeText={(v) => {
                 setName(v);
@@ -252,222 +281,267 @@ export default function DebtFormModal() {
               autoFocus={!isEdit}
             />
 
-        <Text style={styles.label}>Debt Type</Text>
-        <View style={styles.chipRow}>
-          {DEBT_TYPES.map((t) => (
-            <TouchableOpacity
-              key={t.value}
-              style={[styles.chip, type === t.value && styles.chipActive]}
-              onPress={() => setType(t.value)}
-            >
-              <Text style={[styles.chipText, type === t.value && styles.chipTextActive]}>
-                {t.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <Input
-          label="Lender / Institution (optional)"
-          placeholder="e.g. Standard Chartered, Chase"
-          value={lenderName}
-          onChangeText={setLenderName}
-        />
-
-        <Input
-          label="Total / Original Principal"
-          placeholder="200000"
-          value={totalAmount}
-          onChangeText={(v) => {
-            setTotalAmount(v);
-            if (errors.totalAmount) setErrors((prev) => ({ ...prev, totalAmount: undefined }));
-          }}
-          error={errors.totalAmount}
-          keyboardType="decimal-pad"
-        />
-
-        <Input
-          label="Current Balance Owed"
-          placeholder="150000"
-          value={currentBalance}
-          onChangeText={(v) => {
-            setCurrentBalance(v);
-            if (errors.currentBalance) setErrors((prev) => ({ ...prev, currentBalance: undefined }));
-          }}
-          error={errors.currentBalance}
-          keyboardType="decimal-pad"
-        />
-
-        <Input
-          label="Interest Rate APR (%)"
-          placeholder="12.5"
-          value={interestRate}
-          onChangeText={(v) => {
-            setInterestRate(v);
-            if (errors.interestRate) setErrors((prev) => ({ ...prev, interestRate: undefined }));
-          }}
-          error={errors.interestRate}
-          keyboardType="decimal-pad"
-        />
-
-        <Input
-          label="Minimum Monthly Payment"
-          placeholder="5000"
-          value={minimumPayment}
-          onChangeText={(v) => {
-            setMinimumPayment(v);
-            if (errors.minimumPayment) setErrors((prev) => ({ ...prev, minimumPayment: undefined }));
-          }}
-          error={errors.minimumPayment}
-          keyboardType="decimal-pad"
-        />
-
-        <DatePicker
-          label="Next Payment Date (optional)"
-          value={nextPaymentDate ? nextPaymentDate.split('T')[0] : ""}
-          onChange={setNextPaymentDate}
-          allowClear
-        />
-
-        {isEdit && (
-          <>
-            <Text style={styles.label}>Status</Text>
+            {/* Debt Type Selector */}
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Debt Type</Text>
             <View style={styles.chipRow}>
-              {DEBT_STATUSES.map((s) => (
+              {DEBT_TYPES.map((t) => {
+                const isSelected = type === t.value;
+                return (
+                  <TouchableOpacity
+                    key={t.value}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: isSelected ? `${colors.primary}15` : colors.surface,
+                        borderColor: isSelected ? colors.primary : colors.borderSubtle,
+                      },
+                    ]}
+                    onPress={() => setType(t.value)}
+                    activeOpacity={0.7}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: isSelected ? colors.textPrimary : colors.textSecondary },
+                        isSelected && { fontWeight: '700' },
+                      ]}
+                    >
+                      {t.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <View style={{ marginTop: 12 }}>
+              <Input
+                label="Lender / Institution (Optional)"
+                placeholder="e.g. Chase, City Bank, Navient"
+                value={lenderName}
+                onChangeText={setLenderName}
+              />
+            </View>
+
+            <View style={{ marginTop: 12 }}>
+              <Input
+                label="Original Principal / Total Loan"
+                placeholder="200000"
+                value={totalAmount}
+                onChangeText={(v) => {
+                  setTotalAmount(v);
+                  if (errors.totalAmount) setErrors((prev) => ({ ...prev, totalAmount: undefined }));
+                }}
+                error={errors.totalAmount}
+                keyboardType="decimal-pad"
+              />
+            </View>
+
+            <View style={{ marginTop: 12 }}>
+              <Input
+                label="Current Outstanding Balance"
+                placeholder="150000"
+                value={currentBalance}
+                onChangeText={(v) => {
+                  setCurrentBalance(v);
+                  if (errors.currentBalance) setErrors((prev) => ({ ...prev, currentBalance: undefined }));
+                }}
+                error={errors.currentBalance}
+                keyboardType="decimal-pad"
+              />
+            </View>
+
+            <View style={{ marginTop: 12 }}>
+              <Input
+                label="Annual Percentage Rate (APR %)"
+                placeholder="e.g. 18.5"
+                value={interestRate}
+                onChangeText={(v) => {
+                  setInterestRate(v);
+                  if (errors.interestRate) setErrors((prev) => ({ ...prev, interestRate: undefined }));
+                }}
+                error={errors.interestRate}
+                keyboardType="decimal-pad"
+              />
+            </View>
+
+            <View style={{ marginTop: 12 }}>
+              <Input
+                label="Minimum Monthly Payment"
+                placeholder="2500"
+                value={minimumPayment}
+                onChangeText={(v) => {
+                  setMinimumPayment(v);
+                  if (errors.minimumPayment) setErrors((prev) => ({ ...prev, minimumPayment: undefined }));
+                }}
+                error={errors.minimumPayment}
+                keyboardType="decimal-pad"
+              />
+            </View>
+
+            <View style={{ marginTop: 12 }}>
+              <DatePicker
+                label="Next Payment Due Date"
+                value={nextPaymentDate}
+                onChange={setNextPaymentDate}
+                allowClear
+              />
+            </View>
+
+            {isEdit && (
+              <>
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Status</Text>
+                <View style={styles.chipRow}>
+                  {DEBT_STATUSES.map((s) => {
+                    const isSelected = status === s.value;
+                    return (
+                      <TouchableOpacity
+                        key={s.value}
+                        style={[
+                          styles.chip,
+                          {
+                            backgroundColor: isSelected ? `${colors.primary}15` : colors.surface,
+                            borderColor: isSelected ? colors.primary : colors.borderSubtle,
+                          },
+                        ]}
+                        onPress={() => setStatus(s.value)}
+                        activeOpacity={0.7}
+                      >
+                        <Text
+                          style={[
+                            styles.chipText,
+                            { color: isSelected ? colors.textPrimary : colors.textSecondary },
+                            isSelected && { fontWeight: '700' },
+                          ]}
+                        >
+                          {s.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </>
+            )}
+
+            <View style={{ marginTop: 12 }}>
+              <Input
+                label="Notes (Optional)"
+                placeholder="Account number, terms, or notes"
+                value={notes}
+                onChangeText={setNotes}
+                multiline
+                numberOfLines={2}
+              />
+            </View>
+
+            {/* Actions */}
+            <View style={styles.buttonStack}>
+              <Button
+                title={isEdit ? 'Save Debt Changes' : 'Record Debt Obligation'}
+                onPress={handleSubmit}
+                loading={isPending}
+                disabled={isPending}
+                variant="primary"
+              />
+
+              {isEdit && (
                 <TouchableOpacity
-                  key={s.value}
-                  style={[styles.chip, status === s.value && styles.chipActive]}
-                  onPress={() => setStatus(s.value)}
+                  style={[
+                    styles.deleteBtn,
+                    { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
+                  ]}
+                  onPress={handleDelete}
+                  disabled={isPending}
+                  activeOpacity={0.7}
                 >
-                  <Text style={[styles.chipText, status === s.value && styles.chipTextActive]}>
-                    {s.label}
+                  <Trash2 size={15} color={colors.danger} />
+                  <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
+                    {deleteDebt.isPending ? 'Removing...' : 'Delete Debt Record'}
                   </Text>
                 </TouchableOpacity>
-              ))}
+              )}
             </View>
-          </>
+          </ScrollView>
         )}
-
-        <DatePicker
-          label="Loan Start Date (optional)"
-          value={startDate ? startDate.split('T')[0] : ""}
-          onChange={setStartDate}
-          allowClear
-        />
-
-        <Input
-          label="Tenure (months, optional)"
-          placeholder="e.g. 24"
-          value={tenureMonths}
-          onChangeText={(v) => {
-            setTenureMonths(v);
-            if (errors.tenureMonths) setErrors((prev) => ({ ...prev, tenureMonths: undefined }));
-          }}
-          error={errors.tenureMonths}
-          keyboardType="number-pad"
-        />
-
-        <Input
-          label="Notes / Terms (optional)"
-          placeholder="Add terms, account numbers, or notes..."
-          value={notes}
-          onChangeText={setNotes}
-          multiline
-          numberOfLines={2}
-        />
-
-        {!isEdit && (
-          <>
-            <Text style={styles.label}>Deposit Loan Amount To Account (optional)</Text>
-            <View style={styles.chipRow}>
-              <TouchableOpacity
-                style={[styles.chip, !accountId && styles.chipActive]}
-                onPress={() => setAccountId("")}
-              >
-                <Text style={[styles.chipText, !accountId && styles.chipTextActive]}>
-                  DO NOT CREDIT
-                </Text>
-              </TouchableOpacity>
-              {accounts.map((acc: Account) => (
-                <TouchableOpacity
-                  key={acc.id}
-                  style={[styles.chip, accountId === acc.id && styles.chipActive]}
-                  onPress={() => setAccountId(acc.id ?? '')}
-                >
-                  <Text style={[styles.chipText, accountId === acc.id && styles.chipTextActive]}>
-                    {(acc.name || '').toUpperCase()}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </>
-        )}
-
-        <View style={styles.buttonStack}>
-          <Button
-            title={isEdit ? "UPDATE DEBT" : "ADD DEBT"}
-            onPress={handleSubmit}
-            loading={isPending}
-          />
-
-          {isEdit && (
-            <TouchableOpacity
-              style={[styles.deleteBtn, isPending && { opacity: 0.5 }]}
-              onPress={handleDelete}
-              disabled={isPending}
-            >
-              <Trash2 size={16} color={colors.danger} />
-              <Text style={styles.deleteBtnText}>DELETE DEBT</Text>
-            </TouchableOpacity>
-          )}
-
-          <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
-        </View>
-      </ScrollView>
-      )}
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
     </ModalSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+  },
+  headerTitle: {
+    ...typography.heading.md,
+    fontWeight: '700',
+  },
+  headerSubtitle: {
+    ...typography.body.xs,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  closeBtn: {
+    padding: 4,
+  },
   loadingContainer: {
-    flex: 1,
+    paddingVertical: 60,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 60,
     gap: 12,
   },
   loadingText: {
-    ...typography.monoPrimary.sm,
-    color: colors.textMuted,
+    ...typography.body.sm,
+    fontSize: 13,
   },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 2, borderBottomColor: colors.border },
-  headerSubtitle: { ...typography.monoPrimary.label, fontSize: 10, color: colors.primary, marginBottom: 2 },
-  headerTitle: { ...typography.heading.lg, color: colors.textPrimary },
-  form: { padding: 20, paddingBottom: 60 },
-  label: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textSecondary, marginBottom: 8, marginTop: 4 },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
-  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textMuted },
-  chipTextActive: { color: colors.white },
-  buttonStack: { marginTop: 20, gap: 10 },
+  form: {
+    padding: 16,
+    gap: 4,
+  },
+  fieldLabel: {
+    ...typography.body.xs,
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 14,
+    marginBottom: 8,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  chipText: {
+    ...typography.body.xs,
+    fontSize: 12,
+  },
+  buttonStack: {
+    marginTop: 24,
+    gap: 12,
+  },
   deleteBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 12,
-    borderRadius: 2,
+    paddingVertical: 13,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: `${colors.danger}60`,
-    backgroundColor: `${colors.danger}15`,
   },
   deleteBtnText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.danger,
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

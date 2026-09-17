@@ -9,7 +9,16 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, Bell, CheckCheck, Trash2, AlertCircle, CheckCircle2, ChevronRight } from 'lucide-react-native';
+import {
+  X,
+  Bell,
+  CheckCheck,
+  Trash2,
+  AlertCircle,
+  CheckCircle2,
+  ChevronRight,
+  Inbox,
+} from 'lucide-react-native';
 import {
   useNotifications,
   useMarkNotificationRead,
@@ -18,19 +27,19 @@ import {
 } from '../../src/api/hooks/useNotifications';
 import type { InAppNotification } from '../../src/api/client';
 import { Card } from '../../src/components/ui/Card';
-import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
-import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
+import { LoadingState, ErrorState } from '../../src/components/ui/QueryState';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage } from '../../src/utils/errorMessage';
-import { colors } from '../../src/theme/colors';
-import { radii } from '../../src/theme/tokens';
+import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { formatDate } from '../../src/utils/dates';
 
 export default function NotificationsModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+
   const { data, isLoading, isError, error, refetch, isRefetching } = useNotifications();
   const markReadMutation = useMarkNotificationRead();
   const markAllReadMutation = useMarkAllNotificationsRead();
@@ -45,14 +54,12 @@ export default function NotificationsModal() {
       onError: (err: unknown) =>
         useToastStore.getState().showToast({
           type: 'error',
-          title: 'Error',
-          message: getErrorMessage(err, 'Could not mark all as read.'),
+          title: 'Update Failed',
+          message: getErrorMessage(err, 'Could not mark all notifications as read.'),
         }),
     });
   };
 
-  // Deep-link targets for payable-backed reminders. Returns null when the
-  // notification carries no payable reference (plain alerts stay in place).
   const deepLinkFor = (
     item: InAppNotification
   ): { pathname: '/modal/settlement-history' | '/modal/debt-detail'; params: { id: string } } | null => {
@@ -82,15 +89,15 @@ export default function NotificationsModal() {
     if (deleteMutation.isPending) return;
     useToastStore.getState().showConfirm({
       title: 'Delete Notification',
-      message: 'Are you sure you want to delete this notification? This cannot be undone.',
-      confirmText: 'DELETE',
+      message: 'Remove this notification from your inbox?',
+      confirmText: 'Delete',
       isDestructive: true,
       onConfirm: () =>
         deleteMutation.mutate(id, {
           onError: (err: unknown) =>
             useToastStore.getState().showToast({
               type: 'error',
-              title: 'Error',
+              title: 'Delete Failed',
               message: getErrorMessage(err, 'Could not delete notification.'),
             }),
         }),
@@ -98,49 +105,71 @@ export default function NotificationsModal() {
   };
 
   const getNotificationIcon = (type: string, isRead: boolean) => {
-    const iconColor = isRead ? colors.textMuted : colors.primary;
-    if (type.toLowerCase().includes('alert') || type.toLowerCase().includes('warning')) {
-      return <AlertCircle size={20} color={isRead ? colors.textMuted : colors.warning} />;
+    const isWarning = type.toLowerCase().includes('alert') || type.toLowerCase().includes('warning');
+    const isSuccess = type.toLowerCase().includes('success');
+
+    if (isWarning) {
+      return <AlertCircle size={16} color={isRead ? colors.textMuted : colors.warning} />;
     }
-    if (type.toLowerCase().includes('success')) {
-      return <CheckCircle2 size={20} color={isRead ? colors.textMuted : colors.primary} />;
+    if (isSuccess) {
+      return <CheckCircle2 size={16} color={isRead ? colors.textMuted : colors.income} />;
     }
-    return <Bell size={20} color={iconColor} />;
+    return <Bell size={16} color={isRead ? colors.textMuted : colors.primary} />;
   };
 
   return (
-    <ModalSheet style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <View>
-            <HeaderTag label="ALERT DRAWER" />
-            <Text style={styles.headerTitle}>Notifications</Text>
+    <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* ── Header ─────────────────────────────────────────────────── */}
+      <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+        <View style={{ flex: 1 }}>
+          <View style={styles.titleRow}>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+              Notifications
+            </Text>
+            {unreadCount > 0 && (
+              <View style={[styles.unreadCountBadge, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}40` }]}>
+                <Text style={[styles.unreadCountText, { color: colors.primary }]}>
+                  {unreadCount} new
+                </Text>
+              </View>
+            )}
           </View>
-          {unreadCount > 0 && (
-            <View style={styles.unreadBadge}>
-              <Text style={styles.unreadBadgeText}>{unreadCount} NEW</Text>
-            </View>
-          )}
+          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
+            Alerts, dues, and transaction milestones
+          </Text>
         </View>
-        <View style={styles.headerRight}>
+
+        <View style={styles.headerActions}>
           {unreadCount > 0 && (
             <TouchableOpacity
-              style={[styles.markAllBtn, markAllReadMutation.isPending && { opacity: 0.5 }]}
+              style={[
+                styles.markAllBtn,
+                { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+                markAllReadMutation.isPending && { opacity: 0.5 },
+              ]}
               onPress={handleMarkAllRead}
               disabled={markAllReadMutation.isPending}
+              accessibilityRole="button"
+              accessibilityLabel="Mark all notifications as read"
             >
-              <CheckCheck size={16} color={colors.primary} />
-              <Text style={styles.markAllText}>Mark all read</Text>
+              <CheckCheck size={13} color={colors.textPrimary} />
+              <Text style={[styles.markAllText, { color: colors.textPrimary }]}>Mark all read</Text>
             </TouchableOpacity>
           )}
-          <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-            <X size={22} color={colors.textMuted} />
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={styles.closeBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Close modal"
+          >
+            <X size={20} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
       </View>
 
       {isLoading && !data ? (
-        <LoadingState message="LOADING NOTIFICATIONS" />
+        <LoadingState message="Loading notifications..." />
       ) : isError && !data ? (
         <ErrorState
           message={getErrorMessage(error, 'Could not load notifications.')}
@@ -152,7 +181,7 @@ export default function NotificationsModal() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={[
             styles.listContent,
-            { paddingBottom: Math.max(insets.bottom + 20, 60) },
+            { paddingBottom: Math.max(insets.bottom + 20, 40) },
           ]}
           refreshControl={
             <RefreshControl
@@ -173,44 +202,74 @@ export default function NotificationsModal() {
                 activeOpacity={0.8}
                 onPress={() => handleNotificationPress(item)}
               >
-                <Card style={[styles.notificationCard, !isRead && styles.notificationCardUnread]}>
-                  <View style={styles.cardContent}>
+                <Card
+                  style={[
+                    styles.notificationCard,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: !isRead ? colors.primary : colors.borderSubtle,
+                    },
+                  ]}
+                >
+                  <View style={styles.cardInner}>
                     <View
                       style={[
                         styles.iconBox,
-                        { backgroundColor: isRead ? `${colors.border}50` : `${colors.primary}20` },
+                        {
+                          backgroundColor: colors.surfaceElevated,
+                          borderColor: colors.borderSubtle,
+                        },
                       ]}
                     >
                       {getNotificationIcon(item.type, isRead)}
                     </View>
 
                     <View style={styles.textContainer}>
-                      <View style={styles.titleRow}>
-                        <Text style={[styles.title, !isRead && styles.titleUnread]} numberOfLines={1}>
+                      <View style={styles.cardHeaderRow}>
+                        <Text
+                          style={[
+                            styles.notifTitle,
+                            { color: colors.textPrimary },
+                            !isRead && { fontWeight: '700' },
+                          ]}
+                          numberOfLines={1}
+                        >
                           {title}
                         </Text>
-                        {!isRead && <View style={styles.dot} />}
+                        {!isRead && (
+                          <View style={[styles.unreadDot, { backgroundColor: colors.primary }]} />
+                        )}
                       </View>
+
                       {Boolean(message) && (
-                        <Text style={styles.message} numberOfLines={2}>
+                        <Text style={[styles.notifMessage, { color: colors.textSecondary }]} numberOfLines={2}>
                           {message}
                         </Text>
                       )}
-                      <Text style={styles.time}>{formatDate(item.created_at)}</Text>
-                      {canOpen && (
-                        <View style={styles.openHint}>
-                          <Text style={styles.openHintText}>VIEW BILL</Text>
-                          <ChevronRight size={12} color={colors.primary} />
-                        </View>
-                      )}
+
+                      <View style={styles.metaRow}>
+                        <Text style={[styles.timeText, { color: colors.textMuted }]}>
+                          {formatDate(item.created_at)}
+                        </Text>
+
+                        {canOpen && (
+                          <View style={styles.openHint}>
+                            <Text style={[styles.openHintText, { color: colors.primary }]}>
+                              View details
+                            </Text>
+                            <ChevronRight size={12} color={colors.primary} />
+                          </View>
+                        )}
+                      </View>
                     </View>
 
                     <TouchableOpacity
                       style={styles.deleteButton}
                       onPress={() => handleDelete(item.id)}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      accessibilityLabel="Delete notification"
                     >
-                      <Trash2 size={16} color={colors.textMuted} />
+                      <Trash2 size={15} color={colors.textMuted} />
                     </TouchableOpacity>
                   </View>
                 </Card>
@@ -218,10 +277,13 @@ export default function NotificationsModal() {
             );
           }}
           ListEmptyComponent={
-            <EmptyState
-              title="NO NOTIFICATIONS"
-              message="You are all caught up! Account alerts, budget warnings, and scheduled reminders will appear here."
-            />
+            <Card style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+              <Inbox size={28} color={colors.textMuted} style={{ marginBottom: 8 }} />
+              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>No Notifications</Text>
+              <Text style={[styles.emptyDesc, { color: colors.textMuted }]}>
+                You are all caught up. Upcoming commitments and bill reminders will appear here.
+              </Text>
+            </Card>
           }
         />
       )}
@@ -230,135 +292,150 @@ export default function NotificationsModal() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
+  container: { flex: 1 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  headerSubtitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.primary,
-    marginBottom: 2,
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  unreadBadge: {
-    backgroundColor: `${colors.primary}25`,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: radii.sharp,
-    borderWidth: 1,
-    borderColor: `${colors.primary}50`,
-  },
-  unreadBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: colors.primary,
-  },
-  markAllBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  markAllText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  listContent: {
-    padding: 20,
-    paddingBottom: 60,
-  },
-  notificationCard: {
-    marginBottom: 10,
-    padding: 14,
-  },
-  notificationCardUnread: {
-    borderColor: `${colors.primary}60`,
-  },
-  cardContent: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.sharp,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
-  textContainer: {
-    flex: 1,
-    marginRight: 8,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginBottom: 3,
+    gap: 8,
   },
-  title: {
-    fontSize: 14,
+  headerTitle: {
+    ...typography.heading.md,
+    fontWeight: '700',
+  },
+  unreadCountBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  unreadCountText: {
+    ...typography.body.xs,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  headerSubtitle: {
+    ...typography.body.xs,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  markAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  markAllText: {
+    ...typography.body.xs,
+    fontSize: 11,
     fontWeight: '600',
-    color: colors.textSecondary,
+  },
+  closeBtn: {
+    padding: 4,
+  },
+  listContent: {
+    padding: 16,
+    gap: 10,
+  },
+  notificationCard: {
+    borderRadius: 8,
+    padding: 12,
+  },
+  cardInner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  iconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 6,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textContainer: {
+    flex: 1,
+    gap: 3,
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  notifTitle: {
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '600',
     flex: 1,
   },
-  titleUnread: {
-    fontWeight: '800',
-    color: colors.textPrimary,
+  unreadDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: radii.circle,
-    backgroundColor: colors.primary,
+  notifMessage: {
+    ...typography.body.xs,
+    fontSize: 12,
+    lineHeight: 17,
   },
-  message: {
-    fontSize: 13,
-    color: colors.textMuted,
-    lineHeight: 18,
-    marginBottom: 4,
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
   },
-  time: {
+  timeText: {
+    ...typography.body.xs,
     fontSize: 11,
-    color: colors.textMuted,
   },
   openHint: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
-    marginTop: 6,
   },
   openHintText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: colors.primary,
-    letterSpacing: 0.6,
+    ...typography.body.xs,
+    fontSize: 11,
+    fontWeight: '600',
   },
   deleteButton: {
     padding: 4,
+    marginLeft: 4,
+  },
+  emptyCard: {
+    padding: 32,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 24,
+    gap: 4,
+  },
+  emptyTitle: {
+    ...typography.heading.sm,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  emptyDesc: {
+    ...typography.body.sm,
+    fontSize: 12,
+    textAlign: 'center',
+    lineHeight: 18,
+    marginTop: 2,
   },
 });

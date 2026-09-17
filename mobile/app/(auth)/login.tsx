@@ -11,18 +11,19 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Shield, AlertCircle, Eye, EyeOff, ArrowRight, Zap, Sparkles } from 'lucide-react-native';
+import { Shield, AlertCircle, Eye, EyeOff, ArrowRight, Zap, Lock } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useLogin } from '../../src/api/hooks/useAuth';
 import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
-import { colors } from '../../src/theme/colors';
-import { radii } from '../../src/theme/tokens';
+import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 
 export default function LoginScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -75,46 +76,56 @@ export default function LoginScreen() {
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
-      style={styles.keyboardContainer}
+      style={[styles.keyboardContainer, { backgroundColor: colors.background }]}
     >
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingTop: Math.max(insets.top + 12, 24), paddingBottom: Math.max(insets.bottom + 16, 40) },
+          {
+            paddingTop: Math.max(insets.top + 20, 36),
+            paddingBottom: Math.max(insets.bottom + 20, 40),
+          },
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Ambient Top Glow */}
-        <View style={styles.topAmbientGlow} />
-
         {/* ── Brand Header ────────────────────────────────────────────── */}
         <View style={styles.brandContainer}>
-          <View style={styles.logoBadge}>
-            <Text style={styles.logoLetter}>Z</Text>
+          <View style={[styles.logoBadge, { backgroundColor: colors.primary }]}>
+            <Text style={[styles.logoLetter, { color: colors.white }]}>Z</Text>
           </View>
           <View style={styles.brandMeta}>
-            <Text style={styles.appName}>ZoraFund</Text>
-            <View style={styles.tagBadge}>
-              <Text style={styles.tagText}>// FINANCIAL COMMAND</Text>
-            </View>
+            <Text style={[styles.appName, { color: colors.textPrimary }]}>ZoraFund</Text>
+            <Text style={[styles.brandTagline, { color: colors.textSecondary }]}>
+              Wealth Management & Offline Ledger
+            </Text>
           </View>
         </View>
 
         {/* ── Page Intro ─────────────────────────────────────────────── */}
         <View style={styles.pageHeader}>
-          <Text style={styles.pageTitle}>Welcome Back</Text>
-          <Text style={styles.pageSubtitle}>
-            Sign in to access your real-time portfolio & offline ledger
+          <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>Welcome back</Text>
+          <Text style={[styles.pageSubtitle, { color: colors.textSecondary }]}>
+            Sign in to access your portfolio, budgets, and accounts.
           </Text>
         </View>
 
         {/* ── Form Card ──────────────────────────────────────────────── */}
-        <View style={styles.formCard}>
+        <View
+          style={[
+            styles.formCard,
+            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+          ]}
+        >
           {/* Error Banner */}
           {generalError ? (
-            <View style={styles.errorBanner}>
+            <View
+              style={[
+                styles.errorBanner,
+                { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` },
+              ]}
+            >
               <AlertCircle size={15} color={colors.danger} />
-              <Text style={styles.errorBannerText}>{generalError}</Text>
+              <Text style={[styles.errorBannerText, { color: colors.danger }]}>{generalError}</Text>
             </View>
           ) : null}
 
@@ -143,6 +154,8 @@ export default function LoginScreen() {
               <TouchableOpacity
                 onPress={() => setShowPassword(!showPassword)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? (
                   <EyeOff size={18} color={colors.textMuted} />
@@ -158,12 +171,12 @@ export default function LoginScreen() {
             style={styles.forgotButton}
             onPress={() => router.push('/(auth)/forgot-password')}
           >
-            <Text style={styles.forgotText}>FORGOT PASSWORD?</Text>
+            <Text style={[styles.forgotText, { color: colors.primary }]}>Forgot password?</Text>
           </TouchableOpacity>
 
           {/* Submit Button */}
           <Button
-            title="SIGN IN TO DASHBOARD"
+            title="Sign In"
             onPress={handleLogin}
             loading={loginMutation.isPending}
             style={styles.submitButton}
@@ -173,7 +186,10 @@ export default function LoginScreen() {
           {__DEV__ && (
             <View style={styles.devSection}>
               <TouchableOpacity
-                style={[styles.devFillBtn, styles.devFillBtnPro]}
+                style={[
+                  styles.devFillBtn,
+                  { backgroundColor: `${colors.primary}10`, borderColor: `${colors.primary}30` },
+                ]}
                 onPress={() => {
                   setEmail('demo@pwms.test');
                   setPassword('password');
@@ -181,20 +197,23 @@ export default function LoginScreen() {
               >
                 <Zap size={12} color={colors.primary} />
                 <Text style={[styles.devFillText, { color: colors.primary }]}>
-                  FILL DEMO PRO — DEMO@PWMS.TEST
+                  Fill Demo (demo@pwms.test)
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.devFillBtn, styles.devFillBtnFree]}
+                style={[
+                  styles.devFillBtn,
+                  { backgroundColor: `${colors.textMuted}10`, borderColor: colors.borderSubtle },
+                ]}
                 onPress={() => {
                   setEmail('test@example.com');
                   setPassword('password');
                 }}
               >
-                <Zap size={12} color={colors.textMuted} />
-                <Text style={[styles.devFillText, { color: colors.textMuted }]}>
-                  FILL TEST FREE — TEST@EXAMPLE.COM
+                <Zap size={12} color={colors.textSecondary} />
+                <Text style={[styles.devFillText, { color: colors.textSecondary }]}>
+                  Fill Free (test@example.com)
                 </Text>
               </TouchableOpacity>
             </View>
@@ -202,32 +221,39 @@ export default function LoginScreen() {
         </View>
 
         {/* ── Register Switch ────────────────────────────────────────── */}
-        <View style={styles.registerBox}>
-          <Text style={styles.registerPrompt}>Don't have an account?</Text>
+        <View
+          style={[
+            styles.registerBox,
+            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+          ]}
+        >
+          <Text style={[styles.registerPrompt, { color: colors.textSecondary }]}>
+            Don't have an account?
+          </Text>
           <TouchableOpacity
             style={styles.registerLinkBtn}
             onPress={() => router.push('/(auth)/register')}
           >
-            <Text style={styles.registerLinkText}>CREATE ACCOUNT</Text>
-            <ArrowRight size={12} color={colors.primary} />
+            <Text style={[styles.registerLinkText, { color: colors.primary }]}>Create account</Text>
+            <ArrowRight size={13} color={colors.primary} />
           </TouchableOpacity>
         </View>
 
         {/* ── Trust Badges ───────────────────────────────────────────── */}
         <View style={styles.trustBar}>
           <View style={styles.trustItem}>
-            <Shield size={11} color={colors.textMuted} />
-            <Text style={styles.trustText}>256-bit AES</Text>
+            <Shield size={12} color={colors.textMuted} />
+            <Text style={[styles.trustText, { color: colors.textMuted }]}>256-bit encryption</Text>
           </View>
-          <View style={styles.trustDivider} />
+          <View style={[styles.trustDivider, { backgroundColor: colors.borderSubtle }]} />
           <View style={styles.trustItem}>
-            <Zap size={11} color={colors.primary} />
-            <Text style={styles.trustText}>Offline Engine</Text>
+            <Lock size={12} color={colors.textMuted} />
+            <Text style={[styles.trustText, { color: colors.textMuted }]}>Private ledger</Text>
           </View>
-          <View style={styles.trustDivider} />
+          <View style={[styles.trustDivider, { backgroundColor: colors.borderSubtle }]} />
           <View style={styles.trustItem}>
-            <Sparkles size={11} color={colors.secondary} />
-            <Text style={styles.trustText}>Zero Data Sharing</Text>
+            <Zap size={12} color={colors.textMuted} />
+            <Text style={[styles.trustText, { color: colors.textMuted }]}>Offline engine</Text>
           </View>
         </View>
       </ScrollView>
@@ -238,26 +264,12 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   keyboardContainer: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
-    paddingBottom: 40,
   },
-  topAmbientGlow: {
-    position: 'absolute',
-    top: -120,
-    left: '50%',
-    marginLeft: -150,
-    width: 300,
-    height: 240,
-    borderRadius: radii.circle,
-    backgroundColor: `${colors.primary}12`,
-  },
-
-  // ── Brand Header ────────────────────────────────────────────────────
   brandContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -265,106 +277,74 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   logoBadge: {
-    width: 44,
-    height: 44,
-    backgroundColor: colors.primary,
+    width: 40,
+    height: 40,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+    borderRadius: 8,
   },
   logoLetter: {
-    ...typography.display.md,
-    color: colors.textInverse,
-    fontSize: 24,
-    fontWeight: '900',
+    fontSize: 20,
+    fontWeight: '800',
   },
   brandMeta: {
     justifyContent: 'center',
   },
   appName: {
-    ...typography.display.md,
-    color: colors.textPrimary,
-    fontSize: 22,
-    letterSpacing: -0.5,
+    fontSize: 20,
+    fontWeight: '700',
+    letterSpacing: -0.3,
   },
-  tagBadge: {
+  brandTagline: {
+    fontSize: 11,
     marginTop: 1,
   },
-  tagText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.primary,
-    fontSize: 9.5,
-    letterSpacing: 1.1,
-    fontWeight: '700',
-  },
-
-  // ── Page Intro ──────────────────────────────────────────────────────
   pageHeader: {
     marginBottom: 24,
   },
   pageTitle: {
-    ...typography.display.lg,
-    color: colors.textPrimary,
-    fontSize: 28,
+    ...typography.heading.lg,
+    fontSize: 26,
+    fontWeight: '700',
     marginBottom: 6,
   },
   pageSubtitle: {
-    ...typography.body.md,
-    color: colors.textMuted,
-    fontSize: 13.5,
-    lineHeight: 20,
+    ...typography.body.sm,
+    fontSize: 13,
+    lineHeight: 19,
   },
-
-  // ── Form Card ───────────────────────────────────────────────────────
   formCard: {
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderRadius: 2,
-    padding: 22,
-    marginBottom: 20,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 18,
   },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: `${colors.danger}18`,
     borderWidth: 1,
-    borderColor: colors.danger,
-    borderRadius: 2,
+    borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 16,
   },
   errorBannerText: {
     flex: 1,
-    ...typography.body.sm,
-    color: colors.danger,
+    ...typography.body.xs,
     fontSize: 12,
     fontWeight: '600',
-  },
-  passwordWrapper: {
-    position: 'relative',
-  },
-  eyeToggle: {
-    position: 'absolute',
-    right: 12,
-    top: 38,
-    zIndex: 10,
   },
   forgotButton: {
     alignSelf: 'flex-end',
     marginTop: 2,
-    marginBottom: 20,
+    marginBottom: 18,
+    paddingVertical: 4,
   },
   forgotText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.primary,
-    fontSize: 10,
-    letterSpacing: 1,
-    fontWeight: '700',
+    ...typography.body.xs,
+    fontSize: 12,
+    fontWeight: '600',
   },
   submitButton: {
     height: 48,
@@ -378,42 +358,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 10,
+    paddingVertical: 8,
     paddingHorizontal: 12,
-    borderRadius: radii.sharp,
+    borderRadius: 6,
     borderWidth: 1,
   },
-  devFillBtnPro: {
-    backgroundColor: `${colors.primary}0D`,
-    borderColor: `${colors.primary}30`,
-  },
-  devFillBtnFree: {
-    backgroundColor: `${colors.textMuted}0D`,
-    borderColor: `${colors.textMuted}30`,
-  },
   devFillText: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 10,
-    letterSpacing: 0.8,
-    fontWeight: '700',
+    ...typography.body.xs,
+    fontSize: 11,
+    fontWeight: '600',
   },
-
-  // ── Register Switch ─────────────────────────────────────────────────
   registerBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.sharp,
+    borderRadius: 8,
     paddingVertical: 14,
     marginBottom: 24,
   },
   registerPrompt: {
     ...typography.body.sm,
-    color: colors.textMuted,
     fontSize: 13,
   },
   registerLinkBtn: {
@@ -422,14 +388,10 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   registerLinkText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.primary,
-    fontSize: 10.5,
-    fontWeight: '800',
-    letterSpacing: 1,
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '700',
   },
-
-  // ── Trust Bar ───────────────────────────────────────────────────────
   trustBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -442,15 +404,12 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   trustText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-    fontSize: 9.5,
-    letterSpacing: 0.5,
+    ...typography.body.xs,
+    fontSize: 11,
   },
   trustDivider: {
     width: 3,
     height: 3,
     borderRadius: 1.5,
-    backgroundColor: colors.border,
   },
 });

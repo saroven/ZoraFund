@@ -269,6 +269,10 @@ export interface HealthDiagnosticItem {
 
 export interface HealthDiagnosticsResponse {
   has_data: boolean;
+  composite?: number;
+  grade?: string;
+  delta?: { points: number; direction: 'up' | 'down' | 'same' };
+  history?: Array<{ date: string; composite: number }>;
   diagnostics: HealthDiagnosticItem[];
 }
 

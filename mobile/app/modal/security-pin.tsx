@@ -10,19 +10,19 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, KeyRound } from 'lucide-react-native';
+import { X, ShieldCheck } from 'lucide-react-native';
 import { useSecurityStore } from '../../src/store/securityStore';
 import { Input } from '../../src/components/ui/Input';
-import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
-import { colors } from '../../src/theme/colors';
+import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { useToastStore } from '../../src/store/toastStore';
 
 export default function SecurityPinModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const { hasPin, setUserPin } = useSecurityStore();
 
   const [pin, setPin] = useState('');
@@ -67,7 +67,7 @@ export default function SecurityPinModal() {
     useToastStore.getState().showConfirm({
       title: 'Remove Security PIN',
       message: 'Are you sure you want to disable 4-digit PIN lock?',
-      confirmText: 'REMOVE PIN',
+      confirmText: 'Remove PIN',
       isDestructive: true,
       onConfirm: async () => {
         await setUserPin(null);
@@ -82,86 +82,107 @@ export default function SecurityPinModal() {
   };
 
   return (
-    <ModalSheet style={styles.container}>
+    <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
       >
-      <View style={styles.header}>
-        <View>
-          <HeaderTag label="SECURITY & PRIVACY" />
-          <Text style={styles.headerTitle}>{hasPin ? 'Update Security PIN' : 'Set Security PIN'}</Text>
-        </View>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <X size={22} color={colors.textMuted} />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={[
-          styles.form,
-          { paddingBottom: Math.max(insets.bottom + 20, 32) },
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.iconWrap}>
-          <KeyRound size={36} color={colors.primary} />
-        </View>
-        <Text style={styles.desc}>
-          Set a 4-digit numeric PIN code to protect your personal financial records when opening or resuming ZoraFund.
-        </Text>
-
-        {error ? (
-          <View style={styles.errorBanner}>
-            <Text style={styles.errorText}>{error}</Text>
+        <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+              {hasPin ? 'Update Security PIN' : 'Set Security PIN'}
+            </Text>
+            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
+              App lock & session privacy
+            </Text>
           </View>
-        ) : null}
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Close modal"
+          >
+            <X size={20} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
 
-        <Input
-          label="4-Digit Security PIN"
-          placeholder="••••"
-          secureTextEntry
-          keyboardType="number-pad"
-          maxLength={4}
-          value={pin}
-          onChangeText={(txt) => {
-            setPin(txt);
-            setError(null);
-          }}
-          autoFocus
-        />
+        <ScrollView
+          contentContainerStyle={[
+            styles.form,
+            { paddingBottom: Math.max(insets.bottom + 20, 32) },
+          ]}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.iconWrap}>
+            <View
+              style={[
+                styles.iconCircle,
+                { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+              ]}
+            >
+              <ShieldCheck size={28} color={colors.primary} />
+            </View>
+          </View>
+          <Text style={[styles.desc, { color: colors.textMuted }]}>
+            Set a 4-digit numeric PIN code to protect your ledger data when reopening ZoraFund.
+          </Text>
 
-        <Input
-          label="Confirm 4-Digit PIN"
-          placeholder="••••"
-          secureTextEntry
-          keyboardType="number-pad"
-          maxLength={4}
-          value={confirmPin}
-          onChangeText={(txt) => {
-            setConfirmPin(txt);
-            setError(null);
-          }}
-        />
+          {error ? (
+            <View
+              style={[
+                styles.errorBanner,
+                { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` },
+              ]}
+            >
+              <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text>
+            </View>
+          ) : null}
 
-        <Button
-          title={hasPin ? 'UPDATE SECURITY PIN' : 'SAVE SECURITY PIN'}
-          onPress={handleSave}
-          style={{ marginTop: 8 }}
-        />
-
-        {hasPin ? (
-          <Button
-            title="DISABLE & REMOVE PIN"
-            variant="danger"
-            onPress={handleRemove}
-            style={{ marginTop: 8 }}
+          <Input
+            label="4-Digit Security PIN"
+            placeholder="••••"
+            secureTextEntry
+            keyboardType="number-pad"
+            maxLength={4}
+            value={pin}
+            onChangeText={(txt) => {
+              setPin(txt);
+              setError(null);
+            }}
+            autoFocus
           />
-        ) : null}
 
-        <Button title="CANCEL" variant="outline" onPress={() => router.back()} style={{ marginTop: 8 }} />
-      </ScrollView>
+          <Input
+            label="Confirm 4-Digit PIN"
+            placeholder="••••"
+            secureTextEntry
+            keyboardType="number-pad"
+            maxLength={4}
+            value={confirmPin}
+            onChangeText={(txt) => {
+              setConfirmPin(txt);
+              setError(null);
+            }}
+          />
+
+          <View style={styles.buttonStack}>
+            <Button
+              title={hasPin ? 'Update PIN' : 'Save PIN'}
+              onPress={handleSave}
+            />
+
+            {hasPin ? (
+              <Button
+                title="Disable & Remove PIN"
+                variant="danger"
+                onPress={handleRemove}
+              />
+            ) : null}
+
+            <Button title="Cancel" variant="outline" onPress={() => router.back()} />
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </ModalSheet>
   );
@@ -170,7 +191,6 @@ export default function SecurityPinModal() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
@@ -178,18 +198,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingBottom: 16,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.border,
-  },
-  headerSubtitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.primary,
-    marginBottom: 2,
+    borderBottomWidth: 1,
   },
   headerTitle: {
-    ...typography.heading.lg,
-    color: colors.textPrimary,
+    ...typography.heading.md,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  headerSubtitle: {
+    ...typography.body.xs,
+    fontSize: 12,
+    marginTop: 2,
   },
   form: {
     padding: 20,
@@ -198,26 +217,37 @@ const styles = StyleSheet.create({
   iconWrap: {
     alignItems: 'center',
     marginBottom: 12,
+    marginTop: 8,
+  },
+  iconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
   },
   desc: {
     ...typography.body.sm,
-    color: colors.textMuted,
+    fontSize: 13,
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 20,
   },
   errorBanner: {
-    backgroundColor: `${colors.danger}15`,
     borderWidth: 1,
-    borderColor: `${colors.danger}40`,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 2,
+    borderRadius: 8,
     marginBottom: 14,
   },
   errorText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.danger,
+    ...typography.body.xs,
+    fontSize: 12,
     textAlign: 'center',
+  },
+  buttonStack: {
+    marginTop: 12,
+    gap: 10,
   },
 });

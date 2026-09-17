@@ -33,9 +33,15 @@ class HealthScoreController extends Controller
         }
 
         $raw = $this->healthScoreService->fetchRawData();
+        $user = auth()->user();
+        $score = $this->healthScoreService->getScore($user);
 
         return response()->json([
             'has_data' => $this->healthScoreService->hasFinancialData($raw),
+            'composite' => $score['composite'] ?? 0,
+            'grade' => $score['grade'] ?? 'unrated',
+            'delta' => $score['delta'] ?? ['points' => 0, 'direction' => 'same'],
+            'history' => $score['history'] ?? [],
             'diagnostics' => $this->healthScoreService->getDiagnostics(),
         ]);
     }

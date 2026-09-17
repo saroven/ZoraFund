@@ -13,13 +13,12 @@ import { getErrorMessage } from "../../src/utils/errorMessage";
 import { validateAmountText, validateDateOrder, parseValidatedAmount } from "../../src/utils/moneyValidation";
 import { formatCurrency } from "../../src/utils/currency";
 import { Input } from "../../src/components/ui/Input";
-import { HeaderTag } from "../../src/components/ui/HeaderTag";
 import { Dropdown } from "../../src/components/ui/Dropdown";
 import { DatePicker } from "../../src/components/ui/DatePicker";
 import { Button } from "../../src/components/ui/Button";
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors } from "../../src/theme/colors";
+import { useTheme } from "../../src/theme/useTheme";
 import { typography } from "../../src/theme/typography";
 import { formatDate } from "../../src/utils/dates";
 import { useToastStore } from "../../src/store/toastStore";
@@ -28,15 +27,16 @@ const FREQUENCIES = ["daily", "weekly", "biweekly", "monthly", "quarterly", "yea
 
 // Delivery channels, mirroring notification-rules SEND VIA mapping.
 const CHANNEL_OPTIONS = [
-  { id: "database", label: "IN-APP" },
-  { id: "mail", label: "EMAIL" },
-  { id: "fcm", label: "PUSH" },
+  { id: "database", label: "In-App" },
+  { id: "mail", label: "Email" },
+  { id: "fcm", label: "Push" },
 ] as const;
 const DEFAULT_CHANNELS = ["database", "mail", "fcm"];
 
 export default function RecurringFormModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEdit = id != null && id !== "";
 
@@ -269,19 +269,28 @@ export default function RecurringFormModal() {
   };
 
   return (
-    <ModalSheet style={styles.container}>
+    <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
       >
-      <View style={styles.header}>
-        <View>
-          <HeaderTag label={isEdit ? "EDIT COMMITMENT" : "RECURRING COMMITMENT"} />
-          <Text style={styles.headerTitle}>{isEdit ? "Update Recurring Rule" : "Create Recurring Rule"}</Text>
+      <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+            {isEdit ? "Edit Recurring Rule" : "New Recurring Rule"}
+          </Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
+            Automated schedule & subscription cadence
+          </Text>
         </View>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <X size={22} color={colors.textMuted} />
+        <TouchableOpacity
+          onPress={() => router.back()}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel="Close modal"
+        >
+          <X size={20} color={colors.textSecondary} />
         </TouchableOpacity>
       </View>
 
@@ -300,16 +309,30 @@ export default function RecurringFormModal() {
           autoFocus={!isEdit}
         />
 
-        <Text style={styles.label}>Transaction Type</Text>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>Transaction Type</Text>
         <View style={styles.chipRow}>
-          {["expense", "income", "transfer"].map((t) => (
+          {[
+            { id: "expense", label: "Expense" },
+            { id: "income", label: "Income" },
+            { id: "transfer", label: "Transfer" },
+          ].map((t) => (
             <TouchableOpacity
-              key={t}
-              style={[styles.chip, type === t && styles.chipActive]}
-              onPress={() => setType(t)}
+              key={t.id}
+              style={[
+                styles.chip,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+                type === t.id && { backgroundColor: colors.primary, borderColor: colors.primary },
+              ]}
+              onPress={() => setType(t.id)}
             >
-              <Text style={[styles.chipText, type === t && styles.chipTextActive]}>
-                {t.toUpperCase()}
+              <Text
+                style={[
+                  styles.chipText,
+                  { color: colors.textSecondary },
+                  type === t.id && { color: colors.white, fontWeight: "600" },
+                ]}
+              >
+                {t.label}
               </Text>
             </TouchableOpacity>
           ))}
@@ -332,26 +355,40 @@ export default function RecurringFormModal() {
           keyboardType="decimal-pad"
         />
 
-        <Text style={styles.label}>Frequency</Text>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>Frequency</Text>
         <View style={styles.chipRow}>
-          {FREQUENCIES.map((f) => (
-            <TouchableOpacity
-              key={f}
-              style={[styles.chip, frequency === f && styles.chipActive]}
-              onPress={() => setFrequency(f)}
-            >
-              <Text style={[styles.chipText, frequency === f && styles.chipTextActive]}>
-                {f.toUpperCase()}
-              </Text>
-            </TouchableOpacity>
-          ))}
+          {FREQUENCIES.map((f) => {
+            const label = f.charAt(0).toUpperCase() + f.slice(1);
+            const active = frequency === f;
+            return (
+              <TouchableOpacity
+                key={f}
+                style={[
+                  styles.chip,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                  active && { backgroundColor: colors.primary, borderColor: colors.primary },
+                ]}
+                onPress={() => setFrequency(f)}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: colors.textSecondary },
+                    active && { color: colors.white, fontWeight: "600" },
+                  ]}
+                >
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         {/* Account Dropdown */}
         <Dropdown
           label={type === 'transfer' ? 'From Account' : 'Account'}
           placeholder="Select Account"
-          modalTitle={type === 'transfer' ? 'SELECT SOURCE ACCOUNT' : 'SELECT ACCOUNT'}
+          modalTitle={type === 'transfer' ? 'Select Source Account' : 'Select Account'}
           options={accountOptions}
           value={accountId || accounts[0]?.id || ''}
           onSelect={(id) => {
@@ -369,11 +406,11 @@ export default function RecurringFormModal() {
           <Dropdown
             label="To Account (Destination)"
             placeholder="Select Destination Account"
-            modalTitle="SELECT DESTINATION ACCOUNT"
+            modalTitle="Select Destination Account"
             options={accountOptions.filter((o) => o.id !== (accountId || accounts[0]?.id))}
             value={toAccountId}
             onSelect={setToAccountId}
-            accentColor={colors.secondary}
+            accentColor={colors.secondary || colors.primary}
             emptyText="No other accounts available."
           />
         )}
@@ -383,7 +420,7 @@ export default function RecurringFormModal() {
           <Dropdown
             label="Category"
             placeholder="Select Category"
-            modalTitle="SELECT CATEGORY"
+            modalTitle="Select Category"
             options={categoryOptions}
             value={categoryId || filteredCategories[0]?.id || ''}
             onSelect={setCategoryId}
@@ -413,9 +450,14 @@ export default function RecurringFormModal() {
           keyboardType="number-pad"
         />
         {notifyPreview && (
-          <View style={styles.notifyPreview}>
+          <View
+            style={[
+              styles.notifyPreview,
+              { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}40` },
+            ]}
+          >
             <Bell size={13} color={colors.primary} />
-            <Text style={styles.notifyPreviewText}>
+            <Text style={[styles.notifyPreviewText, { color: colors.primary }]}>
               Notifies {notifyPreview.label}
               {notifyPreview.days === 0 ? " (on the due date)" : ` (${notifyPreview.days}d before due)`}
             </Text>
@@ -423,13 +465,13 @@ export default function RecurringFormModal() {
         )}
 
         <View style={styles.channelHeaderRow}>
-          <Text style={styles.label}>Notify Via</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>Notify Via</Text>
           {!useGlobalChannels && (
             <TouchableOpacity
               onPress={() => setUseGlobalChannels(true)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Text style={styles.channelReset}>FOLLOW GLOBAL RULE</Text>
+              <Text style={[styles.channelReset, { color: colors.primary }]}>Follow global rule</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -439,17 +481,27 @@ export default function RecurringFormModal() {
             return (
               <TouchableOpacity
                 key={ch.id}
-                style={[styles.chip, active && styles.chipActive]}
+                style={[
+                  styles.chip,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                  active && { backgroundColor: colors.primary, borderColor: colors.primary },
+                ]}
                 onPress={() => toggleChannel(ch.id)}
               >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: colors.textSecondary },
+                    active && { color: colors.white, fontWeight: "600" },
+                  ]}
+                >
                   {ch.label}
                 </Text>
               </TouchableOpacity>
             );
           })}
         </View>
-        <Text style={styles.channelHint}>
+        <Text style={[styles.channelHint, { color: colors.textMuted }]}>
           {useGlobalChannels
             ? "Following the global bill reminder rule."
             : "Per-bill override — the global rule is ignored for this bill."}
@@ -472,10 +524,12 @@ export default function RecurringFormModal() {
         />
 
         {/* Auto Record Switch */}
-        <View style={styles.switchRow}>
+        <View style={[styles.switchRow, { borderBottomColor: colors.borderSubtle }]}>
           <View style={styles.switchInfo}>
-            <Text style={styles.switchTitle}>Auto-Record Transaction</Text>
-            <Text style={styles.switchSubtitle}>Automatically log entry when due date is reached</Text>
+            <Text style={[styles.switchTitle, { color: colors.textPrimary }]}>Auto-Record Transaction</Text>
+            <Text style={[styles.switchSubtitle, { color: colors.textMuted }]}>
+              Automatically log entry when due date is reached
+            </Text>
           </View>
           <Switch
             value={autoRecord}
@@ -487,23 +541,27 @@ export default function RecurringFormModal() {
 
         <View style={styles.buttonStack}>
           <Button
-            title={isEdit ? "UPDATE RULE" : "CREATE RULE"}
+            title={isEdit ? "Save Changes" : "Create Recurring Rule"}
             onPress={handleSubmit}
             loading={isPending}
           />
 
           {isEdit && (
             <TouchableOpacity
-              style={[styles.deleteBtn, isPending && { opacity: 0.5 }]}
+              style={[
+                styles.deleteBtn,
+                { borderColor: `${colors.danger}40`, backgroundColor: `${colors.danger}10` },
+                isPending && { opacity: 0.5 },
+              ]}
               onPress={handleDelete}
               disabled={isPending}
             >
               <Trash2 size={16} color={colors.danger} />
-              <Text style={styles.deleteBtnText}>DELETE RECURRING RULE</Text>
+              <Text style={[styles.deleteBtnText, { color: colors.danger }]}>Delete Recurring Rule</Text>
             </TouchableOpacity>
           )}
 
-          <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
+          <Button title="Cancel" variant="outline" onPress={() => router.back()} />
         </View>
       </ScrollView>
       </KeyboardAvoidingView>
@@ -512,12 +570,33 @@ export default function RecurringFormModal() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 2, borderBottomColor: colors.border },
-  headerSubtitle: { ...typography.monoPrimary.label, fontSize: 10, color: colors.primary, marginBottom: 2 },
-  headerTitle: { ...typography.heading.lg, color: colors.textPrimary },
+  container: { flex: 1 },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+  },
+  headerSubtitle: {
+    ...typography.body.xs,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  headerTitle: {
+    ...typography.heading.md,
+    fontSize: 18,
+    fontWeight: "700",
+  },
   form: { padding: 20, paddingBottom: 60 },
-  label: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textSecondary, marginBottom: 8, marginTop: 4 },
+  label: {
+    ...typography.body.xs,
+    fontSize: 12,
+    fontWeight: "600",
+    marginBottom: 8,
+    marginTop: 4,
+  },
   notifyPreview: {
     flexDirection: "row",
     alignItems: "center",
@@ -526,15 +605,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: `${colors.primary}12`,
     borderWidth: 1,
-    borderColor: `${colors.primary}40`,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   notifyPreviewText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.primary,
+    ...typography.body.xs,
+    fontSize: 12,
   },
   channelHeaderRow: {
     flexDirection: "row",
@@ -542,31 +618,35 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   channelReset: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.primary,
-    fontWeight: "700",
+    ...typography.body.xs,
+    fontSize: 12,
+    fontWeight: "600",
   },
   channelHint: {
-    ...typography.body.sm,
+    ...typography.body.xs,
     fontSize: 11,
-    color: colors.textMuted,
     marginTop: -8,
     marginBottom: 16,
   },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
   pillRow: { flexDirection: "row", marginBottom: 16 },
-  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginRight: 8 },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textMuted },
-  chipTextActive: { color: colors.white },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    marginRight: 4,
+  },
+  chipText: {
+    ...typography.body.xs,
+    fontSize: 12,
+  },
   switchRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
     marginBottom: 16,
   },
   switchInfo: {
@@ -574,30 +654,28 @@ const styles = StyleSheet.create({
     paddingRight: 12,
   },
   switchTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 12,
-    color: colors.textPrimary,
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: "600",
   },
   switchSubtitle: {
-    ...typography.body.sm,
-    color: colors.textMuted,
+    ...typography.body.xs,
+    fontSize: 11,
     marginTop: 2,
   },
   buttonStack: { marginTop: 20, gap: 10 },
   deleteBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 8,
     paddingVertical: 12,
-    borderRadius: 2,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: `${colors.danger}60`,
-    backgroundColor: `${colors.danger}15`,
   },
   deleteBtnText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.danger,
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: "600",
   },
 });

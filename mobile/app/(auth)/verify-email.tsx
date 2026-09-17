@@ -14,22 +14,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mail, CheckCircle2, AlertCircle, ArrowLeft, RefreshCw, ShieldCheck } from 'lucide-react-native';
 import { useAuthStore } from '../../src/store/authStore';
 import { useVerifyEmail, useResendVerification } from '../../src/api/hooks/useAuth';
-import { colors } from '../../src/theme/colors';
-import { radii } from '../../src/theme/tokens';
+import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
-import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { OtpInput } from '../../src/components/ui/OtpInput';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 
 export default function VerifyEmailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{ email?: string }>();
   const storeUser = useAuthStore((state) => state.user);
   const refreshProfile = useAuthStore((state) => state.refreshProfile);
-  
+
   const targetEmail = params.email || storeUser?.email || 'user@example.com';
-  
+
   const [code, setCode] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -55,8 +54,6 @@ export default function VerifyEmailScreen() {
   }, [resendCooldown]);
 
   const handleVerify = (providedCode?: string) => {
-    // Guarded: OtpInput auto-fires onComplete AND the manual button can be
-    // tapped — without this, a paste-autocomplete + tap double-submits.
     if (verifyMutation.isPending) return;
     const fullCode = (providedCode || code).trim();
     if (fullCode.length < 6) {
@@ -69,10 +66,10 @@ export default function VerifyEmailScreen() {
 
     verifyMutation.mutate(fullCode, {
       onSuccess: () => {
-        setSuccessMessage('Email verified successfully! Redirecting...');
+        setSuccessMessage('Email verified successfully. Redirecting...');
         setTimeout(() => {
           router.replace('/(tabs)');
-        }, 800);
+        }, 600);
       },
       onError: (err: unknown) => {
         setErrorMessage(getErrorMessage(err, 'Verification failed. Please check the code and try again.'));
@@ -112,10 +109,10 @@ export default function VerifyEmailScreen() {
       await refreshProfile();
       const currentUser = useAuthStore.getState().user;
       if (currentUser?.email_verified_at) {
-        setSuccessMessage('Email is verified! Redirecting...');
+        setSuccessMessage('Email is verified. Redirecting...');
         setTimeout(() => router.replace('/(tabs)'), 500);
       } else {
-        setErrorMessage('Email is not verified yet. Please check your inbox or enter the 6-digit code.');
+        setErrorMessage('Email is not verified yet. Please enter the 6-digit code.');
       }
     } catch {
       setErrorMessage('Failed to check status. Please try again.');
@@ -131,52 +128,76 @@ export default function VerifyEmailScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.scrollContainer,
-          { paddingTop: Math.max(insets.top + 12, 24), paddingBottom: Math.max(insets.bottom + 16, 32) },
+          {
+            paddingTop: Math.max(insets.top + 16, 28),
+            paddingBottom: Math.max(insets.bottom + 20, 36),
+          },
         ]}
         keyboardShouldPersistTaps="handled"
       >
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => router.back()}
-          accessibilityLabel="Go back"
+          accessibilityLabel="Back to sign in"
           accessibilityRole="button"
         >
-          <ArrowLeft size={16} color={colors.textSecondary} />
-          <Text style={styles.backButtonText}>BACK TO LOGIN</Text>
+          <ArrowLeft size={18} color={colors.textSecondary} />
+          <Text style={[styles.backButtonText, { color: colors.textSecondary }]}>Back to sign in</Text>
         </TouchableOpacity>
 
-        {/* ── Brand Emblem & Title Header ────────────────────────── */}
+        {/* Brand Emblem & Title Header */}
         <View style={styles.headerContainer}>
-          <View style={styles.logoBadge}>
-            <Text style={styles.logoText}>Z</Text>
+          <View
+            style={[
+              styles.logoBadge,
+              { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+            ]}
+          >
+            <Text style={[styles.logoText, { color: colors.primary }]}>Z</Text>
           </View>
-          <HeaderTag label="SECURITY AUDIT" />
-          <Text style={styles.title}>Email Verification</Text>
-          <Text style={styles.subtitle}>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>Verify your email</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
             Enter the 6-digit verification code sent to{'\n'}
-            <Text style={styles.emailHighlight}>{targetEmail}</Text>
+            <Text style={[styles.emailHighlight, { color: colors.textPrimary }]}>{targetEmail}</Text>
           </Text>
         </View>
 
-        {/* ── Outer Neobrutalist Glass Card ────────────────────────── */}
-        <View style={styles.card}>
+        {/* Card */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+          ]}
+        >
           {/* Status Banners */}
           {errorMessage ? (
-            <View style={styles.errorBox}>
+            <View
+              style={[
+                styles.errorBox,
+                { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` },
+              ]}
+            >
               <AlertCircle size={16} color={colors.danger} style={{ marginTop: 2 }} />
-              <Text style={styles.errorText}>{errorMessage}</Text>
+              <Text style={[styles.errorText, { color: colors.danger }]}>{errorMessage}</Text>
             </View>
           ) : null}
 
           {successMessage ? (
-            <View style={styles.successBox}>
+            <View
+              style={[
+                styles.successBox,
+                { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}40` },
+              ]}
+            >
               <CheckCircle2 size={16} color={colors.primary} style={{ marginTop: 2 }} />
-              <Text style={styles.successText}>{successMessage}</Text>
+              <Text style={[styles.successText, { color: colors.primary }]}>{successMessage}</Text>
             </View>
           ) : null}
 
           {/* 6-Digit OTP Boxes */}
-          <Text style={styles.inputLabel}>6-DIGIT VERIFICATION CODE</Text>
+          <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+            6-Digit Verification Code
+          </Text>
           <OtpInput
             value={code}
             onChange={(next) => {
@@ -192,24 +213,30 @@ export default function VerifyEmailScreen() {
 
           {/* Verification CTA */}
           <TouchableOpacity
-            style={[styles.submitButton, verifyMutation.isPending && styles.buttonDisabled]}
+            style={[
+              styles.submitButton,
+              { backgroundColor: colors.primary, borderColor: colors.primary },
+              verifyMutation.isPending && styles.buttonDisabled,
+            ]}
             onPress={() => handleVerify()}
             disabled={verifyMutation.isPending}
             activeOpacity={0.85}
           >
             {verifyMutation.isPending ? (
-              <ActivityIndicator color={colors.textInverse} size="small" />
+              <ActivityIndicator color={colors.white} size="small" />
             ) : (
               <View style={styles.submitButtonContent}>
-                <ShieldCheck size={16} color={colors.textInverse} />
-                <Text style={styles.submitButtonText}>VERIFY & CONTINUE</Text>
+                <ShieldCheck size={16} color={colors.white} />
+                <Text style={[styles.submitButtonText, { color: colors.white }]}>Verify & Continue</Text>
               </View>
             )}
           </TouchableOpacity>
 
           {/* Resend Cooldown & Check Link */}
           <View style={styles.resendRow}>
-            <Text style={styles.resendLabel}>Didn't receive the code? </Text>
+            <Text style={[styles.resendLabel, { color: colors.textSecondary }]}>
+              Didn't receive the code?{' '}
+            </Text>
             <TouchableOpacity
               onPress={handleResend}
               disabled={resendCooldown > 0 || resendMutation.isPending}
@@ -223,7 +250,8 @@ export default function VerifyEmailScreen() {
               <Text
                 style={[
                   styles.resendLink,
-                  resendCooldown > 0 && styles.resendDisabled,
+                  { color: colors.primary },
+                  resendCooldown > 0 && { color: colors.textMuted },
                 ]}
               >
                 {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
@@ -232,18 +260,19 @@ export default function VerifyEmailScreen() {
           </View>
 
           {/* Check Email Verification Link status */}
-          <TouchableOpacity
-            onPress={handleCheckStatus}
-            style={styles.checkStatusButton}
-          >
-            <Text style={styles.checkStatusText}>Verified via Email Link? Check Status →</Text>
+          <TouchableOpacity onPress={handleCheckStatus} style={styles.checkStatusButton}>
+            <Text style={[styles.checkStatusText, { color: colors.textSecondary }]}>
+              Verified via email link? Check status →
+            </Text>
           </TouchableOpacity>
         </View>
 
         {/* Trust Bar Footer */}
         <View style={styles.trustBar}>
           <Mail size={12} color={colors.textMuted} />
-          <Text style={styles.trustText}>256-BIT ENCRYPTED SYSTEM • HIGH PRECISION SYNC</Text>
+          <Text style={[styles.trustText, { color: colors.textMuted }]}>
+            256-bit encrypted • Private & confidential
+          </Text>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -253,8 +282,7 @@ export default function VerifyEmailScreen() {
 const styles = StyleSheet.create({
   scrollContainer: {
     flexGrow: 1,
-    paddingHorizontal: 16,
-    paddingBottom: 32,
+    paddingHorizontal: 20,
     justifyContent: 'center',
     maxWidth: 440,
     width: '100%',
@@ -264,62 +292,52 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginBottom: 20,
+    marginBottom: 16,
     alignSelf: 'flex-start',
   },
   backButtonText: {
-    fontFamily: typography.mono,
-    fontSize: 10,
-    letterSpacing: 1,
-    color: colors.textSecondary,
-    fontWeight: '700',
+    ...typography.body.xs,
+    fontSize: 12,
+    fontWeight: '600',
   },
   headerContainer: {
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 20,
   },
   logoBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.sharp,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   logoText: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: colors.primary,
-    fontFamily: typography.mono,
+    fontSize: 20,
+    fontWeight: '800',
   },
   title: {
+    ...typography.heading.lg,
     fontSize: 24,
-    fontWeight: '800',
-    color: colors.textPrimary,
-    marginTop: 6,
+    fontWeight: '700',
+    marginTop: 4,
     textAlign: 'center',
-    letterSpacing: -0.5,
+    letterSpacing: -0.3,
   },
   subtitle: {
+    ...typography.body.sm,
     fontSize: 13,
-    color: colors.textSecondary,
     textAlign: 'center',
-    marginTop: 8,
-    lineHeight: 20,
+    marginTop: 6,
+    lineHeight: 19,
   },
   emailHighlight: {
-    color: colors.textPrimary,
-    fontWeight: '700',
-    fontFamily: typography.mono,
+    fontWeight: '600',
   },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.sharp,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderRadius: 12,
+    borderWidth: 1,
     padding: 20,
     width: '100%',
   },
@@ -327,53 +345,45 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: `${colors.danger}1A`,
     borderWidth: 1,
-    borderColor: `${colors.danger}4D`,
-    borderRadius: radii.sharp,
+    borderRadius: 8,
     padding: 12,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   errorText: {
     flex: 1,
+    ...typography.body.xs,
     fontSize: 12,
-    color: colors.danger,
     lineHeight: 18,
   },
   successBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 10,
-    backgroundColor: `${colors.primary}1A`,
     borderWidth: 1,
-    borderColor: `${colors.primary}4D`,
-    borderRadius: radii.sharp,
+    borderRadius: 8,
     padding: 12,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   successText: {
     flex: 1,
+    ...typography.body.xs,
     fontSize: 12,
-    color: colors.primary,
     lineHeight: 18,
   },
   inputLabel: {
-    fontFamily: typography.mono,
-    fontSize: 10,
-    fontWeight: '700',
-    color: colors.textMuted,
-    letterSpacing: 1.2,
-    marginBottom: 12,
+    ...typography.body.xs,
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 10,
     textAlign: 'center',
   },
   submitButton: {
     height: 48,
-    backgroundColor: colors.primary,
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: 16,
   },
   buttonDisabled: {
     opacity: 0.6,
@@ -384,52 +394,43 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   submitButtonText: {
-    fontFamily: typography.mono,
-    fontSize: 12,
-    fontWeight: '800',
-    color: colors.textInverse,
-    letterSpacing: 1,
+    ...typography.body.sm,
+    fontSize: 14,
+    fontWeight: '600',
   },
   resendRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: 18,
   },
   resendLabel: {
+    ...typography.body.xs,
     fontSize: 12,
-    color: colors.textSecondary,
   },
   resendLink: {
+    ...typography.body.xs,
     fontSize: 12,
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  resendDisabled: {
-    color: colors.textMuted,
+    fontWeight: '600',
   },
   checkStatusButton: {
-    marginTop: 14,
+    marginTop: 12,
     alignItems: 'center',
     paddingVertical: 6,
   },
   checkStatusText: {
-    fontFamily: typography.mono,
-    fontSize: 11,
-    color: colors.textSecondary,
-    fontWeight: '600',
+    ...typography.body.xs,
+    fontSize: 12,
   },
   trustBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    marginTop: 28,
+    marginTop: 24,
   },
   trustText: {
-    fontFamily: typography.mono,
-    fontSize: 9,
-    letterSpacing: 1,
-    color: colors.textMuted,
+    ...typography.body.xs,
+    fontSize: 11,
   },
 });
