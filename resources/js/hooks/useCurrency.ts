@@ -9,20 +9,31 @@ export function useCurrency() {
     const currency = user?.currency || DEFAULT_CURRENCY;
     const config: CurrencyConfig = getCurrencyConfig(currency);
 
+    const format = (
+        val: number | string | null | undefined,
+        currencyCode?: string | null,
+        fallback?: string,
+        customLocale?: string
+    ) =>
+        formatCurrency(
+            val,
+            currencyCode || currency,
+            customLocale || (currencyCode ? getCurrencyConfig(currencyCode).locale : config.locale),
+            fallback
+        );
+
     return {
         currency,
         symbol: config.symbol,
         locale: config.locale,
         compact: config.compact,
         config,
-        format: (val: number | string | null | undefined, customLocale?: string, fallback?: string) =>
-            formatCurrency(val, currency, customLocale || config.locale, fallback),
-        formatWith: (val: number | string | null | undefined, currencyCode?: string, customLocale?: string, fallback?: string) =>
-            formatCurrency(val, currencyCode || currency, customLocale, fallback),
+        format,
+        formatWith: format, // alias so code using either works seamlessly
         formatCompact: (val: number | string | null | undefined, currencyCode?: string) =>
             formatCompactNumber(val, currencyCode || currency),
-        formatNullable: (val: number | string | null | undefined, fallback?: string, customLocale?: string) =>
-            formatNullableCurrency(val, fallback, currency, customLocale || config.locale),
+        formatNullable: (val: number | string | null | undefined, fallback?: string, currencyCode?: string) =>
+            formatNullableCurrency(val, fallback, currencyCode || currency),
         getSymbol: (code?: string) => getCurrencySymbol(code || currency),
         resolveCurrency: (itemCurrency?: string | null) => itemCurrency || currency,
     };

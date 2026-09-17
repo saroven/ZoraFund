@@ -23,13 +23,24 @@ export function useCurrency() {
     compact: config.compact,
     config,
     /**
-     * Formats an amount using the active user's currency.
+     * Formats an amount using either the specified currency or the user's active currency.
+     * Usage:
+     *   format(100) -> uses user's base currency
+     *   format(100, 'USD') -> formats in USD
+     *   format(100, account.currency) -> formats in account currency, fallback to base
      */
-    format: (val: number | string | null | undefined, customLocale?: string, fallback?: string) =>
-      formatCurrency(val, currency, customLocale || config.locale, fallback),
+    format: (
+      val: number | string | null | undefined,
+      overrideCurrency?: string | null,
+      customLocale?: string,
+      fallback?: string
+    ) => {
+      const activeCode = overrideCurrency || currency;
+      const activeLocale = customLocale || getCurrencyConfig(activeCode).locale;
+      return formatCurrency(val, activeCode, activeLocale, fallback);
+    },
     /**
-     * Formats an amount with an optional override currency (e.g. specific account or transaction),
-     * falling back to the user's preferred currency if not provided.
+     * Alias to `format` for backward compatibility or explicit intention.
      */
     formatWith: (
       val: number | string | null | undefined,
