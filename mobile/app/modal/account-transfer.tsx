@@ -13,9 +13,10 @@ import {
   Modal,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { X, ArrowRightLeft, ArrowDown, Wallet, Calendar, CheckCircle2, ChevronDown, Check, AlertTriangle } from 'lucide-react-native';
+import { X, ArrowRightLeft, ArrowDown, Wallet, ChevronDown, Check, AlertTriangle } from 'lucide-react-native';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import { useCreateTransaction } from '../../src/api/hooks/useTransactions';
+import type { Schemas } from '../../src/api/client';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Input } from '../../src/components/ui/Input';
@@ -102,7 +103,7 @@ export default function AccountTransferModal() {
             amount: transferVal,
             transaction_date: transferDate,
             description: description.trim() || `Transfer to ${toName}`,
-          } as any,
+          } as Schemas['StoreTransactionRequest'],
           {
             onSuccess: () => {
               useToastStore.getState().showToast({
@@ -112,7 +113,7 @@ export default function AccountTransferModal() {
               });
               router.back();
             },
-            onError: (e: any) => {
+            onError: (e: unknown) => {
               useToastStore.getState().showToast({
                 type: 'error',
                 title: 'Transfer Failed',

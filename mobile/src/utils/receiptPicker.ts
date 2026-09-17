@@ -2,6 +2,14 @@ import { Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useNetworkStore } from '../store/networkStore';
 import { useToastStore } from '../store/toastStore';
+import { getErrorMessage } from './errorMessage';
+
+/** React Native `FormData` file descriptor (no Blob on native). */
+interface ReactNativeFormFile {
+  uri: string;
+  name: string;
+  type: string;
+}
 
 export interface ReceiptFile {
   uri: string;
@@ -127,11 +135,11 @@ export async function promptReceiptPicker(options: PromptReceiptPickerOptions): 
             fileSize,
           });
         }
-      } catch (e: any) {
+      } catch (e: unknown) {
         useToastStore.getState().showToast({
           type: 'error',
           title: 'Error',
-          message: e.message || 'Could not access photo library.',
+          message: getErrorMessage(e, 'Could not access photo library.'),
         });
       }
     },
@@ -205,11 +213,11 @@ export async function promptReceiptPicker(options: PromptReceiptPickerOptions): 
                 fileSize,
               });
             }
-          } catch (e: any) {
+          } catch (e: unknown) {
             useToastStore.getState().showToast({
               type: 'error',
               title: 'Error',
-              message: e.message || 'Could not access photo library.',
+              message: getErrorMessage(e, 'Could not access photo library.'),
             });
           }
         },
@@ -238,17 +246,19 @@ export async function appendReceiptToFormData(
       const webFile = new File([blob], filename, { type: mimeType || blob.type || 'image/jpeg' });
       formData.append(fieldName, webFile);
     } catch {
-      formData.append(fieldName, {
+      const fallbackFile: ReactNativeFormFile = {
         uri: file.uri,
         name: filename,
         type: mimeType,
-      } as any);
+      };
+      formData.append(fieldName, fallbackFile as unknown as Blob);
     }
   } else {
-    formData.append(fieldName, {
+    const nativeFile: ReactNativeFormFile = {
       uri: file.uri,
       name: filename,
       type: mimeType,
-    } as any);
+    };
+    formData.append(fieldName, nativeFile as unknown as Blob);
   }
 }

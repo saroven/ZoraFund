@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type Schemas } from '../client';
 import { useAuthStore } from '../../store/authStore';
 import { registerDeviceToken } from '../../utils/notifications';
@@ -44,7 +44,7 @@ export function useVerifyEmail() {
     mutationFn: (code: string) => api.verifyEmail(code),
     onSuccess: (res) => {
       if (res.data) {
-        updateUser(res.data as any);
+        updateUser(res.data);
         void queryClient.invalidateQueries({ queryKey: ['profile'], refetchType: 'active' });
       }
     },

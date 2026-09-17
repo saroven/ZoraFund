@@ -23,6 +23,23 @@ import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
 
+interface PayoffEntry {
+  id?: string;
+  name?: string;
+  payoff_month?: number | null;
+}
+
+/** Shape consumed by the simulator cards (current + legacy backend fields). */
+interface SimulationResult {
+  months?: number;
+  months_to_debt_free?: number;
+  total_interest?: number;
+  total_interest_paid?: number;
+  debt_free_date?: string | null;
+  feasible?: boolean;
+  payoff_order?: PayoffEntry[];
+}
+
 function StrategyCard({
   title,
   icon,
@@ -30,7 +47,7 @@ function StrategyCard({
 }: {
   title: string;
   icon: React.ReactNode;
-  result: any;
+  result: SimulationResult | null;
 }) {
   if (!result) {
     return (
@@ -48,7 +65,7 @@ function StrategyCard({
   const interest = result.total_interest ?? result.total_interest_paid ?? 0;
   const debtFreeDate = result.debt_free_date ?? null;
   const feasible = result.feasible ?? months > 0;
-  const order: any[] = Array.isArray(result.payoff_order) ? result.payoff_order : [];
+  const order: PayoffEntry[] = Array.isArray(result.payoff_order) ? result.payoff_order : [];
 
   return (
     <Card style={styles.strategyCard}>
@@ -101,11 +118,11 @@ export default function DebtSimulatorModal() {
   const [appliedExtra, setAppliedExtra] = useState(0);
   const { data, isLoading, isError, error, refetch, isRefetching } = useDebtSimulation(appliedExtra);
 
-  const payload = (data as any)?.data ?? null;
-  const snowball = payload?.snowball ?? null;
-  const avalanche = payload?.avalanche ?? null;
+  const payload = data?.data ?? null;
+  const snowball = (payload?.snowball ?? null) as SimulationResult | null;
+  const avalanche = (payload?.avalanche ?? null) as SimulationResult | null;
   // Legacy single-result shape fallback
-  const legacy = !snowball && !avalanche ? (payload as any) : null;
+  const legacy = !snowball && !avalanche ? (payload as unknown as SimulationResult | null) : null;
 
   return (
     <ModalSheet style={styles.container}>

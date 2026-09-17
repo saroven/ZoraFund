@@ -1,11 +1,11 @@
 import React from "react";
 import {
   View, Text, FlatList, StyleSheet, Platform,
-  TouchableOpacity, Alert, RefreshControl, ActivityIndicator,
+  TouchableOpacity, RefreshControl, ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
-import { Plus, Target, TrendingUp, ShieldCheck } from "lucide-react-native";
+import { Plus, Target } from "lucide-react-native";
 import { useGoals, useDeleteGoal } from "../../src/api/hooks/useGoals";
 import { GoalCard } from "../../src/components/goals/GoalCard";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
@@ -17,6 +17,7 @@ import { typography } from "../../src/theme/typography";
 import { TAB_SCROLL_PADDING_BOTTOM } from "../../src/theme/layout";
 import { formatCurrency } from "../../src/utils/currency";
 import { useToastStore } from "../../src/store/toastStore";
+import { getErrorMessage } from "../../src/utils/errorMessage";
 import type { Goal } from "../../src/api/client";
 
 export default function GoalsScreen() {
@@ -27,7 +28,6 @@ export default function GoalsScreen() {
 
   const totalTarget = goals.reduce((s, g) => s + Number(g.target_amount ?? 0), 0);
   const totalSaved = goals.reduce((s, g) => s + Number(g.current_amount ?? 0), 0);
-  const totalRemaining = Math.max(0, totalTarget - totalSaved);
   const overallPct = totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 100)) : 0;
 
   const completed = goals.filter((g) => {
@@ -52,11 +52,11 @@ export default function GoalsScreen() {
               message: `"${goal.name || 'Goal'}" was deleted.`,
             });
           },
-          onError: (e: any) =>
+          onError: (e: unknown) =>
             useToastStore.getState().showToast({
               type: "error",
               title: "Delete Failed",
-              message: e.message || "Failed to delete goal.",
+              message: getErrorMessage(e, "Failed to delete goal."),
             }),
         }),
     });

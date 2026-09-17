@@ -16,14 +16,14 @@ interface DebtCardProps {
 }
 
 export function DebtCard({ debt, onPress, onEdit, onDelete, currency }: DebtCardProps) {
-  const debtCurrency = currency || (debt as any).currency || (debt as any).account?.currency || 'BDT';
+  const debtCurrency = currency || debt.currency || debt.account?.currency || 'BDT';
   const balance = Number(debt.current_balance ?? 0);
   const original = Number(debt.total_amount ?? debt.original_balance ?? balance);
 
   const paid = original - balance;
   const progress = original > 0 ? Math.min(paid / original, 1) : 0;
   const pct = Math.round(progress * 100);
-  const pctStr = pct + "%";
+  const pctStr = `${pct}%`;
   const interestRate = Number(debt.interest_rate ?? 0);
   const isHighInterest = interestRate >= 15;
 
@@ -91,7 +91,7 @@ export function DebtCard({ debt, onPress, onEdit, onDelete, currency }: DebtCard
       </View>
 
       <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: pctStr as any }]} />
+        <View style={[styles.progressFill, { width: `${Number(pct)}%` }]} />
       </View>
 
       <View style={styles.footerRow}>

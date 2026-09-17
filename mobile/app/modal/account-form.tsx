@@ -15,6 +15,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, Trash2 } from 'lucide-react-native';
 import { useAccounts, useCreateAccount, useUpdateAccount, useDeleteAccount } from '../../src/api/hooks/useAccounts';
+import type { Schemas } from '../../src/api/client';
 import { useAuthStore } from '../../src/store/authStore';
 import { Input } from '../../src/components/ui/Input';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
@@ -50,35 +51,35 @@ export default function AccountFormModal() {
   const [name, setName] = useState(existing?.name ?? '');
   const [type, setType] = useState<AccountType>((existing?.type as AccountType) ?? 'bank');
   const [initialBalance, setInitialBalance] = useState(
-    (existing as any)?.initial_balance != null
-      ? String((existing as any).initial_balance)
+    existing?.initial_balance != null
+      ? String(existing.initial_balance)
       : existing?.balance != null
       ? String(existing.balance)
       : ''
   );
   const [institutionName, setInstitutionName] = useState(
-    (existing as any)?.provider ?? (existing as any)?.institution_name ?? ''
+    existing?.provider ?? existing?.institution_name ?? ''
   );
-  const [accountNumber, setAccountNumber] = useState((existing as any)?.account_number ?? '');
-  const [includeInNetWorth, setIncludeInNetWorth] = useState((existing as any)?.include_in_net_worth ?? true);
-  const [isActive, setIsActive] = useState((existing as any)?.is_active ?? true);
-  const [notes, setNotes] = useState((existing as any)?.notes ?? '');
+  const [accountNumber, setAccountNumber] = useState(existing?.account_number ?? '');
+  const [includeInNetWorth, setIncludeInNetWorth] = useState(existing?.include_in_net_worth ?? true);
+  const [isActive, setIsActive] = useState(existing?.is_active ?? true);
+  const [notes, setNotes] = useState(existing?.notes ?? '');
   const [errors, setErrors] = useState<{ name?: string; initialBalance?: string }>({});
 
   useEffect(() => {
     if (existing) {
       setName(existing.name ?? '');
       if (existing.type) setType(existing.type);
-      if ((existing as any).initial_balance != null) {
-        setInitialBalance(String((existing as any).initial_balance));
+      if (existing.initial_balance != null) {
+        setInitialBalance(String(existing.initial_balance));
       } else if (existing.balance != null) {
         setInitialBalance(String(existing.balance));
       }
-      setInstitutionName((existing as any)?.provider ?? (existing as any)?.institution_name ?? '');
-      setAccountNumber((existing as any)?.account_number ?? '');
-      setIncludeInNetWorth((existing as any)?.include_in_net_worth ?? true);
-      setIsActive((existing as any)?.is_active ?? true);
-      setNotes((existing as any)?.notes ?? '');
+      setInstitutionName(existing?.provider ?? existing?.institution_name ?? '');
+      setAccountNumber(existing?.account_number ?? '');
+      setIncludeInNetWorth(existing?.include_in_net_worth ?? true);
+      setIsActive(existing?.is_active ?? true);
+      setNotes(existing?.notes ?? '');
     }
   }, [existing]);
 
@@ -112,20 +113,20 @@ export default function AccountFormModal() {
       createMutation.mutate(
         {
           name: name.trim(),
-          type,
+          type: type as Schemas['StoreAccountRequest']['type'],
           balance: balanceNum,
           initial_balance: balanceNum,
-          currency: (existing as any)?.currency ?? user?.currency ?? 'BDT',
+          currency: existing?.currency ?? user?.currency ?? 'BDT',
           provider: institutionName.trim() || undefined,
           institution_name: institutionName.trim() || undefined,
           account_number: accountNumber.trim() || undefined,
           include_in_net_worth: includeInNetWorth,
           is_active: isActive,
           notes: notes.trim() || undefined,
-        } as any,
+        } as Schemas['StoreAccountRequest'],
         {
           onSuccess: () => router.back(),
-          onError: (err: any) => Alert.alert('Error', getErrorMessage(err, 'Failed to create account.')),
+          onError: (err: unknown) => Alert.alert('Error', getErrorMessage(err, 'Failed to create account.')),
         }
       );
     } else if (id) {
@@ -134,18 +135,18 @@ export default function AccountFormModal() {
           id,
           payload: {
             name: name.trim(),
-            type,
+            type: type as Schemas['UpdateAccountRequest']['type'],
             provider: institutionName.trim() || undefined,
             institution_name: institutionName.trim() || undefined,
             account_number: accountNumber.trim() || undefined,
             include_in_net_worth: includeInNetWorth,
             is_active: isActive,
             notes: notes.trim() || undefined,
-          } as any,
+          } as Schemas['UpdateAccountRequest'],
         },
         {
           onSuccess: () => router.back(),
-          onError: (err: any) => Alert.alert('Error', getErrorMessage(err, 'Failed to update account.')),
+          onError: (err: unknown) => Alert.alert('Error', getErrorMessage(err, 'Failed to update account.')),
         }
       );
     }
@@ -168,11 +169,11 @@ export default function AccountFormModal() {
             });
             router.back();
           },
-          onError: (err: any) =>
+          onError: (err: unknown) =>
             useToastStore.getState().showToast({
               type: 'error',
               title: 'Delete Failed',
-              message: err.message || 'Failed to delete account.',
+              message: getErrorMessage(err, 'Failed to delete account.'),
             }),
         });
       },

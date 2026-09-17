@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, KeyRound, ShieldCheck } from 'lucide-react-native';
+import { X, KeyRound } from 'lucide-react-native';
 import { useSecurityStore } from '../../src/store/securityStore';
 import { Input } from '../../src/components/ui/Input';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';

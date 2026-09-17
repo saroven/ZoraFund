@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type Schemas } from '../client';
+import { api, type Account, type Schemas } from '../client';
 import { useAuthStore } from '../../store/authStore';
 
 interface AccountResponseContainer {
-  accounts?: Schemas['AccountResource'][];
-  account?: Schemas['AccountResource'];
+  accounts?: Account[];
+  account?: Account;
   summary?: Record<string, unknown>;
   net_worth?: number;
   liquid_assets?: number;
@@ -17,11 +17,11 @@ export function useAccounts() {
     queryKey: ['accounts'],
     queryFn: async () => {
       const response = await api.getAccounts();
-      const raw = response.data as Schemas['AccountResource'][] | AccountResponseContainer | undefined;
-      const accountsList: Schemas['AccountResource'][] = Array.isArray(raw)
+      const raw = response.data as Account[] | AccountResponseContainer | undefined;
+      const accountsList: Account[] = Array.isArray(raw)
         ? raw
         : Array.isArray((raw as AccountResponseContainer)?.accounts)
-        ? ((raw as AccountResponseContainer).accounts as Schemas['AccountResource'][])
+        ? ((raw as AccountResponseContainer).accounts as Account[])
         : [];
 
       const container = Array.isArray(raw) ? null : raw;
@@ -51,17 +51,17 @@ export function useAccount(id?: string) {
       if (!id) return null;
       try {
         const response = await api.getAccount(id);
-        const data = response.data as Schemas['AccountResource'] | AccountResponseContainer | undefined;
+        const data = response.data as Account | AccountResponseContainer | undefined;
         if (!data) return null;
         if ('account' in data && data.account) return data.account;
-        return data as Schemas['AccountResource'];
+        return data as Account;
       } catch {
         const allRes = await api.getAccounts();
-        const raw = allRes.data as Schemas['AccountResource'][] | AccountResponseContainer | undefined;
-        const list: Schemas['AccountResource'][] = Array.isArray(raw)
+        const raw = allRes.data as Account[] | AccountResponseContainer | undefined;
+        const list: Account[] = Array.isArray(raw)
           ? raw
           : Array.isArray((raw as AccountResponseContainer)?.accounts)
-          ? ((raw as AccountResponseContainer).accounts as Schemas['AccountResource'][])
+          ? ((raw as AccountResponseContainer).accounts as Account[])
           : [];
         return list.find((a) => a.id === id) || null;
       }
@@ -123,11 +123,13 @@ export function useTrashedAccounts(enabled = false) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   return useQuery({
     queryKey: ['trashed-accounts'],
-    queryFn: async () => {
+    queryFn: async (): Promise<Schemas['AccountResource'][]> => {
       const response = await api.getTrashedAccounts();
-      const raw = response.data as any;
-      if (Array.isArray(raw)) return raw;
-      if (Array.isArray(raw?.accounts)) return raw.accounts;
+      const raw: unknown = response.data;
+      if (Array.isArray(raw)) return raw as Schemas['AccountResource'][];
+      if (raw && typeof raw === 'object' && Array.isArray((raw as { accounts?: unknown }).accounts)) {
+        return (raw as { accounts: Schemas['AccountResource'][] }).accounts;
+      }
       return [];
     },
     enabled: isAuthenticated && enabled,

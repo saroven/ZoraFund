@@ -5,11 +5,10 @@ import {
   TouchableOpacity,
   StyleSheet,
   Modal,
-  Alert,
   Platform,
   AppState,
 } from 'react-native';
-import { Shield, Fingerprint, Lock, KeyRound, Settings, Delete } from 'lucide-react-native';
+import { Fingerprint, Lock, Settings, Delete } from 'lucide-react-native';
 import { useSecurityStore } from '../../store/securityStore';
 import { colors } from '../../theme/colors';
 import { radii } from '../../theme/tokens';

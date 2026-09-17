@@ -4,11 +4,9 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  Alert,
   StyleSheet,
   ActivityIndicator,
   Switch,
-  Modal,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -44,6 +42,7 @@ import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 import { formatDateTime } from '../../src/utils/dates';
 import { useToastStore } from '../../src/store/toastStore';
+import { getErrorMessage } from '../../src/utils/errorMessage';
 
 function subscriptionPlan(user: { subscription?: unknown } | null | undefined): string | undefined {
   const sub = user?.subscription as { plan?: unknown; slug?: unknown } | undefined;
@@ -62,7 +61,7 @@ export default function MoreScreen() {
   const logoutMutation = useLogout();
   const deleteAccountMutation = useDeleteAccount();
 
-  const { isBiometricsEnabled, setBiometricsEnabled, isBiometricsSupported, hasPin, setUserPin } = useSecurityStore();
+  const { isBiometricsEnabled, setBiometricsEnabled, isBiometricsSupported, hasPin } = useSecurityStore();
 
   const [isSyncing, setIsSyncing] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -79,11 +78,11 @@ export default function MoreScreen() {
         title: 'Sync Complete',
         message: `Synced with server as of ${formattedTime}.`,
       });
-    } catch (e: any) {
+    } catch (e: unknown) {
       useToastStore.getState().showToast({
         type: 'error',
         title: 'Sync Failed',
-        message: e.message || 'Could not sync with server.',
+        message: getErrorMessage(e, 'Could not sync with server.'),
       });
     } finally {
       setIsSyncing(false);
@@ -109,11 +108,11 @@ export default function MoreScreen() {
       onConfirm: async () => {
         try {
           await api.logoutAll();
-        } catch (e: any) {
+        } catch (e: unknown) {
           useToastStore.getState().showToast({
             type: 'warning',
             title: 'Session Warning',
-            message: e?.message || 'Remote session revocation encountered an issue, signing out locally.',
+            message: getErrorMessage(e, 'Remote session revocation encountered an issue, signing out locally.'),
           });
         }
         useAuthStore.getState().logout();
@@ -138,11 +137,11 @@ export default function MoreScreen() {
       isDestructive: true,
       onConfirm: () => {
         deleteAccountMutation.mutate(deletePassword, {
-          onError: (err: any) => {
+          onError: (err: unknown) => {
             useToastStore.getState().showToast({
               type: 'error',
               title: 'Deletion Failed',
-              message: err.message || 'Incorrect password.',
+              message: getErrorMessage(err, 'Incorrect password.'),
             });
           },
         });

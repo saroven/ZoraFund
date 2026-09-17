@@ -1,6 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type Schemas, type Debt } from '../client';
-import { unwrapList } from '../../utils/lists';
 
 export const DEBTS_KEY = ['debts'] as const;
 

@@ -1,8 +1,9 @@
 import { Platform } from 'react-native';
+import type { SQLiteDatabase } from 'expo-sqlite';
 
-let dbInstance: any = null;
+let dbInstance: SQLiteDatabase | null = null;
 
-export function getDatabase() {
+export function getDatabase(): SQLiteDatabase | null {
   if (dbInstance) return dbInstance;
   if (Platform.OS === 'web') {
     return null; // On web, fallbacks use localStorage/memory

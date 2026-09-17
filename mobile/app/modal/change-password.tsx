@@ -61,7 +61,7 @@ export default function ChangePasswordModal() {
           });
           router.back();
         },
-        onError: (e: any) =>
+        onError: (e: unknown) =>
           useToastStore.getState().showToast({
             type: "error",
             title: "Change Password Failed",

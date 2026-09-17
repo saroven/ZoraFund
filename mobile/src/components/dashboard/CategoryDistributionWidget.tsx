@@ -93,7 +93,7 @@ export function CategoryDistributionWidget({
               <View
                 key={item.key}
                 style={{
-                  width: `${pct}%` as any,
+                  width: `${Number(pct)}%`,
                   height: '100%',
                   backgroundColor: item.color,
                 }}

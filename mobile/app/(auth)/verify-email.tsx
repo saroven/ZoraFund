@@ -18,6 +18,7 @@ import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { OtpInput } from '../../src/components/ui/OtpInput';
+import { getErrorMessage } from '../../src/utils/errorMessage';
 
 export default function VerifyEmailScreen() {
   const router = useRouter();
@@ -62,14 +63,14 @@ export default function VerifyEmailScreen() {
     setSuccessMessage('');
 
     verifyMutation.mutate(fullCode, {
-      onSuccess: (res: any) => {
+      onSuccess: () => {
         setSuccessMessage('Email verified successfully! Redirecting...');
         setTimeout(() => {
           router.replace('/(tabs)');
         }, 800);
       },
-      onError: (err: any) => {
-        setErrorMessage(err.message || 'Verification failed. Please check the code and try again.');
+      onError: (err: unknown) => {
+        setErrorMessage(getErrorMessage(err, 'Verification failed. Please check the code and try again.'));
       },
     });
   };
@@ -81,16 +82,20 @@ export default function VerifyEmailScreen() {
     setSuccessMessage('');
 
     resendMutation.mutate(undefined, {
-      onSuccess: (res: any) => {
+      onSuccess: (res: { data?: unknown }) => {
         setResendCooldown(60);
         let msg = `A new verification code has been sent to ${targetEmail}.`;
-        if (res?.data?.dev_otp) {
-          msg += ` (Dev OTP: ${res.data.dev_otp})`;
+        const devOtp =
+          res?.data && typeof res.data === 'object' && 'dev_otp' in res.data
+            ? String((res.data as { dev_otp?: unknown }).dev_otp ?? '')
+            : '';
+        if (devOtp) {
+          msg += ` (Dev OTP: ${devOtp})`;
         }
         setSuccessMessage(msg);
       },
-      onError: (err: any) => {
-        setErrorMessage(err.message || 'Failed to resend code. Please try again later.');
+      onError: (err: unknown) => {
+        setErrorMessage(getErrorMessage(err, 'Failed to resend code. Please try again later.'));
       },
     });
   };
@@ -107,7 +112,7 @@ export default function VerifyEmailScreen() {
       } else {
         setErrorMessage('Email is not verified yet. Please check your inbox or enter the 6-digit code.');
       }
-    } catch (e: any) {
+    } catch {
       setErrorMessage('Failed to check status. Please try again.');
     }
   };

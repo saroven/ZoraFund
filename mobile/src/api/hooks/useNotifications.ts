@@ -22,8 +22,8 @@ export function useNotificationRules() {
     queryKey: ['notification-rules'],
     queryFn: async () => {
       const response = await api.getNotificationRules();
-      const rawRules = (response.data as any)?.rules || response.data || [];
-      return Array.isArray(rawRules) ? rawRules : [];
+      const rules = response.data?.rules;
+      return Array.isArray(rules) ? rules : [];
     },
     enabled: isAuthenticated,
   });

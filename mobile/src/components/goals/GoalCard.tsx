@@ -17,7 +17,7 @@ interface GoalCardProps {
 }
 
 export function GoalCard({ goal, onPress, onEdit, onDelete, currency }: GoalCardProps) {
-  const goalCurrency = currency || (goal as any).currency || (goal as any).account?.currency || 'BDT';
+  const goalCurrency = currency || goal.currency || goal.account?.currency || 'BDT';
   const current = Number(goal.current_amount ?? 0);
   const target = Number(goal.target_amount ?? 1);
   const remaining = Math.max(0, target - current);

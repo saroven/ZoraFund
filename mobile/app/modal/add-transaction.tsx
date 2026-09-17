@@ -17,7 +17,7 @@ import {
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Trash2, AlertCircle, ChevronDown, ChevronUp, Paperclip, Camera, Lock, FileText, Wallet, Check } from 'lucide-react-native';
-import { promptReceiptPicker, appendReceiptToFormData, ReceiptFile } from '../../src/utils/receiptPicker';
+import { promptReceiptPicker, appendReceiptToFormData } from '../../src/utils/receiptPicker';
 import { generateUuid } from '../../src/utils/uuid';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import {
@@ -37,6 +37,7 @@ import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
 import { useNetworkStore } from '../../src/store/networkStore';
 import { useToastStore } from '../../src/store/toastStore';
 import { OFFLINE_RECEIPT_KEY } from '../../src/api/batchSync';
+import type { Account, Schemas, Transaction } from '../../src/api/client';
 import { Input } from '../../src/components/ui/Input';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Card } from '../../src/components/ui/Card';
@@ -50,6 +51,15 @@ import { formatCurrency } from '../../src/utils/currency';
 import { resolveMediaUrl } from '../../src/utils/imageUrl';
 
 type TransactionKind = 'expense' | 'income' | 'transfer';
+
+/** Form payload: request schema plus fields the API accepts beyond it. */
+type TransactionFormPayload = Schemas['StoreTransactionRequest'] & {
+  payee?: string;
+  reference?: string;
+  notes?: string;
+  is_recurring?: boolean;
+  [OFFLINE_RECEIPT_KEY]?: { uri: string; filename: string; mimeType: string };
+};
 
 export default function AddTransactionModal() {
   const router = useRouter();
@@ -117,7 +127,7 @@ export default function AddTransactionModal() {
   // Pre-fill existing data in edit mode
   useEffect(() => {
     if (existingTx && isEdit) {
-      const tx = existingTx as any;
+      const tx: Transaction = existingTx;
       const txType: TransactionKind = (tx.type === 'credit' || tx.type === 'income') ? 'income' : tx.type === 'transfer' ? 'transfer' : 'expense';
       setType(txType);
       setAmount(String(tx.amount || ''));
@@ -151,7 +161,7 @@ export default function AddTransactionModal() {
   const selectedToAccount = accounts.find((a) => a.id === selectedToAccountId);
   const selectedCategory = filteredCategories.find((c) => c.id === selectedCategoryId);
 
-  const accountSubtext = (acc: any) => {
+  const accountSubtext = (acc: Account) => {
     const provider = acc?.institution_name || acc?.provider || acc?.type?.toUpperCase() || 'ACCOUNT';
     const bal = Number(acc?.balance);
     return Number.isFinite(bal)
@@ -205,7 +215,7 @@ export default function AddTransactionModal() {
 
     const finalDescription = description.trim() || payee.trim() || defaultTitle;
 
-    const payload: any = {
+    const payload: TransactionFormPayload = {
       type: type === 'income' ? 'credit' : type === 'expense' ? 'debit' : 'transfer',
       amount: parsedAmount,
       account_id: accountId,
@@ -232,7 +242,7 @@ export default function AddTransactionModal() {
       if (catId) payload.category_id = catId;
     }
 
-    let requestPayload: any = payload;
+    let requestPayload: TransactionFormPayload | FormData = payload;
     const isOnline = useNetworkStore.getState().isConnected;
 
     if (receiptFile && !isOnline) {
@@ -279,7 +289,7 @@ export default function AddTransactionModal() {
         });
       }
       router.back();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setGeneralError(getErrorMessage(err, 'Failed to save transaction. Please check inputs.'));
     }
   };
@@ -300,7 +310,7 @@ export default function AddTransactionModal() {
             message: 'Transaction was removed.',
           });
           router.back();
-        } catch (err: any) {
+        } catch (err: unknown) {
           useToastStore.getState().showToast({
             type: 'error',
             title: 'Delete Failed',
@@ -525,15 +535,14 @@ export default function AddTransactionModal() {
                       createCategoryMutation.mutate(
                         { name: trimmed, type },
                         {
-                          onSuccess: async (res: any) => {
-                            const createdId =
-                              (res as any)?.data?.id ?? (res as any)?.data?.category?.id ?? null;
+                          onSuccess: async (res) => {
+                            const createdId = res.data?.id ?? null;
                             await refetchCategories();
                             if (createdId) setSelectedCategoryId(createdId);
                             setNewCategoryName('');
                             setShowNewCategory(false);
                           },
-                          onError: (err: any) =>
+                          onError: (err: unknown) =>
                             setGeneralError(getErrorMessage(err, 'Failed to create category.')),
                         }
                       );

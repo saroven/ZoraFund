@@ -15,8 +15,6 @@ import {
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import {
   X,
-  Trash2,
-  Edit2,
   Camera,
   Paperclip,
   ArrowDownLeft,
@@ -33,9 +31,8 @@ import {
   Maximize2,
 } from 'lucide-react-native';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
-import { useNetworkStore } from '../../src/store/networkStore';
 import { useEntitlements } from '../../src/hooks/useEntitlements';
-import { promptReceiptPicker, ReceiptFile } from '../../src/utils/receiptPicker';
+import { promptReceiptPicker } from '../../src/utils/receiptPicker';
 import {
   useTransaction,
   useDeleteTransaction,
@@ -54,6 +51,7 @@ import { formatCurrency } from '../../src/utils/currency';
 import { formatDate } from '../../src/utils/dates';
 import { resolveMediaUrl } from '../../src/utils/imageUrl';
 import { useToastStore } from '../../src/store/toastStore';
+import { getErrorMessage } from '../../src/utils/errorMessage';
 
 export default function TransactionDetailModal() {
   const router = useRouter();
@@ -87,8 +85,8 @@ export default function TransactionDetailModal() {
         },
         {
           onSuccess: () => setReceiptError(null),
-          onError: (err: any) => {
-            const msg = err.message || 'Could not upload receipt image.';
+          onError: (err: unknown) => {
+            const msg = getErrorMessage(err, 'Could not upload receipt image.');
             setReceiptError(msg);
             Alert.alert('Upload Failed', msg);
           },
@@ -157,11 +155,11 @@ export default function TransactionDetailModal() {
               message: 'Attached receipt was removed.',
             });
           },
-          onError: (err: any) =>
+          onError: (err: unknown) =>
             useToastStore.getState().showToast({
               type: 'error',
               title: 'Removal Failed',
-              message: err.message || 'Failed to remove receipt.',
+              message: getErrorMessage(err, 'Failed to remove receipt.'),
             }),
         });
       },
@@ -185,11 +183,11 @@ export default function TransactionDetailModal() {
             });
             router.back();
           },
-          onError: (err: any) =>
+          onError: (err: unknown) =>
             useToastStore.getState().showToast({
               type: 'error',
               title: 'Delete Failed',
-              message: err.message || 'Failed to delete transaction.',
+              message: getErrorMessage(err, 'Failed to delete transaction.'),
             }),
         });
       },

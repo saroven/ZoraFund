@@ -7,6 +7,7 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X, Trash2 } from "lucide-react-native";
 import { useCreateGoal, useUpdateGoal, useDeleteGoal, useGoals } from "../../src/api/hooks/useGoals";
+import type { Schemas } from "../../src/api/client";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { HeaderTag } from "../../src/components/ui/HeaderTag";
@@ -39,26 +40,26 @@ export default function GoalFormModal() {
   const { data: goals = [], isLoading: goalsLoading } = useGoals();
   const existing = goals.find((g) => g.id === id);
 
-  const [name, setName] = useState((existing as any)?.name ?? "");
-  const [description, setDescription] = useState((existing as any)?.description ?? "");
+  const [name, setName] = useState(existing?.name ?? "");
+  const [description, setDescription] = useState(existing?.description ?? "");
   const [targetAmount, setTargetAmount] = useState(String(existing?.target_amount ?? ""));
   const [currentAmount, setCurrentAmount] = useState(String(existing?.current_amount ?? "0"));
   const [targetDate, setTargetDate] = useState(
     existing?.target_date ? existing.target_date.split('T')[0] : ""
   );
-  const [priority, setPriority] = useState<string>((existing as any)?.priority ?? "medium");
-  const [status, setStatus] = useState<string>((existing as any)?.status ?? "active");
+  const [priority, setPriority] = useState<string>(existing?.priority ?? "medium");
+  const [status, setStatus] = useState<string>(existing?.status ?? "active");
   const [errors, setErrors] = useState<{ name?: string; targetAmount?: string }>({});
 
   useEffect(() => {
     if (existing) {
-      setName((existing as any)?.name ?? "");
-      setDescription((existing as any)?.description ?? "");
+      setName(existing?.name ?? "");
+      setDescription(existing?.description ?? "");
       if (existing.target_amount != null) setTargetAmount(String(existing.target_amount));
       if (existing.current_amount != null) setCurrentAmount(String(existing.current_amount));
       if (existing.target_date) setTargetDate(existing.target_date.split('T')[0]);
-      if ((existing as any)?.priority) setPriority((existing as any).priority);
-      if ((existing as any)?.status) setStatus((existing as any).status);
+      if (existing?.priority) setPriority(existing.priority);
+      if (existing?.status) setStatus(existing.status);
     }
   }, [existing]);
 
@@ -82,13 +83,13 @@ export default function GoalFormModal() {
     if (isPending) return;
     if (!validate()) return;
 
-    const payload: any = {
+    const payload: Schemas['StoreGoalRequest'] & { title?: string; status?: string } = {
       name: name.trim(),
       title: name.trim(),
       description: description.trim() || undefined,
       target_amount: Number(targetAmount),
       target_date: targetDate || undefined,
-      priority,
+      priority: priority as Schemas['StoreGoalRequest']['priority'],
     };
 
     if (isEdit) {
@@ -103,13 +104,13 @@ export default function GoalFormModal() {
         { id, payload },
         {
           onSuccess: () => router.back(),
-          onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to update goal.")),
+          onError: (e: unknown) => Alert.alert("Error", getErrorMessage(e, "Failed to update goal.")),
         }
       );
     } else {
       createMutation.mutate(payload, {
         onSuccess: () => router.back(),
-        onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to create goal.")),
+        onError: (e: unknown) => Alert.alert("Error", getErrorMessage(e, "Failed to create goal.")),
       });
     }
   };
@@ -131,7 +132,7 @@ export default function GoalFormModal() {
             });
             router.back();
           },
-          onError: (e: any) =>
+          onError: (e: unknown) =>
             useToastStore.getState().showToast({
               type: "error",
               title: "Delete Failed",

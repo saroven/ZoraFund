@@ -6,6 +6,7 @@ import {
   Platform,
   NativeSyntheticEvent,
   TextInputKeyPressEventData,
+  type TextStyle,
 } from 'react-native';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
@@ -82,7 +83,7 @@ export function OtpInput({
               isFocused && styles.digitBoxFocused,
               error && styles.digitBoxError,
               disabled && styles.digitBoxDisabled,
-              Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as any),
+              Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as TextStyle),
             ]}
             value={digit}
             onChangeText={(text) => handleChangeText(text, index)}

@@ -11,6 +11,7 @@ import {
   Platform,
   Modal,
   Pressable,
+  type TextStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -176,7 +177,7 @@ export default function TransactionsScreen() {
             <TextInput
               style={[
                 styles.searchInput,
-                Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as any),
+                Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as TextStyle),
               ]}
               placeholder="Search description, category..."
               placeholderTextColor={colors.textMuted}

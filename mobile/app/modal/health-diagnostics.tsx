@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, ShieldAlert, ShieldCheck, Plus, TrendingUp, AlertCircle, Sparkles } from 'lucide-react-native';
+import { X, ShieldAlert, ShieldCheck, AlertCircle, Sparkles } from 'lucide-react-native';
 import { useHealthDiagnostics } from '../../src/api/hooks/useHealthDiagnostics';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Card } from '../../src/components/ui/Card';
@@ -22,7 +22,7 @@ import { typography } from '../../src/theme/typography';
 export default function HealthDiagnosticsModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { data, isLoading, isError, error, refetch } = useHealthDiagnostics();
+  const { data, isLoading, isError, error } = useHealthDiagnostics();
 
   if (isLoading && !data) {
     return (
@@ -32,7 +32,11 @@ export default function HealthDiagnosticsModal() {
     );
   }
 
-  const isPlanRestricted = isError && ((error as any)?.status === 403 || (error as any)?.message?.toLowerCase().includes('plan'));
+  const errorStatus = error && typeof error === 'object' && 'status' in error
+    ? (error as { status?: unknown }).status
+    : undefined;
+  const errorMessage = error instanceof Error ? error.message : '';
+  const isPlanRestricted = isError && (errorStatus === 403 || errorMessage.toLowerCase().includes('plan'));
   const hasData = Boolean(data?.has_data);
   const diagnostics = data?.diagnostics || [];
 

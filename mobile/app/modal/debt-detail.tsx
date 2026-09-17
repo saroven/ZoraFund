@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
@@ -13,17 +12,16 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import {
   X,
-  Scale,
   TrendingDown,
   Trash2,
   CheckCircle2,
   Wallet,
   AlertTriangle,
-  CreditCard,
   Zap,
 } from 'lucide-react-native';
 import { useDebt, useDeleteDebt, useRecordDebtPayment } from '../../src/api/hooks/useDebts';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
+import type { Account } from '../../src/api/client';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
@@ -78,7 +76,7 @@ export default function DebtDetailModal() {
   }
 
   const currentBalance = Number(debt.current_balance ?? 0);
-  const originalBalance = Number((debt as any).total_amount ?? debt.original_balance ?? currentBalance);
+  const originalBalance = Number(debt.total_amount ?? debt.original_balance ?? currentBalance);
   const paidOff = Math.max(0, originalBalance - currentBalance);
   const pctPaid = originalBalance > 0 ? Math.min(100, Math.round((paidOff / originalBalance) * 100)) : 0;
   const isPaidOff = currentBalance <= 0;
@@ -103,7 +101,7 @@ export default function DebtDetailModal() {
       });
     }
     const accountId =
-      paymentAccountId || (debt as any).linked_account_id || (debt as any).account_id || accounts[0]?.id;
+      paymentAccountId || debt.linked_account_id || debt.account_id || accounts[0]?.id;
     if (!accountId) {
       return useToastStore.getState().showToast({
         type: 'warning',
@@ -129,7 +127,7 @@ export default function DebtDetailModal() {
             }${cappedAmount >= currentBalance ? ' Debt Fully Paid Off!' : ''}`,
           });
         },
-        onError: (e: any) =>
+        onError: (e: unknown) =>
           useToastStore.getState().showToast({
             type: 'error',
             title: 'Repayment Failed',
@@ -155,7 +153,7 @@ export default function DebtDetailModal() {
             });
             router.back();
           },
-          onError: (e: any) =>
+          onError: (e: unknown) =>
             useToastStore.getState().showToast({
               type: 'error',
               title: 'Delete Failed',
@@ -301,14 +299,14 @@ export default function DebtDetailModal() {
 
             <Text style={styles.accountLabel}>Pay From Account</Text>
             <View style={styles.accountRow}>
-              {accounts.map((acc: any) => {
-                const fallback = (debt as any).linked_account_id || (debt as any).account_id || accounts[0]?.id;
+              {accounts.map((acc: Account) => {
+                const fallback = debt.linked_account_id || debt.account_id || accounts[0]?.id;
                 const selected = (paymentAccountId || fallback) === acc.id;
                 return (
                   <TouchableOpacity
                     key={acc.id}
                     style={[styles.accountChip, selected && styles.accountChipActive]}
-                    onPress={() => setPaymentAccountId(acc.id)}
+                    onPress={() => setPaymentAccountId(acc.id ?? '')}
                   >
                     <Text style={[styles.accountChipText, selected && styles.accountChipTextActive]}>
                       {(acc.name || '').toUpperCase()}

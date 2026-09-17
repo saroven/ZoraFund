@@ -6,20 +6,14 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   X,
   Calendar,
   Landmark,
-  Check,
   Clock,
   AlertCircle,
-  RefreshCw,
-  Edit2,
-  Trash2,
-  CreditCard,
   Tag,
   Repeat,
   ArrowDownLeft,
@@ -37,6 +31,7 @@ import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
 import { formatDate } from '../../src/utils/dates';
 import { useToastStore } from '../../src/store/toastStore';
+import { getErrorMessage } from '../../src/utils/errorMessage';
 import type { SettlementTransaction } from '../../src/api/client';
 
 export default function SettlementHistoryModal() {
@@ -67,9 +62,9 @@ export default function SettlementHistoryModal() {
       confirmText: "SETTLE NOW",
       isDestructive: false,
       onConfirm: () => {
-        const accountId = (schedule as any)?.account_id || (schedule as any)?.account?.id || undefined;
+        const accountId = schedule?.account_id || schedule?.account?.id || undefined;
         const toAccountId =
-          (schedule as any)?.to_account_id || (schedule as any)?.to_account?.id || undefined;
+          schedule?.to_account_id || schedule?.to_account?.id || undefined;
         return settleMutation.mutate(
           {
             id: recurringId,
@@ -88,11 +83,11 @@ export default function SettlementHistoryModal() {
               });
               refetch();
             },
-            onError: (e: any) => {
+            onError: (e: unknown) => {
               useToastStore.getState().showToast({
                 type: "error",
                 title: "Settlement Failed",
-                message: e.message || "Failed to settle item.",
+                message: getErrorMessage(e, "Failed to settle item."),
               });
             },
           }
@@ -120,11 +115,11 @@ export default function SettlementHistoryModal() {
             });
             refetch();
           },
-          onError: (e: any) => {
+          onError: (e: unknown) => {
             useToastStore.getState().showToast({
               type: "error",
               title: "Update Failed",
-              message: e.message || "Failed to update schedule status.",
+              message: getErrorMessage(e, "Failed to update schedule status."),
             });
           },
         });
@@ -154,11 +149,11 @@ export default function SettlementHistoryModal() {
             });
             router.back();
           },
-          onError: (e: any) => {
+          onError: (e: unknown) => {
             useToastStore.getState().showToast({
               type: "error",
               title: "Delete Failed",
-              message: e.message || "Failed to delete recurring rule.",
+              message: getErrorMessage(e, "Failed to delete recurring rule."),
             });
           },
         });
@@ -199,7 +194,7 @@ export default function SettlementHistoryModal() {
         {isError ? (
           <Card style={styles.errorCard}>
             <AlertCircle size={20} color={colors.danger} />
-            <Text style={styles.errorText}>{(error as any)?.message || 'Failed to load schedule details'}</Text>
+            <Text style={styles.errorText}>{getErrorMessage(error, 'Failed to load schedule details')}</Text>
             <Button title="RETRY" onPress={() => refetch()} variant="secondary" />
           </Card>
         ) : (

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { TrendingUp, BarChart2, PieChart } from 'lucide-react-native';
+import { TrendingUp, BarChart2, PieChart, type LucideIcon } from 'lucide-react-native';
 import { NetWorthChart } from './NetWorthChart';
 import { CashflowComparisonChart } from './CashflowComparisonChart';
 import { CategoryDistributionWidget } from './CategoryDistributionWidget';
@@ -33,7 +33,7 @@ export function AnalyticsSegmentHub({
 }: AnalyticsSegmentHubProps) {
   const [activeTab, setActiveTab] = useState<TabType>('trajectory');
 
-  const tabs: Array<{ id: TabType; label: string; icon: any }> = [
+  const tabs: Array<{ id: TabType; label: string; icon: LucideIcon }> = [
     { id: 'trajectory', label: 'TRAJECTORY', icon: TrendingUp },
     { id: 'cashflow', label: 'CASHFLOW', icon: BarChart2 },
     { id: 'breakdown', label: 'BREAKDOWN', icon: PieChart },

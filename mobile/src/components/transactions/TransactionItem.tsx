@@ -5,6 +5,7 @@ import { ArrowDownLeft, ArrowUpRight, Repeat, Paperclip, Edit2, Trash2 } from 'l
 import type { Transaction } from '../../api/client';
 import { useDeleteTransaction } from '../../api/hooks/useTransactions';
 import { useToastStore } from '../../store/toastStore';
+import { getErrorMessage } from '../../utils/errorMessage';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 import { formatCurrency } from '../../utils/currency';
@@ -83,11 +84,11 @@ export function TransactionItem({
                 message: 'Transaction deleted.',
               });
             },
-            onError: (err: any) => {
+            onError: (err: unknown) => {
               useToastStore.getState().showToast({
                 type: 'error',
                 title: 'Error',
-                message: err.message || 'Could not delete transaction.',
+                message: getErrorMessage(err, 'Could not delete transaction.'),
               });
             },
           });
@@ -109,7 +110,7 @@ export function TransactionItem({
     kind === 'expense' ? ArrowUpRight :
     Repeat;
 
-  const itemCurrency = currency || (transaction as any).currency || (transaction.account as any)?.currency || 'BDT';
+  const itemCurrency = currency || transaction.currency || transaction.account?.currency || 'BDT';
   const rowLabel = `${kind} ${transaction.description || transaction.category?.name || 'transaction'} ${formatCurrency(transaction.amount || 0, itemCurrency)}`;
 
   return (

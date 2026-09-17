@@ -1,7 +1,22 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
-let mmkvInstance: any = null;
+/** Minimal surface used from an optional MMKV instance (dependency not installed). */
+interface MmkvLike {
+  getString(key: string): string | undefined;
+  set(key: string, value: string): void;
+  delete(key: string): void;
+}
+
+let mmkvInstance: MmkvLike | null = null;
+
+/**
+ * Wiring point if `react-native-mmkv` is ever added (see M14 audit).
+ * Exposed so the fast path stays testable without the native module.
+ */
+export function setMmkvInstance(instance: MmkvLike | null): void {
+  mmkvInstance = instance;
+}
 
 // Synchronous / high-performance storage wrapper
 export const mmkvStorage = {

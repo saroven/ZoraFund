@@ -5,14 +5,11 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Alert,
   ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import {
   X,
-  Edit2,
-  Trash2,
   Landmark,
   CreditCard,
   PiggyBank,
@@ -21,6 +18,7 @@ import {
   ShieldAlert,
 } from 'lucide-react-native';
 import { useAccount, useDeleteAccount } from '../../src/api/hooks/useAccounts';
+import type { Account } from '../../src/api/client';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
@@ -30,6 +28,7 @@ import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 import { formatCurrency } from '../../src/utils/currency';
 import { useToastStore } from '../../src/store/toastStore';
+import { getErrorMessage } from '../../src/utils/errorMessage';
 
 export default function AccountDetailModal() {
   const router = useRouter();
@@ -47,7 +46,7 @@ export default function AccountDetailModal() {
     );
   }
 
-  const acc = account as any;
+  const acc: Account = account;
   const balance = Number(acc.balance || 0);
   const isNegative = balance < 0;
   const typeLabel = (acc.type || 'bank').toUpperCase();
@@ -85,11 +84,11 @@ export default function AccountDetailModal() {
             });
             router.back();
           },
-          onError: (err: any) =>
+          onError: (err: unknown) =>
             useToastStore.getState().showToast({
               type: 'error',
               title: 'Delete Failed',
-              message: err.message || 'Failed to delete account.',
+              message: getErrorMessage(err, 'Failed to delete account.'),
             }),
         });
       },

@@ -1,4 +1,5 @@
 import NetInfo from '@react-native-community/netinfo';
+import type { QueryClient } from '@tanstack/react-query';
 import { useToastStore } from '../store/toastStore';
 import { useNetworkStore } from '../store/networkStore';
 import { useOfflineQueueStore } from '../store/offlineQueueStore';
@@ -11,7 +12,7 @@ import { resolveInvalidationQueryKeys } from './invalidation';
 
 export { resolveInvalidationQueryKeys };
 
-export async function flushOutboxQueue(queryClient?: any): Promise<{ processed: number; failed: number }> {
+export async function flushOutboxQueue(queryClient?: QueryClient): Promise<{ processed: number; failed: number }> {
   if (isSyncingWorkerRunning) return { processed: 0, failed: 0 };
   isSyncingWorkerRunning = true;
 
@@ -50,7 +51,7 @@ export async function flushOutboxQueue(queryClient?: any): Promise<{ processed: 
   }
 }
 
-export function initSyncWorker(queryClient?: any): () => void {
+export function initSyncWorker(queryClient?: QueryClient): () => void {
   // 1. Initial attempt to flush queue on app start
   void flushOutboxQueue(queryClient);
 

@@ -102,7 +102,7 @@ export default function BudgetFormModal() {
       },
       {
         onSuccess: () => router.back(),
-        onError: (err: any) => Alert.alert('Error', getErrorMessage(err, 'Failed to save budget.')),
+        onError: (err: unknown) => Alert.alert('Error', getErrorMessage(err, 'Failed to save budget.')),
       }
     );
   };
@@ -126,7 +126,7 @@ export default function BudgetFormModal() {
             });
             router.back();
           },
-          onError: (err: any) =>
+          onError: (err: unknown) =>
             useToastStore.getState().showToast({
               type: 'error',
               title: 'Delete Failed',

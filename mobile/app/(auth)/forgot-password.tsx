@@ -9,12 +9,13 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, KeyRound, Mail, AlertCircle, Eye, EyeOff, Shield, CheckCircle2 } from 'lucide-react-native';
+import { ArrowLeft, KeyRound, AlertCircle, Eye, EyeOff, Shield } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { OtpInput } from '../../src/components/ui/OtpInput';
 import { useForgotPassword, useResetPassword } from '../../src/api/hooks/useAuth';
 import { useToastStore } from '../../src/store/toastStore';
+import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
 import { colors } from '../../src/theme/colors';
 import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
@@ -57,8 +58,8 @@ export default function ForgotPasswordScreen() {
           }
           setStep('reset');
         },
-        onError: (err: any) => {
-          const msg = err.message || 'Could not send reset code.';
+        onError: (err: unknown) => {
+          const msg = getErrorMessage(err, 'Could not send reset code.');
           setGeneralError(msg);
           useToastStore.getState().showToast({
             type: 'error',
@@ -105,15 +106,12 @@ export default function ForgotPasswordScreen() {
             onConfirm: () => router.replace('/(auth)/login'),
           });
         },
-        onError: (err: any) => {
-          if (err.errors) {
-            const mapped: Record<string, string> = {};
-            for (const k in err.errors) {
-              mapped[k] = err.errors[k][0];
-            }
-            setFieldErrors(mapped);
+        onError: (err: unknown) => {
+          const fieldErrors = getFieldErrors(err);
+          if (fieldErrors) {
+            setFieldErrors(fieldErrors);
           }
-          const msg = err.message || 'Invalid verification code or password.';
+          const msg = getErrorMessage(err, 'Invalid verification code or password.');
           setGeneralError(msg);
           useToastStore.getState().showToast({
             type: 'error',

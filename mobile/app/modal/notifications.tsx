@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, Bell, CheckCheck, Trash2, AlertCircle, Info, CheckCircle2, ChevronRight } from 'lucide-react-native';
+import { X, Bell, CheckCheck, Trash2, AlertCircle, CheckCircle2, ChevronRight } from 'lucide-react-native';
 import {
   useNotifications,
   useMarkNotificationRead,
@@ -22,6 +22,7 @@ import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { useToastStore } from '../../src/store/toastStore';
+import { getErrorMessage } from '../../src/utils/errorMessage';
 import { colors } from '../../src/theme/colors';
 import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
@@ -41,18 +42,20 @@ export default function NotificationsModal() {
   const handleMarkAllRead = () => {
     if (unreadCount === 0) return;
     markAllReadMutation.mutate(undefined, {
-      onError: (err: any) =>
+      onError: (err: unknown) =>
         useToastStore.getState().showToast({
           type: 'error',
           title: 'Error',
-          message: err.message || 'Could not mark all as read.',
+          message: getErrorMessage(err, 'Could not mark all as read.'),
         }),
     });
   };
 
   // Deep-link targets for payable-backed reminders. Returns null when the
   // notification carries no payable reference (plain alerts stay in place).
-  const deepLinkFor = (item: InAppNotification): { pathname: string; params: { id: string } } | null => {
+  const deepLinkFor = (
+    item: InAppNotification
+  ): { pathname: '/modal/settlement-history' | '/modal/debt-detail'; params: { id: string } } | null => {
     const payableType = item.data?.payable_type;
     const payableId = item.data?.payable_id;
     if (!payableType || payableId == null || String(payableId) === '') return null;
@@ -71,17 +74,17 @@ export default function NotificationsModal() {
     }
     const target = deepLinkFor(item);
     if (target) {
-      router.push(target as any);
+      router.push(target);
     }
   };
 
   const handleDelete = (id: string) => {
     deleteMutation.mutate(id, {
-      onError: (err: any) =>
+      onError: (err: unknown) =>
         useToastStore.getState().showToast({
           type: 'error',
           title: 'Error',
-          message: err.message || 'Could not delete notification.',
+          message: getErrorMessage(err, 'Could not delete notification.'),
         }),
     });
   };

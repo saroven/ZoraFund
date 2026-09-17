@@ -1,7 +1,7 @@
 import React from "react";
 import {
   View, Text, FlatList, StyleSheet, Platform,
-  TouchableOpacity, Alert, RefreshControl, ActivityIndicator,
+  TouchableOpacity, RefreshControl, ActivityIndicator,
 } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
@@ -17,6 +17,7 @@ import { typography } from "../../src/theme/typography";
 import { TAB_SCROLL_PADDING_BOTTOM } from "../../src/theme/layout";
 import { formatCurrency } from "../../src/utils/currency";
 import { useToastStore } from "../../src/store/toastStore";
+import { getErrorMessage } from "../../src/utils/errorMessage";
 import type { Debt } from "../../src/api/client";
 
 export default function DebtsScreen() {
@@ -47,11 +48,11 @@ export default function DebtsScreen() {
               message: `"${debt.name || 'Debt'}" was deleted.`,
             });
           },
-          onError: (e: any) =>
+          onError: (e: unknown) =>
             useToastStore.getState().showToast({
               type: "error",
               title: "Delete Failed",
-              message: e.message || "Failed to delete debt.",
+              message: getErrorMessage(e, "Failed to delete debt."),
             }),
         }),
     });

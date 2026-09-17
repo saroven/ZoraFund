@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { appendReceiptToFormData } from '../utils/receiptPicker';
 import { generateUuid } from '../utils/uuid';
-import type { paths, components } from './schema';
+import type { components } from './schema';
 
 /**
  * Auth integration without an import cycle.
@@ -41,12 +41,40 @@ export function setUnauthorizedHandler(fn: UnauthorizedHandler): void {
 }
 
 export type Schemas = components['schemas'];
-export type Account = Schemas['AccountResource'];
-export type Transaction = Schemas['TransactionResource'];
+/**
+ * Backend fields served by the API but missing from the generated OpenAPI
+ * schema. Documented here (instead of `as any` at call sites) until the
+ * schema regenerates.
+ */
+export type Account = Schemas['AccountResource'] & {
+  institution_name?: string | null;
+};
+export type Transaction = Omit<Schemas['TransactionResource'], 'type' | 'account'> & {
+  // The API serves display/superset values (e.g. `income`, FK ids) beyond
+  // the generated schema. Documented here instead of `as any` at call sites.
+  type?: string;
+  currency?: string | null;
+  account_id?: string | null;
+  to_account_id?: string | null;
+  category_id?: string | null;
+  account?: { id?: string; name?: string; type?: string; currency?: string | null } | null;
+  to_account?: { id?: string; name?: string; type?: string } | null;
+};
 export type Category = Schemas['CategoryResource'];
 export type Budget = Schemas['BudgetResource'];
-export type Debt = Schemas['DebtResource'];
-export type Goal = Schemas['GoalResource'];
+export type Debt = Schemas['DebtResource'] & {
+  lender_name?: string | null;
+  balance?: number | null;
+  currency?: string | null;
+  linked_account_id?: string | null;
+  account_id?: string | null;
+  account?: { id?: string; name?: string; currency?: string | null } | null;
+};
+export type Goal = Schemas['GoalResource'] & {
+  description?: string | null;
+  currency?: string | null;
+  account?: { id?: string; name?: string; currency?: string | null } | null;
+};
 export type Recurring = Schemas['RecurringResource'] & {
   name?: string;
   type?: string;
@@ -62,6 +90,11 @@ export type Recurring = Schemas['RecurringResource'] & {
   // Present once the backend schema regenerates; kept here until then.
   channels?: string[] | null;
   to_account_id?: string | null;
+  to_account?: { id?: string; name?: string } | null;
+  account_id?: string | null;
+  category_id?: string | null;
+  billing_day?: number | null;
+  total_cycles?: number | null;
   account?: { id?: string; name?: string; type?: string } | null;
   cycles_completed?: number;
 };
@@ -166,6 +199,11 @@ export interface SettlementSchedule {
   last_paid_date: string | null;
   next_due_date: string | null;
   status: string;
+  // Served by the API on schedule payloads; absent from the generated schema.
+  account_id?: string | null;
+  to_account_id?: string | null;
+  account?: { id?: string; name?: string } | null;
+  to_account?: { id?: string; name?: string } | null;
 }
 
 export interface SettlementHistoryData {
@@ -191,7 +229,7 @@ export interface HealthDiagnosticsResponse {
 export interface InAppNotification {
   id: string;
   type: string;
-  data: Record<string, any>;
+  data: Record<string, string | number | boolean | null>;
   read_at: string | null;
   created_at: string;
 }
@@ -243,7 +281,7 @@ export interface FinancialInsight {
   type: 'savings' | 'spending' | 'debt' | 'budget' | 'goal' | 'investment' | 'general';
   severity: 'critical' | 'warning' | 'info';
   is_read: boolean;
-  data?: Record<string, any>;
+  data?: Record<string, string | number | boolean | null>;
   created_at: string;
   updated_at?: string;
 }
@@ -269,6 +307,14 @@ export interface InsightsResponse {
  * - Production: EXPO_PUBLIC_API_URL
  */
 import { getApiBaseUrl } from '../config/env';
+
+/** Query-string params accepted by list endpoints. */
+export type QueryParams = Record<string, string | number | boolean>;
+
+function toQueryString(params: QueryParams): string {
+  const entries = Object.entries(params).map(([key, value]): [string, string] => [key, String(value)]);
+  return new URLSearchParams(entries).toString();
+}
 
 export class ZoraFundApiClient {
   private baseUrl: string;
@@ -528,8 +574,8 @@ export class ZoraFundApiClient {
   // Transactions & Categories
   // ============================================================================
 
-  getTransactions(params?: Record<string, string | number>) {
-    const query = params ? `?${new URLSearchParams(params as any).toString()}` : '';
+  getTransactions(params?: QueryParams) {
+    const query = params ? `?${toQueryString(params)}` : '';
     return this.request<Schemas['TransactionPaginatedResponse']>(`/api/v1/transactions${query}`);
   }
 
@@ -537,8 +583,8 @@ export class ZoraFundApiClient {
     return this.request<Schemas['TransactionSingleResponse']>(`/api/v1/transactions/${transactionId}`);
   }
 
-  getTransactionSummary(params?: Record<string, string | number>) {
-    const query = params ? `?${new URLSearchParams(params as any).toString()}` : '';
+  getTransactionSummary(params?: QueryParams) {
+    const query = params ? `?${toQueryString(params)}` : '';
     return this.request<Schemas['TransactionSummaryResponse']>(`/api/v1/transactions/summary${query}`);
   }
 
@@ -601,7 +647,7 @@ export class ZoraFundApiClient {
   }
 
   createCategory(payload: { name: string; type: string; color?: string; icon?: string }) {
-    return this.request<Schemas['CategoryListResponse']>('/api/v1/categories', {
+    return this.request<Schemas['CategorySingleResponse']>('/api/v1/categories', {
       method: 'POST',
       body: JSON.stringify(payload),
     });

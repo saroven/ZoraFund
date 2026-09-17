@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { X, Sparkles, CheckCheck, Trash2, AlertTriangle, AlertCircle, Info } from 'lucide-react-native';
@@ -26,6 +25,7 @@ import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 import { formatDate } from '../../src/utils/dates';
 import { useToastStore } from '../../src/store/toastStore';
+import { getErrorMessage } from '../../src/utils/errorMessage';
 
 export default function InsightsModal() {
   const router = useRouter();
@@ -56,11 +56,11 @@ export default function InsightsModal() {
           message: 'All insights marked as read.',
         });
       },
-      onError: (err: any) =>
+      onError: (err: unknown) =>
         useToastStore.getState().showToast({
           type: 'error',
           title: 'Update Failed',
-          message: err.message || 'Could not mark insights as read.',
+          message: getErrorMessage(err, 'Could not mark insights as read.'),
         }),
     });
   };
@@ -73,11 +73,11 @@ export default function InsightsModal() {
 
   const handleDelete = (id: string) => {
     deleteMutation.mutate(id, {
-      onError: (err: any) =>
+      onError: (err: unknown) =>
         useToastStore.getState().showToast({
           type: 'error',
           title: 'Dismiss Failed',
-          message: err.message || 'Could not dismiss insight.',
+          message: getErrorMessage(err, 'Could not dismiss insight.'),
         }),
     });
   };

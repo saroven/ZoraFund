@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime, formatRelativeTime } from './dates';
+import { formatDate, formatRelativeTime } from './dates';
 
 describe('Date & Time Utilities', () => {
   describe('formatDate', () => {

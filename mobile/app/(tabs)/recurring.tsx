@@ -5,7 +5,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from "expo-router";
-import { Plus, RefreshCw, Clock, Flame, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react-native";
+import { Plus, Clock, Flame, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react-native";
 import { useRecurringData, useDeleteRecurring, useSettleRecurring, useRecurringAudit, usePauseStaleRecurring } from "../../src/api/hooks/useRecurring";
 import { RecurringItem } from "../../src/components/recurring/RecurringItem";
 import { OfflineBanner } from "../../src/components/common/OfflineBanner";
@@ -17,6 +17,7 @@ import { typography } from "../../src/theme/typography";
 import { TAB_SCROLL_PADDING_BOTTOM } from "../../src/theme/layout";
 import { formatCurrency } from "../../src/utils/currency";
 import { useToastStore } from "../../src/store/toastStore";
+import { getErrorMessage } from "../../src/utils/errorMessage";
 import type { Recurring } from "../../src/api/client";
 
 const MULTIPLIERS: Record<string, number> = {
@@ -63,11 +64,11 @@ export default function RecurringScreen() {
               message: `Paused ${count} dormant subscription(s).`,
             });
           },
-          onError: (e: any) => {
+          onError: (e: unknown) => {
             useToastStore.getState().showToast({
               type: "error",
               title: "Error",
-              message: e.message || "Failed to pause stale subscriptions.",
+              message: getErrorMessage(e, "Failed to pause stale subscriptions."),
             });
           },
         });
@@ -116,11 +117,11 @@ export default function RecurringScreen() {
               message: `"${item.name || 'Rule'}" was removed.`,
             });
           },
-          onError: (e: any) =>
+          onError: (e: unknown) =>
             useToastStore.getState().showToast({
               type: "error",
               title: "Delete Failed",
-              message: e.message || "Failed to delete recurring rule.",
+              message: getErrorMessage(e, "Failed to delete recurring rule."),
             }),
         }),
     });
@@ -157,11 +158,11 @@ export default function RecurringScreen() {
                 title: "Settlement Recorded",
                 message: "Settlement recorded successfully.",
               }),
-            onError: (e: any) =>
+            onError: (e: unknown) =>
               useToastStore.getState().showToast({
                 type: "error",
                 title: "Error",
-                message: e.message || "Failed to settle item.",
+                message: getErrorMessage(e, "Failed to settle item."),
               }),
           }
         );

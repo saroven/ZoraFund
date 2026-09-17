@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X, Trash2 } from "lucide-react-native";
 import { useCreateDebt, useUpdateDebt, useDeleteDebt, useDebts } from "../../src/api/hooks/useDebts";
 import { useAccounts } from "../../src/api/hooks/useAccounts";
+import type { Account, Schemas } from "../../src/api/client";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { DatePicker } from "../../src/components/ui/DatePicker";
@@ -43,50 +44,50 @@ export default function DebtFormModal() {
   const existing = debts.find((d) => d.id === id);
 
   const [name, setName] = useState(existing?.name ?? "");
-  const [type, setType] = useState<string>((existing as any)?.type ?? "credit_card");
-  const [lenderName, setLenderName] = useState((existing as any)?.lender_name ?? "");
-  const [totalAmount, setTotalAmount] = useState(String((existing as any)?.total_amount ?? existing?.original_balance ?? ""));
-  const [currentBalance, setCurrentBalance] = useState(String((existing as any)?.current_balance ?? existing?.original_balance ?? (existing as any)?.balance ?? ""));
+  const [type, setType] = useState<string>(existing?.type ?? "credit_card");
+  const [lenderName, setLenderName] = useState(existing?.lender_name ?? "");
+  const [totalAmount, setTotalAmount] = useState(String(existing?.total_amount ?? existing?.original_balance ?? ""));
+  const [currentBalance, setCurrentBalance] = useState(String(existing?.current_balance ?? existing?.original_balance ?? existing?.balance ?? ""));
   const [interestRate, setInterestRate] = useState(String(existing?.interest_rate ?? ""));
   const [minimumPayment, setMinimumPayment] = useState(String(existing?.minimum_payment ?? ""));
   const [nextPaymentDate, setNextPaymentDate] = useState(
-    ((existing as any)?.next_payment_date ?? "") as string
+    (existing?.next_payment_date ?? "") as string
   );
-  const [startDate, setStartDate] = useState(((existing as any)?.start_date ?? "") as string);
-  const [tenureMonths, setTenureMonths] = useState(String((existing as any)?.tenure_months ?? ""));
-  const [status, setStatus] = useState<string>((existing as any)?.status ?? "active");
-  const [notes, setNotes] = useState((existing as any)?.notes ?? "");
+  const [startDate, setStartDate] = useState((existing?.start_date ?? "") as string);
+  const [tenureMonths, setTenureMonths] = useState(String(existing?.tenure_months ?? ""));
+  const [status, setStatus] = useState<string>(existing?.status ?? "active");
+  const [notes, setNotes] = useState(existing?.notes ?? "");
   const [accountId, setAccountId] = useState(
-    ((existing as any)?.linked_account_id ?? (existing as any)?.account_id ?? "") as string
+    (existing?.linked_account_id ?? existing?.account_id ?? "") as string
   );
   const [errors, setErrors] = useState<{ name?: string; currentBalance?: string }>({});
 
   useEffect(() => {
     if (existing) {
       setName(existing.name ?? "");
-      if ((existing as any).type) setType((existing as any).type);
-      if ((existing as any).lender_name != null) setLenderName((existing as any).lender_name);
-      if ((existing as any).total_amount != null || existing.original_balance != null) {
-        setTotalAmount(String((existing as any).total_amount ?? existing.original_balance ?? ""));
+      if (existing.type) setType(existing.type);
+      if (existing.lender_name != null) setLenderName(existing.lender_name);
+      if (existing.total_amount != null || existing.original_balance != null) {
+        setTotalAmount(String(existing.total_amount ?? existing.original_balance ?? ""));
       }
-      if ((existing as any).current_balance != null || existing.original_balance != null) {
-        setCurrentBalance(String((existing as any).current_balance ?? existing.original_balance ?? ""));
+      if (existing.current_balance != null || existing.original_balance != null) {
+        setCurrentBalance(String(existing.current_balance ?? existing.original_balance ?? ""));
       }
       if (existing.interest_rate != null) setInterestRate(String(existing.interest_rate));
       if (existing.minimum_payment != null) setMinimumPayment(String(existing.minimum_payment));
-      if ((existing as any).next_payment_date) setNextPaymentDate(String((existing as any).next_payment_date));
-      if ((existing as any).start_date) setStartDate(String((existing as any).start_date));
-      if ((existing as any).tenure_months != null) setTenureMonths(String((existing as any).tenure_months));
-      if ((existing as any).status) setStatus((existing as any).status);
-      if ((existing as any).notes != null) setNotes((existing as any).notes);
-      if ((existing as any).linked_account_id || (existing as any).account_id) {
-        setAccountId(String((existing as any).linked_account_id ?? (existing as any).account_id));
+      if (existing.next_payment_date) setNextPaymentDate(String(existing.next_payment_date));
+      if (existing.start_date) setStartDate(String(existing.start_date));
+      if (existing.tenure_months != null) setTenureMonths(String(existing.tenure_months));
+      if (existing.status) setStatus(existing.status);
+      if (existing.notes != null) setNotes(existing.notes);
+      if (existing.linked_account_id || existing.account_id) {
+        setAccountId(String(existing.linked_account_id ?? existing.account_id));
       }
     }
   }, [existing]);
 
   const { data: accountsData } = useAccounts();
-  const accounts = Array.isArray((accountsData as any)?.accounts) ? (accountsData as any).accounts : [];
+  const accounts = accountsData?.accounts ?? [];
 
   const createMutation = useCreateDebt();
   const updateMutation = useUpdateDebt();
@@ -107,9 +108,9 @@ export default function DebtFormModal() {
     if (isPending) return;
     if (!validate()) return;
 
-    const basePayload: any = {
+    const basePayload: Schemas['StoreDebtRequest'] = {
       name: name.trim(),
-      type,
+      type: type as Schemas['StoreDebtRequest']['type'],
       lender_name: lenderName.trim() || undefined,
       total_amount: totalAmount ? Number(totalAmount) : Number(currentBalance),
       interest_rate: interestRate ? Number(interestRate) : 0,
@@ -124,10 +125,10 @@ export default function DebtFormModal() {
       // current_balance + account_id are create-only / ledger-owned: never send on update
       // (mirrors web Debts/Index.tsx editPayload stripping + UpdateDebtRequest rules).
       updateMutation.mutate(
-        { id, payload: { ...basePayload, status } },
+        { id, payload: { ...basePayload, status } as Schemas['UpdateDebtRequest'] },
         {
           onSuccess: () => router.back(),
-          onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to update debt.")),
+          onError: (e: unknown) => Alert.alert("Error", getErrorMessage(e, "Failed to update debt.")),
         }
       );
     } else {
@@ -136,10 +137,10 @@ export default function DebtFormModal() {
           ...basePayload,
           current_balance: Number(currentBalance),
           account_id: accountId || undefined,
-        },
+        } as Schemas['StoreDebtRequest'],
         {
           onSuccess: () => router.back(),
-          onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to add debt.")),
+          onError: (e: unknown) => Alert.alert("Error", getErrorMessage(e, "Failed to add debt.")),
         }
       );
     }
@@ -162,7 +163,7 @@ export default function DebtFormModal() {
             });
             router.back();
           },
-          onError: (e: any) =>
+          onError: (e: unknown) =>
             useToastStore.getState().showToast({
               type: "error",
               title: "Delete Failed",
@@ -340,11 +341,11 @@ export default function DebtFormModal() {
                   DO NOT CREDIT
                 </Text>
               </TouchableOpacity>
-              {accounts.map((acc: any) => (
+              {accounts.map((acc: Account) => (
                 <TouchableOpacity
                   key={acc.id}
                   style={[styles.chip, accountId === acc.id && styles.chipActive]}
-                  onPress={() => setAccountId(acc.id)}
+                  onPress={() => setAccountId(acc.id ?? '')}
                 >
                   <Text style={[styles.chipText, accountId === acc.id && styles.chipTextActive]}>
                     {(acc.name || '').toUpperCase()}

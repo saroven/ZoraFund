@@ -25,7 +25,7 @@ const webQueue: OutboxItem[] = [];
 export function enqueueMutation(params: {
   endpoint: string;
   method?: string;
-  payload: Record<string, any>;
+  payload: Record<string, unknown>;
   clientTxId?: string;
   idempotencyKey?: string;
 }): OutboxItem {

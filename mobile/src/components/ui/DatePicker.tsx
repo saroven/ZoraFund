@@ -6,8 +6,10 @@ import {
   StyleSheet,
   Platform,
   Modal,
+  type StyleProp,
+  type ViewStyle,
 } from 'react-native';
-import CalendarPicker from '@react-native-community/datetimepicker';
+import CalendarPicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Calendar as CalendarIcon, ChevronDown, X } from 'lucide-react-native';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
@@ -23,7 +25,7 @@ interface DatePickerProps {
   maximumDate?: Date;
   disabled?: boolean;
   allowClear?: boolean;
-  containerStyle?: any;
+  containerStyle?: StyleProp<ViewStyle>;
 }
 
 // Timezone-safe YYYY-MM-DD helper functions
@@ -71,7 +73,7 @@ export function DatePicker({
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
   const yesterdayYMD = toYMD(yesterdayDate);
 
-  const handleDateChange = (event: any, selectedDate?: Date) => {
+  const handleDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
     if (Platform.OS === 'android') {
       setShowNativePicker(false);
       setIsFocused(false);
@@ -197,7 +199,7 @@ export function DatePicker({
               colorScheme: 'dark',
               padding: 0,
               margin: 0,
-            } as any}
+            } as React.CSSProperties}
           />
           {allowClear && value && !disabled ? (
             <TouchableOpacity onPress={() => onChange('')} style={styles.clearBtn} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>

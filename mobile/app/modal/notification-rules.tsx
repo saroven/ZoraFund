@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   Switch,
-  Alert,
   ActivityIndicator,
   RefreshControl,
   Platform,
@@ -23,16 +22,18 @@ import {
   Smartphone,
   Send,
   RefreshCw,
+  type LucideIcon,
 } from 'lucide-react-native';
 import {
   useNotificationRules,
   useUpdateNotificationRules,
   useTestPushNotification,
 } from '../../src/api/hooks/useNotifications';
-import { NotificationRule } from '../../src/api/client';
+import { NotificationRule, type Schemas } from '../../src/api/client';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { requestWebNotificationPermission, triggerBrowserNotification } from '../../src/utils/notifications';
 import { useToastStore } from '../../src/store/toastStore';
+import { getErrorMessage } from '../../src/utils/errorMessage';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
@@ -40,7 +41,7 @@ interface RuleMeta {
   type: string;
   label: string;
   description: string;
-  icon: any;
+  icon: LucideIcon;
   tint: string;
   defaultDays: number[];
   defaultChannels: string[];
@@ -186,9 +187,13 @@ export default function NotificationRulesModal() {
     }
 
     testPushMutation.mutate(undefined, {
-      onSuccess: (res: any) => {
-        const delivered = res?.data?.delivered ?? res?.delivered ?? 1;
-        const registered = res?.data?.registered_devices ?? 1;
+      onSuccess: (res: Schemas['BaseApiResponse']) => {
+        const payload =
+          res?.data && typeof res.data === 'object' && !Array.isArray(res.data)
+            ? (res.data as { delivered?: unknown; registered_devices?: unknown })
+            : undefined;
+        const delivered = Number(payload?.delivered ?? 1);
+        const registered = Number(payload?.registered_devices ?? 1);
 
         triggerBrowserNotification(
           'Test Notification Alert',
@@ -201,11 +206,11 @@ export default function NotificationRulesModal() {
           message: `Test delivered to ${Math.max(delivered, registered, 1)} device(s). Check notification tray.`,
         });
       },
-      onError: (err: any) => {
+      onError: (err: unknown) => {
         useToastStore.getState().showToast({
           type: 'error',
           title: 'Push Test Failed',
-          message: err.message || 'Could not dispatch test push notification.',
+          message: getErrorMessage(err, 'Could not dispatch test push notification.'),
         });
       },
     });

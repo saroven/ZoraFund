@@ -8,7 +8,7 @@ import { X, Trash2, Bell } from "lucide-react-native";
 import { useCreateRecurring, useUpdateRecurring, useDeleteRecurring, useRecurring } from "../../src/api/hooks/useRecurring";
 import { useAccounts } from "../../src/api/hooks/useAccounts";
 import { useCategories } from "../../src/api/hooks/useTransactions";
-import { Account, Category, Recurring } from "../../src/api/client";
+import { Account, Category, type Schemas } from "../../src/api/client";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { formatCurrency } from "../../src/utils/currency";
 import { Input } from "../../src/components/ui/Input";
@@ -59,20 +59,20 @@ export default function RecurringFormModal() {
   const [endDate, setEndDate] = useState(
     existing?.end_date ? existing.end_date.split('T')[0] : ""
   );
-  const [reminderDays, setReminderDays] = useState(String((existing as any)?.reminder_days ?? "3"));
-  const [billingDay, setBillingDay] = useState(String((existing as any)?.billing_day ?? ""));
-  const [totalCycles, setTotalCycles] = useState(String((existing as any)?.total_cycles ?? ""));
-  const [autoRecord, setAutoRecord] = useState((existing as any)?.auto_record ?? false);
-  const [accountId, setAccountId] = useState((existing as any)?.account_id ?? existing?.account?.id ?? accounts[0]?.id ?? "");
-  const [toAccountId, setToAccountId] = useState((existing as any)?.to_account_id ?? "");
-  const [categoryId, setCategoryId] = useState((existing as any)?.category_id ?? existing?.category?.id ?? "");
+  const [reminderDays, setReminderDays] = useState(String(existing?.reminder_days ?? "3"));
+  const [billingDay, setBillingDay] = useState(String(existing?.billing_day ?? ""));
+  const [totalCycles, setTotalCycles] = useState(String(existing?.total_cycles ?? ""));
+  const [autoRecord, setAutoRecord] = useState(existing?.auto_record ?? false);
+  const [accountId, setAccountId] = useState(existing?.account_id ?? existing?.account?.id ?? accounts[0]?.id ?? "");
+  const [toAccountId, setToAccountId] = useState(existing?.to_account_id ?? "");
+  const [categoryId, setCategoryId] = useState(existing?.category_id ?? existing?.category?.id ?? "");
   // NULL channels = inherit the global bill_due rule. Tapping a chip
   // materializes the current effective set into a per-bill override.
   const [useGlobalChannels, setUseGlobalChannels] = useState(
-    (existing as any)?.channels == null
+    existing?.channels == null
   );
   const [channels, setChannels] = useState<string[]>(
-    Array.isArray((existing as any)?.channels) ? (existing as any).channels : [...DEFAULT_CHANNELS]
+    Array.isArray(existing?.channels) ? existing.channels : [...DEFAULT_CHANNELS]
   );
 
   // `existing` resolves async from useRecurring() — the useState initializers
@@ -90,16 +90,16 @@ export default function RecurringFormModal() {
     setFrequency((existing.frequency === 'fortnightly' ? 'biweekly' : existing.frequency) ?? "monthly");
     setNextDueDate(existing.next_due_date ? existing.next_due_date.split('T')[0] : new Date().toISOString().split('T')[0]);
     setEndDate(existing.end_date ? existing.end_date.split('T')[0] : "");
-    setReminderDays(String((existing as any)?.reminder_days ?? "3"));
-    setBillingDay(String((existing as any)?.billing_day ?? ""));
-    setTotalCycles(String((existing as any)?.total_cycles ?? ""));
-    setAutoRecord((existing as any)?.auto_record ?? false);
-    setAccountId((existing as any)?.account_id ?? existing?.account?.id ?? "");
-    setToAccountId((existing as any)?.to_account_id ?? "");
-    setCategoryId((existing as any)?.category_id ?? existing?.category?.id ?? "");
-    setUseGlobalChannels((existing as any)?.channels == null);
+    setReminderDays(String(existing?.reminder_days ?? "3"));
+    setBillingDay(String(existing?.billing_day ?? ""));
+    setTotalCycles(String(existing?.total_cycles ?? ""));
+    setAutoRecord(existing?.auto_record ?? false);
+    setAccountId(existing?.account_id ?? existing?.account?.id ?? "");
+    setToAccountId(existing?.to_account_id ?? "");
+    setCategoryId(existing?.category_id ?? existing?.category?.id ?? "");
+    setUseGlobalChannels(existing?.channels == null);
     setChannels(
-      Array.isArray((existing as any)?.channels) ? [...(existing as any).channels] : [...DEFAULT_CHANNELS]
+      Array.isArray(existing?.channels) ? [...existing.channels] : [...DEFAULT_CHANNELS]
     );
   }, [isEdit, existing]);
 
@@ -135,9 +135,9 @@ export default function RecurringFormModal() {
 
   const accountSubtext = (acc: Account) => {
     const provider =
-      (acc as any)?.institution_name || (acc as any)?.provider || acc?.type?.toUpperCase() || 'ACCOUNT';
-    const bal = Number((acc as any)?.balance);
-    return Number.isFinite(bal) && (acc as any)?.balance != null
+      acc?.institution_name || acc?.provider || acc?.type?.toUpperCase() || 'ACCOUNT';
+    const bal = Number(acc?.balance);
+    return Number.isFinite(bal) && acc?.balance != null
       ? `${provider} • Balance: ${formatCurrency(bal, acc?.currency || 'BDT')}`
       : provider;
   };
@@ -187,13 +187,18 @@ export default function RecurringFormModal() {
     const selectedAccId = accountId || accounts[0]?.id;
     const selectedCatId = type !== 'transfer' ? (categoryId || filteredCategories[0]?.id) : undefined;
 
-    const payload: any = {
+    const payload: Schemas['StoreRecurringRequest'] & {
+      title?: string;
+      description?: string;
+      channels?: string[] | null;
+      auto_record?: boolean;
+    } = {
       name: name.trim(),
       title: name.trim(),
       description: description.trim() || undefined,
-      type,
+      type: type as Schemas['StoreRecurringRequest']['type'],
       amount: Number(amount),
-      frequency: frequency === 'biweekly' ? 'fortnightly' : frequency,
+      frequency: (frequency === 'biweekly' ? 'fortnightly' : frequency) as Schemas['StoreRecurringRequest']['frequency'],
       billing_day: billingDay ? Number(billingDay) : undefined,
       next_due_date: nextDueDate,
       end_date: endDate.trim() || undefined,
@@ -203,7 +208,7 @@ export default function RecurringFormModal() {
       // by JSON serialization and would leave the old value in place).
       channels: useGlobalChannels ? null : channels,
       auto_record: autoRecord,
-      account_id: selectedAccId || undefined,
+      account_id: selectedAccId || '',
       to_account_id: type === 'transfer' ? (toAccountId || undefined) : undefined,
       category_id: selectedCatId || undefined,
     };
@@ -213,13 +218,13 @@ export default function RecurringFormModal() {
         { id, payload },
         {
           onSuccess: () => router.back(),
-          onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to update recurring rule.")),
+          onError: (e: unknown) => Alert.alert("Error", getErrorMessage(e, "Failed to update recurring rule.")),
         }
       );
     } else {
       createMutation.mutate(payload, {
         onSuccess: () => router.back(),
-        onError: (e: any) => Alert.alert("Error", getErrorMessage(e, "Failed to create recurring rule.")),
+        onError: (e: unknown) => Alert.alert("Error", getErrorMessage(e, "Failed to create recurring rule.")),
       });
     }
   };
@@ -241,7 +246,7 @@ export default function RecurringFormModal() {
             });
             router.back();
           },
-          onError: (e: any) =>
+          onError: (e: unknown) =>
             useToastStore.getState().showToast({
               type: "error",
               title: "Delete Failed",

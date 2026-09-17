@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
-import { LayoutDashboard, Wallet, Receipt, PieChart, Menu, Plus } from 'lucide-react-native';
+import { LayoutDashboard, Wallet, Receipt, PieChart, Menu, Plus, type LucideIcon } from 'lucide-react-native';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
 
@@ -16,7 +16,7 @@ function TabBarButton({
   onPress,
 }: {
   label: string;
-  icon: React.ComponentType<{ size: number; color: string; strokeWidth?: number }>;
+  icon: LucideIcon;
   focused: boolean;
   onPress: () => void;
 }) {
@@ -67,7 +67,7 @@ export default function TabsLayout() {
                   .map((route, i) => {
                     const realIndex = routes.findIndex((r) => r.name === route.name);
                     const focused = realIndex === index;
-                    const icons: Record<string, React.ComponentType<any>> = {
+                    const icons: Record<string, LucideIcon> = {
                       index: LayoutDashboard,
                       accounts: Wallet,
                       transactions: Receipt,

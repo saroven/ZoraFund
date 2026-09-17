@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
@@ -22,6 +21,7 @@ import {
 } from 'lucide-react-native';
 import { useGoal, useDeleteGoal, useDepositGoal } from '../../src/api/hooks/useGoals';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
+import type { Account } from '../../src/api/client';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
@@ -80,12 +80,12 @@ export default function GoalDetailModal() {
   const target = Number(goal.target_amount ?? 1);
   const remaining = Math.max(0, target - current);
   const percentage = Math.min(100, Math.round((current / target) * 100));
-  const isCompleted = percentage >= 100 || (goal as any).status === 'completed';
+  const isCompleted = percentage >= 100 || goal.status === 'completed';
 
-  const title = (goal as any).name ?? 'Savings Goal';
-  const description = (goal as any).description;
-  const priority = ((goal as any).priority as string) || 'medium';
-  const status = ((goal as any).status as string) || (isCompleted ? 'completed' : 'active');
+  const title = goal.name ?? 'Savings Goal';
+  const description = goal.description;
+  const priority = goal.priority || 'medium';
+  const status = goal.status || (isCompleted ? 'completed' : 'active');
 
   const priorityColor =
     priority === 'high' ? colors.danger : priority === 'medium' ? colors.warning : colors.primary;
@@ -141,7 +141,7 @@ export default function GoalDetailModal() {
             }${cappedAmount >= remaining ? ' Goal Achieved!' : ''}`,
           });
         },
-        onError: (e: any) =>
+        onError: (e: unknown) =>
           useToastStore.getState().showToast({
             type: 'error',
             title: 'Deposit Failed',
@@ -167,7 +167,7 @@ export default function GoalDetailModal() {
             });
             router.back();
           },
-          onError: (e: any) =>
+          onError: (e: unknown) =>
             useToastStore.getState().showToast({
               type: 'error',
               title: 'Delete Failed',
@@ -317,13 +317,13 @@ export default function GoalDetailModal() {
 
             <Text style={styles.accountLabel}>Funding Account</Text>
             <View style={styles.accountRow}>
-              {accounts.map((acc: any) => {
+              {accounts.map((acc: Account) => {
                 const selected = (depositAccountId || accounts[0]?.id) === acc.id;
                 return (
                   <TouchableOpacity
                     key={acc.id}
                     style={[styles.accountChip, selected && styles.accountChipActive]}
-                    onPress={() => setDepositAccountId(acc.id)}
+                    onPress={() => setDepositAccountId(acc.id ?? '')}
                   >
                     <Text style={[styles.accountChipText, selected && styles.accountChipTextActive]}>
                       {(acc.name || '').toUpperCase()}

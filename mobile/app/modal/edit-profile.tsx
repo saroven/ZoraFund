@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "lucide-react-native";
 import { useUpdateProfile, useProfile } from "../../src/api/hooks/useProfile";
 import { getErrorMessage } from "../../src/utils/errorMessage";
-import { useAuthStore } from "../../src/store/authStore";
+import { useAuthStore, type User } from "../../src/store/authStore";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
@@ -23,18 +23,18 @@ export default function EditProfileModal() {
   const insets = useSafeAreaInsets();
   const userFromStore = useAuthStore((s) => s.user);
   const { data: liveProfile } = useProfile();
-  const user = liveProfile || userFromStore;
+  const user: User | null = liveProfile || userFromStore;
   const updateMutation = useUpdateProfile();
 
   const [name, setName] = useState(user?.name ?? "");
-  const [currency, setCurrency] = useState((user as any)?.currency ?? "BDT");
+  const [currency, setCurrency] = useState(user?.currency ?? "BDT");
 
   React.useEffect(() => {
     if (user) {
       if (user.name) setName(user.name);
-      if ((user as any).currency) setCurrency((user as any).currency);
+      if (user.currency) setCurrency(user.currency);
     }
-  }, [user?.name, (user as any)?.currency]);
+  }, [user?.name, user?.currency]);
 
   const handleSubmit = () => {
     if (!name.trim()) {
@@ -55,7 +55,7 @@ export default function EditProfileModal() {
           });
           router.back();
         },
-        onError: (e: any) =>
+        onError: (e: unknown) =>
           useToastStore.getState().showToast({
             type: "error",
             title: "Update Failed",
@@ -114,7 +114,7 @@ export default function EditProfileModal() {
         <View style={styles.readonlyField}>
           <Text style={styles.readonlyLabel}>Plan</Text>
           <Text style={styles.readonlyValue}>
-            {((user as any)?.subscription?.plan ?? (user as any)?.subscription?.slug ?? (user as any)?.tier ?? "FREE").toUpperCase()}
+            {(user?.subscription?.plan ?? user?.subscription?.slug ?? user?.tier ?? "FREE").toUpperCase()}
           </Text>
         </View>
 

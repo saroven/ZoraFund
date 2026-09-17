@@ -10,10 +10,11 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, AlertCircle, Eye, EyeOff, Check, Shield, Zap, Sparkles } from 'lucide-react-native';
+import { ArrowLeft, AlertCircle, Eye, EyeOff, Check, Shield } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useRegister } from '../../src/api/hooks/useAuth';
+import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
 import { colors } from '../../src/theme/colors';
 import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
@@ -79,15 +80,12 @@ export default function RegisterScreen() {
             params: { email: email.trim() },
           });
         },
-        onError: (error: any) => {
-          if (error.errors) {
-            const mapped: Record<string, string> = {};
-            for (const key in error.errors) {
-              mapped[key] = error.errors[key][0];
-            }
-            setFieldErrors(mapped);
+        onError: (error: unknown) => {
+          const fieldErrors = getFieldErrors(error);
+          if (fieldErrors) {
+            setFieldErrors(fieldErrors);
           }
-          const msg = error.message || 'Could not register account.';
+          const msg = getErrorMessage(error, 'Could not register account.');
           setGeneralError(msg);
           if (Platform.OS !== 'web') {
             Alert.alert('Registration Error', msg);

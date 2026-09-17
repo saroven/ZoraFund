@@ -17,7 +17,7 @@ import {
   HelpCircle,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useToastStore, ToastItem, ConfirmDialogItem } from '../../store/toastStore';
+import { useToastStore, ToastItem } from '../../store/toastStore';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
 import { Button } from './Button';

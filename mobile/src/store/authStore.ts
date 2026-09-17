@@ -11,9 +11,11 @@ export type User = components['schemas']['UserResource'] & {
   permissions?: string[];
   features?: Record<string, boolean>;
   is_pro?: boolean;
+  tier?: string | null;
   subscription?: {
     plan?: string;
     slug?: string;
+    tier?: string;
     max_accounts?: number;
     health_diagnostics_enabled?: boolean;
     receipt_uploads_enabled?: boolean;

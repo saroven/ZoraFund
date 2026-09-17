@@ -10,10 +10,11 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Shield, AlertCircle, Settings, Mail, Lock, Eye, EyeOff, ArrowRight, Zap, Sparkles } from 'lucide-react-native';
+import { Shield, AlertCircle, Eye, EyeOff, ArrowRight, Zap, Sparkles } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useLogin } from '../../src/api/hooks/useAuth';
+import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
 import { colors } from '../../src/theme/colors';
 import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
@@ -52,15 +53,12 @@ export default function LoginScreen() {
           setGeneralError(null);
           router.replace('/(tabs)');
         },
-        onError: (error: any) => {
-          if (error.errors) {
-            const mapped: Record<string, string> = {};
-            for (const key in error.errors) {
-              mapped[key] = error.errors[key][0];
-            }
-            setFieldErrors(mapped);
+        onError: (error: unknown) => {
+          const fieldErrors = getFieldErrors(error);
+          if (fieldErrors) {
+            setFieldErrors(fieldErrors);
           }
-          const msg = error.message || 'Invalid email or password.';
+          const msg = getErrorMessage(error, 'Invalid email or password.');
           setGeneralError(msg);
           if (Platform.OS !== 'web') {
             Alert.alert('Authentication Failed', msg);

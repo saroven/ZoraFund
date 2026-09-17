@@ -1,8 +1,21 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type Schemas } from '../client';
-import { useAuthStore } from '../../store/authStore';
+import { useAuthStore, type User } from '../../store/authStore';
 
 export const PROFILE_KEY = ['profile'] as const;
+
+interface UserContainer {
+  user?: unknown;
+  profile?: unknown;
+}
+
+function extractUser(raw: unknown): Partial<User> | null {
+  const candidate =
+    raw && typeof raw === 'object' && ('user' in raw || 'profile' in raw)
+      ? ((raw as UserContainer).user ?? (raw as UserContainer).profile)
+      : raw;
+  return candidate && typeof candidate === 'object' ? (candidate as Partial<User>) : null;
+}
 
 export function useProfile() {
   const updateUser = useAuthStore((s) => s.updateUser);
@@ -12,12 +25,11 @@ export function useProfile() {
     queryKey: PROFILE_KEY,
     queryFn: async () => {
       const response = await api.getProfile();
-      const raw = response.data as any;
-      const userObj = raw?.user || raw?.profile || raw;
-      if (userObj && typeof userObj === 'object' && (userObj.name || userObj.email)) {
+      const userObj = extractUser(response.data);
+      if (userObj && (userObj.name || userObj.email)) {
         updateUser(userObj);
       }
-      return userObj as Schemas['UserResource'];
+      return userObj as Schemas['UserResource'] | null;
     },
     enabled: isAuthenticated,
     staleTime: 1000 * 60 * 5,
@@ -31,9 +43,8 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: (payload: Schemas['UpdateProfileRequest']) => api.updateProfile(payload),
     onSuccess: async (res) => {
-      const raw = res.data as any;
-      const updated = raw?.user || raw?.profile || raw;
-      if (updated && typeof updated === 'object') {
+      const updated = extractUser(res.data);
+      if (updated) {
         updateUser(updated);
       }
       qc.invalidateQueries({ queryKey: PROFILE_KEY });

@@ -7,13 +7,13 @@ import {
   RefreshControl,
   ActivityIndicator,
   StyleSheet,
-  Alert,
   Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Landmark, CreditCard, PiggyBank, Briefcase, Plus, Edit2, Trash2, Wallet, ArrowLeftRight, RotateCcw } from 'lucide-react-native';
 import { useAccounts, useDeleteAccount, useTrashedAccounts, useRestoreAccount } from '../../src/api/hooks/useAccounts';
+import type { Account } from '../../src/api/client';
 import { Card } from '../../src/components/ui/Card';
 import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
@@ -22,6 +22,7 @@ import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 import { formatCurrency } from '../../src/utils/currency';
 import { useToastStore } from '../../src/store/toastStore';
+import { getErrorMessage } from '../../src/utils/errorMessage';
 
 export default function AccountsScreen() {
   const router = useRouter();
@@ -90,11 +91,11 @@ export default function AccountsScreen() {
               message: `"${name || 'Account'}" was moved to trash.`,
             });
           },
-          onError: (err: any) => {
+          onError: (err: unknown) => {
             useToastStore.getState().showToast({
               type: 'error',
               title: 'Delete Failed',
-              message: err?.message || 'Failed to delete account.',
+              message: getErrorMessage(err, 'Failed to delete account.'),
             });
           },
         }),
@@ -118,11 +119,11 @@ export default function AccountsScreen() {
               message: `"${name || 'Account'}" is back in your portfolio.`,
             });
           },
-          onError: (e: any) =>
+          onError: (e: unknown) =>
             useToastStore.getState().showToast({
               type: 'error',
               title: 'Restore Failed',
-              message: e?.message || 'Failed to restore account.',
+              message: getErrorMessage(e, 'Failed to restore account.'),
             }),
         }),
     });
@@ -193,8 +194,8 @@ export default function AccountsScreen() {
         </View>
       ) : (
         <FlatList
-          data={(isTrashedView ? trashedAccounts : filteredAccounts) as any[]}
-          keyExtractor={(item: any, idx: number) => item.id ?? `account-${idx}`}
+          data={isTrashedView ? trashedAccounts : filteredAccounts}
+          keyExtractor={(item: Account, idx: number) => item.id ?? `account-${idx}`}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
@@ -259,8 +260,8 @@ export default function AccountsScreen() {
               )}
             </Card>
           }
-          renderItem={({ item, index }: { item: any; index: number }) => {
-            const list = (isTrashedView ? trashedAccounts : filteredAccounts) as any[];
+          renderItem={({ item, index }: { item: Account; index: number }) => {
+            const list = (isTrashedView ? trashedAccounts : filteredAccounts) as Account[];
             const first = index === 0;
             const last = index === list.length - 1;
             return (

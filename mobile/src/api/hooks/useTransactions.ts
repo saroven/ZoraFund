@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { api, type Schemas, type Transaction } from '../client';
+import { api, type QueryParams, type Schemas, type Transaction } from '../client';
 import { splitOfflineReceipt } from '../batchSync';
 import { useAuthStore } from '../../store/authStore';
 import { useNetworkStore } from '../../store/networkStore';
@@ -17,7 +17,7 @@ export interface TransactionPage {
 
 type TxPages = InfiniteData<TransactionPage>;
 
-export function useTransactions(params?: Record<string, string | number>) {
+export function useTransactions(params?: QueryParams) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   return useInfiniteQuery({
@@ -95,7 +95,8 @@ export function useCreateTransaction() {
 
       const isWrapped = typeof args === 'object' && args !== null && !(args instanceof FormData) && 'payload' in args;
       const newPayload = isWrapped ? args.payload : args;
-      const payloadObj = newPayload instanceof FormData ? {} : (newPayload as any);
+      const payloadObj: Partial<Schemas['StoreTransactionRequest']> =
+        newPayload instanceof FormData ? {} : (newPayload as Partial<Schemas['StoreTransactionRequest']>);
       const optimisticTx: Transaction = {
         id: `optimistic-${Date.now()}`,
         amount: payloadObj.amount || 0,
@@ -291,7 +292,7 @@ export function useCreateCategory() {
   });
 }
 
-export function useTransactionSummary(params?: Record<string, string | number>) {
+export function useTransactionSummary(params?: QueryParams) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   return useQuery({
