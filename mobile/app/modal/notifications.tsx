@@ -79,12 +79,20 @@ export default function NotificationsModal() {
   };
 
   const handleDelete = (id: string) => {
-    deleteMutation.mutate(id, {
-      onError: (err: unknown) =>
-        useToastStore.getState().showToast({
-          type: 'error',
-          title: 'Error',
-          message: getErrorMessage(err, 'Could not delete notification.'),
+    if (deleteMutation.isPending) return;
+    useToastStore.getState().showConfirm({
+      title: 'Delete Notification',
+      message: 'Are you sure you want to delete this notification? This cannot be undone.',
+      confirmText: 'DELETE',
+      isDestructive: true,
+      onConfirm: () =>
+        deleteMutation.mutate(id, {
+          onError: (err: unknown) =>
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Error',
+              message: getErrorMessage(err, 'Could not delete notification.'),
+            }),
         }),
     });
   };

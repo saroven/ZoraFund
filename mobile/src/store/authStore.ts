@@ -4,6 +4,9 @@ import * as SecureStore from 'expo-secure-store';
 import { api, setAuthTokenProvider, setUnauthorizedHandler } from '../api/client';
 import type { components } from '../api/schema';
 import { useSecurityStore } from './securityStore';
+import { useOfflineQueueStore } from './offlineQueueStore';
+import { clearQueryCache } from '../utils/queryPersister';
+import { runSessionResetters } from './sessionReset';
 
 export type User = components['schemas']['UserResource'] & {
   email_verified_at?: string | null;
@@ -131,6 +134,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    // Order matters: stop queued work first, then wipe persisted + in-memory
+    // user state so a subsequent login can never observe it.
+    try {
+      await useOfflineQueueStore.getState().clearQueue();
+    } catch (e) {
+      console.warn('Failed to clear offline queue on logout:', e);
+    }
+    try {
+      await clearQueryCache();
+    } catch (e) {
+      console.warn('Failed to clear query cache on logout:', e);
+    }
+
     await storage.deleteItem(TOKEN_KEY);
     await storage.deleteItem(USER_KEY);
 
@@ -149,6 +165,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isAuthenticated: false,
       isLoading: false,
     });
+
+    // Clear in-memory server state (React Query caches registered via
+    // registerSessionResetter in app/_layout.tsx).
+    try {
+      await runSessionResetters();
+    } catch (e) {
+      console.warn('Failed to run session resetters on logout:', e);
+    }
   },
 
   initializeAuth: async () => {

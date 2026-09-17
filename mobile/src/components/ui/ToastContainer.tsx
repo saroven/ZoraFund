@@ -217,8 +217,8 @@ const styles = StyleSheet.create({
     right: 0,
     paddingHorizontal: 16,
     alignItems: 'center',
-    zIndex: 99999,
-    elevation: 99999,
+    zIndex: 50,
+    elevation: 8,
   },
   toastCard: {
     width: '100%',
@@ -231,8 +231,20 @@ const styles = StyleSheet.create({
     padding: 12,
     paddingHorizontal: 14,
     marginBottom: 8,
-    boxShadow: '0px 6px 10px #00000073',
-    elevation: 12,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.45,
+        shadowRadius: 10,
+      },
+      android: {
+        elevation: 12,
+      },
+      default: {
+        boxShadow: '0px 6px 10px #00000073',
+      },
+    }),
   },
   iconBox: {
     marginRight: 10,

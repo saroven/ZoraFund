@@ -17,7 +17,8 @@ export async function flushOutboxQueue(queryClient?: QueryClient): Promise<{ pro
   isSyncingWorkerRunning = true;
 
   try {
-    const { processedCount, syncedEntities } = await useOfflineQueueStore.getState().flushQueue();
+    const { processedCount, failedCount, deadLetterCount, syncedEntities } =
+      await useOfflineQueueStore.getState().flushQueue();
 
     if (processedCount > 0) {
       useToastStore.getState().showToast({
@@ -41,7 +42,15 @@ export async function flushOutboxQueue(queryClient?: QueryClient): Promise<{ pro
       }
     }
 
-    return { processed: processedCount, failed: 0 };
+    if (deadLetterCount > 0) {
+      useToastStore.getState().showToast({
+        type: 'warning',
+        title: 'SYNC NEEDS ATTENTION',
+        message: `${deadLetterCount} offline item(s) could not be synced and need manual review.`,
+      });
+    }
+
+    return { processed: processedCount, failed: failedCount };
   } catch (error: unknown) {
     const message = (error as { message?: string })?.message;
     console.warn('[SyncWorker] Outbox queue flush error:', message);

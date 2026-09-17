@@ -20,8 +20,7 @@ export function getApiBaseUrl(): string {
   }
 
   if (!__DEV__ && cleanUrl.startsWith('http://')) {
-    // eslint-disable-next-line no-console
-    console.error('[env] EXPO_PUBLIC_API_URL must use https: in release builds.');
+    throw new Error('[env] EXPO_PUBLIC_API_URL must use https: in release builds.');
   }
 
   if (Platform.OS === 'android' && (cleanUrl.includes('localhost') || cleanUrl.includes('127.0.0.1'))) {

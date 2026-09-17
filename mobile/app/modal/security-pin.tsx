@@ -122,7 +122,7 @@ export default function SecurityPinModal() {
           label="4-Digit Security PIN"
           placeholder="••••"
           secureTextEntry
-          keyboardType="numeric"
+          keyboardType="number-pad"
           maxLength={4}
           value={pin}
           onChangeText={(txt) => {
@@ -136,7 +136,7 @@ export default function SecurityPinModal() {
           label="Confirm 4-Digit PIN"
           placeholder="••••"
           secureTextEntry
-          keyboardType="numeric"
+          keyboardType="number-pad"
           maxLength={4}
           value={confirmPin}
           onChangeText={(txt) => {

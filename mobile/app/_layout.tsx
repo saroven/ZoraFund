@@ -3,10 +3,11 @@ import { View, Text, ActivityIndicator, StyleSheet, TouchableOpacity, AppState, 
 import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../src/store/authStore';
 import { useNetworkStore } from '../src/store/networkStore';
 import { useSecurityStore } from '../src/store/securityStore';
+import { registerSessionResetter } from '../src/store/sessionReset';
 import { api, type ApiError } from '../src/api/client';
 import { OfflineBanner } from '../src/components/common/OfflineBanner';
 import { AppLockScreen } from '../src/components/common/AppLockScreen';
@@ -16,7 +17,7 @@ import { colors } from '../src/theme/colors';
 import { typography } from '../src/theme/typography';
 import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
 import { useOfflineQueueStore } from '../src/store/offlineQueueStore';
-import { restoreQueryCache, setupQueryCachePersister } from '../src/utils/queryPersister';
+import { restoreQueryCache, setupQueryCachePersister, setQueryCacheOwner } from '../src/utils/queryPersister';
 import { initDatabase } from '../src/services/database';
 import { initSyncWorker } from '../src/services/syncWorker';
 
@@ -39,6 +40,7 @@ function RootNavigation() {
   const segments = useSegments();
   const rootSegment = segments[0];
   const { isAuthenticated, isLoading, initializeAuth, user } = useAuthStore();
+  const queryClient = useQueryClient();
   const initializeNetworkListener = useNetworkStore((state) => state.initializeNetworkListener);
   const { initializeSecurity, lockApp } = useSecurityStore();
   const [appReady, setAppReady] = useState(false);
@@ -48,7 +50,8 @@ function RootNavigation() {
     let mounted = true;
     const unsubNet = initializeNetworkListener();
     initializeSecurity();
-    useOfflineQueueStore.getState().loadQueue();
+    // Queue hydration happens in the session-ownership effect below (after
+    // auth resolves) so another user's entries are never loaded pre-login.
     initializeAuth().then(() => {
       if (mounted) setAppReady(true);
     });
@@ -88,6 +91,25 @@ function RootNavigation() {
   }, [initializeNetworkListener, initializeSecurity, initializeAuth, lockApp]);
 
   const segKey = segments.join('/');
+
+  // Session ownership: persisted query cache + offline queue are per-user.
+  // Restore runs only after auth resolves so entries belonging to another
+  // user on this device are never hydrated into memory.
+  const userId = (user as unknown as { id?: string } | null)?.id ?? null;
+  useEffect(() => {
+    if (isLoading) return;
+    setQueryCacheOwner(userId);
+    const queue = useOfflineQueueStore.getState();
+    if (userId) {
+      queue.setOwner(userId);
+      void queue.loadQueue(userId);
+      // In-memory client starts empty each launch; hydrate only this owner's
+      // entries (logout clears it via the registered session resetter).
+      void restoreQueryCache(queryClient).catch(() => {});
+    } else {
+      queue.setOwner(null);
+    }
+  }, [isLoading, userId, queryClient]);
 
   useEffect(() => {
     if (!appReady || isLoading) return;
@@ -154,10 +176,13 @@ export default function RootLayout() {
 
   useEffect(() => {
     initDatabase();
-    restoreQueryCache(queryClient).catch(() => {});
+    const unregisterResetter = registerSessionResetter(() => {
+      queryClient.clear();
+    });
     const unsubPersist = setupQueryCachePersister(queryClient);
     const unsubSync = initSyncWorker(queryClient);
     return () => {
+      unregisterResetter();
       unsubPersist();
       unsubSync();
     };

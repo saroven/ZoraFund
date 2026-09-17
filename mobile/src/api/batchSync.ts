@@ -13,6 +13,8 @@ export interface QueuedMutation {
   payload: Record<string, unknown>;
   receipt?: ReceiptDescriptor;
   createdAt: string;
+  /** Number of failed flush attempts. Managed by the queue, not callers. */
+  retryCount?: number;
 }
 
 export const OFFLINE_RECEIPT_KEY = '__receipt' as const;

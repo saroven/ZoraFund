@@ -45,6 +45,19 @@ interface PersistedCacheEntry {
   queryKey: unknown[];
   data: unknown;
   timestamp: number;
+  /** User id that owned this entry. Entries without an owner predate scoping. */
+  owner?: string | null;
+}
+
+/**
+ * Current session owner. When set, restore skips entries belonging to other
+ * users (or legacy owner-less entries) so a second login on the same device
+ * never sees the previous account's balances.
+ */
+let cacheOwner: string | null = null;
+
+export function setQueryCacheOwner(userId: string | null): void {
+  cacheOwner = userId;
 }
 
 function stableStringify(value: unknown): string {
@@ -106,7 +119,8 @@ export async function restoreQueryCache(queryClient: QueryClient): Promise<void>
         !Array.isArray(entry.queryKey) ||
         !('data' in entry) ||
         typeof entry.timestamp !== 'number' ||
-        now - entry.timestamp > ttlFor(entry.queryKey)
+        now - entry.timestamp > ttlFor(entry.queryKey) ||
+        (cacheOwner !== null && entry.owner !== cacheOwner)
       ) {
         expired.push(storageKey);
         continue;
@@ -184,6 +198,7 @@ export function setupQueryCachePersister(queryClient: QueryClient): () => void {
       queryKey,
       data: query.state.data,
       timestamp: Date.now(),
+      owner: cacheOwner,
     };
     let raw: string;
     try {

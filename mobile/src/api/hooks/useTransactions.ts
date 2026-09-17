@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { api, type QueryParams, type Schemas, type Transaction } from '../client';
 import { splitOfflineReceipt } from '../batchSync';
+import { generateUuid } from '../../utils/uuid';
 import { useAuthStore } from '../../store/authStore';
 import { useNetworkStore } from '../../store/networkStore';
 import { useOfflineQueueStore } from '../../store/offlineQueueStore';
@@ -71,7 +72,16 @@ export function useCreateTransaction() {
 
       const isOnline = useNetworkStore.getState().isConnected;
       if (!isOnline) {
-        const plain = payload instanceof FormData ? {} : (payload as Record<string, unknown>);
+        // FormData (receipt upload) cannot be serialized into the offline
+        // queue — queuing `{}` would silently drop the transaction. Block
+        // explicitly instead of losing user data (decision: receipts require
+        // connectivity; metadata-only payloads queue normally).
+        if (payload instanceof FormData) {
+          throw new Error(
+            'You are offline. Receipt attachments need a connection — reconnect to save this transaction with its receipt.'
+          );
+        }
+        const plain = payload as Record<string, unknown>;
         const { rest, receipt } = splitOfflineReceipt(plain);
         await useOfflineQueueStore.getState().enqueueMutation({
           entity: 'transaction',
@@ -81,7 +91,7 @@ export function useCreateTransaction() {
         });
         return {
           data: {
-            id: `offline-tx-${Date.now()}`,
+            id: `offline-tx-${generateUuid()}`,
             ...rest,
             created_at: new Date().toISOString(),
           } as unknown as Transaction,
@@ -98,7 +108,7 @@ export function useCreateTransaction() {
       const payloadObj: Partial<Schemas['StoreTransactionRequest']> =
         newPayload instanceof FormData ? {} : (newPayload as Partial<Schemas['StoreTransactionRequest']>);
       const optimisticTx: Transaction = {
-        id: `optimistic-${Date.now()}`,
+        id: `optimistic-${generateUuid()}`,
         amount: payloadObj.amount || 0,
         type: (payloadObj.type || 'debit') as Transaction['type'],
         description: payloadObj.description || '',
@@ -153,7 +163,12 @@ export function useUpdateTransaction() {
     mutationFn: async ({ id, payload }: { id: string; payload: Schemas['UpdateTransactionRequest'] | FormData }) => {
       const isOnline = useNetworkStore.getState().isConnected;
       if (!isOnline) {
-        const plain = payload instanceof FormData ? {} : (payload as Record<string, unknown>);
+        if (payload instanceof FormData) {
+          throw new Error(
+            'You are offline. Receipt changes need a connection — reconnect to update this transaction.'
+          );
+        }
+        const plain = payload as Record<string, unknown>;
         const { rest, receipt } = splitOfflineReceipt(plain);
         await useOfflineQueueStore.getState().enqueueMutation({
           entity: 'transaction',
