@@ -10,6 +10,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mail, CheckCircle2, AlertCircle, ArrowLeft, RefreshCw, ShieldCheck } from 'lucide-react-native';
 import { useAuthStore } from '../../src/store/authStore';
 import { useVerifyEmail, useResendVerification } from '../../src/api/hooks/useAuth';
@@ -22,6 +23,7 @@ import { getErrorMessage } from '../../src/utils/errorMessage';
 
 export default function VerifyEmailScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ email?: string }>();
   const storeUser = useAuthStore((state) => state.user);
   const refreshProfile = useAuthStore((state) => state.refreshProfile);
@@ -120,10 +122,14 @@ export default function VerifyEmailScreen() {
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
     >
       <ScrollView
-        contentContainerStyle={styles.scrollContainer}
+        contentContainerStyle={[
+          styles.scrollContainer,
+          { paddingTop: Math.max(insets.top + 12, 24), paddingBottom: Math.max(insets.bottom + 16, 32) },
+        ]}
         keyboardShouldPersistTaps="handled"
       >
         <TouchableOpacity
@@ -245,7 +251,6 @@ const styles = StyleSheet.create({
   scrollContainer: {
     flexGrow: 1,
     paddingHorizontal: 16,
-    paddingTop: 48,
     paddingBottom: 32,
     justifyContent: 'center',
     maxWidth: 440,

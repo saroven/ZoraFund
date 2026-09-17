@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { Tabs } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LayoutDashboard, Wallet, Receipt, PieChart, Menu, type LucideIcon } from 'lucide-react-native';
 import { colors } from '../../src/theme/colors';
 import { typography } from '../../src/theme/typography';
@@ -44,18 +45,22 @@ function TabBarButton({
 }
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+  // The bar is absolutely positioned over content: extend it under the
+  // gesture bar / home indicator instead of letting system UI overlap labels.
+  const bottomInset = Math.max(insets.bottom, Platform.OS === 'ios' ? 16 : 8);
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: styles.tabBar,
+        tabBarStyle: [styles.tabBar, { height: TAB_HEIGHT + bottomInset }],
         tabBarShowLabel: false, // we render our own label
       }}
       tabBar={(props) => {
         const routes = props.state.routes;
         const index  = props.state.index;
         return (
-          <View style={styles.tabBar}>
+          <View style={[styles.tabBar, { height: TAB_HEIGHT + bottomInset, paddingBottom: bottomInset }]}>
             {/* Subtle top border */}
             <View style={styles.topBorder} />
             <View style={styles.tabRow}>
@@ -130,7 +135,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingTop: 8,
-    paddingBottom: Platform.OS === 'ios' ? 16 : 8,
+    paddingBottom: 8,
     gap: 4,
     position: 'relative',
   },

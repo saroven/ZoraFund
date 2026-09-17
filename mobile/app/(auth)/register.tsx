@@ -12,6 +12,7 @@ import {
   Pressable,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, AlertCircle, Eye, EyeOff, Check, Shield, ChevronDown, X } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
@@ -27,6 +28,7 @@ const REGION_ORDER = ['South Asia', 'Americas', 'Europe', 'East & Southeast Asia
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -100,7 +102,13 @@ export default function RegisterScreen() {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
       style={styles.keyboardContainer}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: Math.max(insets.top + 12, 24), paddingBottom: Math.max(insets.bottom + 16, 40) },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Top Back Navigation Bar */}
         <View style={styles.topNav}>
           <TouchableOpacity
@@ -216,7 +224,10 @@ export default function RegisterScreen() {
 
           <Modal transparent visible={pickerVisible} animationType="slide" onRequestClose={() => setPickerVisible(false)}>
             <Pressable style={styles.pickerOverlay} onPress={() => setPickerVisible(false)}>
-              <Pressable style={styles.pickerCard} onStartShouldSetResponder={() => true}>
+              <Pressable
+                style={[styles.pickerCard, { paddingBottom: Math.max(insets.bottom + 16, 32) }]}
+                onStartShouldSetResponder={() => true}
+              >
                 <View style={styles.pickerHeader}>
                   <Text style={styles.pickerTitle}>SELECT CURRENCY</Text>
                   <TouchableOpacity onPress={() => setPickerVisible(false)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
@@ -289,7 +300,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
-    paddingTop: 50,
     paddingBottom: 40,
   },
 

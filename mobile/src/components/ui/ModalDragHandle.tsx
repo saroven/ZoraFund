@@ -11,6 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../theme/colors';
 
 // Drag down this far (px) to dismiss, or flick down fast past the velocity threshold.
@@ -141,11 +142,12 @@ interface ModalSheetProps {
  */
 export function ModalSheet({ children, style, onClose }: ModalSheetProps) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { sheetStyle, handleResponders } = useSheetDragToClose(
     onClose ?? (() => router.back())
   );
   return (
-    <Animated.View style={[{ flex: 1 }, sheetStyle, style]}>
+    <Animated.View style={[{ flex: 1, paddingTop: insets.top }, sheetStyle, style]}>
       <ModalDragHandle handlers={handleResponders} />
       {children}
     </Animated.View>

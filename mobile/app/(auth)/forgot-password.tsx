@@ -9,6 +9,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, KeyRound, AlertCircle, Eye, EyeOff, Shield } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
@@ -22,6 +23,7 @@ import { typography } from '../../src/theme/typography';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [step, setStep] = useState<'request' | 'reset'>('request');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -129,7 +131,13 @@ export default function ForgotPasswordScreen() {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
       style={styles.keyboardContainer}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: Math.max(insets.top + 12, 24), paddingBottom: Math.max(insets.bottom + 16, 40) },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Top Back Nav */}
         <View style={styles.topNav}>
           <TouchableOpacity
@@ -290,7 +298,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
-    paddingTop: 50,
     paddingBottom: 40,
   },
 
