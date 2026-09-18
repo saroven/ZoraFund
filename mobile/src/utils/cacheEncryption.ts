@@ -96,3 +96,8 @@ export async function decryptFromStorage(payload: string): Promise<string | null
     return null;
   }
 }
+
+/** Test-only: clears the in-memory key so the next call re-reads/regenerates it. */
+export function __resetCacheEncryptionKeyForTests(): void {
+  cachedKeyPromise = null;
+}

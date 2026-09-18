@@ -25,17 +25,19 @@ vi.mock('expo-crypto', () => ({
   },
 }));
 
-describe('cacheEncryption', () => {
-  // cacheEncryption.ts memoizes its key in a module-level variable — reset
-  // the module registry each test so "first use" behavior is actually
-  // isolated instead of reusing whatever a prior test already generated.
-  let encryptForStorage: typeof import('./cacheEncryption').encryptForStorage;
-  let decryptFromStorage: typeof import('./cacheEncryption').decryptFromStorage;
+import {
+  encryptForStorage,
+  decryptFromStorage,
+  __resetCacheEncryptionKeyForTests,
+} from './cacheEncryption';
 
-  beforeEach(async () => {
+describe('cacheEncryption', () => {
+  // cacheEncryption.ts memoizes its key in a module-level variable — reset it
+  // each test so "first use" behavior is actually isolated instead of
+  // reusing whatever key a prior test already generated.
+  beforeEach(() => {
     mocks.secureStore.clear();
-    vi.resetModules();
-    ({ encryptForStorage, decryptFromStorage } = await import('./cacheEncryption'));
+    __resetCacheEncryptionKeyForTests();
   });
 
   afterEach(() => {
