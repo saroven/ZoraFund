@@ -80,40 +80,27 @@ export function RecurringItem({
           </Text>
         </View>
         <View style={styles.metaRow}>
-          <View
-            style={[
-              styles.typePill,
-              {
-                borderColor: colors.borderSubtle,
-                backgroundColor: colors.surfaceElevated,
-              },
-            ]}
-          >
-            <Text style={[styles.typePillText, { color: colors.textSecondary }]}>
-              {FREQ_LABELS[item.frequency ?? 'monthly'] ?? item.frequency}
-            </Text>
-          </View>
+          {/* Frequency and date as plain inline text — no bordered pill container needed */}
+          <Text style={[styles.metaText, { color: colors.textMuted }]} numberOfLines={1}>
+            {FREQ_LABELS[item.frequency ?? 'monthly'] ?? item.frequency}
+            {item.next_due_date != null ? ` · Next: ${formatDate(item.next_due_date)}` : ''}
+          </Text>
 
-          {item.next_due_date != null && (
-            <Text style={[styles.date, { color: colors.textMuted }]}>
-              Next: {formatDate(item.next_due_date)}
-            </Text>
-          )}
-
+          {/* Only semantic status tags that require user attention get a pill */}
           {item.status === 'paused' ? (
             <View style={[styles.statusPill, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceDeep }]}>
               <Text style={[styles.statusPillText, { color: colors.textMuted }]}>Paused</Text>
             </View>
           ) : item.is_overdue ? (
-            <View style={[styles.statusPill, { borderColor: colors.danger, backgroundColor: `${colors.danger}15` }]}>
+            <View style={[styles.statusPill, { borderColor: 'rgba(244, 63, 94, 0.35)', backgroundColor: `${colors.danger}15` }]}>
               <Text style={[styles.statusPillText, { color: colors.danger }]}>Overdue</Text>
             </View>
           ) : item.days_until_due === 0 ? (
-            <View style={[styles.statusPill, { borderColor: colors.warning, backgroundColor: `${colors.warning}15` }]}>
+            <View style={[styles.statusPill, { borderColor: `${colors.warning}50`, backgroundColor: `${colors.warning}15` }]}>
               <Text style={[styles.statusPillText, { color: colors.warning }]}>Due today</Text>
             </View>
           ) : item.is_due_soon ? (
-            <View style={[styles.statusPill, { borderColor: colors.secondary, backgroundColor: `${colors.secondary}15` }]}>
+            <View style={[styles.statusPill, { borderColor: `${colors.secondary}50`, backgroundColor: `${colors.secondary}15` }]}>
               <Text style={[styles.statusPillText, { color: colors.secondary }]}>Due soon</Text>
             </View>
           ) : null}
@@ -180,16 +167,11 @@ const styles = StyleSheet.create({
     gap: 6,
     flexWrap: 'wrap',
   },
-  typePill: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderWidth: 1,
-    borderRadius: 4,
-  },
-  typePillText: {
+  metaText: {
     ...typography.body.xs,
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: '500',
+    flexShrink: 1,
   },
   statusPill: {
     paddingHorizontal: 6,
@@ -201,9 +183,6 @@ const styles = StyleSheet.create({
     ...typography.body.xs,
     fontSize: 10.5,
     fontWeight: '600',
-  },
-  date: {
-    ...typography.body.xs,
   },
   rightInfo: {
     alignItems: 'flex-end',

@@ -52,7 +52,7 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
         <View
           style={[
             styles.overdueBanner,
-            { backgroundColor: colors.expenseMuted, borderColor: colors.danger },
+            { backgroundColor: colors.expenseMuted, borderColor: 'rgba(244, 63, 94, 0.25)' },
           ]}
         >
           <AlertTriangle size={14} color={colors.danger} />

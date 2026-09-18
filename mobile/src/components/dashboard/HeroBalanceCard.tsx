@@ -85,17 +85,11 @@ export function HeroBalanceCard({
           style={styles.heroMoneyText}
         />
 
-        {/* Health Score Chip — inline, subtle */}
+        {/* Health Score — quiet inline text link, not a neon game badge */}
         <TouchableOpacity
-          style={[
-            styles.healthChip,
-            {
-              backgroundColor: `${scoreColor}14`,
-              borderColor: `${scoreColor}40`,
-            },
-          ]}
+          style={styles.healthChip}
           onPress={() => router.push('/modal/health-diagnostics')}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
           accessibilityLabel="View financial health diagnostics"
         >
           <Shield size={11} color={scoreColor} />
@@ -104,6 +98,7 @@ export function HeroBalanceCard({
               ? 'Health: Unrated'
               : `Health: ${healthScore!.grade} · ${healthScore!.score}`}
           </Text>
+          <Text style={styles.healthChipArrow}>→</Text>
         </TouchableOpacity>
       </View>
 
@@ -241,15 +236,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-    borderWidth: 1,
+    paddingVertical: 2,
   },
   healthChipText: {
     ...typography.tabular.sm,
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
+  },
+  healthChipArrow: {
+    ...typography.body.sm,
+    fontSize: 11,
+    color: '#64748B', // textMuted — always muted, not scoreColor
   },
   cashflowBar: {
     flexDirection: 'row',

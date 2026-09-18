@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, useWindowDimensions, TouchableOpacity } from 'r
 import Svg, { Path, Defs, LinearGradient, Stop, Line, Circle } from 'react-native-svg';
 import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
-import { MoneyText } from '../ui/MoneyText';
 
 interface DataPoint {
   label: string;
@@ -149,31 +148,20 @@ function NetWorthChartBase({
           <Text style={[styles.chartTitle, { color: colors.textSecondary }]}>
             Net Worth Trend
           </Text>
-          <MoneyText
-            value={selectedPoint.value}
-            currency={currency}
-            variant="lg"
-            style={{ marginTop: 2 }}
-          />
-        </View>
-        <View
-          style={[
-            styles.badge,
-            {
-              backgroundColor: isPositive ? colors.incomeMuted : colors.expenseMuted,
-              borderColor: isPositive ? colors.income : colors.expense,
-            },
-          ]}
-        >
-          <Text
-            style={[
-              styles.badgeText,
-              { color: isPositive ? colors.income : colors.expense },
-            ]}
-          >
-            {isPositive ? '+' : ''}{pctChange}%
+          {/* Show the selected month, not a duplicate of the hero balance */}
+          <Text style={[styles.selectedMonthLabel, { color: colors.textMuted }]}>
+            {selectedPoint.label}
           </Text>
         </View>
+        {/* Calm plain-text change indicator — not a crypto badge */}
+        <Text
+          style={[
+            styles.changeText,
+            { color: isPositive ? colors.income : colors.expense },
+          ]}
+        >
+          {isPositive ? '+' : ''}{pctChange}%
+        </Text>
       </View>
 
       <View style={{ height }}>
@@ -283,16 +271,18 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '500',
   },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-    borderWidth: 1,
-  },
-  badgeText: {
-    ...typography.tabular.sm,
+  selectedMonthLabel: {
+    ...typography.body.sm,
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
+    marginTop: 2,
+  },
+  changeText: {
+    ...typography.tabular.sm,
+    fontSize: 12,
+    fontWeight: '500',
+    alignSelf: 'flex-start',
+    marginTop: 2,
   },
   xAxisRow: {
     flexDirection: 'row',
