@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
@@ -10,8 +11,9 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { X, Flame, Snowflake, ShieldCheck } from 'lucide-react-native';
-import { useDebtSimulation } from '../../src/api/hooks/useDebts';
+import { useDebtSimulation, useDebts } from '../../src/api/hooks/useDebts';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { decimalsForCurrency, getCurrencyConfig } from '../../src/utils/currency';
 import { Card } from '../../src/components/ui/Card';
 import { MoneyText } from '../../src/components/ui/MoneyText';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
@@ -39,7 +41,49 @@ interface SimulationResult {
   payoff_order?: PayoffEntry[];
 }
 
-const PRESET_EXTRAS = [50, 100, 250, 500];
+const FALLBACK_PRESETS_WESTERN = [50, 100, 250, 500];
+const FALLBACK_PRESETS_SOUTH_ASIAN = [500, 1000, 2500, 5000];
+const FALLBACK_PRESETS_ZERO_DECIMAL = [1000, 5000, 10000, 20000];
+
+/**
+ * Rounds a raw amount to a "nice" 1 / 1.5 / 2 / 2.5 / 5 / 10 number so
+ * preset chips stay clean (e.g. 3750 -> 5000, 125 -> 150).
+ */
+function niceRound(raw: number, decimals: number): number {
+  if (!Number.isFinite(raw) || raw <= 0) return 0;
+  const value = decimals === 0 ? Math.round(raw) : raw;
+  if (value <= 0) return 0;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(value)));
+  const normalized = value / magnitude;
+  let snap: number;
+  if (normalized < 1.25) snap = 1;
+  else if (normalized < 1.75) snap = 1.5;
+  else if (normalized < 2.25) snap = 2;
+  else if (normalized < 3.75) snap = 2.5;
+  else if (normalized < 7.5) snap = 5;
+  else snap = 10;
+  const result = snap * magnitude;
+  return decimals === 0 ? Math.round(result) : Math.round(result);
+}
+
+/**
+ * Derives 4 extra-payment presets from the user's total monthly minimums
+ * (10% / 25% / 50% / 100%), so chips scale with the actual debt load and
+ * currency instead of always offering $50–$500.
+ */
+function buildPresets(totalMinimum: number, currencyCode: string): number[] {
+  if (totalMinimum > 0) {
+    const decimals = decimalsForCurrency(currencyCode);
+    const tiers = [0.1, 0.25, 0.5, 1].map((pct) => niceRound(totalMinimum * pct, decimals));
+    const unique = Array.from(new Set(tiers.filter((v) => v > 0))).sort((a, b) => a - b);
+    if (unique.length >= 2) return unique.slice(0, 4);
+    if (unique.length === 1) return unique;
+  }
+  const config = getCurrencyConfig(currencyCode);
+  if (decimalsForCurrency(currencyCode) === 0) return FALLBACK_PRESETS_ZERO_DECIMAL;
+  if (config.compact === 'south-asian') return FALLBACK_PRESETS_SOUTH_ASIAN;
+  return FALLBACK_PRESETS_WESTERN;
+}
 
 export default function DebtSimulatorModal() {
   const router = useRouter();
@@ -49,6 +93,65 @@ export default function DebtSimulatorModal() {
 
   const [extraPayment, setExtraPayment] = useState<number>(100);
   const [selectedStrategy, setSelectedStrategy] = useState<'avalanche' | 'snowball'>('avalanche');
+  const touchedPreset = useRef(false);
+
+  // Scale preset chips to the user's actual debt load: 10/25/50/100% of
+  // total monthly minimums, rounded to nice numbers per currency.
+  const { data: debtsData } = useDebts();
+  const totalMinimum = useMemo(() => {
+    const list: any[] = Array.isArray(debtsData)
+      ? debtsData
+      : Array.isArray((debtsData as any)?.data)
+        ? (debtsData as any).data
+        : [];
+    return list
+      .filter((d: any) => d?.status !== 'paid_off' && Number(d?.current_balance ?? 0) > 0)
+      .reduce((sum: number, d: any) => sum + Math.max(0, Number(d?.minimum_payment ?? 0)), 0);
+  }, [debtsData]);
+  const presetExtras = useMemo(() => buildPresets(totalMinimum, currency), [totalMinimum, currency]);
+  const chipPrefix = symbol.length > 1 ? `${symbol} ` : symbol;
+
+  // Manual entry happens right on the hero amount: local text follows
+  // extraPayment until the user types, then applies debounced (API has
+  // throttle:api.heavy + min:0/max:100000000 validation, so we clamp and
+  // avoid a request per keystroke).
+  const [customText, setCustomText] = useState<string | null>(null);
+  const [heroFocused, setHeroFocused] = useState(false);
+  const [heroWidth, setHeroWidth] = useState(90);
+  useEffect(() => {
+    if (customText === null) return;
+    const timer = setTimeout(() => {
+      const cleaned = customText.replace(/[^0-9.]/g, '');
+      if (cleaned === '' || cleaned === '.') return; // keep last valid while clearing/typing
+      const parsed = parseFloat(cleaned);
+      if (!Number.isFinite(parsed)) return;
+      const clamped = Math.min(100000000, Math.max(0, Math.round(parsed)));
+      touchedPreset.current = true;
+      setExtraPayment(clamped);
+      if (String(clamped) !== customText) setCustomText(String(clamped));
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [customText]);
+
+  const selectPreset = (val: number) => {
+    touchedPreset.current = true;
+    setHeroFocused(false);
+    setCustomText(null);
+    setExtraPayment(val);
+  };
+
+  // Snap the default selection onto the dynamic scale once debts load,
+  // without overriding an explicit user choice afterwards.
+  useEffect(() => {
+    if (!touchedPreset.current && presetExtras.length > 0 && !presetExtras.includes(extraPayment)) {
+      setExtraPayment(presetExtras[Math.min(1, presetExtras.length - 1)]);
+    }
+  }, [presetExtras]);
+
+  // Unfocused: grouped display text; focused: raw editable text.
+  // Field width is measured from a hidden mirror below (exact across
+  // fonts/devices) so "/ month" hugs the amount.
+  const heroDisplay = heroFocused ? (customText ?? String(extraPayment)) : extraPayment.toLocaleString();
 
   // Query baseline (extra = 0) to compute exact time and interest saved
   const { data: baselineData } = useDebtSimulation(0);
@@ -123,10 +226,35 @@ export default function DebtSimulatorModal() {
 
             <View style={styles.amountDisplayRow}>
               <Text style={[styles.currencyPrefix, { color: colors.textMuted }]}>{symbol}</Text>
-              <Text style={[styles.amountHeroText, { color: colors.textPrimary }]}>
-                {extraPayment.toLocaleString()}
-              </Text>
+              <TextInput
+                style={[styles.amountHeroText, styles.amountHeroInput, { color: colors.textPrimary, width: heroWidth }]}
+                value={heroDisplay}
+                onChangeText={setCustomText}
+                onFocus={() => {
+                  setHeroFocused(true);
+                  setCustomText(String(extraPayment));
+                }}
+                onBlur={() => setHeroFocused(false)}
+                keyboardType="decimal-pad"
+                returnKeyType="done"
+                maxLength={12}
+                selectTextOnFocus
+                underlineColorAndroid="transparent"
+                accessibilityLabel="Edit extra monthly payment amount"
+              />
               <Text style={[styles.perMonthText, { color: colors.textMuted }]}>/ month</Text>
+              {/* Hidden mirror in the exact hero style: measures the text so
+                  the input can size to content with no gap drift. */}
+              <Text
+                style={[styles.amountHeroText, styles.heroMeasurer]}
+                pointerEvents="none"
+                onLayout={(e) => {
+                  const w = Math.ceil(e.nativeEvent.layout.width);
+                  if (w > 0 && Math.abs(w + 6 - heroWidth) > 1) setHeroWidth(w + 6);
+                }}
+              >
+                {heroDisplay || ' '}
+              </Text>
             </View>
 
             {/* Tactile Preset Chips */}
@@ -139,7 +267,7 @@ export default function DebtSimulatorModal() {
                     backgroundColor: extraPayment === 0 ? `${colors.primary}15` : colors.surfaceElevated,
                   },
                 ]}
-                onPress={() => setExtraPayment(0)}
+                onPress={() => selectPreset(0)}
                 activeOpacity={0.7}
               >
                 <Text
@@ -148,11 +276,11 @@ export default function DebtSimulatorModal() {
                     { color: extraPayment === 0 ? colors.primary : colors.textSecondary },
                   ]}
                 >
-                  {symbol}0 (Min)
+                  {chipPrefix}0 (Min)
                 </Text>
               </TouchableOpacity>
 
-              {PRESET_EXTRAS.map((val) => {
+              {presetExtras.map((val) => {
                 const isSelected = extraPayment === val;
                 return (
                   <TouchableOpacity
@@ -164,7 +292,7 @@ export default function DebtSimulatorModal() {
                         backgroundColor: isSelected ? `${colors.primary}15` : colors.surfaceElevated,
                       },
                     ]}
-                    onPress={() => setExtraPayment(val)}
+                    onPress={() => selectPreset(val)}
                     activeOpacity={0.7}
                   >
                     <Text
@@ -173,7 +301,7 @@ export default function DebtSimulatorModal() {
                         { color: isSelected ? colors.primary : colors.textPrimary },
                       ]}
                     >
-                      +{symbol}{val}
+                      +{chipPrefix}{val.toLocaleString()}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -489,6 +617,18 @@ const styles = StyleSheet.create({
     ...typography.tabular.sm,
     fontSize: 12,
     fontWeight: '600',
+  },
+  amountHeroInput: {
+    paddingVertical: 0,
+    paddingHorizontal: 0,
+    margin: 0,
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null),
+  },
+  heroMeasurer: {
+    position: 'absolute',
+    opacity: 0,
   },
   segmentedSwitch: {
     flexDirection: 'row',
