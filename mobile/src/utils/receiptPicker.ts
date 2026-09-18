@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { useNetworkStore } from '../store/networkStore';
 import { useToastStore } from '../store/toastStore';
 import { getErrorMessage } from './errorMessage';
@@ -98,8 +99,8 @@ async function pickFromLibrary(options: PromptReceiptPickerOptions): Promise<voi
       return;
     }
 
-    const filename = asset.fileName || asset.uri.split('/').pop() || 'receipt.jpg';
-    const mimeType = asset.mimeType || 'image/jpeg';
+    let filename = asset.fileName || asset.uri.split('/').pop() || 'receipt.jpg';
+    let mimeType = asset.mimeType || 'image/jpeg';
 
     if (!ALLOWED_MIME_TYPES.has(mimeType.toLowerCase())) {
       useToastStore.getState().showToast({
@@ -110,11 +111,22 @@ async function pickFromLibrary(options: PromptReceiptPickerOptions): Promise<voi
       return;
     }
 
+    const resized = await downscaleReceiptImage(asset.uri, asset.width, asset.height);
+    const wasResized = resized.uri !== asset.uri;
+    if (wasResized) {
+      // Re-encoded as JPEG during resize — the original name/type no longer
+      // describe the file actually being attached.
+      filename = filename.replace(/\.\w+$/, '') + '.jpg';
+      mimeType = 'image/jpeg';
+    }
+
     options.onSelect({
-      uri: asset.uri,
+      uri: resized.uri,
       filename,
       mimeType,
-      fileSize,
+      // Stale after resize — the pre-check above already ran against the
+      // original file, and the backend enforces the real limit on upload.
+      fileSize: wasResized ? undefined : fileSize,
     });
   } catch (e: unknown) {
     useToastStore.getState().showToast({
@@ -175,6 +187,74 @@ export async function promptReceiptPicker(options: PromptReceiptPickerOptions): 
       { text: 'Cancel', style: 'cancel' },
     ],
   });
+}
+
+/**
+ * A receipt only needs to be legible, not print resolution. A modern phone
+ * camera or library photo is routinely 3000px+ on the long edge — uploading
+ * that wastes mobile data, and RN's Image still has to decode the full
+ * bitmap into memory just to shrink it for a small preview box.
+ *
+ * Downscales the long edge to RECEIPT_MAX_DIMENSION and re-compresses.
+ * Images already at or under that size pass through untouched: resizing
+ * them would only add a redundant re-encode with no size benefit.
+ */
+const RECEIPT_MAX_DIMENSION = 1600;
+const RECEIPT_JPEG_QUALITY = 0.8;
+
+export interface ResizedReceipt {
+  uri: string;
+  width?: number;
+  height?: number;
+}
+
+export async function downscaleReceiptImage(
+  uri: string,
+  originalWidth?: number,
+  originalHeight?: number
+): Promise<ResizedReceipt> {
+  // expo-image-manipulator's native module isn't available on web; the
+  // browser already sends whatever the file input handed it.
+  if (Platform.OS === 'web') return { uri, width: originalWidth, height: originalHeight };
+
+  const longEdge =
+    originalWidth && originalHeight ? Math.max(originalWidth, originalHeight) : undefined;
+  if (longEdge !== undefined && longEdge <= RECEIPT_MAX_DIMENSION) {
+    return { uri, width: originalWidth, height: originalHeight };
+  }
+
+  try {
+    // Constrain whichever dimension is the long edge; expo-image-manipulator
+    // derives the other one automatically to preserve aspect ratio. Default
+    // to constraining width when the source dimensions are unknown — most
+    // receipts are portrait, and this still caps memory/upload cost even if
+    // it isn't the true long edge in a landscape shot.
+    const constrainHeight =
+      originalWidth !== undefined &&
+      originalHeight !== undefined &&
+      originalHeight >= originalWidth;
+
+    const rendered = await ImageManipulator.manipulate(uri)
+      .resize(
+        constrainHeight ? { height: RECEIPT_MAX_DIMENSION } : { width: RECEIPT_MAX_DIMENSION }
+      )
+      .renderAsync();
+    const saved = await rendered.saveAsync({
+      compress: RECEIPT_JPEG_QUALITY,
+      format: SaveFormat.JPEG,
+    });
+
+    // The pre-resize file (camera cache frame / picker temp copy) is now
+    // orphaned — drop it rather than leaving two copies of the same receipt
+    // photo on disk until the OS reclaims them.
+    void discardLocalReceipt(uri);
+
+    return { uri: saved.uri, width: saved.width, height: saved.height };
+  } catch {
+    // Manipulation failing must not block attaching the receipt — fall back
+    // to the original file rather than losing the user's photo.
+    return { uri, width: originalWidth, height: originalHeight };
+  }
 }
 
 /**

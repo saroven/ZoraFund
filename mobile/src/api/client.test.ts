@@ -4,9 +4,11 @@ vi.mock('../config/env', () => ({
   getApiBaseUrl: () => 'https://api.test.local',
 }));
 
-// Pulled in transitively via receiptPicker; never exercised by these tests.
-// netinfo in particular must be stubbed: it declares "react-native":
-// "src/index.ts", so the resolver hands vitest raw untransformed TypeScript.
+// Pulled in transitively via receiptPicker; never exercised by these tests,
+// but each one crashes the runner at import time if left unstubbed. netinfo
+// declares "react-native": "src/index.ts", so the resolver hands vitest raw
+// untransformed TypeScript; expo-image-manipulator's JS entry reaches into
+// expo-modules-core's native JSI installer, which vitest never provides.
 vi.mock('@react-native-community/netinfo', () => ({
   default: { addEventListener: vi.fn(), fetch: vi.fn() },
 }));
@@ -18,6 +20,13 @@ vi.mock('expo-file-system', () => ({
   cacheDirectory: 'file:///cache/',
   documentDirectory: 'file:///documents/',
   deleteAsync: vi.fn(),
+}));
+// Its JS entry reaches into expo-modules-core's native JSI installer at
+// import time (globalThis.expo.EventEmitter), which doesn't exist under
+// vitest regardless of whether any test actually calls it.
+vi.mock('expo-image-manipulator', () => ({
+  ImageManipulator: { manipulate: vi.fn() },
+  SaveFormat: { JPEG: 'jpeg', PNG: 'png', WEBP: 'webp' },
 }));
 
 import {

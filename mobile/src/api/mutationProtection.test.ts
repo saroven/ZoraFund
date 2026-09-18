@@ -14,6 +14,10 @@ vi.mock('expo-file-system', () => ({
   documentDirectory: 'file:///documents/',
   deleteAsync: vi.fn(),
 }));
+vi.mock('expo-image-manipulator', () => ({
+  ImageManipulator: { manipulate: vi.fn() },
+  SaveFormat: { JPEG: 'jpeg', PNG: 'png', WEBP: 'webp' },
+}));
 
 import { ZoraFundApiClient } from './client';
 

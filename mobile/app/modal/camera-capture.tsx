@@ -15,6 +15,7 @@ import { useTheme } from '../../src/theme/useTheme';
 import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
+import { downscaleReceiptImage } from '../../src/utils/receiptPicker';
 
 /**
  * In-app receipt camera. The system camera intent (expo-image-picker
@@ -28,28 +29,39 @@ export default function CameraCaptureModal() {
   const { colors } = useTheme();
   const cameraRef = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
-  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<{ uri: string; width?: number; height?: number } | null>(null);
   const [capturing, setCapturing] = useState(false);
+  const [processing, setProcessing] = useState(false);
 
   const takePhoto = async () => {
     if (!cameraRef.current || capturing) return;
     setCapturing(true);
     try {
-      const photo = await cameraRef.current.takePictureAsync({
+      const captured = await cameraRef.current.takePictureAsync({
         quality: 0.8,
         exif: true,
         skipProcessing: false,
       });
-      if (photo?.uri) setPhotoUri(photo.uri);
+      if (captured?.uri) {
+        setPhoto({ uri: captured.uri, width: captured.width, height: captured.height });
+      }
     } finally {
       setCapturing(false);
     }
   };
 
-  const usePhoto = () => {
-    if (!photoUri) return;
-    useReceiptCaptureStore.getState().setPendingUri(photoUri);
-    router.back();
+  const usePhoto = async () => {
+    if (!photo || processing) return;
+    setProcessing(true);
+    try {
+      // Full sensor resolution (often 3000px+) is wasted on a receipt photo —
+      // downscale before it ever reaches the pending-upload store.
+      const resized = await downscaleReceiptImage(photo.uri, photo.width, photo.height);
+      useReceiptCaptureStore.getState().setPendingUri(resized.uri);
+      router.back();
+    } finally {
+      setProcessing(false);
+    }
   };
 
   // Permission still loading
@@ -91,7 +103,7 @@ export default function CameraCaptureModal() {
   }
 
   // Review the captured photo
-  if (photoUri) {
+  if (photo) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
         <View style={[styles.topBar, { borderBottomColor: colors.borderSubtle }]}>
@@ -105,15 +117,17 @@ export default function CameraCaptureModal() {
             <X size={22} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
-        <Image source={{ uri: photoUri }} style={[styles.preview, { backgroundColor: colors.black }]} resizeMode="contain" />
+        <Image source={{ uri: photo.uri }} style={[styles.preview, { backgroundColor: colors.black }]} resizeMode="contain" />
         <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <TouchableOpacity
             style={[
               styles.secondaryBtn,
               { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}40` },
+              processing && { opacity: 0.5 },
             ]}
-            onPress={() => setPhotoUri(null)}
+            onPress={() => setPhoto(null)}
             activeOpacity={0.8}
+            disabled={processing}
           >
             <RotateCcw size={15} color={colors.primary} />
             <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>Retake</Text>
@@ -122,9 +136,16 @@ export default function CameraCaptureModal() {
             style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
             onPress={usePhoto}
             activeOpacity={0.8}
+            disabled={processing}
           >
-            <Check size={15} color={colors.white} />
-            <Text style={[styles.primaryBtnText, { color: colors.white }]}>Use photo</Text>
+            {processing ? (
+              <ActivityIndicator size="small" color={colors.white} />
+            ) : (
+              <>
+                <Check size={15} color={colors.white} />
+                <Text style={[styles.primaryBtnText, { color: colors.white }]}>Use photo</Text>
+              </>
+            )}
           </TouchableOpacity>
         </View>
       </View>
