@@ -7,9 +7,9 @@ import {
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X, ChevronDown, Check } from "lucide-react-native";
-import { useUpdateProfile, useProfile } from "../../src/api/hooks/useProfile";
+import { useUpdateProfile } from "../../src/api/hooks/useProfile";
 import { getErrorMessage } from "../../src/utils/errorMessage";
-import { useAuthStore, type User } from "../../src/store/authStore";
+import { useAuthStore } from "../../src/store/authStore";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
@@ -25,9 +25,7 @@ export default function EditProfileModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const userFromStore = useAuthStore((s) => s.user);
-  const { data: liveProfile } = useProfile();
-  const user: User | null = liveProfile || userFromStore;
+  const user = useAuthStore((s) => s.user);
   const updateMutation = useUpdateProfile();
 
   const [name, setName] = useState(user?.name ?? "");

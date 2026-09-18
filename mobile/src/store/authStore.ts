@@ -7,6 +7,7 @@ import { useSecurityStore, setForcedLogoutHandler } from './securityStore';
 import { useOfflineQueueStore } from './offlineQueueStore';
 import { clearQueryCache } from '../utils/queryPersister';
 import { runSessionResetters } from './sessionReset';
+import { extractUser } from '../utils/extractUser';
 
 export type User = components['schemas']['UserResource'] & {
   email_verified_at?: string | null;
@@ -125,8 +126,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   refreshProfile: async () => {
     try {
       const response = await api.getProfile();
-      if (response && response.data) {
-        get().updateUser(response.data as User);
+      const user = extractUser(response?.data);
+      if (user && (user.name || user.email)) {
+        get().updateUser(user);
       }
     } catch (e) {
       console.warn('Failed to refresh user profile from API:', e);

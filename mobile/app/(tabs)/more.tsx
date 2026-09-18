@@ -34,7 +34,6 @@ import { useSecurityStore } from '../../src/store/securityStore';
 import { type ThemeMode } from '../../src/store/themeStore';
 import { useTheme } from '../../src/theme/useTheme';
 import { useLogout } from '../../src/api/hooks/useAuth';
-import { useProfile } from '../../src/api/hooks/useProfile';
 import { api } from '../../src/api/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { Card } from '../../src/components/ui/Card';
@@ -58,9 +57,7 @@ export default function MoreScreen() {
   const queryClient = useQueryClient();
   const { colors, themeMode, setThemeMode } = useTheme();
 
-  const userFromStore = useAuthStore((state) => state.user);
-  const { data: liveProfile } = useProfile();
-  const user = liveProfile || userFromStore;
+  const user = useAuthStore((state) => state.user);
   const logoutMutation = useLogout();
 
   const { isBiometricsEnabled, setBiometricsEnabled, isBiometricsSupported, hasPin } = useSecurityStore();
