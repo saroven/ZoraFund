@@ -161,6 +161,22 @@ export function DebtsView({ hideHeader = true }: { hideHeader?: boolean } = {}) 
                       <Text style={[styles.metricValue, { color: colors.textPrimary }]}>{debts.length}</Text>
                     </View>
                   </View>
+
+                  {/* hideHeader is always true from the one real call site
+                      (plan.tsx), which hides the header's own Simulator
+                      button — this is the only reachable entry point. */}
+                  <TouchableOpacity
+                    style={[styles.simulateLink, { borderTopColor: colors.borderSubtle }]}
+                    onPress={() => router.push('/modal/debt-simulator')}
+                    activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityLabel="Open payoff simulator"
+                  >
+                    <Calculator size={13} color={colors.primary} strokeWidth={2} />
+                    <Text style={[styles.simulateLinkText, { color: colors.primary }]}>
+                      Simulate Payoff Strategy
+                    </Text>
+                  </TouchableOpacity>
                 </Card>
               ) : null}
 
@@ -286,6 +302,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: 2,
+  },
+  simulateLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+  },
+  simulateLinkText: {
+    ...typography.body.sm,
+    fontSize: 12,
+    fontWeight: '600',
   },
   metricCol: {
     flex: 1,

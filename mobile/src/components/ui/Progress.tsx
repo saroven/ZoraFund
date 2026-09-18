@@ -76,8 +76,11 @@ export function Progress({
           styles.track,
           {
             height,
-            backgroundColor: colors.surfaceElevated,
-            borderColor: colors.borderSubtle,
+            // surfaceElevated is identical to the card surface it sits on in
+            // light mode (#FFFFFF on #FFFFFF) — the unfilled track vanishes,
+            // leaving what looks like a fill with no track. borderStrong has
+            // real contrast against surface/background in both themes.
+            backgroundColor: colors.borderStrong,
           },
         ]}
       >
