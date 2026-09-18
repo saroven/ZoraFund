@@ -19,7 +19,6 @@ import { useThemeStore } from '../src/store/themeStore';
 import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
 import { useOfflineQueueStore } from '../src/store/offlineQueueStore';
 import { restoreQueryCache, setupQueryCachePersister, setQueryCacheOwner } from '../src/utils/queryPersister';
-import { initDatabase } from '../src/services/database';
 import { initSyncWorker } from '../src/services/syncWorker';
 
 setupAlertPolyfill();
@@ -194,7 +193,6 @@ export default function RootLayout() {
 
   useEffect(() => {
     useThemeStore.getState().initializeTheme();
-    initDatabase();
     const unregisterResetter = registerSessionResetter(() => {
       queryClient.clear();
     });
