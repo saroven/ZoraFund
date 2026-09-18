@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
   View,
   Text,
-  ScrollView,
+  FlatList,
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useNetworkStore } from '../../src/store/networkStore';
@@ -174,6 +175,78 @@ export default function SettlementHistoryModal() {
     });
   };
 
+  const openTransaction = useCallback(
+    (tx: SettlementTransaction) => {
+      router.push({ pathname: '/modal/transaction-detail', params: { id: tx.id } });
+    },
+    [router]
+  );
+
+  const renderLogItem = useCallback(
+    ({ item: tx }: { item: SettlementTransaction }) => {
+      const isTxIncome = tx.type === 'credit';
+      const txTone = isTxIncome ? 'income' : 'expense';
+      const txAmountColor = colors[txTone];
+
+      return (
+        <Card style={[styles.logCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+          <TouchableOpacity onPress={() => openTransaction(tx)} activeOpacity={0.75}>
+            <View style={styles.logCardTop}>
+              <View style={styles.logMainLeft}>
+                <View
+                  style={[
+                    styles.logIconBox,
+                    { backgroundColor: `${txAmountColor}15`, borderColor: `${txAmountColor}30` },
+                  ]}
+                >
+                  {isTxIncome ? (
+                    <ArrowDownLeft size={14} color={colors.income} />
+                  ) : (
+                    <ArrowUpRight size={14} color={colors.expense} />
+                  )}
+                </View>
+                <View style={styles.logTitleGroup}>
+                  <Text style={[styles.logTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {tx.description || schedule?.name || 'Settlement Transaction'}
+                  </Text>
+                  <View style={styles.logMetaRow}>
+                    <Calendar size={11} color={colors.textMuted} />
+                    <Text style={[styles.logMetaText, { color: colors.textMuted }]}>
+                      {formatDate(tx.transaction_date)}
+                    </Text>
+                    {tx.account && (
+                      <>
+                        <Text style={[styles.logMetaDot, { color: colors.textMuted }]}>·</Text>
+                        <Landmark size={11} color={colors.textMuted} />
+                        <Text style={[styles.logMetaText, { color: colors.textMuted }]} numberOfLines={1}>
+                          {tx.account.name}
+                        </Text>
+                      </>
+                    )}
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.logMainRight}>
+                <MoneyText
+                  value={tx.amount}
+                  currency={itemCurrency}
+                  variant="sm"
+                  tone={txTone}
+                  showSign={true}
+                />
+                <View style={[styles.settledBadge, { backgroundColor: `${colors.income}15`, borderColor: `${colors.income}30` }]}>
+                  <Text style={[styles.settledBadgeText, { color: colors.income }]}>Settled</Text>
+                </View>
+              </View>
+            </View>
+          </TouchableOpacity>
+        </Card>
+      );
+    },
+    [colors, itemCurrency, schedule?.name, openTransaction]
+  );
+
   if (isLoading && !schedule) {
     return (
       <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
@@ -221,14 +294,13 @@ export default function SettlementHistoryModal() {
         </View>
       </View>
 
-      <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom + 24, 36) },
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
-        {isError ? (
+      {isError ? (
+        <View
+          style={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom + 24, 36) },
+          ]}
+        >
           <Card style={[styles.errorCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
             <AlertCircle size={20} color={colors.danger} />
             <Text style={[styles.errorText, { color: colors.danger }]}>
@@ -236,8 +308,23 @@ export default function SettlementHistoryModal() {
             </Text>
             <Button title="Retry" onPress={() => refetch()} variant="secondary" />
           </Card>
-        ) : (
-          <>
+        </View>
+      ) : (
+        <FlatList
+          data={transactions}
+          keyExtractor={(tx: SettlementTransaction, idx: number) => tx.id ?? `settlement-${idx}`}
+          renderItem={renderLogItem}
+          removeClippedSubviews={Platform.OS !== 'web'}
+          initialNumToRender={12}
+          maxToRenderPerBatch={12}
+          windowSize={5}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom + 24, 36) },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={
+            <>
             {/* ── Amount & Status Hero Card ───────────────────────────── */}
             {schedule && (
               <View style={styles.heroSection}>
@@ -415,89 +502,20 @@ export default function SettlementHistoryModal() {
                 {transactions.length} record{transactions.length !== 1 ? 's' : ''}
               </Text>
             </View>
-
-            {transactions.length > 0 ? (
-              <View style={styles.logsList}>
-                {transactions.map((tx: SettlementTransaction) => {
-                  const isTxIncome = tx.type === 'credit';
-                  const txTone = isTxIncome ? 'income' : 'expense';
-                  const txAmountColor = colors[txTone];
-
-                  return (
-                    <Card
-                      key={tx.id}
-                      style={[styles.logCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
-                    >
-                      <TouchableOpacity
-                        onPress={() => router.push({ pathname: '/modal/transaction-detail', params: { id: tx.id } })}
-                        activeOpacity={0.75}
-                      >
-                        <View style={styles.logCardTop}>
-                          <View style={styles.logMainLeft}>
-                            <View
-                              style={[
-                                styles.logIconBox,
-                                { backgroundColor: `${txAmountColor}15`, borderColor: `${txAmountColor}30` },
-                              ]}
-                            >
-                              {isTxIncome ? (
-                                <ArrowDownLeft size={14} color={colors.income} />
-                              ) : (
-                                <ArrowUpRight size={14} color={colors.expense} />
-                              )}
-                            </View>
-                            <View style={styles.logTitleGroup}>
-                              <Text style={[styles.logTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-                                {tx.description || schedule?.name || 'Settlement Transaction'}
-                              </Text>
-                              <View style={styles.logMetaRow}>
-                                <Calendar size={11} color={colors.textMuted} />
-                                <Text style={[styles.logMetaText, { color: colors.textMuted }]}>
-                                  {formatDate(tx.transaction_date)}
-                                </Text>
-                                {tx.account && (
-                                  <>
-                                    <Text style={[styles.logMetaDot, { color: colors.textMuted }]}>·</Text>
-                                    <Landmark size={11} color={colors.textMuted} />
-                                    <Text style={[styles.logMetaText, { color: colors.textMuted }]} numberOfLines={1}>
-                                      {tx.account.name}
-                                    </Text>
-                                  </>
-                                )}
-                              </View>
-                            </View>
-                          </View>
-
-                          <View style={styles.logMainRight}>
-                            <MoneyText
-                              value={tx.amount}
-                              currency={itemCurrency}
-                              variant="sm"
-                              tone={txTone}
-                              showSign={true}
-                            />
-                            <View style={[styles.settledBadge, { backgroundColor: `${colors.income}15`, borderColor: `${colors.income}30` }]}>
-                              <Text style={[styles.settledBadgeText, { color: colors.income }]}>Settled</Text>
-                            </View>
-                          </View>
-                        </View>
-                      </TouchableOpacity>
-                    </Card>
-                  );
-                })}
-              </View>
-            ) : (
-              <Card style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
-                <Clock size={28} color={colors.textMuted} style={{ marginBottom: 8 }} />
-                <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>No Settlements Yet</Text>
-                <Text style={[styles.emptySub, { color: colors.textMuted }]}>
-                  When you settle this recurring rule, records of past transactions will appear here.
-                </Text>
-              </Card>
-            )}
-
-            {/* ── Destructive Action ──────────────────────────────────── */}
-            {schedule && (
+            </>
+          }
+          ListEmptyComponent={
+            <Card style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+              <Clock size={28} color={colors.textMuted} style={{ marginBottom: 8 }} />
+              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>No Settlements Yet</Text>
+              <Text style={[styles.emptySub, { color: colors.textMuted }]}>
+                When you settle this recurring rule, records of past transactions will appear here.
+              </Text>
+            </Card>
+          }
+          ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
+          ListFooterComponent={
+            schedule ? (
               <TouchableOpacity
                 style={[
                   styles.deleteBtn,
@@ -519,10 +537,10 @@ export default function SettlementHistoryModal() {
                     : 'Delete Recurring Schedule'}
                 </Text>
               </TouchableOpacity>
-            )}
-          </>
-        )}
-      </ScrollView>
+            ) : null
+          }
+        />
+      )}
     </ModalSheet>
   );
 }
@@ -680,10 +698,6 @@ const styles = StyleSheet.create({
     ...typography.body.xs,
     fontSize: 12,
   },
-  logsList: {
-    gap: 8,
-    marginBottom: 20,
-  },
   logCard: {
     padding: 12,
   },
@@ -748,7 +762,6 @@ const styles = StyleSheet.create({
   emptyCard: {
     padding: 24,
     alignItems: 'center',
-    marginBottom: 20,
   },
   emptyTitle: {
     ...typography.heading.sm,
@@ -768,7 +781,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     borderRadius: 8,
     borderWidth: 1,
-    marginTop: 4,
+    marginTop: 20,
   },
   deleteBtnText: {
     ...typography.body.sm,
