@@ -92,7 +92,19 @@ export function GoalsView({ hideHeader = true }: { hideHeader?: boolean } = {}) 
           }
           ListHeaderComponent={
             goals && goals.length > 0 ? (
-              <Card style={[styles.summaryCard, { borderColor: colors.borderSubtle }]}>
+              <Card
+                style={[
+                  styles.summaryCard,
+                  {
+                    borderColor: colors.border,
+                    elevation: 1,
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 1 },
+                    shadowOpacity: 0.06,
+                    shadowRadius: 2,
+                  },
+                ]}
+              >
                 <View style={styles.summaryTopRow}>
                   <View style={styles.summaryTitleGroup}>
                     <Target size={15} color={colors.primary} />

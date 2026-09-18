@@ -2,18 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { Plus } from 'lucide-react-native';
+import { Plus, Repeat, PieChart, TrendingDown, Target, type LucideIcon } from 'lucide-react-native';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { BudgetsView, DebtsView, GoalsView, RecurringView } from '../../src/components/plan';
 
 type PlanSegment = 'recurring' | 'budgets' | 'debts' | 'goals';
 
-const SEGMENTS: { key: PlanSegment; label: string }[] = [
-  { key: 'recurring', label: 'Recurring' },
-  { key: 'budgets', label: 'Budgets' },
-  { key: 'debts', label: 'Debts' },
-  { key: 'goals', label: 'Goals' },
+const SEGMENTS: { key: PlanSegment; label: string; icon: LucideIcon }[] = [
+  { key: 'recurring', label: 'Recurring', icon: Repeat },
+  { key: 'budgets', label: 'Budgets', icon: PieChart },
+  { key: 'debts', label: 'Debts', icon: TrendingDown },
+  { key: 'goals', label: 'Goals', icon: Target },
 ];
 
 export default function PlanScreen() {
@@ -87,15 +87,19 @@ export default function PlanScreen() {
 
       {/* Segmented Switcher */}
       <View style={[styles.switcherContainer, { borderBottomColor: colors.borderSubtle }]}>
-        <View style={[styles.switcherTrack, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+        <View style={[styles.switcherTrack, { backgroundColor: colors.surfaceDeep, borderColor: colors.border }]}>
           {SEGMENTS.map((seg) => {
+            const Icon = seg.icon;
             const isActive = activeSegment === seg.key;
             return (
               <TouchableOpacity
                 key={seg.key}
                 style={[
                   styles.segmentBtn,
-                  isActive && [styles.segmentBtnActive, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }],
+                  isActive && [
+                    styles.segmentBtnActive,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ],
                 ]}
                 onPress={() => setActiveSegment(seg.key)}
                 activeOpacity={0.7}
@@ -103,6 +107,11 @@ export default function PlanScreen() {
                 accessibilityState={{ selected: isActive }}
                 accessibilityLabel={seg.label}
               >
+                <Icon
+                  size={13}
+                  color={isActive ? colors.textPrimary : colors.textMuted}
+                  strokeWidth={isActive ? 2.2 : 1.8}
+                />
                 <Text
                   style={[
                     styles.segmentText,
@@ -173,17 +182,19 @@ const styles = StyleSheet.create({
   },
   switcherTrack: {
     flexDirection: 'row',
-    borderRadius: 6,
+    borderRadius: 8,
     borderWidth: 1,
     padding: 3,
     gap: 3,
   },
   segmentBtn: {
     flex: 1,
-    paddingVertical: 7,
+    flexDirection: 'row',
+    gap: 5,
+    paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 4,
+    borderRadius: 6,
     borderWidth: 1,
     borderColor: 'transparent',
   },
@@ -191,8 +202,8 @@ const styles = StyleSheet.create({
     elevation: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 1,
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
   },
   segmentText: {
     fontFamily: typography.sans,
@@ -202,4 +213,3 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
-

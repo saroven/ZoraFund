@@ -15,7 +15,6 @@ import type { Account } from '../../src/api/client';
 import { Card } from '../../src/components/ui/Card';
 import { AccountRow } from '../../src/components/ui/AccountRow';
 import { MoneyText } from '../../src/components/ui/MoneyText';
-import { SegmentedControl } from '../../src/components/ui/SegmentedControl';
 import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
@@ -78,11 +77,23 @@ export default function AccountsScreen() {
 
   const renderAccount = useCallback(
     ({ item }: { item: Account }) => (
-      <Card style={styles.cardWrapper}>
+      <Card
+        style={[
+          styles.cardWrapper,
+          {
+            borderColor: colors.border,
+            elevation: 1,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.05,
+            shadowRadius: 2,
+          },
+        ]}
+      >
         <AccountRow account={item} isLast={true} onPress={openAccount} currency={currency} />
       </Card>
     ),
-    [openAccount, currency]
+    [openAccount, currency, colors.border]
   );
 
   const filterTabs = [
@@ -138,13 +149,35 @@ export default function AccountsScreen() {
           </View>
         </View>
 
-        {/* Filter Segment Tabs */}
-        <View style={styles.filterContainer}>
-          <SegmentedControl
-            tabs={filterTabs}
-            activeTab={selectedFilter}
-            onChange={(tab) => setSelectedFilter(tab as AccountFilter)}
-          />
+        {/* Filter Pills — same pattern as Transactions page */}
+        <View style={styles.filterRow}>
+          {filterTabs.map((tab) => {
+            const isActive = selectedFilter === tab.value;
+            return (
+              <TouchableOpacity
+                key={tab.value}
+                style={[
+                  styles.filterPill,
+                  {
+                    backgroundColor: isActive ? colors.surfaceElevated : colors.surface,
+                    borderColor: isActive ? colors.primary : colors.borderSubtle,
+                  },
+                ]}
+                onPress={() => setSelectedFilter(tab.value as AccountFilter)}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[
+                    styles.filterPillText,
+                    { color: isActive ? colors.textPrimary : colors.textMuted },
+                    isActive && { fontWeight: '600' },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
       </View>
 
@@ -176,7 +209,19 @@ export default function AccountsScreen() {
           ListHeaderComponent={
             !isTrashedView ? (
               <>
-                <Card style={styles.summaryCard}>
+                <Card
+                  style={[
+                    styles.summaryCard,
+                    {
+                      borderColor: colors.border,
+                      elevation: 1,
+                      shadowColor: '#000',
+                      shadowOffset: { width: 0, height: 1 },
+                      shadowOpacity: 0.06,
+                      shadowRadius: 2,
+                    },
+                  ]}
+                >
                   <View style={styles.summaryTopRow}>
                     <View style={styles.summaryTitleGroup}>
                       <Wallet size={15} color={colors.textSecondary} />
@@ -319,8 +364,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
   },
-  filterContainer: {
-    marginTop: 4,
+  filterRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 10,
+    flexWrap: 'wrap',
+  },
+  filterPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 4,
+    borderWidth: 1,
+  },
+  filterPillText: {
+    ...typography.body.sm,
+    fontSize: 12,
+    fontWeight: '500',
   },
   headerRule: {
     height: 1,

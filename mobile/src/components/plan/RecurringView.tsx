@@ -154,19 +154,18 @@ export function RecurringView({ hideHeader = true }: { hideHeader?: boolean } = 
                     style={[
                       styles.filterPill,
                       {
+                        backgroundColor: isActive ? colors.surfaceElevated : colors.surface,
                         borderColor: isActive ? colors.primary : colors.borderSubtle,
-                        backgroundColor: isActive ? `${colors.primary}20` : colors.surface,
                       },
                     ]}
                     onPress={() => setSelectedFilter(tab.value)}
+                    activeOpacity={0.8}
                   >
                     <Text
                       style={[
                         styles.filterPillText,
-                        {
-                          color: isActive ? colors.primary : colors.textMuted,
-                          fontWeight: isActive ? '600' : '500',
-                        },
+                        { color: isActive ? colors.textPrimary : colors.textMuted },
+                        isActive && { fontWeight: '600' },
                       ]}
                     >
                       {tab.label}
@@ -179,38 +178,7 @@ export function RecurringView({ hideHeader = true }: { hideHeader?: boolean } = 
 
           <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
         </>
-      ) : (
-        <View style={[styles.filterRowPlan, { borderBottomColor: colors.borderSubtle }]}>
-          {filterTabs.map((tab) => {
-            const isActive = selectedFilter === tab.value;
-            return (
-              <TouchableOpacity
-                key={tab.value}
-                style={[
-                  styles.filterPill,
-                  {
-                    borderColor: isActive ? colors.primary : colors.borderSubtle,
-                    backgroundColor: isActive ? `${colors.primary}20` : colors.surface,
-                  },
-                ]}
-                onPress={() => setSelectedFilter(tab.value)}
-              >
-                <Text
-                  style={[
-                    styles.filterPillText,
-                    {
-                      color: isActive ? colors.primary : colors.textMuted,
-                      fontWeight: isActive ? '600' : '500',
-                    },
-                  ]}
-                >
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      )}
+      ) : null}
 
       {isLoading && items.length === 0 ? (
         <LoadingState message="Loading recurring rules..." />
@@ -238,7 +206,19 @@ export function RecurringView({ hideHeader = true }: { hideHeader?: boolean } = 
           ListHeaderComponent={
             <>
               {items.length > 0 && (
-                <Card style={[styles.summaryCard, { borderColor: colors.borderSubtle }]}>
+                <Card
+                  style={[
+                    styles.summaryCard,
+                    {
+                      borderColor: colors.border,
+                      elevation: 1,
+                      shadowColor: '#000',
+                      shadowOffset: { width: 0, height: 1 },
+                      shadowOpacity: 0.06,
+                      shadowRadius: 2,
+                    },
+                  ]}
+                >
                   <View style={styles.summaryTopRow}>
                     <View style={styles.summaryTitleGroup}>
                       <Clock size={15} color={colors.primary} />
@@ -282,7 +262,19 @@ export function RecurringView({ hideHeader = true }: { hideHeader?: boolean } = 
               )}
 
               {audit && audit.subscription_count > 0 && (
-                <Card style={[styles.auditCard, { borderColor: colors.borderSubtle }]}>
+                <Card
+                  style={[
+                    styles.auditCard,
+                    {
+                      borderColor: colors.border,
+                      elevation: 1,
+                      shadowColor: '#000',
+                      shadowOffset: { width: 0, height: 1 },
+                      shadowOpacity: 0.06,
+                      shadowRadius: 2,
+                    },
+                  ]}
+                >
                   <View style={styles.summaryTopRow}>
                     <View style={styles.summaryTitleGroup}>
                       <Flame size={15} color={colors.warning} />
@@ -411,10 +403,60 @@ export function RecurringView({ hideHeader = true }: { hideHeader?: boolean } = 
                   )}
                 </Card>
               )}
+
+              {/* Filter pills — inline above the rules list */}
+              <View style={styles.inlineFilterSection}>
+                <View style={styles.inlineFilterRow}>
+                  {filterTabs.map((tab) => {
+                    const isActive = selectedFilter === tab.value;
+                    return (
+                      <TouchableOpacity
+                        key={tab.value}
+                        style={[
+                          styles.filterPill,
+                          {
+                            backgroundColor: isActive ? colors.surfaceElevated : colors.surface,
+                            borderColor: isActive ? colors.primary : colors.borderSubtle,
+                          },
+                        ]}
+                        onPress={() => setSelectedFilter(tab.value)}
+                        activeOpacity={0.8}
+                      >
+                        <Text
+                          style={[
+                            styles.filterPillText,
+                            { color: isActive ? colors.textPrimary : colors.textMuted },
+                            isActive && { fontWeight: '600' },
+                          ]}
+                        >
+                          {tab.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                {selectedFilter !== 'all' && (
+                  <Text style={[styles.filterResultCount, { color: colors.textMuted }]}>
+                    {filteredItems.length} rule{filteredItems.length !== 1 ? 's' : ''}
+                  </Text>
+                )}
+              </View>
             </>
           }
           renderItem={({ item }) => (
-            <Card style={styles.cardWrapper}>
+            <Card
+              style={[
+                styles.cardWrapper,
+                {
+                  borderColor: colors.border,
+                  elevation: 1,
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 1 },
+                  shadowOpacity: 0.05,
+                  shadowRadius: 2,
+                },
+              ]}
+            >
               <RecurringItem
                 item={item}
                 currency={currency}
@@ -492,23 +534,30 @@ const styles = StyleSheet.create({
     gap: 6,
     flexWrap: 'wrap',
   },
-  filterRowPlan: {
+  inlineFilterSection: {
+    paddingBottom: 8,
+  },
+  inlineFilterRow: {
     flexDirection: 'row',
     gap: 6,
     flexWrap: 'wrap',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
+    paddingBottom: 6,
+  },
+  filterResultCount: {
+    ...typography.body.sm,
+    fontSize: 11,
+    paddingLeft: 2,
   },
   filterPill: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 6,
+    borderRadius: 4,
     borderWidth: 1,
   },
   filterPillText: {
-    ...typography.body.xs,
+    ...typography.body.sm,
     fontSize: 12,
+    fontWeight: '500',
   },
   listContent: {
     padding: 16,

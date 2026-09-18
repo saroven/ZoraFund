@@ -43,7 +43,19 @@ export function GoalCard({ goal, onPress, currency }: GoalCardProps) {
       accessibilityLabel={`Goal ${goal.name ?? ''}, ${pct}% saved`}
       accessibilityHint="Opens goal details and contribution options"
     >
-      <Card style={[styles.card, { borderColor: colors.borderSubtle }]}>
+      <Card
+        style={[
+          styles.card,
+          {
+            borderColor: colors.border,
+            elevation: 1,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: 0.05,
+            shadowRadius: 2,
+          },
+        ]}
+      >
         {/* Top Header Row */}
         <View style={styles.headerRow}>
           <View style={styles.titleGroup}>

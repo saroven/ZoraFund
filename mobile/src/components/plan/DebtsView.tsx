@@ -102,7 +102,19 @@ export function DebtsView({ hideHeader = true }: { hideHeader?: boolean } = {}) 
           ListHeaderComponent={
             <>
               {debts && debts.length > 0 ? (
-                <Card style={[styles.summaryCard, { borderColor: colors.borderSubtle }]}>
+                <Card
+                  style={[
+                    styles.summaryCard,
+                    {
+                      borderColor: colors.border,
+                      elevation: 1,
+                      shadowColor: '#000',
+                      shadowOffset: { width: 0, height: 1 },
+                      shadowOpacity: 0.06,
+                      shadowRadius: 2,
+                    },
+                  ]}
+                >
                   <View style={styles.summaryTopRow}>
                     <View style={styles.summaryTitleGroup}>
                       <TrendingDown size={15} color={colors.expense} />

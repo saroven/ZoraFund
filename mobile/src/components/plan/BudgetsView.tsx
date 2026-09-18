@@ -113,7 +113,19 @@ export function BudgetsView({ hideHeader = true }: { hideHeader?: boolean } = {}
           }
           ListHeaderComponent={
             categories.length > 0 ? (
-              <Card style={styles.summaryCard}>
+              <Card
+                style={[
+                  styles.summaryCard,
+                  {
+                    borderColor: colors.border,
+                    elevation: 1,
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 1 },
+                    shadowOpacity: 0.06,
+                    shadowRadius: 2,
+                  },
+                ]}
+              >
                 <View style={styles.summaryTopRow}>
                   <View style={styles.summaryTitleGroup}>
                     <Wallet size={15} color={colors.textSecondary} />
@@ -194,7 +206,19 @@ export function BudgetsView({ hideHeader = true }: { hideHeader?: boolean } = {}
             const remaining = hasBudget ? Math.max(0, limit - spent) : 0;
 
             return (
-              <Card style={styles.budgetItemCard}>
+              <Card
+                style={[
+                  styles.budgetItemCard,
+                  {
+                    borderColor: colors.border,
+                    elevation: 1,
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 1 },
+                    shadowOpacity: 0.05,
+                    shadowRadius: 2,
+                  },
+                ]}
+              >
                 <TouchableOpacity
                   onPress={() =>
                     router.push({

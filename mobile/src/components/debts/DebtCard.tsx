@@ -41,7 +41,14 @@ export function DebtCard({ debt, onPress, currency }: DebtCardProps) {
       <Card
         style={[
           styles.card,
-          { borderColor: isHighInterest ? colors.warning : colors.borderSubtle },
+          {
+            borderColor: isHighInterest ? colors.warning : colors.border,
+            elevation: 1,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: isHighInterest ? 0.08 : 0.05,
+            shadowRadius: 2,
+          },
           isHighInterest && { backgroundColor: `${colors.warning}08` },
         ]}
       >
