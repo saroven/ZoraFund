@@ -1,7 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient } from '@tanstack/react-query';
+import { encryptForStorage, decryptFromStorage } from './cacheEncryption';
 
-const CACHE_VERSION = 2;
+// v3: entry.data (account balances, transaction amounts, budgets, debts...)
+// is now AES-256-GCM encrypted before it reaches AsyncStorage. Bumping the
+// version means old plaintext v2 entries fail the version check below and
+// get evicted rather than misread.
+const CACHE_VERSION = 3;
 const CACHE_KEY_PREFIX = `@zorafund_query_cache_v${CACHE_VERSION}:`;
 const LEGACY_CACHE_KEY = '@zorafund_query_cache_v1';
 const MAX_ENTRIES = 100;
@@ -43,7 +48,8 @@ const DEFAULT_TTL_MS = 5 * 60 * 1000;
 interface PersistedCacheEntry {
   version: number;
   queryKey: unknown[];
-  data: unknown;
+  /** AES-256-GCM ciphertext (hex) of JSON.stringify(data) — see cacheEncryption.ts. */
+  encryptedData: string;
   timestamp: number;
   /** User id that owned this entry. Entries without an owner predate scoping. */
   owner?: string | null;
@@ -117,7 +123,7 @@ export async function restoreQueryCache(queryClient: QueryClient): Promise<void>
       if (
         entry?.version !== CACHE_VERSION ||
         !Array.isArray(entry.queryKey) ||
-        !('data' in entry) ||
+        typeof entry.encryptedData !== 'string' ||
         typeof entry.timestamp !== 'number' ||
         now - entry.timestamp > ttlFor(entry.queryKey) ||
         (cacheOwner !== null && entry.owner !== cacheOwner)
@@ -125,7 +131,19 @@ export async function restoreQueryCache(queryClient: QueryClient): Promise<void>
         expired.push(storageKey);
         continue;
       }
-      queryClient.setQueryData(entry.queryKey, entry.data);
+      const decryptedJson = await decryptFromStorage(entry.encryptedData);
+      if (decryptedJson === null) {
+        expired.push(storageKey);
+        continue;
+      }
+      let data: unknown;
+      try {
+        data = JSON.parse(decryptedJson);
+      } catch {
+        expired.push(storageKey);
+        continue;
+      }
+      queryClient.setQueryData(entry.queryKey, data);
     }
 
     if (expired.length > 0) {
@@ -193,24 +211,34 @@ export function setupQueryCachePersister(queryClient: QueryClient): () => void {
     const queryKey = [...query.queryKey];
     if (!isWhitelisted(queryKey)) return;
 
-    const entry: PersistedCacheEntry = {
-      version: CACHE_VERSION,
-      queryKey,
-      data: query.state.data,
-      timestamp: Date.now(),
-      owner: cacheOwner,
-    };
-    let raw: string;
+    let dataJson: string;
     try {
-      raw = JSON.stringify(entry);
+      dataJson = JSON.stringify(query.state.data);
     } catch {
       return;
     }
-    if (raw.length > MAX_ENTRY_BYTES) return;
+    if (dataJson.length > MAX_ENTRY_BYTES) return;
 
     const storageKey = entryKey(queryKey);
-    pending.set(storageKey, { storageKey, raw });
-    schedule();
+    void (async () => {
+      const encryptedData = await encryptForStorage(dataJson);
+      if (encryptedData === null) return;
+      const entry: PersistedCacheEntry = {
+        version: CACHE_VERSION,
+        queryKey,
+        encryptedData,
+        timestamp: Date.now(),
+        owner: cacheOwner,
+      };
+      let raw: string;
+      try {
+        raw = JSON.stringify(entry);
+      } catch {
+        return;
+      }
+      pending.set(storageKey, { storageKey, raw });
+      schedule();
+    })();
   });
 
   return () => {

@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, type ApiError } from '../api/client';
 import { buildBatchSyncPayload, type QueuedMutation } from '../api/batchSync';
 import { generateUuid } from '../utils/uuid';
+import { encryptForStorage, decryptFromStorage } from '../utils/cacheEncryption';
 import { useNetworkStore } from './networkStore';
 
 export type { QueuedMutation };
@@ -54,7 +55,14 @@ async function persist(owner: string | null, queue: QueuedMutation[]): Promise<v
       return;
     }
     const doc: PersistedQueue = { owner, queue };
-    await AsyncStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(doc));
+    // Queued mutations carry real amounts/descriptions/categories — encrypt
+    // before they hit AsyncStorage's plaintext-on-disk storage.
+    const encrypted = await encryptForStorage(JSON.stringify(doc));
+    if (encrypted === null) {
+      console.warn('Failed to encrypt offline mutation queue; not persisting this update.');
+      return;
+    }
+    await AsyncStorage.setItem(QUEUE_STORAGE_KEY, encrypted);
   } catch (e) {
     console.warn('Failed to persist offline mutation queue:', e);
   }
@@ -178,7 +186,10 @@ export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({
         const deadLetter = [...get().deadLetter, ...freshDead].slice(-MAX_DEAD_LETTER);
         set({ deadLetter });
         try {
-          await AsyncStorage.setItem(DEAD_LETTER_STORAGE_KEY, JSON.stringify(deadLetter));
+          const encrypted = await encryptForStorage(JSON.stringify(deadLetter));
+          if (encrypted !== null) {
+            await AsyncStorage.setItem(DEAD_LETTER_STORAGE_KEY, encrypted);
+          }
         } catch (e) {
           console.warn('Failed to persist dead-letter mutations:', e);
         }
@@ -218,26 +229,39 @@ export const useOfflineQueueStore = create<OfflineQueueState>((set, get) => ({
   loadQueue: async (userId) => {
     try {
       const owner = userId ?? get().ownerUserId ?? null;
-      const json = await AsyncStorage.getItem(QUEUE_STORAGE_KEY);
-      if (json) {
-        const parsed = JSON.parse(json) as PersistedQueue | QueuedMutation[];
-        // Legacy shape (bare array, pre-owner-scoping): adopt only when no
-        // owner is pinned yet; otherwise it could be another user's queue.
-        const doc: PersistedQueue = Array.isArray(parsed)
-          ? { owner: null, queue: parsed }
-          : parsed;
-        if (Array.isArray(doc.queue) && (doc.owner === null || doc.owner === owner)) {
-          set({ queue: doc.queue, ownerUserId: doc.owner ?? owner });
+      const raw = await AsyncStorage.getItem(QUEUE_STORAGE_KEY);
+      if (raw) {
+        // A pre-encryption plaintext entry (or corrupted data) fails to
+        // decrypt — treat it as unreadable rather than crash on JSON.parse.
+        const json = await decryptFromStorage(raw);
+        if (json) {
+          const parsed = JSON.parse(json) as PersistedQueue | QueuedMutation[];
+          // Legacy shape (bare array, pre-owner-scoping): adopt only when no
+          // owner is pinned yet; otherwise it could be another user's queue.
+          const doc: PersistedQueue = Array.isArray(parsed)
+            ? { owner: null, queue: parsed }
+            : parsed;
+          if (Array.isArray(doc.queue) && (doc.owner === null || doc.owner === owner)) {
+            set({ queue: doc.queue, ownerUserId: doc.owner ?? owner });
+          } else {
+            set({ queue: [], ownerUserId: owner });
+          }
         } else {
           set({ queue: [], ownerUserId: owner });
+          await AsyncStorage.removeItem(QUEUE_STORAGE_KEY).catch(() => {});
         }
       } else {
         set({ ownerUserId: owner });
       }
-      const deadJson = await AsyncStorage.getItem(DEAD_LETTER_STORAGE_KEY);
-      if (deadJson) {
-        const dead = JSON.parse(deadJson) as QueuedMutation[];
-        if (Array.isArray(dead)) set({ deadLetter: dead.slice(-MAX_DEAD_LETTER) });
+      const deadRaw = await AsyncStorage.getItem(DEAD_LETTER_STORAGE_KEY);
+      if (deadRaw) {
+        const deadJson = await decryptFromStorage(deadRaw);
+        if (deadJson) {
+          const dead = JSON.parse(deadJson) as QueuedMutation[];
+          if (Array.isArray(dead)) set({ deadLetter: dead.slice(-MAX_DEAD_LETTER) });
+        } else {
+          await AsyncStorage.removeItem(DEAD_LETTER_STORAGE_KEY).catch(() => {});
+        }
       }
     } catch (e) {
       console.warn('Failed to load offline queue:', e);

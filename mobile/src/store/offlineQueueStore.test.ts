@@ -31,6 +31,16 @@ vi.mock('./networkStore', () => ({
   useNetworkStore: { getState: () => mocks.network },
 }));
 
+// cacheEncryption pulls in expo-crypto/expo-secure-store, which reach into
+// expo-modules-core's native JSI installer at import time and crash vitest
+// (same class of problem as netinfo/expo-image-manipulator in client.test.ts).
+// Identity stub keeps every existing assertion against plaintext JSON in
+// mocks.storage valid — real encrypt/decrypt behavior has its own test file.
+vi.mock('../utils/cacheEncryption', () => ({
+  encryptForStorage: async (s: string) => s,
+  decryptFromStorage: async (s: string) => s,
+}));
+
 import { useOfflineQueueStore, MAX_RETRIES, MAX_QUEUE_SIZE } from './offlineQueueStore';
 
 const QUEUE_STORAGE_KEY = 'zorafund_offline_mutations_queue';
