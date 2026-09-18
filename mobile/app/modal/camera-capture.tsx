@@ -4,9 +4,9 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Image,
   ActivityIndicator,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { X, Camera, RotateCcw, Check } from 'lucide-react-native';
@@ -117,7 +117,11 @@ export default function CameraCaptureModal() {
             <X size={22} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
-        <Image source={{ uri: photo.uri }} style={[styles.preview, { backgroundColor: colors.black }]} resizeMode="contain" />
+        <Image
+          source={{ uri: photo.uri }}
+          style={[styles.preview, { backgroundColor: colors.black }]}
+          contentFit="contain"
+        />
         <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <TouchableOpacity
             style={[

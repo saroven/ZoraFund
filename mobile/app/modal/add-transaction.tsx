@@ -9,10 +9,10 @@ import {
   Platform,
   StyleSheet,
   Switch,
-  Image,
   ActivityIndicator,
   Modal,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -711,7 +711,7 @@ export default function AddTransactionModal() {
 
                 {receiptFile ? (
                   <View style={[styles.receiptPreviewBox, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
-                    <Image source={{ uri: receiptFile.uri }} style={styles.receiptPreviewImage} resizeMode="cover" />
+                    <Image source={{ uri: receiptFile.uri }} style={styles.receiptPreviewImage} contentFit="cover" />
                     <View style={styles.receiptPreviewInfo}>
                       <Text style={[styles.receiptFileName, { color: colors.textPrimary }]} numberOfLines={1}>
                         {receiptFile.filename}
@@ -731,7 +731,8 @@ export default function AddTransactionModal() {
                       <Image
                         source={{ uri: resolveMediaUrl(existingReceiptUrl) }}
                         style={styles.receiptPreviewImage}
-                        resizeMode="cover"
+                        contentFit="cover"
+                        cachePolicy="disk"
                       />
                     ) : (
                       <View style={[styles.pdfPreviewIcon, { backgroundColor: `${colors.primary}15` }]}>

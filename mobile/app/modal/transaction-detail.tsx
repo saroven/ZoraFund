@@ -5,12 +5,12 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Image,
   ActivityIndicator,
   Modal,
   SafeAreaView,
   Linking,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import {
   X,
@@ -423,9 +423,10 @@ export default function TransactionDetailModal() {
               <TouchableOpacity onPress={() => setPreviewVisible(true)} activeOpacity={0.9}>
                 <View style={[styles.imageWrapper, { borderColor: colors.borderSubtle }]}>
                   <Image
-                    source={{ uri: resolveMediaUrl(transaction.receipt_url), cache: 'force-cache' }}
+                    source={{ uri: resolveMediaUrl(transaction.receipt_url) }}
                     style={styles.receiptImage}
-                    resizeMode="cover"
+                    contentFit="cover"
+                    cachePolicy="disk"
                   />
                   <View style={styles.zoomBadge}>
                     <Maximize2 size={11} color={colors.white} />
@@ -502,7 +503,8 @@ export default function TransactionDetailModal() {
             <Image
               source={{ uri: resolveMediaUrl(transaction.receipt_url) }}
               style={styles.fullImage}
-              resizeMode="contain"
+              contentFit="contain"
+              cachePolicy="disk"
             />
           )}
         </SafeAreaView>
