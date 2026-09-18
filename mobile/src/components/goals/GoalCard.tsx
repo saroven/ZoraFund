@@ -46,34 +46,25 @@ export function GoalCard({ goal, onPress, currency }: GoalCardProps) {
       <Card style={[styles.card, { borderColor: colors.borderSubtle }]}>
         {/* Top Header Row */}
         <View style={styles.headerRow}>
-          <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
-            {goal.name}
-          </Text>
+          <View style={styles.titleGroup}>
+            {/* Priority dot — a 6px coloured circle. Quiet signal, not a competing badge. */}
+            <View style={[styles.priorityDot, { backgroundColor: priorityColor }]} />
+            <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
+              {goal.name}
+            </Text>
+          </View>
 
-          <View style={styles.badgeGroup}>
+          {isComplete && (
             <View
               style={[
-                styles.priorityBadge,
-                { borderColor: priorityColor, backgroundColor: `${priorityColor}15` },
+                styles.statusBadgeComplete,
+                { borderColor: `${colors.primary}50`, backgroundColor: `${colors.primary}15` },
               ]}
             >
-              <Text style={[styles.priorityText, { color: priorityColor }]}>
-                {priority.charAt(0).toUpperCase() + priority.slice(1)}
-              </Text>
+              <CheckCircle2 size={10} color={colors.primary} style={{ marginRight: 2 }} />
+              <Text style={[styles.statusTextComplete, { color: colors.primary }]}>Done</Text>
             </View>
-
-            {isComplete && (
-              <View
-                style={[
-                  styles.statusBadgeComplete,
-                  { borderColor: colors.primary, backgroundColor: `${colors.primary}15` },
-                ]}
-              >
-                <CheckCircle2 size={10} color={colors.primary} style={{ marginRight: 2 }} />
-                <Text style={[styles.statusTextComplete, { color: colors.primary }]}>Done</Text>
-              </View>
-            )}
-          </View>
+          )}
         </View>
 
         {/* Progress + figures */}
@@ -124,37 +115,26 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 10,
-    gap: 4,
+    gap: 8,
   },
-  mainPressable: {
+  titleGroup: {
     flex: 1,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    gap: 7,
     minWidth: 0,
+  },
+  priorityDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    flexShrink: 0,
   },
   title: {
     ...typography.heading.sm,
     fontSize: 14,
     fontWeight: '600',
-    flex: 1,
-    paddingRight: 8,
-  },
-  badgeGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  priorityBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    borderWidth: 1,
-  },
-  priorityText: {
-    ...typography.body.xs,
-    fontWeight: '600',
+    flexShrink: 1,
   },
   statusBadgeComplete: {
     flexDirection: 'row',

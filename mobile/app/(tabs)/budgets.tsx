@@ -305,17 +305,15 @@ export default function BudgetsScreen() {
                     </>
                   ) : isExplicitZero ? (
                     <>
-                      <Text style={{ color: spent > 0 ? colors.danger : colors.textSecondary, fontSize: 11 }}>
+                      <Text style={[styles.footerStatusText, { color: spent > 0 ? colors.danger : colors.textSecondary }]}>
                         {spent > 0 ? 'Exceeded zero budget limit' : 'On track ($0 limit)'}
                       </Text>
-                      <Text style={{ color: colors.textSecondary, fontSize: 11 }}>Edit →</Text>
+                      <Text style={[styles.footerActionText, { color: colors.textSecondary }]}>Edit →</Text>
                     </>
                   ) : (
                     <>
-                      <Text style={{ color: colors.textMuted, fontSize: 11 }}>Unbudgeted</Text>
-                      <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '500' }}>
-                        Set limit →
-                      </Text>
+                      <Text style={[styles.footerStatusText, { color: colors.textMuted }]}>Unbudgeted</Text>
+                      <Text style={[styles.footerActionText, { color: colors.textSecondary }]}>Set limit →</Text>
                     </>
                   )}
                 </View>
@@ -503,5 +501,15 @@ const styles = StyleSheet.create({
     ...typography.tabular.sm,
     fontSize: 11,
     fontWeight: '600',
+  },
+  // Shared footer text styles — replaces anonymous inline styles in zero/unbudgeted branches
+  footerStatusText: {
+    ...typography.body.sm,
+    fontSize: 11,
+  },
+  footerActionText: {
+    ...typography.body.sm,
+    fontSize: 11,
+    fontWeight: '500',
   },
 });

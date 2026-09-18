@@ -66,7 +66,6 @@ export function RecurringItem({
           styles.iconMark,
           {
             backgroundColor: `${colors[tone]}15`,
-            borderColor: `${colors[tone]}30`,
           },
         ]}
       >
@@ -127,9 +126,10 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: 13,   // unified: matches TransactionRow
     borderBottomWidth: 1,
-    gap: 8,
+    minHeight: 52,         // unified: matches TransactionRow
+    gap: 12,               // unified: matches TransactionRow
   },
   mainPressable: {
     flex: 1,
@@ -141,10 +141,9 @@ const styles = StyleSheet.create({
   iconMark: {
     width: 32,
     height: 32,
-    borderRadius: 6,
+    borderRadius: 8,       // unified squircle — no borderWidth
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
   },
   details: {
     flex: 1,

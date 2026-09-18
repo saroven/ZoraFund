@@ -175,68 +175,70 @@ export default function AccountsScreen() {
           }
           ListHeaderComponent={
             !isTrashedView ? (
-              <Card style={styles.summaryCard}>
-                <View style={styles.summaryTopRow}>
-                  <View style={styles.summaryTitleGroup}>
-                    <Wallet size={15} color={colors.textSecondary} />
-                    <Text style={[styles.summaryTitle, { color: colors.textSecondary }]}>
-                      Total Portfolio Balance
-                    </Text>
-                  </View>
-                  <MoneyText
-                    value={totalBalance}
-                    currency={currency}
-                    variant="lg"
-                    tone={totalBalance < 0 ? 'expense' : 'neutral'}
-                  />
-                </View>
-
-                {accounts.length > 0 ? (
-                  <View style={styles.distributionBox}>
-                    <View style={styles.distributionTrack}>
-                      {bankTotal > 0 && (
-                        <View
-                          style={{
-                            flex: Math.max(1, bankTotal),
-                            backgroundColor: colors.primary,
-                            height: '100%',
-                          }}
-                        />
-                      )}
-                      {walletTotal > 0 && (
-                        <View
-                          style={{
-                            flex: Math.max(1, walletTotal),
-                            backgroundColor: colors.secondary,
-                            height: '100%',
-                          }}
-                        />
-                      )}
-                      {cashTotal > 0 && (
-                        <View
-                          style={{
-                            flex: Math.max(1, cashTotal),
-                            backgroundColor: colors.textPrimary,
-                            height: '100%',
-                          }}
-                        />
-                      )}
-                    </View>
-
-                    <View style={styles.distributionLegend}>
-                      <Text style={[styles.legendItem, { color: colors.textMuted }]}>
-                        <Text style={{ color: colors.primary }}>■</Text> Bank
-                      </Text>
-                      <Text style={[styles.legendItem, { color: colors.textMuted }]}>
-                        <Text style={{ color: colors.secondary }}>■</Text> Wallet
-                      </Text>
-                      <Text style={[styles.legendItem, { color: colors.textMuted }]}>
-                        <Text style={{ color: colors.textPrimary }}>■</Text> Cash
+              <>
+                <Card style={styles.summaryCard}>
+                  <View style={styles.summaryTopRow}>
+                    <View style={styles.summaryTitleGroup}>
+                      <Wallet size={15} color={colors.textSecondary} />
+                      <Text style={[styles.summaryTitle, { color: colors.textSecondary }]}>
+                        Total Portfolio Balance
                       </Text>
                     </View>
+                    <MoneyText
+                      value={totalBalance}
+                      currency={currency}
+                      variant="lg"
+                      tone={totalBalance < 0 ? 'expense' : 'neutral'}
+                    />
                   </View>
-                ) : null}
-              </Card>
+
+                  {accounts.length > 0 ? (
+                    <View style={styles.distributionBox}>
+                      <View style={styles.distributionTrack}>
+                        {bankTotal > 0 && (
+                          <View
+                            style={{
+                              flex: Math.max(1, bankTotal),
+                              backgroundColor: colors.primary,
+                              height: '100%',
+                            }}
+                          />
+                        )}
+                        {walletTotal > 0 && (
+                          <View
+                            style={{
+                              flex: Math.max(1, walletTotal),
+                              backgroundColor: colors.secondary,
+                              height: '100%',
+                            }}
+                          />
+                        )}
+                        {cashTotal > 0 && (
+                          <View
+                            style={{
+                              flex: Math.max(1, cashTotal),
+                              backgroundColor: colors.textPrimary,
+                              height: '100%',
+                            }}
+                          />
+                        )}
+                      </View>
+
+                      <View style={styles.distributionLegend}>
+                        <Text style={[styles.legendItem, { color: colors.textMuted }]}>
+                          <Text style={{ color: colors.primary }}>■</Text> Bank
+                        </Text>
+                        <Text style={[styles.legendItem, { color: colors.textMuted }]}>
+                          <Text style={{ color: colors.secondary }}>■</Text> Wallet
+                        </Text>
+                        <Text style={[styles.legendItem, { color: colors.textMuted }]}>
+                          <Text style={{ color: colors.textPrimary }}>■</Text> Cash
+                        </Text>
+                      </View>
+                    </View>
+                  ) : null}
+                </Card>
+              </>
             ) : null
           }
           renderItem={renderAccount}
