@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Account, type ApiError, type Schemas } from '../client';
 import { useAuthStore } from '../../store/authStore';
+import { unwrapList } from '../normalize';
 
 interface AccountResponseContainer {
   accounts?: Account[];
@@ -18,12 +19,7 @@ export function useAccounts() {
     queryFn: async () => {
       const response = await api.getAccounts();
       const raw = response.data as Account[] | AccountResponseContainer | undefined;
-      const accountsList: Account[] = Array.isArray(raw)
-        ? raw
-        : Array.isArray((raw as AccountResponseContainer)?.accounts)
-        ? ((raw as AccountResponseContainer).accounts as Account[])
-        : [];
-
+      const accountsList = unwrapList<Account>(raw, 'accounts');
       const container = Array.isArray(raw) ? null : raw;
 
       return {
@@ -62,12 +58,7 @@ export function useAccount(id?: string) {
         // the fallback list happens to still contain the account).
         if ((err as ApiError)?.status !== 404) throw err;
         const allRes = await api.getAccounts();
-        const raw = allRes.data as Account[] | AccountResponseContainer | undefined;
-        const list: Account[] = Array.isArray(raw)
-          ? raw
-          : Array.isArray((raw as AccountResponseContainer)?.accounts)
-          ? ((raw as AccountResponseContainer).accounts as Account[])
-          : [];
+        const list = unwrapList<Account>(allRes.data, 'accounts');
         return list.find((a) => a.id === id) || null;
       }
     },
@@ -130,12 +121,7 @@ export function useTrashedAccounts(enabled = false) {
     queryKey: ['trashed-accounts'],
     queryFn: async (): Promise<Schemas['AccountResource'][]> => {
       const response = await api.getTrashedAccounts();
-      const raw: unknown = response.data;
-      if (Array.isArray(raw)) return raw as Schemas['AccountResource'][];
-      if (raw && typeof raw === 'object' && Array.isArray((raw as { accounts?: unknown }).accounts)) {
-        return (raw as { accounts: Schemas['AccountResource'][] }).accounts;
-      }
-      return [];
+      return unwrapList<Schemas['AccountResource']>(response.data, 'accounts');
     },
     enabled: isAuthenticated && enabled,
   });

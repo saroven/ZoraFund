@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { api, type QueryParams, type Schemas, type Transaction } from '../client';
 import { splitOfflineReceipt } from '../batchSync';
+import { unwrapList } from '../normalize';
 import { generateUuid } from '../../utils/uuid';
 import { useAuthStore } from '../../store/authStore';
 import { useNetworkStore } from '../../store/networkStore';
@@ -122,12 +123,7 @@ export function useCategories() {
     queryKey: ['categories'],
     queryFn: async () => {
       const response = await api.getCategories();
-      const raw = response.data as unknown;
-      if (Array.isArray(raw)) return raw;
-      if (raw && typeof raw === 'object' && Array.isArray((raw as { categories?: unknown }).categories)) {
-        return (raw as { categories: Schemas['CategoryResource'][] }).categories;
-      }
-      return [];
+      return unwrapList<Schemas['CategoryResource']>(response.data, 'categories');
     },
     enabled: isAuthenticated,
     staleTime: 1000 * 60 * 10,

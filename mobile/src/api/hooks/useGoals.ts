@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type Schemas, type Goal } from '../client';
+import { unwrapList } from '../normalize';
 
 export const GOALS_KEY = ['goals'] as const;
 
@@ -7,14 +8,7 @@ export function useGoals() {
   return useQuery({
     queryKey: GOALS_KEY,
     queryFn: () => api.getGoals(),
-    select: (res): Goal[] => {
-      const raw = res.data as unknown;
-      if (Array.isArray(raw)) return raw;
-      if (raw && Array.isArray((raw as { goals?: unknown }).goals)) {
-        return (raw as { goals: Goal[] }).goals;
-      }
-      return [];
-    },
+    select: (res): Goal[] => unwrapList<Goal>(res.data, 'goals'),
   });
 }
 
