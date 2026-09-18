@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Modules\Notification\Services\ReminderService;
+use App\Modules\User\Services\AuthService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    public function __construct(private ReminderService $reminders) {}
+    public function __construct(private ReminderService $reminders, private AuthService $avatars) {}
 
     /**
      * Display the user's profile form.
@@ -43,6 +44,30 @@ class ProfileController extends Controller
         $request->user()->save();
 
         return Redirect::route('profile.edit');
+    }
+
+    /**
+     * Upload or replace the user's profile photo.
+     */
+    public function updateAvatar(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $this->avatars->updateAvatar($request->user(), $validated['avatar']);
+
+        return Redirect::route('profile.edit')->with('status', 'avatar-updated');
+    }
+
+    /**
+     * Remove the user's profile photo.
+     */
+    public function removeAvatar(Request $request): RedirectResponse
+    {
+        $this->avatars->removeAvatar($request->user());
+
+        return Redirect::route('profile.edit')->with('status', 'avatar-removed');
     }
 
     /**

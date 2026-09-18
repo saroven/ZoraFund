@@ -1,11 +1,13 @@
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
+import SecondaryButton from '@/Components/SecondaryButton';
+import DangerButton from '@/Components/DangerButton';
 import TextInput from '@/Components/TextInput';
 import { Transition } from '@headlessui/react';
-import { Link, useForm, usePage } from '@inertiajs/react';
-import { FormEventHandler } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { Link, useForm, usePage, router } from '@inertiajs/react';
+import { FormEventHandler, useRef, useState } from 'react';
+import { CheckCircle2, Camera } from 'lucide-react';
 import { getGroupedCurrencies } from '@/lib/currency';
 
 export default function UpdateProfileInformation({
@@ -18,6 +20,7 @@ export default function UpdateProfileInformation({
     className?: string;
 }) {
     const user = usePage().props.auth.user;
+    const pageErrors = usePage().props.errors as Record<string, string>;
 
     const { data, setData, patch, errors, processing, recentlySuccessful } =
         useForm({
@@ -33,6 +36,27 @@ export default function UpdateProfileInformation({
         patch(route('profile.update'));
     };
 
+    const fileRef = useRef<HTMLInputElement>(null);
+    const [uploading, setUploading] = useState(false);
+
+    const uploadPhoto = (file: File | undefined) => {
+        if (!file) return;
+        setUploading(true);
+        router.post(
+            route('profile.avatar.update'),
+            { avatar: file },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onFinish: () => setUploading(false),
+            }
+        );
+    };
+
+    const removePhoto = () => {
+        router.delete(route('profile.avatar.remove'), { preserveScroll: true });
+    };
+
     return (
         <section className={className}>
             <header className="mb-6 pb-4 border-b border-slate-200">
@@ -46,6 +70,61 @@ export default function UpdateProfileInformation({
             </header>
 
             <form onSubmit={submit} className="space-y-5 font-mono text-xs">
+                <div>
+                    <InputLabel value="Profile Photo" />
+                    <div className="mt-1 flex items-center gap-4">
+                        {user.avatar_url ? (
+                            <img
+                                src={user.avatar_url}
+                                alt="Profile photo"
+                                className="h-16 w-16 rounded-full object-cover border border-slate-300"
+                            />
+                        ) : (
+                            <div className="h-16 w-16 rounded-full bg-slate-900 text-white font-serif font-bold text-2xl flex items-center justify-center shrink-0">
+                                {user.name.charAt(0).toUpperCase()}
+                            </div>
+                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                            <input
+                                ref={fileRef}
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                className="hidden"
+                                onChange={(e) => {
+                                    uploadPhoto(e.target.files?.[0]);
+                                    e.target.value = '';
+                                }}
+                            />
+                            <SecondaryButton
+                                type="button"
+                                disabled={uploading}
+                                onClick={() => fileRef.current?.click()}
+                            >
+                                <span className="inline-flex items-center gap-1.5">
+                                    <Camera className="h-3.5 w-3.5" />
+                                    {uploading ? 'Uploading...' : user.avatar_url ? 'Change Photo' : 'Upload Photo'}
+                                </span>
+                            </SecondaryButton>
+                            {user.avatar_url && (
+                                <DangerButton type="button" onClick={removePhoto}>
+                                    Remove
+                                </DangerButton>
+                            )}
+                        </div>
+                    </div>
+                    <InputError className="mt-1.5" message={pageErrors.avatar} />
+                    {status === 'avatar-updated' && !pageErrors.avatar && (
+                        <p className="mt-1 text-[11px] font-bold text-emerald-800 flex items-center gap-1">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>Photo updated.</span>
+                        </p>
+                    )}
+                    {status === 'avatar-removed' && (
+                        <p className="mt-1 text-[11px] font-bold text-slate-600">Photo removed.</p>
+                    )}
+                    <p className="mt-1 text-[11px] text-slate-500">JPG, PNG or WebP, up to 5MB.</p>
+                </div>
+
                 <div>
                     <InputLabel htmlFor="name" value="Full Name" />
                     <TextInput

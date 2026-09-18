@@ -703,6 +703,28 @@ export class ZoraFundApiClient {
     );
   }
 
+  async uploadAvatar(fileUri: string, filename = 'avatar.jpg', mimeType = 'image/jpeg') {
+    const formData = new FormData();
+    await appendReceiptToFormData(formData, { uri: fileUri, filename, mimeType }, 'avatar');
+
+    return this.request<Schemas['UserProfileResponse']>(
+      '/api/v1/auth/avatar',
+      {
+        method: 'POST',
+        body: formData,
+      }
+    );
+  }
+
+  removeAvatar() {
+    return this.request<Schemas['UserProfileResponse']>(
+      '/api/v1/auth/avatar',
+      {
+        method: 'DELETE',
+      }
+    );
+  }
+
   deleteReceipt(transactionId: string) {
     return this.request<Schemas['TransactionSingleResponse']>(
       `/api/v1/transactions/${transactionId}/receipt`,

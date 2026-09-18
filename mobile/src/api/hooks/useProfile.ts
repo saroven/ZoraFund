@@ -28,3 +28,34 @@ export function useChangePassword() {
       api.changePassword(payload),
   });
 }
+
+export function useUploadAvatar() {
+  const updateUser = useAuthStore((s) => s.updateUser);
+
+  return useMutation({
+    mutationFn: ({ uri, filename, mimeType }: { uri: string; filename: string; mimeType: string }) =>
+      api.uploadAvatar(uri, filename, mimeType),
+    onSuccess: async (res) => {
+      const updated = extractUser(res.data);
+      if (updated) {
+        updateUser(updated);
+      }
+    },
+  });
+}
+
+export function useRemoveAvatar() {
+  const updateUser = useAuthStore((s) => s.updateUser);
+
+  return useMutation({
+    mutationFn: () => api.removeAvatar(),
+    onSuccess: async (res) => {
+      const updated = extractUser(res.data);
+      if (updated) {
+        updateUser(updated);
+      } else {
+        updateUser({ avatar_url: null });
+      }
+    },
+  });
+}

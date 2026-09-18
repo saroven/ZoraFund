@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
 import {
   User,
   RefreshCw,
@@ -21,6 +22,7 @@ import {
   KeyRound,
   SlidersHorizontal,
   Eye,
+  Trash2,
 } from 'lucide-react-native';
 import { useAuthStore } from '../../src/store/authStore';
 import { useSecurityStore } from '../../src/store/securityStore';
@@ -42,6 +44,14 @@ function subscriptionPlan(user: { subscription?: unknown } | null | undefined): 
   if (typeof sub?.plan === 'string' && sub.plan) return sub.plan;
   if (typeof sub?.slug === 'string' && sub.slug) return sub.slug;
   return undefined;
+}
+
+function profileInitials(name?: string | null): string {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  const first = parts[0][0] ?? '';
+  const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? '') : '';
+  return (first + last).toUpperCase();
 }
 
 export default function SettingsScreen() {
@@ -125,15 +135,28 @@ export default function SettingsScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* User Profile Card */}
-        <Card style={styles.profileCard}>
-          <View style={[styles.avatarCircle, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle, borderWidth: 1 }]}>
-            <User size={22} color={colors.textPrimary} />
+        <Card
+          style={styles.profileCard}
+          onPress={() => router.push('/modal/edit-profile')}
+          accessibilityLabel="Edit profile"
+          accessibilityHint="Opens the edit profile screen"
+        >
+          <View style={[styles.avatarCircle, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}40`, borderWidth: 1 }]}>
+            {user?.avatar_url ? (
+              <Image source={{ uri: user.avatar_url }} style={styles.avatarImage} contentFit="cover" />
+            ) : user?.name?.trim() ? (
+              <Text style={[styles.avatarInitials, { color: colors.primary }]}>
+                {profileInitials(user?.name)}
+              </Text>
+            ) : (
+              <User size={22} color={colors.primary} />
+            )}
           </View>
           <View style={styles.profileInfo}>
-            <Text style={[styles.userName, { color: colors.textPrimary }]}>
+            <Text style={[styles.userName, { color: colors.textPrimary }]} numberOfLines={1}>
               {user?.name || 'Account Holder'}
             </Text>
-            <Text style={[styles.userEmail, { color: colors.textSecondary }]}>
+            <Text style={[styles.userEmail, { color: colors.textSecondary }]} numberOfLines={1}>
               {user?.email || ''}
             </Text>
             {planName && (
@@ -144,14 +167,7 @@ export default function SettingsScreen() {
               </View>
             )}
           </View>
-          <TouchableOpacity
-            style={[styles.editProfileBtn, { borderColor: colors.borderSubtle }]}
-            onPress={() => router.push('/modal/edit-profile')}
-            accessibilityLabel="Edit profile"
-            accessibilityRole="button"
-          >
-            <Text style={[styles.editProfileText, { color: colors.textSecondary }]}>Edit</Text>
-          </TouchableOpacity>
+          <ChevronRight size={16} color={colors.textMuted} />
         </Card>
 
         {/* Section: Appearance */}
@@ -343,16 +359,15 @@ export default function SettingsScreen() {
         <Card style={styles.settingsGroup}>
           <TouchableOpacity
             style={styles.settingRow}
-            onPress={handleSync}
+            onPress={() => void handleSync()}
             disabled={isSyncing}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Sync data now"
+            accessibilityState={{ disabled: isSyncing, busy: isSyncing }}
           >
             <View style={styles.settingIconWrapper}>
-              {isSyncing ? (
-                <ActivityIndicator size="small" color={colors.primary} />
-              ) : (
-                <RefreshCw size={17} color={colors.textSecondary} />
-              )}
+              <RefreshCw size={17} color={colors.textSecondary} />
             </View>
             <View style={styles.settingTextCol}>
               <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
@@ -364,14 +379,16 @@ export default function SettingsScreen() {
                   : 'Refresh offline cache with server'}
               </Text>
             </View>
-            <ChevronRight size={16} color={colors.textMuted} />
+            {isSyncing ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : null}
           </TouchableOpacity>
         </Card>
 
         {/* Section: Account Actions */}
         <Card style={[styles.settingsGroup, { marginTop: 8 }]}>
           <TouchableOpacity
-            style={styles.settingRow}
+            style={styles.settingRowWithBorder}
             onPress={handleLogout}
             disabled={logoutMutation.isPending}
             activeOpacity={0.7}
@@ -387,6 +404,26 @@ export default function SettingsScreen() {
                 End current session on this device
               </Text>
             </View>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.settingRow}
+            onPress={() => router.push('/modal/delete-account')}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Delete account"
+          >
+            <View style={styles.settingIconWrapper}>
+              <Trash2 size={17} color={colors.danger} />
+            </View>
+            <View style={styles.settingTextCol}>
+              <Text style={[styles.settingLabel, { color: colors.danger }]}>
+                Delete Account
+              </Text>
+              <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
+                Permanently erase account & data
+              </Text>
+            </View>
+            <ChevronRight size={16} color={colors.textMuted} />
           </TouchableOpacity>
         </Card>
 
@@ -430,11 +467,22 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   avatarCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+  },
+  avatarInitials: {
+    fontFamily: typography.sans,
+    fontSize: 16,
+    fontWeight: '700',
   },
   profileInfo: {
     flex: 1,
@@ -452,27 +500,16 @@ const styles = StyleSheet.create({
   planBadge: {
     alignSelf: 'flex-start',
     paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
+    paddingVertical: 3,
+    borderRadius: 2,
     borderWidth: 1,
-    marginTop: 4,
+    marginTop: 5,
   },
   planBadgeText: {
     ...typography.tabular.sm,
     fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-  editProfileBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-    borderWidth: 1,
-  },
-  editProfileText: {
-    fontFamily: typography.sans,
-    fontSize: 12,
-    fontWeight: '600',
+    letterSpacing: 0.8,
   },
   sectionTitle: {
     ...typography.tabular.sm,

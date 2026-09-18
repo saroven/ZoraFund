@@ -1421,6 +1421,8 @@ export interface components {
             timezone?: string;
             /** @example en */
             locale?: string;
+            /** Format: uri */
+            avatar_url?: string | null;
             /** @example false */
             is_suspended?: boolean;
             subscription?: Record<string, never>;

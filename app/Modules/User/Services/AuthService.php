@@ -10,7 +10,9 @@ use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class AuthService
 {
@@ -112,6 +114,92 @@ class AuthService
     }
 
     /**
+     * Upload and attach a profile photo, replacing any previous one.
+     */
+    public function updateAvatar(User $user, UploadedFile $file): User
+    {
+        if (! empty($user->avatar_path) && Storage::disk('public')->exists($user->avatar_path)) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
+
+        $filename = bin2hex(random_bytes(20)).'.jpg';
+        $path = "avatars/{$user->getKey()}/{$filename}";
+
+        if (! $this->storeCompressedAvatar($file, $path)) {
+            $path = $file->storeAs("avatars/{$user->getKey()}", $filename, 'public');
+        }
+
+        $user->avatar_path = $path;
+        $user->save();
+
+        return $user->fresh();
+    }
+
+    /**
+     * Downscale the upload to a 512px JPEG and write it straight to the
+     * public disk. Returns false when GD is unavailable or the file cannot
+     * be decoded, letting the caller fall back to storing the original.
+     */
+    private function storeCompressedAvatar(UploadedFile $file, string $path): bool
+    {
+        if (! extension_loaded('gd')) {
+            return false;
+        }
+
+        try {
+            $raw = @file_get_contents($file->getRealPath());
+            $src = $raw === false ? false : @imagecreatefromstring($raw);
+            if ($src === false) {
+                return false;
+            }
+
+            $width = imagesx($src);
+            $height = imagesy($src);
+            if ($width <= 0 || $height <= 0) {
+                imagedestroy($src);
+
+                return false;
+            }
+
+            $scale = min(1, 512 / max($width, $height));
+            $dstW = max(1, (int) round($width * $scale));
+            $dstH = max(1, (int) round($height * $scale));
+            $dst = imagecreatetruecolor($dstW, $dstH);
+            imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
+            imagecopyresampled($dst, $src, 0, 0, 0, 0, $dstW, $dstH, $width, $height);
+            imagedestroy($src);
+
+            ob_start();
+            $encoded = imagejpeg($dst, null, 80);
+            $bytes = ob_get_clean();
+            imagedestroy($dst);
+
+            if (! $encoded || $bytes === false || $bytes === '') {
+                return false;
+            }
+
+            return Storage::disk('public')->put($path, $bytes);
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Remove the profile photo, if one exists.
+     */
+    public function removeAvatar(User $user): User
+    {
+        if (! empty($user->avatar_path) && Storage::disk('public')->exists($user->avatar_path)) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
+
+        $user->avatar_path = null;
+        $user->save();
+
+        return $user->fresh();
+    }
+
+    /**
      * Delete user account and revoke all tokens (Google Play compliance).
      */
     public function deleteAccount(User $user, string $password): void
@@ -127,6 +215,11 @@ class AuthService
 
         // Delete registered mobile devices
         UserDevice::where('user_id', $user->id)->delete();
+
+        // Remove profile photo
+        if (! empty($user->avatar_path) && Storage::disk('public')->exists($user->avatar_path)) {
+            Storage::disk('public')->delete($user->avatar_path);
+        }
 
         // Soft delete user
         $user->delete();

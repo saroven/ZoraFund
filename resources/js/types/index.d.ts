@@ -7,6 +7,7 @@ export interface User {
     timezone?: string;
     locale?: string;
     is_suspended?: boolean;
+    avatar_url?: string | null;
 }
 
 export type PageProps<

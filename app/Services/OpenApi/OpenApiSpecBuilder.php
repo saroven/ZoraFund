@@ -2000,6 +2000,7 @@ class OpenApiSpecBuilder
                     'currency' => ['type' => 'string', 'example' => 'BDT'],
                     'timezone' => ['type' => 'string', 'example' => 'Asia/Dhaka'],
                     'locale' => ['type' => 'string', 'example' => 'en'],
+                    'avatar_url' => ['type' => 'string', 'format' => 'uri', 'nullable' => true],
                     'is_suspended' => ['type' => 'boolean', 'example' => false],
                     'subscription' => ['type' => 'object'],
                     'created_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],

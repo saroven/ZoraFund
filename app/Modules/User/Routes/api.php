@@ -16,6 +16,8 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/auth/me', [AuthApiController::class, 'me'])->name('api.v1.auth.me');
         Route::put('/auth/profile', [AuthApiController::class, 'updateProfile'])->name('api.v1.auth.profile');
+        Route::post('/auth/avatar', [AuthApiController::class, 'uploadAvatar'])->middleware('throttle:api.mutations')->name('api.v1.auth.avatar.upload');
+        Route::delete('/auth/avatar', [AuthApiController::class, 'removeAvatar'])->middleware('throttle:api.mutations')->name('api.v1.auth.avatar.remove');
         Route::put('/auth/password', [AuthApiController::class, 'updatePassword'])->name('api.v1.auth.password');
         Route::delete('/auth/me', [AuthApiController::class, 'deleteAccount'])->middleware('throttle:api.mutations')->name('api.v1.auth.delete-account');
         Route::post('/auth/email/resend', [AuthApiController::class, 'resendVerificationEmail'])->middleware('throttle:api.auth')->name('api.v1.auth.email.resend');

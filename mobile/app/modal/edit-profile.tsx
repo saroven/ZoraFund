@@ -2,12 +2,15 @@ import React, { useState } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, KeyboardAvoidingView, Platform,
-  Modal, Pressable,
+  Modal, Pressable, ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { X, ChevronDown, Check } from "lucide-react-native";
-import { useUpdateProfile } from "../../src/api/hooks/useProfile";
+import { X, ChevronDown, Check, Camera } from "lucide-react-native";
+import * as ImagePicker from "expo-image-picker";
+import { Image } from "expo-image";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
+import { useUpdateProfile, useUploadAvatar, useRemoveAvatar } from "../../src/api/hooks/useProfile";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { useAuthStore } from "../../src/store/authStore";
 import { Input } from "../../src/components/ui/Input";
@@ -27,10 +30,127 @@ export default function EditProfileModal() {
   const { colors } = useTheme();
   const user = useAuthStore((s) => s.user);
   const updateMutation = useUpdateProfile();
+  const uploadAvatarMutation = useUploadAvatar();
+  const removeAvatarMutation = useRemoveAvatar();
+  const avatarUrl = user?.avatar_url ?? null;
+  const photoBusy = uploadAvatarMutation.isPending || removeAvatarMutation.isPending;
+
+  const handlePickPhoto = async () => {
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        useToastStore.getState().showToast({
+          type: "error",
+          title: "Permission Required",
+          message: "Photo library permission is required to choose a profile photo.",
+        });
+        return;
+      }
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+      if (res.canceled || !res.assets?.[0]?.uri) return;
+      const asset = res.assets[0];
+      let uri = asset.uri;
+      let filename = asset.fileName || "avatar.jpg";
+      let mimeType = asset.mimeType || "image/jpeg";
+      if (Platform.OS !== "web") {
+        try {
+          const rendered = await ImageManipulator.manipulate(asset.uri)
+            .resize({ width: 512 })
+            .renderAsync();
+          const saved = await rendered.saveAsync({ compress: 0.85, format: SaveFormat.JPEG });
+          uri = saved.uri;
+          filename = "avatar.jpg";
+          mimeType = "image/jpeg";
+        } catch {
+          uri = asset.uri;
+        }
+      }
+      uploadAvatarMutation.mutate(
+        { uri, filename, mimeType },
+        {
+          onSuccess: () =>
+            useToastStore.getState().showToast({
+              type: "success",
+              title: "Photo Updated",
+              message: "Profile photo updated.",
+            }),
+          onError: (e: unknown) =>
+            useToastStore.getState().showToast({
+              type: "error",
+              title: "Upload Failed",
+              message: getErrorMessage(e, "Could not upload photo."),
+            }),
+        }
+      );
+    } catch (e: unknown) {
+      useToastStore.getState().showToast({
+        type: "error",
+        title: "Upload Failed",
+        message: getErrorMessage(e, "Could not upload photo."),
+      });
+    }
+  };
+
+  const handlePhotoPress = () => {
+    useToastStore.getState().showConfirm({
+      title: "Profile Photo",
+      message: "Choose a new photo or remove the current one.",
+      confirmText: "Choose Photo",
+      cancelText: "Cancel",
+      onConfirm: () => {
+        void handlePickPhoto();
+      },
+      options: [
+        {
+          text: "Choose from Photo Library",
+          onPress: () => {
+            void handlePickPhoto();
+          },
+        },
+        ...(avatarUrl
+          ? [
+              {
+                text: "Remove Photo",
+                style: "destructive" as const,
+                onPress: () => {
+                  removeAvatarMutation.mutate(undefined, {
+                    onSuccess: () =>
+                      useToastStore.getState().showToast({
+                        type: "info",
+                        title: "Photo Removed",
+                        message: "Profile photo removed.",
+                      }),
+                    onError: (e: unknown) =>
+                      useToastStore.getState().showToast({
+                        type: "error",
+                        title: "Remove Failed",
+                        message: getErrorMessage(e, "Could not remove photo."),
+                      }),
+                  });
+                },
+              },
+            ]
+          : []),
+        { text: "Cancel", style: "cancel" as const },
+      ],
+    });
+  };
 
   const [name, setName] = useState(user?.name ?? "");
   const [currency, setCurrency] = useState(user?.currency ?? "BDT");
   const [pickerVisible, setPickerVisible] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const initials = (() => {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    return ((parts[0][0] ?? '') + (parts.length > 1 ? (parts[parts.length - 1][0] ?? '') : '')).toUpperCase();
+  })();
 
   React.useEffect(() => {
     if (user) {
@@ -41,11 +161,8 @@ export default function EditProfileModal() {
 
   const handleSubmit = () => {
     if (!name.trim()) {
-      return useToastStore.getState().showToast({
-        type: "warning",
-        title: "Validation",
-        message: "Name is required.",
-      });
+      setFormError("Name is required.");
+      return;
     }
     updateMutation.mutate(
       { name: name.trim(), currency },
@@ -76,7 +193,12 @@ export default function EditProfileModal() {
         style={{ flex: 1 }}
       >
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
-          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Edit Profile</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Edit Profile</Text>
+            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
+              Name, currency & account details
+            </Text>
+          </View>
           <TouchableOpacity
             onPress={() => router.back()}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -94,11 +216,38 @@ export default function EditProfileModal() {
           ]}
           keyboardShouldPersistTaps="handled"
         >
+        <TouchableOpacity
+          style={[styles.avatarPreview, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}40` }]}
+          onPress={handlePhotoPress}
+          disabled={photoBusy}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Change profile photo"
+        >
+          {avatarUrl ? (
+            <Image source={{ uri: avatarUrl }} style={styles.avatarImage} contentFit="cover" />
+          ) : (
+            <Text style={[styles.avatarInitials, { color: colors.primary }]}>{initials}</Text>
+          )}
+          <View style={[styles.avatarBadge, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+            <Camera size={12} color={colors.textSecondary} />
+          </View>
+          {photoBusy && (
+            <View style={styles.avatarLoading}>
+              <ActivityIndicator size="small" color={colors.primary} />
+            </View>
+          )}
+        </TouchableOpacity>
+        {formError ? (
+          <View style={[styles.errorBanner, { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` }]}>
+            <Text style={[styles.errorText, { color: colors.danger }]}>{formError}</Text>
+          </View>
+        ) : null}
         <Input
           label="Full Name"
           placeholder="Your name"
           value={name}
-          onChangeText={setName}
+          onChangeText={(t) => { setName(t); setFormError(null); }}
         />
 
         <Text style={[styles.label, { color: colors.textSecondary }]}>Preferred Currency</Text>
@@ -190,6 +339,30 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1 },
   headerTitle: { fontSize: 18, fontWeight: "700" },
+  headerSubtitle: { fontSize: 12, marginTop: 2 },
+  avatarPreview: {
+    width: 64, height: 64, borderRadius: 32,
+    borderWidth: 1, alignItems: "center", justifyContent: "center",
+    alignSelf: "center", marginBottom: 16,
+  },
+  avatarInitials: { fontSize: 20, fontWeight: "700" },
+  avatarImage: { width: 62, height: 62, borderRadius: 31 },
+  avatarBadge: {
+    position: "absolute", right: -2, bottom: -2,
+    width: 22, height: 22, borderRadius: 11,
+    borderWidth: 1, alignItems: "center", justifyContent: "center",
+  },
+  avatarLoading: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 31,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center", justifyContent: "center",
+  },
+  errorBanner: {
+    borderWidth: 1, borderRadius: radii.sm,
+    paddingHorizontal: 12, paddingVertical: 10, marginBottom: 14,
+  },
+  errorText: { fontSize: 12, textAlign: "center" },
   form: { padding: 20, paddingBottom: 60 },
   label: { fontSize: 13, fontWeight: "600", marginBottom: 8, marginTop: 4 },
   // Currency Trigger

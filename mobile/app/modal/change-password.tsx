@@ -5,14 +5,26 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { X, ShieldCheck } from "lucide-react-native";
+import { X, Eye, EyeOff } from "lucide-react-native";
 import { useChangePassword } from "../../src/api/hooks/useProfile";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { useTheme } from '../../src/theme/useTheme';
+import { typography } from "../../src/theme/typography";
 import { useToastStore } from "../../src/store/toastStore";
+
+function strengthScore(pw: string): number {
+  let s = 0;
+  if (pw.length >= 8) s += 1;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s += 1;
+  if (/\d/.test(pw)) s += 1;
+  if (/[^A-Za-z0-9]/.test(pw)) s += 1;
+  return s;
+}
+
+const STRENGTH_LABEL = ["Too weak", "Weak", "Fair", "Good", "Strong"];
 
 export default function ChangePasswordModal() {
   const router = useRouter();
@@ -23,28 +35,44 @@ export default function ChangePasswordModal() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const score = strengthScore(newPassword);
+  const mismatch = confirmPassword.length > 0 && newPassword !== confirmPassword;
+
+  const eyeButton = (visible: boolean, onToggle: () => void, label: string) => (
+    <TouchableOpacity
+      onPress={onToggle}
+      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      {visible
+        ? <EyeOff size={17} color={colors.textMuted} />
+        : <Eye size={17} color={colors.textMuted} />}
+    </TouchableOpacity>
+  );
 
   const handleSubmit = () => {
+    setFormError(null);
     if (!currentPassword) {
-      return useToastStore.getState().showToast({
-        type: "warning",
-        title: "Validation",
-        message: "Enter your current password.",
-      });
+      setFormError("Enter your current password.");
+      return;
     }
     if (newPassword.length < 8) {
-      return useToastStore.getState().showToast({
-        type: "warning",
-        title: "Validation",
-        message: "New password must be at least 8 characters.",
-      });
+      setFormError("New password must be at least 8 characters.");
+      return;
     }
-    if (newPassword !== confirmPassword) {
-      return useToastStore.getState().showToast({
-        type: "warning",
-        title: "Validation",
-        message: "Passwords do not match.",
-      });
+    if (mismatch || !confirmPassword) {
+      setFormError("New passwords do not match.");
+      return;
+    }
+    if (newPassword === currentPassword) {
+      setFormError("New password must be different from the current one.");
+      return;
     }
 
     changeMutation.mutate(
@@ -63,11 +91,7 @@ export default function ChangePasswordModal() {
           router.back();
         },
         onError: (e: unknown) =>
-          useToastStore.getState().showToast({
-            type: "error",
-            title: "Change Password Failed",
-            message: getErrorMessage(e, "Incorrect current password."),
-          }),
+          setFormError(getErrorMessage(e, "Incorrect current password.")),
       }
     );
   };
@@ -80,12 +104,17 @@ export default function ChangePasswordModal() {
         style={{ flex: 1 }}
       >
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
-          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Change Password</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Change Password</Text>
+            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
+              Your current password confirms it is really you
+            </Text>
+          </View>
           <TouchableOpacity
             onPress={() => router.back()}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel="Close modal"
           >
             <X size={22} color={colors.textMuted} />
           </TouchableOpacity>
@@ -98,53 +127,145 @@ export default function ChangePasswordModal() {
           ]}
           keyboardShouldPersistTaps="handled"
         >
-        <View style={styles.iconWrap}>
-          <ShieldCheck size={40} color={colors.primary} />
-        </View>
-        <Text style={[styles.desc, { color: colors.textMuted }]}>
-          Use a strong, unique password with at least 8 characters, numbers, and symbols.
-        </Text>
+          {formError ? (
+            <View
+              style={[
+                styles.errorBanner,
+                { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` },
+              ]}
+            >
+              <Text style={[styles.errorText, { color: colors.danger }]}>{formError}</Text>
+            </View>
+          ) : null}
 
-        <Input
-          label="Current Password"
-          placeholder="..."
-          secureTextEntry
-          value={currentPassword}
-          onChangeText={setCurrentPassword}
-        />
-        <Input
-          label="New Password"
-          placeholder="..."
-          secureTextEntry
-          value={newPassword}
-          onChangeText={setNewPassword}
-        />
-        <Input
-          label="Confirm New Password"
-          placeholder="..."
-          secureTextEntry
-          value={confirmPassword}
-          onChangeText={setConfirmPassword}
-        />
+          <Input
+            label="Current Password"
+            placeholder="Enter current password"
+            secureTextEntry={!showCurrent}
+            value={currentPassword}
+            onChangeText={(t) => { setCurrentPassword(t); setFormError(null); }}
+            autoCapitalize="none"
+            rightAccessory={eyeButton(showCurrent, () => setShowCurrent((v) => !v), "Show current password")}
+          />
+          <Input
+            label="New Password"
+            placeholder="At least 8 characters"
+            secureTextEntry={!showNew}
+            value={newPassword}
+            onChangeText={(t) => { setNewPassword(t); setFormError(null); }}
+            autoCapitalize="none"
+            rightAccessory={eyeButton(showNew, () => setShowNew((v) => !v), "Show new password")}
+          />
 
-        <Button
-          title="Change Password"
-          onPress={handleSubmit}
-          loading={changeMutation.isPending}
-          style={{ marginTop: 8 }}
-        />
-        <Button title="Cancel" variant="outline" onPress={() => router.back()} />
-      </ScrollView>
-    </KeyboardAvoidingView>
+          {newPassword.length > 0 && (
+            <View style={styles.meterRow}>
+              {[0, 1, 2, 3].map((i) => (
+                <View
+                  key={i}
+                  style={[
+                    styles.meterBar,
+                    {
+                      backgroundColor:
+                        i < score
+                          ? score <= 1
+                            ? colors.danger
+                            : score === 2
+                              ? colors.warning
+                              : colors.primary
+                          : colors.borderStrong,
+                    },
+                  ]}
+                />
+              ))}
+              <Text style={[styles.meterLabel, { color: colors.textMuted }]}>
+                {STRENGTH_LABEL[score]}
+              </Text>
+            </View>
+          )}
+
+          <Input
+            label="Confirm New Password"
+            placeholder="Repeat new password"
+            secureTextEntry={!showConfirm}
+            value={confirmPassword}
+            onChangeText={(t) => { setConfirmPassword(t); setFormError(null); }}
+            autoCapitalize="none"
+            error={mismatch ? "Passwords do not match." : null}
+            rightAccessory={eyeButton(showConfirm, () => setShowConfirm((v) => !v), "Show password confirmation")}
+          />
+
+          <Button
+            title="Update Password"
+            onPress={handleSubmit}
+            loading={changeMutation.isPending}
+            style={{ marginTop: 8 }}
+          />
+          <Button title="Cancel" variant="outline" onPress={() => router.back()} />
+
+          <Text style={[styles.footnote, { color: colors.textMuted }]}>
+            Use a unique password you do not reuse anywhere else.
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </ModalSheet>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 1 },
-  headerTitle: { fontSize: 18, fontWeight: "700" },
-  form: { padding: 20, paddingBottom: 60 },
-  iconWrap: { alignItems: "center", marginBottom: 12 },
-  desc: { fontSize: 13, textAlign: "center", lineHeight: 18, marginBottom: 20 },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+  },
+  headerTitle: {
+    ...typography.heading.md,
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  headerSubtitle: {
+    ...typography.body.xs,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  form: { padding: 20 },
+  errorBanner: {
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginBottom: 14,
+  },
+  errorText: {
+    ...typography.body.xs,
+    fontSize: 12,
+    textAlign: "center",
+  },
+  meterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: -6,
+    marginBottom: 14,
+  },
+  meterBar: {
+    flex: 1,
+    height: 4,
+    borderRadius: 2,
+  },
+  meterLabel: {
+    ...typography.body.xs,
+    fontSize: 11,
+    marginLeft: 4,
+  },
+  footnote: {
+    ...typography.body.xs,
+    fontSize: 11,
+    textAlign: "center",
+    marginTop: 18,
+    lineHeight: 16,
+  },
 });

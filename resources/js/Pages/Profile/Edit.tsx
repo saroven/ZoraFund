@@ -58,9 +58,17 @@ export default function Edit({
                 <div className="border-2 border-slate-900 bg-white p-4 sm:p-6 lg:p-8 space-y-6">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
-                            <div className="h-12 w-12 sm:h-16 sm:w-16 bg-slate-900 text-white font-serif font-bold text-xl sm:text-2xl flex items-center justify-center shrink-0">
-                                {user.name.charAt(0).toUpperCase()}
-                            </div>
+                            {user.avatar_url ? (
+                                <img
+                                    src={user.avatar_url}
+                                    alt="Profile photo"
+                                    className="h-12 w-12 sm:h-16 sm:w-16 rounded-full object-cover shrink-0"
+                                />
+                            ) : (
+                                <div className="h-12 w-12 sm:h-16 sm:w-16 bg-slate-900 text-white font-serif font-bold text-xl sm:text-2xl flex items-center justify-center shrink-0">
+                                    {user.name.charAt(0).toUpperCase()}
+                                </div>
+                            )}
                             <div className="min-w-0">
                                 <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-900 truncate">{user.name}</h3>
                                 <p className="text-xs font-mono text-slate-500 mt-0.5 truncate">{user.email}</p>

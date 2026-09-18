@@ -116,9 +116,17 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
 
                         {user && (
                             <Link href={route('profile.edit')} className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
-                                <div className="h-8 w-8 rounded-xs bg-slate-100 text-slate-900 font-serif font-bold flex items-center justify-center text-xs border border-slate-300 group-hover:bg-slate-900 group-hover:text-white transition-all">
-                                    {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
-                                </div>
+                                {user.avatar_url ? (
+                                    <img
+                                        src={user.avatar_url}
+                                        alt="Profile photo"
+                                        className="h-8 w-8 rounded-xs object-cover border border-slate-300"
+                                    />
+                                ) : (
+                                    <div className="h-8 w-8 rounded-xs bg-slate-100 text-slate-900 font-serif font-bold flex items-center justify-center text-xs border border-slate-300 group-hover:bg-slate-900 group-hover:text-white transition-all">
+                                        {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                                    </div>
+                                )}
                                 <div className="hidden md:block text-left">
                                     <p className="text-xs font-bold text-slate-900 line-clamp-1">{user.name}</p>
                                     <p className="text-[10px] font-mono text-slate-500 line-clamp-1">{user.email}</p>

@@ -23,6 +23,7 @@ class UserResource extends BaseApiResource
             'currency' => $this->currency ?? 'BDT',
             'timezone' => $this->timezone ?? 'Asia/Dhaka',
             'locale' => $this->locale ?? 'en',
+            'avatar_url' => $this->avatar_url,
             'is_suspended' => (bool) $this->is_suspended,
             'subscription' => [
                 'plan' => $plan?->name ?? 'Free',

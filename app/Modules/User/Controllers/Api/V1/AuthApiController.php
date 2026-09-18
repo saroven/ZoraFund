@@ -92,6 +92,30 @@ class AuthApiController extends BaseApiController
     }
 
     /**
+     * Upload or replace the authenticated user's profile photo.
+     */
+    public function uploadAvatar(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $user = $this->authService->updateAvatar($request->user(), $validated['avatar']);
+
+        return $this->respondSuccess(new UserResource($user), 'Profile photo updated.');
+    }
+
+    /**
+     * Remove the authenticated user's profile photo.
+     */
+    public function removeAvatar(Request $request): JsonResponse
+    {
+        $user = $this->authService->removeAvatar($request->user());
+
+        return $this->respondSuccess(new UserResource($user), 'Profile photo removed.');
+    }
+
+    /**
      * Update user password.
      */
     public function updatePassword(Request $request): JsonResponse

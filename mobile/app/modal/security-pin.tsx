@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, ShieldCheck, Delete, AlertTriangle } from 'lucide-react-native';
+import { X, Delete, AlertTriangle } from 'lucide-react-native';
 import { useSecurityStore } from '../../src/store/securityStore';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
@@ -51,11 +51,7 @@ export default function SecurityPinModal() {
         setPhase('set');
       } else {
         const locked = (useSecurityStore.getState().pinLockedUntil ?? 0) > Date.now();
-        setError(
-          locked
-            ? 'Too many wrong attempts. Try again later.'
-            : 'Incorrect PIN. Try again.'
-        );
+        setError(locked ? 'Too many wrong attempts. Try again later.' : 'Incorrect PIN. Try again.');
         setPin('');
       }
     } finally {
@@ -111,9 +107,11 @@ export default function SecurityPinModal() {
     router.back();
   };
 
+  const title =
+    phase === 'verify' ? 'Confirm Current PIN' : hasPin ? 'Update Security PIN' : 'Set Security PIN';
   const subtitle =
     phase === 'verify'
-      ? 'Confirm your current code to continue'
+      ? 'Verify your identity to continue'
       : step === 1
         ? 'Choose a 4-digit code'
         : 'Enter the same code again';
@@ -125,45 +123,28 @@ export default function SecurityPinModal() {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
       >
-        <View style={styles.topBar}>
-          <View style={{ width: 32 }} />
-          <Text style={[styles.eyebrow, { color: colors.textMuted }]}>APP LOCK</Text>
+        <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{title}</Text>
+            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
+          </View>
           <TouchableOpacity
             onPress={() => router.back()}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            style={[styles.closeBtn, { backgroundColor: colors.surfaceElevated }]}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             accessibilityRole="button"
             accessibilityLabel="Close modal"
           >
-            <X size={16} color={colors.textSecondary} />
+            <X size={22} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
 
         <ScrollView
           contentContainerStyle={[
-            styles.body,
+            styles.form,
             { paddingBottom: Math.max(insets.bottom + 20, 32) },
           ]}
           keyboardShouldPersistTaps="handled"
         >
-          <View
-            style={[
-              styles.iconCircle,
-              { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}40` },
-            ]}
-          >
-            <ShieldCheck size={30} color={colors.primary} />
-          </View>
-
-          <Text style={[styles.title, { color: colors.textPrimary }]}>
-            {phase === 'verify'
-              ? 'Confirm Current PIN'
-              : hasPin
-                ? 'Update Security PIN'
-                : 'Set Security PIN'}
-          </Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
-
           {phase === 'set' && (
             <View style={styles.stepRow}>
               <View style={[styles.stepDot, { backgroundColor: colors.primary }]} />
@@ -175,7 +156,6 @@ export default function SecurityPinModal() {
               />
             </View>
           )}
-          {phase === 'verify' && <View style={styles.stepSpacer} />}
 
           <Pressable
             style={styles.pinRow}
@@ -267,7 +247,7 @@ export default function SecurityPinModal() {
                 onPress={() => void handleRemove()}
               />
             )}
-            <Button title="Cancel" variant="ghost" onPress={() => router.back()} />
+            <Button title="Cancel" variant="outline" onPress={() => router.back()} />
           </View>
 
           <Text style={[styles.footnote, { color: colors.textMuted }]}>
@@ -283,59 +263,32 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  topBar: {
+  header: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
-  eyebrow: {
-    ...typography.tabular.sm,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-  },
-  closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
     alignItems: 'center',
-    justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
   },
-  body: {
-    paddingHorizontal: 24,
-    alignItems: 'center',
-  },
-  iconCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 12,
-    marginBottom: 16,
-  },
-  title: {
+  headerTitle: {
     ...typography.heading.md,
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '700',
   },
-  subtitle: {
-    ...typography.body.sm,
-    fontSize: 13,
-    marginTop: 6,
+  headerSubtitle: {
+    ...typography.body.xs,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  form: {
+    padding: 20,
   },
   stepRow: {
     flexDirection: 'row',
+    justifyContent: 'center',
     gap: 6,
-    marginTop: 14,
     marginBottom: 20,
-  },
-  stepSpacer: {
-    height: 38,
   },
   stepDot: {
     width: 24,
@@ -344,13 +297,14 @@ const styles = StyleSheet.create({
   },
   pinRow: {
     flexDirection: 'row',
+    justifyContent: 'center',
     gap: 12,
     marginBottom: 16,
   },
   pinBox: {
     width: 58,
     height: 66,
-    borderRadius: 12,
+    borderRadius: 8,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
@@ -368,11 +322,10 @@ const styles = StyleSheet.create({
   },
   errorBanner: {
     borderWidth: 1,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 8,
-    marginBottom: 4,
-    alignSelf: 'stretch',
+    marginBottom: 14,
   },
   errorText: {
     ...typography.body.xs,
@@ -382,6 +335,7 @@ const styles = StyleSheet.create({
   hint: {
     ...typography.body.xs,
     fontSize: 12,
+    textAlign: 'center',
     marginBottom: 4,
   },
   warnBanner: {
@@ -393,7 +347,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginTop: 10,
-    alignSelf: 'stretch',
   },
   warnText: {
     ...typography.body.xs,
@@ -404,7 +357,6 @@ const styles = StyleSheet.create({
   buttonStack: {
     marginTop: 16,
     gap: 10,
-    alignSelf: 'stretch',
   },
   footnote: {
     ...typography.body.xs,
