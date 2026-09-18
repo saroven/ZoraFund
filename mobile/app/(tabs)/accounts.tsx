@@ -232,7 +232,10 @@ export default function AccountsScreen() {
                   <View style={styles.summaryTopRow}>
                     <View style={styles.summaryTitleGroup}>
                       <Wallet size={15} color={colors.textSecondary} />
-                      <Text style={[styles.summaryTitle, { color: colors.textSecondary }]}>
+                      <Text
+                        style={[styles.summaryTitle, { color: colors.textSecondary }]}
+                        numberOfLines={1}
+                      >
                         Total Portfolio Balance
                       </Text>
                     </View>
@@ -241,6 +244,9 @@ export default function AccountsScreen() {
                       currency={currency}
                       variant="lg"
                       tone={totalBalance < 0 ? 'expense' : 'neutral'}
+                      // The label shares this row — never let it squeeze the
+                      // amount. Money must always render in full, never "৳0.…".
+                      style={{ flexShrink: 0 }}
                     />
                   </View>
 
@@ -406,9 +412,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   summaryTitleGroup: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    marginRight: 8,
   },
   summaryTitle: {
     ...typography.body.md,

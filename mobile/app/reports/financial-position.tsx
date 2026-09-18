@@ -122,11 +122,12 @@ export default function FinancialPositionReport() {
             {/* Liquid Assets Shelf */}
             <Card style={styles.groupCard}>
               <View style={styles.groupHeaderRow}>
-                <Text style={[styles.groupTitle, { color: colors.textPrimary }]}>Liquid & Cash Assets</Text>
+                <Text style={[styles.groupTitle, { color: colors.textPrimary }]} numberOfLines={1}>Liquid & Cash Assets</Text>
                 <MoneyText
                   value={data?.asset_breakdown?.liquid?.total ?? 0}
                   variant="md"
                   tone="income"
+                  style={{ flexShrink: 0 }}
                 />
               </View>
 
@@ -144,14 +145,15 @@ export default function FinancialPositionReport() {
             {/* Savings & Investments Shelf */}
             {(data?.asset_breakdown?.savings_investments?.accounts?.length ?? 0) > 0 && (
               <Card style={styles.groupCard}>
-                <View style={styles.groupHeaderRow}>
-                  <Text style={[styles.groupTitle, { color: colors.textPrimary }]}>Savings, DPS & Investments</Text>
-                  <MoneyText
-                    value={data?.asset_breakdown?.savings_investments?.total ?? 0}
-                    variant="md"
-                    tone="income"
-                  />
-                </View>
+              <View style={styles.groupHeaderRow}>
+                <Text style={[styles.groupTitle, { color: colors.textPrimary }]} numberOfLines={1}>Savings, DPS & Investments</Text>
+                <MoneyText
+                  value={data?.asset_breakdown?.savings_investments?.total ?? 0}
+                  variant="md"
+                  tone="income"
+                  style={{ flexShrink: 0 }}
+                />
+              </View>
 
                 {(data?.asset_breakdown?.savings_investments?.accounts ?? []).map((acc) => (
                   <View key={acc.id} style={[styles.itemRow, { borderTopColor: colors.borderSubtle }]}>
@@ -170,11 +172,12 @@ export default function FinancialPositionReport() {
 
             <Card style={styles.groupCard}>
               <View style={styles.groupHeaderRow}>
-                <Text style={[styles.groupTitle, { color: colors.textPrimary }]}>Outstanding Obligations</Text>
+                <Text style={[styles.groupTitle, { color: colors.textPrimary }]} numberOfLines={1}>Outstanding Obligations</Text>
                 <MoneyText
                   value={data?.total_liabilities ?? 0}
                   variant="md"
                   tone="expense"
+                  style={{ flexShrink: 0 }}
                 />
               </View>
 
@@ -327,8 +330,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 8,
+    gap: 8,
   },
   groupTitle: {
+    flex: 1,
     fontFamily: typography.sans,
     fontSize: 14,
     fontWeight: '600',

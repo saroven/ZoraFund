@@ -167,8 +167,8 @@ export default function TaxValuationReport() {
             <Card style={styles.scheduleCard}>
               {(data?.liquid_accounts ?? []).map((acc) => (
                 <View key={acc.id} style={[styles.scheduleRow, { borderBottomColor: colors.borderSubtle }]}>
-                  <Text style={[styles.scheduleName, { color: colors.textPrimary }]}>{acc.name}</Text>
-                  <MoneyText value={acc.balance} variant="sm" tone="neutral" />
+                  <Text style={[styles.scheduleName, { color: colors.textPrimary }]} numberOfLines={1}>{acc.name}</Text>
+                  <MoneyText value={acc.balance} variant="sm" tone="neutral" style={{ flexShrink: 0 }} />
                 </View>
               ))}
             </Card>
@@ -182,10 +182,10 @@ export default function TaxValuationReport() {
                 </Text>
               ) : (
                 (data?.liabilities ?? []).map((l) => (
-                  <View key={l.id} style={[styles.scheduleRow, { borderBottomColor: colors.borderSubtle }]}>
-                    <Text style={[styles.scheduleName, { color: colors.textPrimary }]}>{l.name}</Text>
-                    <MoneyText value={l.current_balance} variant="sm" tone="expense" />
-                  </View>
+                <View key={l.id} style={[styles.scheduleRow, { borderBottomColor: colors.borderSubtle }]}>
+                  <Text style={[styles.scheduleName, { color: colors.textPrimary }]} numberOfLines={1}>{l.name}</Text>
+                  <MoneyText value={l.current_balance} variant="sm" tone="expense" style={{ flexShrink: 0 }} />
+                </View>
                 ))
               )}
             </Card>
@@ -339,8 +339,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 11,
     borderBottomWidth: 1,
+    gap: 8,
   },
   scheduleName: {
+    flex: 1,
     fontFamily: typography.sans,
     fontSize: 13,
   },

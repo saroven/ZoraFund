@@ -124,7 +124,7 @@ export function DebtsView({ hideHeader = true }: { hideHeader?: boolean } = {}) 
                   <View style={styles.summaryTopRow}>
                     <View style={styles.summaryTitleGroup}>
                       <TrendingDown size={15} color={colors.expense} />
-                      <Text style={[styles.summaryTitle, { color: colors.textPrimary }]}>
+                      <Text style={[styles.summaryTitle, { color: colors.textPrimary }]} numberOfLines={1}>
                         Total Debt Outstanding
                       </Text>
                     </View>
@@ -133,6 +133,8 @@ export function DebtsView({ hideHeader = true }: { hideHeader?: boolean } = {}) 
                       currency={currency}
                       variant="md"
                       tone="expense"
+                      // The label shares this row — never let it squeeze the amount.
+                      style={{ flexShrink: 0 }}
                     />
                   </View>
 
@@ -289,9 +291,11 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   summaryTitleGroup: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    marginRight: 8,
   },
   summaryTitle: {
     ...typography.heading.sm,
