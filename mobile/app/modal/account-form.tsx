@@ -15,6 +15,7 @@ import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { validateAmountText, parseValidatedAmount } from '../../src/utils/moneyValidation';
+import { usePendingSelectionStore } from '../../src/store/pendingSelectionStore';
 import { useToastStore } from '../../src/store/toastStore';
 
 type AccountType = 'bank' | 'wallet' | 'cash' | 'credit_card' | 'investment' | 'other' | string;
@@ -135,7 +136,11 @@ export default function AccountFormModal() {
           notes: notes.trim() || undefined,
         },
         {
-          onSuccess: () => {
+          onSuccess: (res) => {
+            const createdId = (res as unknown as { data?: { id?: string } })?.data?.id;
+            if (createdId) {
+              usePendingSelectionStore.getState().stageAccount(createdId);
+            }
             useToastStore.getState().showToast({
               type: 'success',
               title: 'Account Created',

@@ -13,7 +13,6 @@ const BASE: BuildTransactionPayloadInput = {
   reference: '',
   notes: '',
   tags: '',
-  isRecurring: false,
   categories: [],
   accounts: [{ id: 'acc-1', name: 'Checking' }],
 };
@@ -137,11 +136,11 @@ describe('buildTransactionPayload', () => {
     });
   });
 
-  it('carries the recurring flag and transaction date straight through', () => {
-    const result = buildTransactionPayload({ ...BASE, isRecurring: true, transactionDate: '2026-01-05' });
+  it('carries the transaction date straight through', () => {
+    const result = buildTransactionPayload({ ...BASE, transactionDate: '2026-01-05' });
     expect(result).toMatchObject({
       ok: true,
-      payload: { is_recurring: true, transaction_date: '2026-01-05' },
+      payload: { transaction_date: '2026-01-05' },
     });
   });
 });

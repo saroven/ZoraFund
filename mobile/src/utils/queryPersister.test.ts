@@ -82,6 +82,20 @@ describe('queryPersister', () => {
     expect(fresh.getQueryData(['accounts'])).toEqual(data);
   });
 
+  it('restores the original fetch time, not the restore time, so staleTime still triggers a refetch', async () => {
+    const client = newClient();
+    await persistAndTeardown(client, ['transactions', undefined], { pages: [] });
+    const [raw] = Array.from(mocks.storage.values());
+    const persistedAt = JSON.parse(raw).timestamp;
+
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+
+    const fresh = newClient();
+    await restoreQueryCache(fresh);
+
+    expect(fresh.getQueryState(['transactions', undefined])?.dataUpdatedAt).toBe(persistedAt);
+  });
+
   it('does not persist a query key outside the whitelist', async () => {
     const client = newClient();
     await persistAndTeardown(client, ['not-a-tracked-domain'], { foo: 'bar' });

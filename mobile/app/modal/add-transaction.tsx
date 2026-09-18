@@ -7,7 +7,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
-  Switch,
 } from 'react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,8 +15,10 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ArrowLeftRight,
+  ArrowUpDown,
   Trash2,
   AlertCircle,
+  AlertTriangle,
   ChevronDown,
   ChevronUp,
   Wallet,
@@ -31,7 +32,6 @@ import { generateUuid } from '../../src/utils/uuid';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import {
   useCategories,
-  useCreateCategory,
   useCreateTransaction,
   useUpdateTransaction,
   useDeleteTransaction,
@@ -43,6 +43,7 @@ import {
 
 import { useEntitlements } from '../../src/hooks/useEntitlements';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
+import { usePendingSelectionStore } from '../../src/store/pendingSelectionStore';
 import { useNetworkStore } from '../../src/store/networkStore';
 import { useToastStore } from '../../src/store/toastStore';
 import { OFFLINE_RECEIPT_KEY } from '../../src/api/batchSync';
@@ -52,6 +53,7 @@ import { Input } from '../../src/components/ui/Input';
 import { DatePicker } from '../../src/components/ui/DatePicker';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { MoneyText } from '../../src/components/ui/MoneyText';
 import { ReceiptAttachmentField } from '../../src/components/transactions/ReceiptAttachmentField';
 import { TransactionPickerModal } from '../../src/components/transactions/TransactionPickerModal';
 import { useTheme } from '../../src/theme/useTheme';
@@ -59,6 +61,7 @@ import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { validateAmountText, parseValidatedAmount } from '../../src/utils/moneyValidation';
 import { formatCurrency } from '../../src/utils/currency';
+import { todayYMD } from '../../src/utils/dates';
 import {
   buildTransactionPayload,
   type TransactionKind,
@@ -84,15 +87,13 @@ export default function AddTransactionModal() {
   const [reference, setReference] = useState('');
   const [notes, setNotes] = useState('');
   const [tags, setTags] = useState('');
-  const [transactionDate, setTransactionDate] = useState(new Date().toISOString().split('T')[0]);
-  const [isRecurring, setIsRecurring] = useState(false);
+  const [transactionDate, setTransactionDate] = useState(todayYMD());
   const [generalError, setGeneralError] = useState('');
   const [showMoreDetails, setShowMoreDetails] = useState(false);
 
   const [receiptFile, setReceiptFile] = useState<{ uri: string; filename: string; mimeType: string } | null>(null);
   const [existingReceiptUrl, setExistingReceiptUrl] = useState<string | null>(null);
 
-  // Pick up photos captured in the in-app camera
   useFocusEffect(
     useCallback(() => {
       const uri = useReceiptCaptureStore.getState().consumePendingUri();
@@ -106,14 +107,12 @@ export default function AddTransactionModal() {
   const { hasFeature } = useEntitlements();
   const canUploadReceipt = hasFeature('receipt_upload');
 
-  const { data: accountsData } = useAccounts();
+  const { data: accountsData, isLoading: accountsLoading } = useAccounts();
   const accounts = accountsData?.accounts ?? [];
-  const { data: categories = [], refetch: refetchCategories, isLoading: isCategoriesLoading } = useCategories();
+  const { data: categories = [], isLoading: isCategoriesLoading } = useCategories();
   const { data: existingTx } = useTransaction(params.id);
   const { data: availableTags = [] } = useTransactionTags();
 
-  const [showNewCategory, setShowNewCategory] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState('');
   const [activePicker, setActivePicker] = useState<'account' | 'toAccount' | 'category' | null>(null);
 
   const createMutation = useCreateTransaction();
@@ -121,7 +120,6 @@ export default function AddTransactionModal() {
   const deleteMutation = useDeleteTransaction();
   const uploadReceiptMutation = useUploadReceipt();
   const deleteReceiptMutation = useDeleteReceipt();
-  const createCategoryMutation = useCreateCategory();
 
   const isPending =
     createMutation.isPending ||
@@ -129,16 +127,15 @@ export default function AddTransactionModal() {
     deleteMutation.isPending ||
     uploadReceiptMutation.isPending;
 
-  // Pre-fill existing data in edit mode
   useEffect(() => {
     if (existingTx && isEdit) {
       const tx: Transaction = existingTx;
       const txType: TransactionKind = (tx.type === 'credit' || tx.type === 'income') ? 'income' : tx.type === 'transfer' ? 'transfer' : 'expense';
       setType(txType);
       setAmount(String(tx.amount || ''));
-      setSelectedAccountId(tx.account_id || '');
-      setSelectedToAccountId(tx.to_account_id || '');
-      setSelectedCategoryId(tx.category_id || '');
+      setSelectedAccountId(tx.account?.id || tx.account_id || '');
+      setSelectedToAccountId(tx.to_account?.id || tx.to_account_id || '');
+      setSelectedCategoryId(tx.category?.id || tx.category_id || '');
       setPayee(tx.payee || '');
       setDescription(tx.description || '');
       setReference(tx.reference || '');
@@ -147,22 +144,35 @@ export default function AddTransactionModal() {
       if (tx.transaction_date) {
         setTransactionDate(tx.transaction_date.split('T')[0]);
       }
-      setIsRecurring(!!tx.is_recurring);
       if (tx.receipt_url) {
         setExistingReceiptUrl(tx.receipt_url);
       }
     }
   }, [existingTx, isEdit]);
 
-  // If no account is selected, preselect the first account
   useEffect(() => {
-    if (accounts.length > 0 && !selectedAccountId) {
+    if (accounts.length === 1 && !selectedAccountId) {
       setSelectedAccountId(accounts[0].id || '');
-      if (accounts.length > 1 && !selectedToAccountId) {
-        setSelectedToAccountId(accounts[1].id || '');
+    }
+  }, [accounts, selectedAccountId]);
+
+  useEffect(() => {
+    const store = usePendingSelectionStore.getState();
+    if (store.pendingAccountId) {
+      if (accounts.some((a) => a.id === store.pendingAccountId)) {
+        setSelectedAccountId(store.consumeAccount() || '');
+      } else if (!accountsLoading) {
+        store.consumeAccount();
       }
     }
-  }, [accounts, selectedAccountId, selectedToAccountId]);
+    if (store.pendingCategoryId) {
+      if (categories.some((c) => c.id === store.pendingCategoryId)) {
+        setSelectedCategoryId(store.consumeCategory() || '');
+      } else if (!isCategoriesLoading) {
+        store.consumeCategory();
+      }
+    }
+  }, [accounts, categories, accountsLoading, isCategoriesLoading]);
 
   const filteredCategories = categories.filter((c) => {
     const catType = (c.type || '').toLowerCase();
@@ -175,6 +185,33 @@ export default function AddTransactionModal() {
   const currency = selectedAccount?.currency || accounts[0]?.currency || 'BDT';
   const selectedToAccount = accounts.find((a) => a.id === selectedToAccountId);
   const selectedCategory = filteredCategories.find((c) => c.id === selectedCategoryId);
+
+  const parsedAmount = (() => {
+    try {
+      const v = parseValidatedAmount(amount);
+      return Number.isFinite(v) && v > 0 ? v : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const accountBalance = Number(selectedAccount?.balance);
+  const overspend =
+    type === 'expense' && parsedAmount !== null && Number.isFinite(accountBalance) && parsedAmount > accountBalance
+      ? parsedAmount - accountBalance
+      : null;
+
+  const submitTitle = (() => {
+    const verb = isEdit ? 'Update' : 'Record';
+    if (parsedAmount !== null) {
+      return `${verb} ${formatCurrency(parsedAmount, currency)}`;
+    }
+    if (isEdit) return 'Update Transaction';
+    return type === 'expense' ? 'Record Expense' : type === 'income' ? 'Record Income' : 'Record Transfer';
+  })();
+
+  const providerSubtext = (acc: Account) =>
+    acc?.institution_name || acc?.provider || acc?.type?.toUpperCase() || 'ACCOUNT';
 
   const accountSubtext = (acc: Account) => {
     const provider = acc?.institution_name || acc?.provider || acc?.type?.toUpperCase() || 'ACCOUNT';
@@ -192,6 +229,12 @@ export default function AddTransactionModal() {
     });
   };
 
+  const handleSwapAccounts = () => {
+    if (!selectedAccountId || !selectedToAccountId || selectedAccountId === selectedToAccountId) return;
+    setSelectedAccountId(selectedToAccountId);
+    setSelectedToAccountId(selectedAccountId);
+  };
+
   const handleSubmit = async () => {
     if (isPending) return;
     setGeneralError('');
@@ -201,7 +244,7 @@ export default function AddTransactionModal() {
       setGeneralError(amountErr);
       return;
     }
-    const parsedAmount = parseValidatedAmount(amount);
+    const submitAmount = parseValidatedAmount(amount);
 
     if (accounts.length === 0) {
       useToastStore.getState().showConfirm({
@@ -223,7 +266,7 @@ export default function AddTransactionModal() {
 
     const result = buildTransactionPayload({
       type,
-      parsedAmount,
+      parsedAmount: submitAmount,
       accountId,
       toAccountId: selectedToAccountId,
       categoryId: selectedCategoryId,
@@ -233,7 +276,6 @@ export default function AddTransactionModal() {
       reference,
       notes,
       tags,
-      isRecurring,
       categories,
       accounts,
     });
@@ -289,8 +331,6 @@ export default function AddTransactionModal() {
           message: 'Will sync automatically when you are back online.',
         });
       } else if (receiptFile) {
-        // Only safe once the image is actually uploaded — a queued offline
-        // mutation still needs this file to upload when connectivity returns.
         void discardLocalReceipt(receiptFile.uri);
       }
       router.back();
@@ -335,9 +375,14 @@ export default function AddTransactionModal() {
         style={{ flex: 1 }}
       >
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>
-            {isEdit ? 'Edit Transaction' : 'New Transaction'}
-          </Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>
+              {isEdit ? 'Edit Transaction' : 'New Transaction'}
+            </Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+              {type === 'expense' ? 'Money out' : type === 'income' ? 'Money in' : 'Move between accounts'}
+            </Text>
+          </View>
           <TouchableOpacity
             style={styles.closeButton}
             onPress={() => router.back()}
@@ -363,75 +408,65 @@ export default function AddTransactionModal() {
             </View>
           ) : null}
 
-          {/* Type Toggle */}
           <View style={styles.typeSelector}>
-            <TouchableOpacity
-              style={[
-                styles.typeButton,
-                {
-                  backgroundColor: type === 'expense' ? `${colors.expense}15` : colors.surface,
-                  borderColor: type === 'expense' ? colors.expense : colors.borderSubtle,
-                },
-              ]}
-              onPress={() => setType('expense')}
-              activeOpacity={0.8}
-            >
-              <ArrowUpRight size={14} color={type === 'expense' ? colors.expense : colors.textMuted} />
-              <Text style={[styles.typeText, { color: type === 'expense' ? colors.expense : colors.textMuted }]}>
-                Expense
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.typeButton,
-                {
-                  backgroundColor: type === 'income' ? `${colors.income}15` : colors.surface,
-                  borderColor: type === 'income' ? colors.income : colors.borderSubtle,
-                },
-              ]}
-              onPress={() => setType('income')}
-              activeOpacity={0.8}
-            >
-              <ArrowDownLeft size={14} color={type === 'income' ? colors.income : colors.textMuted} />
-              <Text style={[styles.typeText, { color: type === 'income' ? colors.income : colors.textMuted }]}>
-                Income
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.typeButton,
-                {
-                  backgroundColor: type === 'transfer' ? `${colors.secondary}15` : colors.surface,
-                  borderColor: type === 'transfer' ? colors.secondary : colors.borderSubtle,
-                },
-              ]}
-              onPress={() => setType('transfer')}
-              activeOpacity={0.8}
-            >
-              <ArrowLeftRight size={14} color={type === 'transfer' ? colors.secondary : colors.textMuted} />
-              <Text style={[styles.typeText, { color: type === 'transfer' ? colors.secondary : colors.textMuted }]}>
-                Transfer
-              </Text>
-            </TouchableOpacity>
+            {(
+              [
+                { key: 'expense', label: 'Expense', Icon: ArrowUpRight },
+                { key: 'income', label: 'Income', Icon: ArrowDownLeft },
+                { key: 'transfer', label: 'Transfer', Icon: ArrowLeftRight },
+              ] as const
+            ).map(({ key, label, Icon }) => {
+              const active = type === key;
+              const tone = key === 'expense' ? colors.expense : key === 'income' ? colors.income : colors.transfer;
+              return (
+                <TouchableOpacity
+                  key={key}
+                  style={[
+                    styles.typeButton,
+                    {
+                      backgroundColor: active ? `${tone}15` : colors.surface,
+                      borderColor: active ? tone : colors.borderSubtle,
+                    },
+                  ]}
+                  onPress={() => setType(key)}
+                  activeOpacity={0.8}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={label}
+                >
+                  <Icon size={14} color={active ? tone : colors.textMuted} />
+                  <Text style={[styles.typeText, { color: active ? tone : colors.textMuted }]}>
+                    {label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
 
-          {/* Institutional Amount Input */}
-          <AmountInput
-            label={`Amount (${currency})`}
-            currency={currency}
-            value={amount}
-            onChangeAmount={setAmount}
-            placeholder="0.00"
-            autoFocus={!isEdit}
-            containerStyle={{ marginBottom: 16 }}
-          />
+          <View style={[styles.amountCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+            <AmountInput
+              label={`Amount (${currency})`}
+              currency={currency}
+              value={amount}
+              onChangeAmount={setAmount}
+              placeholder="0.00"
+              autoFocus={!isEdit}
+            />
+            {overspend !== null ? (
+              <View style={[styles.overspendRow, { backgroundColor: `${colors.danger}12`, borderColor: `${colors.danger}40` }]}>
+                <AlertTriangle size={13} color={colors.danger} />
+                <Text style={[styles.overspendText, { color: colors.danger }]} numberOfLines={2}>
+                  Exceeds {selectedAccount?.name || 'account'} balance by{' '}
+                  {formatCurrency(overspend, currency)}
+                </Text>
+              </View>
+            ) : selectedAccount && parsedAmount !== null ? (
+              <Text style={[styles.balanceLine, { color: colors.textMuted }]} numberOfLines={1}>
+                {selectedAccount.name} • {formatCurrency(Number(selectedAccount.balance) || 0, currency)} available
+              </Text>
+            ) : null}
+          </View>
 
-          {/* Account Selector */}
-          <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-            {type === 'transfer' ? 'From Account' : 'Account'}
-          </Text>
           {accounts.length === 0 ? (
             <View style={[styles.noAccountBox, { backgroundColor: `${colors.warning}15`, borderColor: `${colors.warning}50` }]}>
               <View style={styles.noAccountHeader}>
@@ -443,142 +478,142 @@ export default function AddTransactionModal() {
               </Text>
               <TouchableOpacity
                 style={[styles.createAccountBtn, { backgroundColor: colors.primary }]}
-                onPress={() => router.push('/modal/account-form')}
+                onPress={() => router.push('/modal/account-quick-add')}
                 activeOpacity={0.8}
               >
                 <Text style={[styles.createAccountBtnText, { color: colors.textInverse }]}>Create Account</Text>
               </TouchableOpacity>
             </View>
           ) : (
-            <TouchableOpacity
-              style={[styles.dropdownTrigger, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
-              onPress={() => setActivePicker('account')}
-              activeOpacity={0.8}
-            >
-              <View style={styles.dropdownLeft}>
-                <View style={[styles.dropdownIconBox, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}30` }]}>
-                  <Wallet size={16} color={colors.primary} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.dropdownAccountName, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {selectedAccount?.name || 'Select Account'}
-                  </Text>
-                  <Text style={[styles.dropdownSubtext, { color: colors.textMuted }]}>
-                    {selectedAccount ? accountSubtext(selectedAccount) : 'Tap to select account'}
-                  </Text>
-                </View>
-              </View>
-              <ChevronDown size={18} color={colors.primary} />
-            </TouchableOpacity>
-          )}
-
-          {/* Destination Account selector for Transfer */}
-          {type === 'transfer' && (
             <>
-              <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>To Account (Destination)</Text>
-              <TouchableOpacity
-                style={[styles.dropdownTrigger, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
-                onPress={() => setActivePicker('toAccount')}
-                activeOpacity={0.8}
-              >
-                <View style={styles.dropdownLeft}>
-                  <View style={[styles.dropdownIconBox, { backgroundColor: `${colors.secondary}15`, borderColor: `${colors.secondary}30` }]}>
-                    <Wallet size={16} color={colors.secondary} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.dropdownAccountName, { color: colors.textPrimary }]} numberOfLines={1}>
-                      {selectedToAccount?.name || 'Select Destination Account'}
-                    </Text>
-                    <Text style={[styles.dropdownSubtext, { color: colors.textMuted }]}>
-                      {selectedToAccount ? accountSubtext(selectedToAccount) : 'Tap to select destination'}
-                    </Text>
-                  </View>
-                </View>
-                <ChevronDown size={18} color={colors.secondary} />
-              </TouchableOpacity>
-            </>
-          )}
-
-          {/* Category Selector (only for expense/income) */}
-          {type !== 'transfer' && (
-            <>
-              <View style={styles.categoryHeaderRow}>
-                <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>Category</Text>
-                <TouchableOpacity onPress={() => setShowNewCategory((v) => !v)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                  <Text style={[styles.newCategoryToggle, { color: colors.primary }]}>+ New</Text>
+              <View style={styles.accountLabelRow}>
+                <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginBottom: 0 }]}>
+                  {type === 'transfer' ? 'From' : 'Account'}
+                </Text>
+                <TouchableOpacity
+                  onPress={() => router.push('/modal/account-quick-add')}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Quick add account"
+                >
+                  <Text style={[styles.quickAddToggle, { color: colors.primary }]}>+ New</Text>
                 </TouchableOpacity>
               </View>
               <TouchableOpacity
-                style={[styles.dropdownTrigger, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
-                onPress={() => setActivePicker('category')}
+                style={[styles.accountRow, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+                onPress={() => setActivePicker('account')}
                 activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Select account"
               >
-                <View style={styles.dropdownLeft}>
-                  <View style={[styles.dropdownIconBox, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}30` }]}>
-                    <Wallet size={16} color={colors.primary} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.dropdownAccountName, { color: colors.textPrimary }]} numberOfLines={1}>
-                      {selectedCategory?.name || 'Select Category'}
-                    </Text>
-                    <Text style={[styles.dropdownSubtext, { color: colors.textMuted }]}>
-                      {type === 'expense' ? 'Expense' : 'Income'} • Tap to change
-                    </Text>
-                  </View>
+                <View style={[styles.accountIconBox, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}30` }]}>
+                  <Wallet size={16} color={colors.primary} />
                 </View>
-                <ChevronDown size={18} color={colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.accountName, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {selectedAccount?.name || 'Select Account'}
+                  </Text>
+                  <Text style={[styles.accountSubtext, { color: colors.textMuted }]} numberOfLines={1}>
+                    {selectedAccount ? providerSubtext(selectedAccount) : 'Tap to select account'}
+                  </Text>
+                </View>
+                {selectedAccount && (
+                  <MoneyText
+                    value={Number(selectedAccount.balance) || 0}
+                    currency={selectedAccount.currency || 'BDT'}
+                    variant="sm"
+                    tone="neutral"
+                    style={{ flexShrink: 0 }}
+                  />
+                )}
+                <ChevronDown size={16} color={colors.textMuted} />
               </TouchableOpacity>
 
-              {showNewCategory && (
-                <View style={styles.newCategoryBox}>
-                  <Input
-                    label="New Category Name"
-                    placeholder="e.g. Groceries"
-                    value={newCategoryName}
-                    onChangeText={setNewCategoryName}
-                  />
-                  <View style={styles.newCategoryActions}>
-                    <Button
-                      title="Save Category"
-                      loading={createCategoryMutation.isPending}
-                      onPress={() => {
-                        const trimmed = newCategoryName.trim();
-                        if (!trimmed) {
-                          setGeneralError('Enter a category name first.');
-                          return;
-                        }
-                        setGeneralError('');
-                        createCategoryMutation.mutate(
-                          { name: trimmed, type },
-                          {
-                            onSuccess: async (res) => {
-                              const createdId = res.data?.id ?? null;
-                              await refetchCategories();
-                              if (createdId) setSelectedCategoryId(createdId);
-                              setNewCategoryName('');
-                              setShowNewCategory(false);
-                            },
-                            onError: (err: unknown) =>
-                              setGeneralError(getErrorMessage(err, 'Failed to create category.')),
-                          }
-                        );
-                      }}
-                    />
-                    <Button
-                      title="Cancel"
-                      variant="outline"
-                      onPress={() => {
-                        setShowNewCategory(false);
-                        setNewCategoryName('');
-                      }}
-                    />
+              {type === 'transfer' && (
+                <>
+                  <View style={styles.swapRow}>
+                    <TouchableOpacity
+                      style={[styles.swapBtn, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+                      onPress={handleSwapAccounts}
+                      activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel="Swap from and to accounts"
+                    >
+                      <ArrowUpDown size={14} color={colors.textSecondary} />
+                      <Text style={[styles.swapText, { color: colors.textSecondary }]}>Swap</Text>
+                    </TouchableOpacity>
                   </View>
-                </View>
+                  <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>To</Text>
+                  <TouchableOpacity
+                    style={[styles.accountRow, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+                    onPress={() => setActivePicker('toAccount')}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Select destination account"
+                  >
+                    <View style={[styles.accountIconBox, { backgroundColor: `${colors.transfer}15`, borderColor: `${colors.transfer}30` }]}>
+                      <Wallet size={16} color={colors.transfer} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.accountName, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {selectedToAccount?.name || 'Select Destination Account'}
+                      </Text>
+                      <Text style={[styles.accountSubtext, { color: colors.textMuted }]} numberOfLines={1}>
+                        {selectedToAccount ? providerSubtext(selectedToAccount) : 'Tap to select destination'}
+                      </Text>
+                    </View>
+                    {selectedToAccount && (
+                      <MoneyText
+                        value={Number(selectedToAccount.balance) || 0}
+                        currency={selectedToAccount.currency || 'BDT'}
+                        variant="sm"
+                        tone="neutral"
+                        style={{ flexShrink: 0 }}
+                      />
+                    )}
+                    <ChevronDown size={16} color={colors.textMuted} />
+                  </TouchableOpacity>
+                </>
               )}
             </>
           )}
 
-          {/* Description Input */}
+          {type !== 'transfer' && (
+            <>
+              <View style={styles.categoryHeaderRow}>
+                <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginBottom: 0 }]}>Category</Text>
+                <TouchableOpacity
+                  onPress={() => router.push({ pathname: '/modal/category-quick-add', params: { type } })}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Quick add category"
+                >
+                  <Text style={[styles.newCategoryToggle, { color: colors.primary }]}>+ New</Text>
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity
+                style={[styles.accountRow, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+                onPress={() => setActivePicker('category')}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Select category"
+              >
+                <View style={[styles.accountIconBox, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}30` }]}>
+                  <Wallet size={16} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.accountName, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {selectedCategory?.name || (isCategoriesLoading ? 'Loading categories...' : 'Select Category')}
+                  </Text>
+                  <Text style={[styles.accountSubtext, { color: colors.textMuted }]} numberOfLines={1}>
+                    {type === 'expense' ? 'Expense' : 'Income'} • Tap to change
+                  </Text>
+                </View>
+                <ChevronDown size={16} color={colors.textMuted} />
+              </TouchableOpacity>
+            </>
+          )}
+
           <Input
             label="Description / Merchant"
             placeholder="e.g. Starburst Supermarket, Uber, Rent"
@@ -587,7 +622,6 @@ export default function AddTransactionModal() {
             maxLength={500}
           />
 
-          {/* Expandable Optional Details Toggle */}
           <TouchableOpacity
             style={[styles.moreDetailsToggle, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
             onPress={() => setShowMoreDetails(!showMoreDetails)}
@@ -605,7 +639,6 @@ export default function AddTransactionModal() {
                 label="Date"
                 value={transactionDate}
                 onChange={setTransactionDate}
-                showPresets
               />
 
               <Input
@@ -693,27 +726,10 @@ export default function AddTransactionModal() {
                   });
                 }}
               />
-
-              {/* Is Recurring Switch */}
-              <View style={[styles.switchRow, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
-                <View style={styles.switchInfo}>
-                  <Text style={[styles.switchTitle, { color: colors.textPrimary }]}>Recurring Transaction</Text>
-                  <Text style={[styles.switchSubtitle, { color: colors.textMuted }]}>
-                    Flag this transaction as part of a recurring schedule
-                  </Text>
-                </View>
-                <Switch
-                  value={isRecurring}
-                  onValueChange={setIsRecurring}
-                  trackColor={{ false: colors.borderSubtle, true: colors.primary }}
-                  thumbColor={colors.white}
-                />
-              </View>
             </View>
           )}
         </ScrollView>
 
-        {/* Sticky Bottom Action Bar */}
         <View
           style={[
             styles.bottomBar,
@@ -725,16 +741,8 @@ export default function AddTransactionModal() {
           ]}
         >
           <Button
-            title={
-              isEdit
-                ? 'Update Transaction'
-                : type === 'expense'
-                ? 'Record Expense'
-                : type === 'income'
-                ? 'Record Income'
-                : 'Record Transfer'
-            }
-            onPress={handleSubmit}
+            title={submitTitle}
+            onPress={() => void handleSubmit()}
             loading={isPending}
           />
 
@@ -768,9 +776,6 @@ export default function AddTransactionModal() {
           selectedToAccountId={selectedToAccountId}
           onSelectAccount={(id) => {
             setSelectedAccountId(id);
-            // The two sides of a transfer must stay distinct — if the newly
-            // chosen "from" account was also the "to" account, reassign the
-            // destination rather than leaving an invalid same-account pair.
             if (id === selectedToAccountId) {
               const other = accounts.find((a) => a.id !== id);
               setSelectedToAccountId(other?.id || '');
@@ -801,6 +806,11 @@ const styles = StyleSheet.create({
     ...typography.heading.md,
     fontWeight: '700',
   },
+  subtitle: {
+    ...typography.body.xs,
+    fontSize: 12,
+    marginTop: 2,
+  },
   closeButton: {
     padding: 4,
   },
@@ -827,28 +837,58 @@ const styles = StyleSheet.create({
     ...typography.body.sm,
     fontWeight: '600',
   },
-  inputLabel: {
-    ...typography.body.sm,
-    marginBottom: 8,
-    marginTop: 4,
-    fontWeight: '500',
+  amountCard: {
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 14,
+    marginBottom: 16,
   },
-  dropdownTrigger: {
+  overspendRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginTop: 4,
+  },
+  overspendText: {
+    flex: 1,
+    ...typography.body.xs,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  balanceLine: {
+    ...typography.body.xs,
+    fontSize: 11,
+    marginTop: 8,
+  },
+  sectionLabel: {
+    ...typography.body.sm,
+    marginBottom: 8,
+    fontWeight: '500',
+  },
+  accountLabelRow: {
+    flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  quickAddToggle: {
+    ...typography.body.sm,
+    fontWeight: '600',
+  },
+  accountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
     padding: 12,
     borderRadius: 8,
     borderWidth: 1,
     marginBottom: 16,
   },
-  dropdownLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-  },
-  dropdownIconBox: {
+  accountIconBox: {
     width: 34,
     height: 34,
     borderRadius: 8,
@@ -856,30 +896,42 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  dropdownAccountName: {
+  accountName: {
     ...typography.heading.sm,
     fontSize: 14,
   },
-  dropdownSubtext: {
+  accountSubtext: {
     ...typography.body.xs,
     marginTop: 1,
+  },
+  swapRow: {
+    alignItems: 'center',
+    marginTop: -10,
+    marginBottom: 6,
+  },
+  swapBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  swapText: {
+    ...typography.body.xs,
+    fontSize: 11,
+    fontWeight: '600',
   },
   categoryHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 8,
   },
   newCategoryToggle: {
     ...typography.body.sm,
     fontWeight: '600',
-  },
-  newCategoryBox: {
-    marginTop: 4,
-    marginBottom: 16,
-    gap: 10,
-  },
-  newCategoryActions: {
-    gap: 10,
   },
   moreDetailsToggle: {
     flexDirection: 'row',
@@ -915,28 +967,6 @@ const styles = StyleSheet.create({
   tagPillText: {
     fontSize: 11,
     fontFamily: typography.mono,
-  },
-  switchRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: 16,
-  },
-  switchInfo: {
-    flex: 1,
-    paddingRight: 12,
-  },
-  switchTitle: {
-    ...typography.body.md,
-    fontWeight: '600',
-  },
-  switchSubtitle: {
-    ...typography.body.xs,
-    marginTop: 2,
   },
   bottomBar: {
     paddingHorizontal: 20,
@@ -1001,5 +1031,11 @@ const styles = StyleSheet.create({
   createAccountBtnText: {
     ...typography.body.sm,
     fontWeight: '700',
+  },
+  inputLabel: {
+    ...typography.body.sm,
+    marginBottom: 8,
+    marginTop: 4,
+    fontWeight: '500',
   },
 });

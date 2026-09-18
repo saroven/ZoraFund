@@ -32,6 +32,7 @@ export function Input({
 }: InputProps) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
+  const isMultiline = !!rest.multiline;
 
   return (
     <View style={[styles.wrapper, containerStyle]}>
@@ -44,6 +45,7 @@ export function Input({
       <View
         style={[
           styles.inputContainer,
+          isMultiline && styles.inputContainerMultiline,
           {
             backgroundColor: colors.surface,
             borderColor: error ? colors.danger : focused ? colors.primary : colors.borderStrong,
@@ -53,6 +55,7 @@ export function Input({
         <TextInput
           style={[
             styles.input,
+            isMultiline && styles.inputMultiline,
             { color: colors.textPrimary },
             rightAccessory ? styles.inputWithRightAccessory : null,
             Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as TextStyle),
@@ -60,6 +63,7 @@ export function Input({
           ]}
           placeholderTextColor={colors.textMuted}
           selectionColor={colors.primary}
+          textAlignVertical={isMultiline ? 'top' : 'center'}
           accessibilityLabel={rest.accessibilityLabel ?? label}
           accessibilityState={{ disabled: rest.editable === false }}
           onFocus={(e) => {
@@ -106,11 +110,21 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: 4,
   },
+  inputContainerMultiline: {
+    height: undefined,
+    minHeight: 80,
+    justifyContent: 'flex-start',
+  },
   input: {
     height: '100%',
     paddingHorizontal: 12,
     ...typography.body.md,
     fontSize: 14,
+  },
+  inputMultiline: {
+    height: undefined,
+    minHeight: 80,
+    paddingVertical: 12,
   },
   inputWithRightAccessory: {
     paddingRight: 44,

@@ -9,7 +9,6 @@ export type TransactionFormPayload = Schemas['StoreTransactionRequest'] & {
   payee?: string;
   reference?: string;
   notes?: string;
-  is_recurring?: boolean;
   [OFFLINE_RECEIPT_KEY]?: { uri: string; filename: string; mimeType: string };
 };
 
@@ -29,7 +28,6 @@ export interface BuildTransactionPayloadInput {
   notes: string;
   /** Comma-separated, as typed in the tags input. */
   tags: string;
-  isRecurring: boolean;
   categories: Array<{ id?: string; name?: string }>;
   accounts: Array<{ id?: string; name?: string }>;
 }
@@ -72,7 +70,6 @@ export function buildTransactionPayload(
     tags: input.tags.trim()
       ? [...new Set(input.tags.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean))].slice(0, 20)
       : undefined,
-    is_recurring: input.isRecurring,
   };
 
   if (input.type === 'transfer') {

@@ -143,7 +143,8 @@ export async function restoreQueryCache(queryClient: QueryClient): Promise<void>
         expired.push(storageKey);
         continue;
       }
-      queryClient.setQueryData(entry.queryKey, data);
+      // Keep the original fetch time so staleTime still triggers a refetch.
+      queryClient.setQueryData(entry.queryKey, data, { updatedAt: entry.timestamp });
     }
 
     if (expired.length > 0) {

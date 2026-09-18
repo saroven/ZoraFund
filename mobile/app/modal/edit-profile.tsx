@@ -6,7 +6,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { X, ChevronDown, Check, Camera } from "lucide-react-native";
+import { X, ChevronDown, Check, Camera, Globe } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Image } from "expo-image";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
@@ -20,9 +20,12 @@ import { useTheme } from '../../src/theme/useTheme';
 import { radii } from "../../src/theme/tokens";
 import { useToastStore } from "../../src/store/toastStore";
 import { getCurrencyConfig, getGroupedCurrencies } from "../../src/utils/currency";
+import { getGroupedTimezones } from "../../src/utils/timezones";
 
 const GROUPED_CURRENCIES = getGroupedCurrencies();
 const REGION_ORDER = ['South Asia', 'Americas', 'Europe', 'East & Southeast Asia', 'Middle East', 'Africa', 'Oceania'];
+const GROUPED_TIMEZONES = getGroupedTimezones();
+const TZ_REGION_ORDER = Object.keys(GROUPED_TIMEZONES).sort();
 
 export default function EditProfileModal() {
   const router = useRouter();
@@ -143,7 +146,9 @@ export default function EditProfileModal() {
 
   const [name, setName] = useState(user?.name ?? "");
   const [currency, setCurrency] = useState(user?.currency ?? "BDT");
+  const [timezone, setTimezone] = useState(user?.timezone ?? "Asia/Dhaka");
   const [pickerVisible, setPickerVisible] = useState(false);
+  const [tzPickerVisible, setTzPickerVisible] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const initials = (() => {
@@ -156,8 +161,9 @@ export default function EditProfileModal() {
     if (user) {
       if (user.name) setName(user.name);
       if (user.currency) setCurrency(user.currency);
+      if (user.timezone) setTimezone(user.timezone);
     }
-  }, [user?.name, user?.currency]);
+  }, [user?.name, user?.currency, user?.timezone]);
 
   const handleSubmit = () => {
     if (!name.trim()) {
@@ -165,7 +171,7 @@ export default function EditProfileModal() {
       return;
     }
     updateMutation.mutate(
-      { name: name.trim(), currency },
+      { name: name.trim(), currency, timezone },
       {
         onSuccess: () => {
           useToastStore.getState().showToast({
@@ -298,6 +304,63 @@ export default function EditProfileModal() {
                               <Text style={[styles.pickerCode, { color: colors.textPrimary }, isSelected && { color: colors.primary }]}>{cfg.code}</Text>
                               <Text style={[styles.pickerItemName, { color: colors.textMuted }]}>{cfg.name}</Text>
                             </View>
+                          </View>
+                          {isSelected && <Check size={16} color={colors.primary} />}
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                ))}
+              </ScrollView>
+            </Pressable>
+          </Pressable>
+        </Modal>
+
+        <Text style={[styles.label, { color: colors.textSecondary }]}>Timezone</Text>
+        <TouchableOpacity
+          style={[styles.currencyTrigger, { backgroundColor: colors.surface, borderColor: colors.borderSubtle, borderWidth: 1 }]}
+          onPress={() => setTzPickerVisible(true)}
+          activeOpacity={0.8}
+        >
+          <View style={styles.currencyTriggerLeft}>
+            <Globe size={20} color={colors.primary} />
+            <View>
+              <Text style={[styles.currencyCode, { color: colors.textPrimary }]}>{timezone.split('/').pop()?.replace(/_/g, ' ')}</Text>
+              <Text style={[styles.currencyName, { color: colors.textMuted }]}>{timezone}</Text>
+            </View>
+          </View>
+          <ChevronDown size={16} color={colors.primary} />
+        </TouchableOpacity>
+
+        <Modal transparent visible={tzPickerVisible} animationType="fade" onRequestClose={() => setTzPickerVisible(false)}>
+          <Pressable style={[styles.pickerOverlay, { backgroundColor: 'rgba(9,13,22,0.85)' }]} onPress={() => setTzPickerVisible(false)}>
+            <Pressable style={[styles.pickerCard, { paddingBottom: insets.bottom + 16, backgroundColor: colors.surface, borderColor: colors.borderSubtle, borderTopWidth: 1 }]} onStartShouldSetResponder={() => true}>
+              <View style={[styles.pickerHeader, { borderBottomColor: colors.borderSubtle, borderBottomWidth: 1 }]}>
+                <Text style={[styles.pickerTitle, { color: colors.textSecondary }]}>Select timezone</Text>
+                <TouchableOpacity
+                  onPress={() => setTzPickerVisible(false)}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close timezone picker"
+                >
+                  <X size={20} color={colors.textMuted} />
+                </TouchableOpacity>
+              </View>
+              <ScrollView style={{ maxHeight: 440 }} showsVerticalScrollIndicator={false}>
+                {TZ_REGION_ORDER.map((region) => (
+                  <View key={region}>
+                    <Text style={[styles.regionHeader, { color: colors.textMuted }]}>{region}</Text>
+                    {GROUPED_TIMEZONES[region].map((tz) => {
+                      const isSelected = timezone === tz.id;
+                      return (
+                        <TouchableOpacity
+                          key={tz.id}
+                          style={[styles.pickerItem, isSelected && { backgroundColor: `${colors.primary}15` }]}
+                          onPress={() => { setTimezone(tz.id); setTzPickerVisible(false); }}
+                        >
+                          <View style={styles.pickerItemLeft}>
+                            <Text style={[styles.pickerCode, { color: colors.textPrimary }, isSelected && { color: colors.primary }]}>{tz.label}</Text>
+                            <Text style={[styles.pickerItemName, { color: colors.textMuted }]}>{tz.offsetLabel}</Text>
                           </View>
                           {isSelected && <Check size={16} color={colors.primary} />}
                         </TouchableOpacity>
