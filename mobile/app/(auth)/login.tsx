@@ -100,7 +100,7 @@ export default function LoginScreen() {
 
         <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>Sign in</Text>
         <Text style={[styles.pageSubtitle, { color: colors.textSecondary }]}>
-          Access your accounts, budgets, and net worth ledger.
+          Your ledger's right where you left it.
         </Text>
 
         {generalError ? (
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   pageTitle: {
-    ...typography.heading.xl,
+    ...typography.display.lg,
     marginBottom: 6,
   },
   pageSubtitle: {
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderWidth: borderWidth.hairline,
-    borderRadius: radii.sm,
+    borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 16,

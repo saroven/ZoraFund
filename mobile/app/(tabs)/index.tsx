@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Bell } from 'lucide-react-native';
+import { Bell, ChevronRight } from 'lucide-react-native';
 import { useDashboard } from '../../src/api/hooks/useDashboard';
 import { useAuthStore } from '../../src/store/authStore';
 import { useCurrency } from '../../src/hooks/useCurrency';
@@ -176,7 +176,8 @@ export default function DashboardScreen() {
                 style={styles.seeAllBtn}
                 onPress={() => router.push('/(tabs)/transactions')}
               >
-                <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>View all →</Text>
+                <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>View all</Text>
+                <ChevronRight size={14} color={colors.textMuted} />
               </TouchableOpacity>
             </View>
 
@@ -319,6 +320,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   seeAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingVertical: 2,
   },
   seeAllText: {

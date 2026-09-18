@@ -19,7 +19,7 @@ import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
-import { radii, spacing, borderWidth } from '../../src/theme/tokens';
+import { spacing, borderWidth } from '../../src/theme/tokens';
 import { getGroupedCurrencies } from '../../src/utils/currency';
 import { getGroupedTimezones } from '../../src/utils/timezones';
 import type { Schemas } from '../../src/api/client';
@@ -154,7 +154,7 @@ export default function RegisterScreen() {
 
         <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>Create account</Text>
         <Text style={[styles.pageSubtitle, { color: colors.textSecondary }]}>
-          Track net worth, budgets, and cash flow — offline and synced.
+          A private ledger that works offline and syncs when you're back.
         </Text>
 
         {generalError ? (
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   pageTitle: {
-    ...typography.heading.xl,
+    ...typography.display.lg,
     marginBottom: 6,
   },
   pageSubtitle: {
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderWidth: borderWidth.hairline,
-    borderRadius: radii.sm,
+    borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 16,

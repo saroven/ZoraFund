@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Plus, AlertCircle, CheckCircle2, Wallet } from 'lucide-react-native';
+import { Plus, AlertCircle, CheckCircle2, Wallet, ChevronRight } from 'lucide-react-native';
 import { useBudgets } from '../../api/hooks/useBudgets';
 import { Card } from '../ui/Card';
 import { MoneyText } from '../ui/MoneyText';
@@ -335,12 +335,18 @@ export function BudgetsView({ hideHeader = true }: { hideHeader?: boolean } = {}
                       <Text style={[styles.footerStatusText, { color: spent > 0 ? colors.danger : colors.textSecondary }]}>
                         {spent > 0 ? 'Exceeded zero budget limit' : `On track (${format(0)} limit)`}
                       </Text>
-                      <Text style={[styles.footerActionText, { color: colors.textSecondary }]}>Edit →</Text>
+                      <View style={styles.footerActionGroup}>
+                        <Text style={[styles.footerActionText, { color: colors.textSecondary }]}>Edit</Text>
+                        <ChevronRight size={13} color={colors.textMuted} />
+                      </View>
                     </>
                   ) : (
                     <>
                       <Text style={[styles.footerStatusText, { color: colors.textMuted }]}>Unbudgeted</Text>
-                      <Text style={[styles.footerActionText, { color: colors.textSecondary }]}>Set limit →</Text>
+                      <View style={styles.footerActionGroup}>
+                        <Text style={[styles.footerActionText, { color: colors.textSecondary }]}>Set limit</Text>
+                        <ChevronRight size={13} color={colors.textMuted} />
+                      </View>
                     </>
                   )}
                 </View>
@@ -533,6 +539,11 @@ const styles = StyleSheet.create({
   footerStatusText: {
     ...typography.body.sm,
     fontSize: 11,
+  },
+  footerActionGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
   },
   footerActionText: {
     ...typography.body.sm,

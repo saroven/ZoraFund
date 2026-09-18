@@ -11,12 +11,12 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CheckCircle2, AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react-native';
+import { CheckCircle2, AlertCircle, ArrowLeft, ChevronRight, RefreshCw } from 'lucide-react-native';
 import { useAuthStore } from '../../src/store/authStore';
 import { useVerifyEmail, useResendVerification } from '../../src/api/hooks/useAuth';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
-import { radii, spacing, borderWidth } from '../../src/theme/tokens';
+import { spacing, borderWidth } from '../../src/theme/tokens';
 import { OtpInput } from '../../src/components/ui/OtpInput';
 import { Button } from '../../src/components/ui/Button';
 import { getErrorMessage } from '../../src/utils/errorMessage';
@@ -150,7 +150,7 @@ export default function VerifyEmailScreen() {
         <View style={styles.headerContainer}>
           <Text style={[styles.title, { color: colors.textPrimary }]}>Verify your email</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Enter the 6-digit verification code sent to{'\n'}
+            We sent a 6-digit code to{'\n'}
             <Text style={[styles.emailHighlight, { color: colors.textPrimary }]}>{targetEmail}</Text>
           </Text>
         </View>
@@ -220,8 +220,9 @@ export default function VerifyEmailScreen() {
 
         <TouchableOpacity onPress={handleCheckStatus} style={styles.checkStatusButton}>
           <Text style={[styles.checkStatusText, { color: colors.textSecondary }]}>
-            Verified via email link? Check status →
+            Clicked the link in your email? Check status
           </Text>
+          <ChevronRight size={14} color={colors.textSecondary} />
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -254,7 +255,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xl,
   },
   title: {
-    ...typography.heading.xl,
+    ...typography.display.lg,
     textAlign: 'center',
   },
   subtitle: {
@@ -272,7 +273,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 10,
     borderWidth: borderWidth.hairline,
-    borderRadius: radii.sm,
+    borderRadius: 8,
     padding: 12,
     marginBottom: 16,
   },
@@ -287,7 +288,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 10,
     borderWidth: borderWidth.hairline,
-    borderRadius: radii.sm,
+    borderRadius: 8,
     padding: 12,
     marginBottom: 16,
   },
@@ -324,8 +325,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   checkStatusButton: {
-    marginTop: 12,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    marginTop: 12,
     paddingVertical: 6,
   },
   checkStatusText: {

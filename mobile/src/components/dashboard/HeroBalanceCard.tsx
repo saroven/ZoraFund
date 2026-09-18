@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Eye, EyeOff, Plus, FileText, Shield } from 'lucide-react-native';
+import { Eye, EyeOff, Plus, FileText, Shield, ChevronRight } from 'lucide-react-native';
 import { useTheme } from '../../theme/useTheme';
 import { useSecurityStore } from '../../store/securityStore';
 import { typography } from '../../theme/typography';
@@ -93,13 +93,13 @@ export function HeroBalanceCard({
           activeOpacity={0.6}
           accessibilityLabel="View financial health diagnostics"
         >
-          <Shield size={11} color={scoreColor} />
+          <Shield size={12} color={scoreColor} />
           <Text style={[styles.healthChipText, { color: scoreColor }]}>
             {isUnrated
               ? 'Health: Unrated'
               : `Health: ${healthScore!.grade} · ${healthScore!.score}`}
           </Text>
-          <Text style={styles.healthChipArrow}>→</Text>
+          <ChevronRight size={12} color={colors.textMuted} />
         </TouchableOpacity>
       </View>
 
@@ -240,11 +240,6 @@ const styles = StyleSheet.create({
     ...typography.tabular.sm,
     fontSize: 11,
     fontWeight: '500',
-  },
-  healthChipArrow: {
-    ...typography.body.sm,
-    fontSize: 11,
-    color: '#64748B', // textMuted — always muted, not scoreColor
   },
   cashflowBar: {
     flexDirection: 'row',

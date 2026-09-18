@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { AlertTriangle } from 'lucide-react-native';
+import { AlertTriangle, ChevronRight } from 'lucide-react-native';
 import { RecurringItem } from '../recurring/RecurringItem';
 import { DebtItem } from '../debts/DebtItem';
 import { useTheme } from '../../theme/useTheme';
@@ -44,7 +44,8 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
           onPress={() => router.push('/(tabs)/plan?segment=recurring')}
           activeOpacity={0.7}
         >
-          <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>View all →</Text>
+          <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>View all</Text>
+          <ChevronRight size={14} color={colors.textMuted} />
         </TouchableOpacity>
       </View>
 
@@ -93,8 +94,13 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
                 {upcomingDebts.length} active · {format(debtMinDueTotal)} minimum due
               </Text>
             </View>
-            <TouchableOpacity onPress={() => router.push('/(tabs)/plan?segment=debts')} activeOpacity={0.7}>
-              <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>View debts →</Text>
+            <TouchableOpacity
+              style={styles.seeAllBtn}
+              onPress={() => router.push('/(tabs)/plan?segment=debts')}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>View debts</Text>
+              <ChevronRight size={14} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
           <View
@@ -148,6 +154,9 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   seeAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingVertical: 2,
   },
   seeAllText: {
