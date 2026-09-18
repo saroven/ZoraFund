@@ -3,16 +3,12 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Pressable,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
   Switch,
-  ActivityIndicator,
-  Modal,
 } from 'react-native';
-import { Image } from 'expo-image';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -24,12 +20,7 @@ import {
   AlertCircle,
   ChevronDown,
   ChevronUp,
-  Paperclip,
-  Camera,
-  Lock,
-  FileText,
   Wallet,
-  Check,
 } from 'lucide-react-native';
 import {
   promptReceiptPicker,
@@ -55,30 +46,25 @@ import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
 import { useNetworkStore } from '../../src/store/networkStore';
 import { useToastStore } from '../../src/store/toastStore';
 import { OFFLINE_RECEIPT_KEY } from '../../src/api/batchSync';
-import type { Account, Schemas, Transaction } from '../../src/api/client';
+import type { Account, Transaction } from '../../src/api/client';
 import { AmountInput } from '../../src/components/ui/AmountInput';
 import { Input } from '../../src/components/ui/Input';
-import { Card } from '../../src/components/ui/Card';
 import { DatePicker } from '../../src/components/ui/DatePicker';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { ReceiptAttachmentField } from '../../src/components/transactions/ReceiptAttachmentField';
+import { TransactionPickerModal } from '../../src/components/transactions/TransactionPickerModal';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
-import { validateAmountText, validateTransferAccounts, parseValidatedAmount } from '../../src/utils/moneyValidation';
+import { validateAmountText, parseValidatedAmount } from '../../src/utils/moneyValidation';
 import { formatCurrency } from '../../src/utils/currency';
-import { resolveMediaUrl } from '../../src/utils/imageUrl';
+import {
+  buildTransactionPayload,
+  type TransactionKind,
+  type TransactionFormPayload,
+} from '../../src/utils/transactionPayload';
 
-type TransactionKind = 'expense' | 'income' | 'transfer';
-
-/** Form payload: request schema plus fields the API accepts beyond it. */
-type TransactionFormPayload = Schemas['StoreTransactionRequest'] & {
-  payee?: string;
-  reference?: string;
-  notes?: string;
-  is_recurring?: boolean;
-  [OFFLINE_RECEIPT_KEY]?: { uri: string; filename: string; mimeType: string };
-};
 
 export default function AddTransactionModal() {
   const router = useRouter();
@@ -235,41 +221,27 @@ export default function AddTransactionModal() {
       return;
     }
 
-    const catId = selectedCategoryId || undefined;
-    const currentCat = categories.find((c) => c.id === catId);
-    const destAccount = accounts.find((a) => a.id === selectedToAccountId);
-
-    const defaultTitle = type === 'transfer'
-      ? (destAccount ? `Transfer to ${destAccount.name}` : 'Transfer')
-      : (currentCat?.name || (type === 'income' ? 'Income' : 'Expense'));
-
-    const finalDescription = description.trim() || payee.trim() || defaultTitle;
-
-    const payload: TransactionFormPayload = {
-      type: type === 'income' ? 'credit' : type === 'expense' ? 'debit' : 'transfer',
-      amount: parsedAmount,
-      account_id: accountId,
-      transaction_date: transactionDate,
-      payee: payee.trim() || undefined,
-      description: finalDescription,
-      reference: reference.trim() || undefined,
-      notes: notes.trim() || undefined,
-      tags: tags.trim()
-        ? [...new Set(tags.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean))].slice(0, 20)
-        : undefined,
-      is_recurring: isRecurring,
-    };
-
-    if (type === 'transfer') {
-      const transferErr = validateTransferAccounts(accountId, selectedToAccountId, true);
-      if (transferErr) {
-        setGeneralError(transferErr);
-        return;
-      }
-      payload.to_account_id = selectedToAccountId;
-    } else {
-      if (catId) payload.category_id = catId;
+    const result = buildTransactionPayload({
+      type,
+      parsedAmount,
+      accountId,
+      toAccountId: selectedToAccountId,
+      categoryId: selectedCategoryId,
+      transactionDate,
+      payee,
+      description,
+      reference,
+      notes,
+      tags,
+      isRecurring,
+      categories,
+      accounts,
+    });
+    if (!result.ok) {
+      setGeneralError(result.error);
+      return;
     }
+    const payload = result.payload;
 
     let requestPayload: TransactionFormPayload | FormData = payload;
     const isOnline = useNetworkStore.getState().isConnected;
@@ -700,92 +672,27 @@ export default function AddTransactionModal() {
                 </View>
               )}
 
-              {/* Receipt Attachment Section */}
-              <View style={styles.receiptSection}>
-                <View style={styles.receiptSectionHeader}>
-                  <Paperclip size={14} color={colors.primary} />
-                  <Text style={[styles.receiptSectionTitle, { color: colors.textSecondary }]}>
-                    Attach Receipt / Invoice
-                  </Text>
-                </View>
-
-                {receiptFile ? (
-                  <View style={[styles.receiptPreviewBox, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
-                    <Image source={{ uri: receiptFile.uri }} style={styles.receiptPreviewImage} contentFit="cover" />
-                    <View style={styles.receiptPreviewInfo}>
-                      <Text style={[styles.receiptFileName, { color: colors.textPrimary }]} numberOfLines={1}>
-                        {receiptFile.filename}
-                      </Text>
-                      <TouchableOpacity onPress={() => setReceiptFile(null)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                        <Text style={[styles.removeReceiptText, { color: colors.danger }]}>Remove</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                ) : existingReceiptUrl ? (
-                  <View style={[styles.receiptPreviewBox, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
-                    {existingReceiptUrl.toLowerCase().endsWith('.pdf') ? (
-                      <View style={[styles.pdfPreviewIcon, { backgroundColor: `${colors.primary}15` }]}>
-                        <FileText size={20} color={colors.primary} />
-                      </View>
-                    ) : resolveMediaUrl(existingReceiptUrl) ? (
-                      <Image
-                        source={{ uri: resolveMediaUrl(existingReceiptUrl) }}
-                        style={styles.receiptPreviewImage}
-                        contentFit="cover"
-                        cachePolicy="disk"
-                      />
-                    ) : (
-                      <View style={[styles.pdfPreviewIcon, { backgroundColor: `${colors.primary}15` }]}>
-                        <Paperclip size={20} color={colors.primary} />
-                      </View>
-                    )}
-                    <View style={styles.receiptPreviewInfo}>
-                      <Text style={[styles.receiptFileName, { color: colors.textPrimary }]} numberOfLines={1}>
-                        Attached Receipt
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() => {
-                          useToastStore.getState().showConfirm({
-                            title: 'Remove Receipt',
-                            message: 'Are you sure you want to remove this attached receipt?',
-                            confirmText: 'Remove',
-                            isDestructive: true,
-                            onConfirm: () => {
-                              if (params.id) {
-                                deleteReceiptMutation.mutate(params.id);
-                              }
-                              setExistingReceiptUrl(null);
-                            },
-                          });
-                        }}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        <Text style={[styles.removeReceiptText, { color: colors.danger }]}>Remove</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                ) : (
-                  <TouchableOpacity
-                    style={[styles.uploadBox, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
-                    onPress={handlePickReceipt}
-                  >
-                    {!canUploadReceipt ? (
-                      <View style={[styles.proBadge, { borderColor: colors.warning }]}>
-                        <Lock size={12} color={colors.warning} />
-                        <Text style={[styles.proBadgeText, { color: colors.warning }]}>Pro Feature</Text>
-                      </View>
-                    ) : (
-                      <Camera size={20} color={colors.textMuted} />
-                    )}
-                    <Text style={[styles.uploadText, { color: colors.textPrimary }]}>
-                      {!canUploadReceipt ? 'Upgrade to Pro to Attach Receipts' : 'Attach Photo / Receipt'}
-                    </Text>
-                    <Text style={[styles.uploadSubtext, { color: colors.textMuted }]}>
-                      {!canUploadReceipt ? 'Receipt uploads available on Pro plan' : 'JPG, PNG up to 10MB'}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-              </View>
+              <ReceiptAttachmentField
+                receiptFile={receiptFile}
+                existingReceiptUrl={existingReceiptUrl}
+                canUploadReceipt={canUploadReceipt}
+                onPick={handlePickReceipt}
+                onRemoveNew={() => setReceiptFile(null)}
+                onRemoveExisting={() => {
+                  useToastStore.getState().showConfirm({
+                    title: 'Remove Receipt',
+                    message: 'Are you sure you want to remove this attached receipt?',
+                    confirmText: 'Remove',
+                    isDestructive: true,
+                    onConfirm: () => {
+                      if (params.id) {
+                        deleteReceiptMutation.mutate(params.id);
+                      }
+                      setExistingReceiptUrl(null);
+                    },
+                  });
+                }}
+              />
 
               {/* Is Recurring Switch */}
               <View style={[styles.switchRow, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
@@ -847,163 +754,31 @@ export default function AddTransactionModal() {
           )}
         </View>
 
-        {/* Shared Picker Modal */}
-        <Modal
-          transparent
-          visible={activePicker !== null}
-          animationType="fade"
-          onRequestClose={() => setActivePicker(null)}
-        >
-          <Pressable style={styles.modalOverlay} onPress={() => setActivePicker(null)}>
-            <Card style={[styles.pickerModalCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
-              <View style={[styles.pickerModalHeader, { borderBottomColor: colors.borderSubtle }]}>
-                <Text style={[styles.pickerModalTitle, { color: colors.textPrimary }]}>
-                  {activePicker === 'account'
-                    ? 'Select Account'
-                    : activePicker === 'toAccount'
-                    ? 'Select Destination Account'
-                    : 'Select Category'}
-                </Text>
-                <TouchableOpacity
-                  onPress={() => setActivePicker(null)}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Close picker"
-                >
-                  <X size={20} color={colors.textSecondary} />
-                </TouchableOpacity>
-              </View>
-
-              <ScrollView style={{ maxHeight: 320 }}>
-                {activePicker === 'category' ? (
-                  isCategoriesLoading ? (
-                    <View style={styles.pickerEmptyBox}>
-                      <ActivityIndicator size="small" color={colors.primary} />
-                      <Text style={[styles.pickerEmptyText, { color: colors.textMuted }]}>Loading categories...</Text>
-                    </View>
-                  ) : filteredCategories.length === 0 ? (
-                    <View style={styles.pickerEmptyBox}>
-                      <Text style={[styles.pickerEmptyTitle, { color: colors.textPrimary }]}>
-                        No {type} categories found
-                      </Text>
-                      <Text style={[styles.pickerEmptyText, { color: colors.textMuted }]}>
-                        {categories.length === 0
-                          ? 'No categories synced yet. Create one with + New.'
-                          : `No categories match "${type}". Try another type or create one with + New.`}
-                      </Text>
-                    </View>
-                  ) : (
-                    filteredCategories.map((cat) => {
-                      const isSelected = selectedCategoryId === cat.id;
-                      return (
-                        <TouchableOpacity
-                          key={`picker-cat-${cat.id}`}
-                          style={[
-                            styles.pickerItem,
-                            { borderBottomColor: colors.borderSubtle },
-                            isSelected && { backgroundColor: `${colors.primary}15` },
-                          ]}
-                          onPress={() => {
-                            setSelectedCategoryId(cat.id || '');
-                            setActivePicker(null);
-                          }}
-                        >
-                          <View style={styles.pickerItemLeft}>
-                            <View
-                              style={[
-                                styles.dropdownIconBox,
-                                {
-                                  backgroundColor: isSelected ? `${colors.primary}25` : `${colors.borderSubtle}60`,
-                                  borderColor: isSelected ? colors.primary : colors.borderSubtle,
-                                },
-                              ]}
-                            >
-                              <Wallet size={16} color={isSelected ? colors.primary : colors.textMuted} />
-                            </View>
-                            <View style={{ flex: 1 }}>
-                              <Text
-                                style={[
-                                  styles.pickerItemName,
-                                  { color: isSelected ? colors.primary : colors.textPrimary },
-                                ]}
-                              >
-                                {cat.name}
-                              </Text>
-                              <Text style={[styles.pickerItemSubtext, { color: colors.textMuted }]}>
-                                {cat.type ? cat.type.toUpperCase() : type.toUpperCase()}
-                              </Text>
-                            </View>
-                          </View>
-                          {isSelected && <Check size={18} color={colors.primary} />}
-                        </TouchableOpacity>
-                      );
-                    })
-                  )
-                ) : (
-                  (activePicker === 'toAccount'
-                    ? accounts.filter((acc) => !selectedAccountId || acc.id !== selectedAccountId)
-                    : accounts
-                  ).map((acc) => {
-                    const isSelected =
-                      activePicker === 'toAccount'
-                        ? acc.id === selectedToAccountId
-                        : selectedAccountId === acc.id;
-                    return (
-                      <TouchableOpacity
-                        key={`picker-acc-${acc.id}`}
-                        style={[
-                          styles.pickerItem,
-                          { borderBottomColor: colors.borderSubtle },
-                          isSelected && { backgroundColor: `${colors.primary}15` },
-                        ]}
-                        onPress={() => {
-                          if (activePicker === 'toAccount') {
-                            setSelectedToAccountId(acc.id || '');
-                          } else {
-                            setSelectedAccountId(acc.id || '');
-                            if (acc.id === selectedToAccountId) {
-                              const other = accounts.find((a) => a.id !== acc.id);
-                              setSelectedToAccountId(other?.id || '');
-                            }
-                          }
-                          setActivePicker(null);
-                        }}
-                      >
-                        <View style={styles.pickerItemLeft}>
-                          <View
-                            style={[
-                              styles.dropdownIconBox,
-                              {
-                                backgroundColor: isSelected ? `${colors.primary}25` : `${colors.borderSubtle}60`,
-                                borderColor: isSelected ? colors.primary : colors.borderSubtle,
-                              },
-                            ]}
-                          >
-                            <Wallet size={16} color={isSelected ? colors.primary : colors.textMuted} />
-                          </View>
-                          <View style={{ flex: 1 }}>
-                            <Text
-                              style={[
-                                styles.pickerItemName,
-                                { color: isSelected ? colors.primary : colors.textPrimary },
-                              ]}
-                            >
-                              {acc.name}
-                            </Text>
-                            <Text style={[styles.pickerItemSubtext, { color: colors.textMuted }]}>
-                              {accountSubtext(acc)}
-                            </Text>
-                          </View>
-                        </View>
-                        {isSelected && <Check size={18} color={colors.primary} />}
-                      </TouchableOpacity>
-                    );
-                  })
-                )}
-              </ScrollView>
-            </Card>
-          </Pressable>
-        </Modal>
+        <TransactionPickerModal
+          activePicker={activePicker}
+          onClose={() => setActivePicker(null)}
+          type={type}
+          filteredCategories={filteredCategories}
+          totalCategoriesCount={categories.length}
+          isCategoriesLoading={isCategoriesLoading}
+          selectedCategoryId={selectedCategoryId}
+          onSelectCategory={setSelectedCategoryId}
+          accounts={accounts}
+          selectedAccountId={selectedAccountId}
+          selectedToAccountId={selectedToAccountId}
+          onSelectAccount={(id) => {
+            setSelectedAccountId(id);
+            // The two sides of a transfer must stay distinct — if the newly
+            // chosen "from" account was also the "to" account, reassign the
+            // destination rather than leaving an invalid same-account pair.
+            if (id === selectedToAccountId) {
+              const other = accounts.find((a) => a.id !== id);
+              setSelectedToAccountId(other?.id || '');
+            }
+          }}
+          onSelectToAccount={setSelectedToAccountId}
+          accountSubtext={accountSubtext}
+        />
       </KeyboardAvoidingView>
     </ModalSheet>
   );
@@ -1086,67 +861,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   dropdownSubtext: {
-    ...typography.body.xs,
-    marginTop: 1,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  pickerModalCard: {
-    width: '100%',
-    maxWidth: 420,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-  },
-  pickerModalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-  },
-  pickerModalTitle: {
-    ...typography.heading.sm,
-  },
-  pickerEmptyBox: {
-    paddingVertical: 24,
-    paddingHorizontal: 12,
-    alignItems: 'center',
-    gap: 6,
-  },
-  pickerEmptyTitle: {
-    ...typography.heading.sm,
-  },
-  pickerEmptyText: {
-    ...typography.body.sm,
-    textAlign: 'center',
-  },
-  pickerItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    borderBottomWidth: 1,
-  },
-  pickerItemLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-  },
-  pickerItemName: {
-    ...typography.body.md,
-    fontWeight: '600',
-  },
-  pickerItemSubtext: {
     ...typography.body.xs,
     marginTop: 1,
   },
@@ -1286,87 +1000,6 @@ const styles = StyleSheet.create({
   },
   createAccountBtnText: {
     ...typography.body.sm,
-    fontWeight: '700',
-  },
-  receiptSection: {
-    marginBottom: 16,
-  },
-  receiptSectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 8,
-  },
-  receiptSectionTitle: {
-    ...typography.body.xs,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    fontWeight: '600',
-  },
-  receiptPreviewBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 10,
-    borderWidth: 1,
-    borderRadius: 8,
-  },
-  receiptPreviewImage: {
-    width: 48,
-    height: 48,
-    borderRadius: 6,
-  },
-  pdfPreviewIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 6,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  receiptPreviewInfo: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  receiptFileName: {
-    ...typography.body.sm,
-    flex: 1,
-    marginRight: 8,
-  },
-  removeReceiptText: {
-    ...typography.body.xs,
-    fontWeight: '700',
-  },
-  uploadBox: {
-    paddingVertical: 18,
-    alignItems: 'center',
-    borderRadius: 8,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-  },
-  uploadText: {
-    ...typography.body.sm,
-    fontWeight: '600',
-    marginTop: 6,
-  },
-  uploadSubtext: {
-    ...typography.body.xs,
-    marginTop: 2,
-  },
-  proBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
-    borderWidth: 1,
-    borderRadius: 4,
-    marginBottom: 4,
-  },
-  proBadgeText: {
-    fontSize: 10,
     fontWeight: '700',
   },
 });
