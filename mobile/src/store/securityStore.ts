@@ -23,7 +23,7 @@ interface SecurityState {
   lockApp: () => void;
   unlockApp: () => void;
   resetSecurity: () => Promise<void>;
-  authenticateWithBiometrics: () => Promise<boolean>;
+  authenticateWithBiometrics: (promptMessage?: string) => Promise<boolean>;
   verifyPin: (enteredPin: string) => Promise<boolean>;
 }
 
@@ -215,6 +215,9 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
   },
 
   setBiometricsEnabled: async (enabled: boolean) => {
+    if (enabled && !get().isBiometricsSupported) {
+      return;
+    }
     set({ isBiometricsEnabled: enabled });
     await storage.setItem(BIOMETRICS_KEY, enabled ? 'true' : 'false');
   },
@@ -264,7 +267,7 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
     });
   },
 
-  authenticateWithBiometrics: async () => {
+  authenticateWithBiometrics: async (promptMessage?: string) => {
     const { isAuthenticating } = get();
     // Guard: expo-local-authentication ignores/drops overlapping
     // authenticateAsync calls — the 2nd call never opens the scanner.
@@ -291,7 +294,7 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
 
       set({ isAuthenticating: true });
       const result = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Unlock ZoraFund',
+        promptMessage: promptMessage ?? 'Unlock ZoraFund',
         fallbackLabel: 'Enter PIN',
         cancelLabel: 'Cancel',
         disableDeviceFallback: false,

@@ -110,7 +110,6 @@ export default function ReconcileAccountModal() {
 
   return (
     <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Header — ModalSheet already applies insets.top + drag handle, so no inset here */}
       <View style={[styles.header, { paddingTop: 8 }]}>
         <View>
           <Text style={[styles.title, { color: colors.textPrimary }]}>Reconcile Balance</Text>

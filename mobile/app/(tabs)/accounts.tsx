@@ -244,8 +244,6 @@ export default function AccountsScreen() {
                       currency={currency}
                       variant="lg"
                       tone={totalBalance < 0 ? 'expense' : 'neutral'}
-                      // The label shares this row — never let it squeeze the
-                      // amount. Money must always render in full, never "৳0.…".
                       style={{ flexShrink: 0 }}
                     />
                   </View>

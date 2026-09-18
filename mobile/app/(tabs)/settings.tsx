@@ -167,6 +167,7 @@ export default function SettingsScreen() {
                 { label: 'Dark', value: 'dark' },
                 { label: 'Light', value: 'light' },
               ]}
+              style={{ flex: 1, marginLeft: 12 }}
             />
           </View>
         </Card>
@@ -175,7 +176,14 @@ export default function SettingsScreen() {
         <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>PRIVACY & SECURITY</Text>
         <Card style={styles.settingsGroup}>
           {/* Privacy Masking Toggle */}
-          <View style={styles.settingRowWithBorder}>
+          <TouchableOpacity
+            style={styles.settingRowWithBorder}
+            onPress={() => togglePrivacyMask()}
+            activeOpacity={0.7}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: isMasked }}
+            accessibilityLabel="Privacy Masking"
+          >
             <View style={styles.settingIconWrapper}>
               <Eye size={17} color={colors.textSecondary} />
             </View>
@@ -189,34 +197,63 @@ export default function SettingsScreen() {
             </View>
             <Switch
               value={isMasked}
-              onValueChange={togglePrivacyMask}
-              trackColor={{ false: colors.borderSubtle, true: colors.brandPrimary }}
+              onValueChange={() => togglePrivacyMask()}
+              trackColor={{ false: colors.borderStrong, true: colors.primary }}
               thumbColor={colors.white}
+              pointerEvents="none"
             />
-          </View>
+          </TouchableOpacity>
 
           {/* Biometrics */}
-          {isBiometricsSupported && (
-            <View style={styles.settingRowWithBorder}>
-              <View style={styles.settingIconWrapper}>
-                <Fingerprint size={17} color={colors.textSecondary} />
-              </View>
-              <View style={styles.settingTextCol}>
-                <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
-                  Biometric Unlock
-                </Text>
-                <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
-                  Face ID or Fingerprint
-                </Text>
-              </View>
-              <Switch
-                value={isBiometricsEnabled}
-                onValueChange={(val) => setBiometricsEnabled(val)}
-                trackColor={{ false: colors.borderSubtle, true: colors.brandPrimary }}
-                thumbColor={colors.white}
-              />
+          <TouchableOpacity
+            style={[styles.settingRowWithBorder, !isBiometricsSupported && { opacity: 0.55 }]}
+            onPress={async () => {
+              if (!isBiometricsSupported) {
+                useToastStore.getState().showToast({
+                  type: 'info',
+                  title: 'Biometrics unavailable',
+                  message: 'Enroll a fingerprint or face in your phone Settings to use biometric unlock.',
+                });
+                return;
+              }
+              const enabling = !isBiometricsEnabled;
+              const verified = await useSecurityStore.getState().authenticateWithBiometrics(
+                enabling ? 'Verify to enable biometric unlock' : 'Verify to disable biometric unlock'
+              );
+              if (!verified) return;
+              await setBiometricsEnabled(enabling);
+              useToastStore.getState().showToast({
+                type: enabling ? 'success' : 'info',
+                title: enabling ? 'Biometric Unlock Enabled' : 'Biometric Unlock Disabled',
+                message: enabling
+                  ? 'You can now unlock ZoraFund with your fingerprint or face.'
+                  : 'Biometric unlock is off. Your PIN still protects the app.',
+              });
+            }}
+            activeOpacity={0.7}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: isBiometricsEnabled && isBiometricsSupported, disabled: !isBiometricsSupported }}
+            accessibilityLabel="Biometric Unlock"
+          >
+            <View style={styles.settingIconWrapper}>
+              <Fingerprint size={17} color={colors.textSecondary} />
             </View>
-          )}
+            <View style={styles.settingTextCol}>
+              <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
+                Biometric Unlock
+              </Text>
+              <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
+                {isBiometricsSupported ? 'Face ID or Fingerprint' : 'No biometrics enrolled on this device'}
+              </Text>
+            </View>
+            <Switch
+              value={isBiometricsEnabled && isBiometricsSupported}
+              onValueChange={(val) => setBiometricsEnabled(val)}
+              trackColor={{ false: colors.borderStrong, true: colors.primary }}
+              thumbColor={colors.white}
+              pointerEvents="none"
+            />
+          </TouchableOpacity>
 
           {/* PIN Lock */}
           <TouchableOpacity

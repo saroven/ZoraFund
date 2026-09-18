@@ -20,9 +20,6 @@ export function OfflineBanner() {
         styles.banner,
         {
           backgroundColor: colors.warning,
-          // The banner sits above the navigator at the very top of the
-          // screen, so it must clear the status bar / notch itself —
-          // the root layout container is a plain View, not a SafeAreaView.
           paddingTop: insets.top + 6,
         },
       ]}

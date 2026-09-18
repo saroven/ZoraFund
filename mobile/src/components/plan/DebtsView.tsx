@@ -133,7 +133,6 @@ export function DebtsView({ hideHeader = true }: { hideHeader?: boolean } = {}) 
                       currency={currency}
                       variant="md"
                       tone="expense"
-                      // The label shares this row — never let it squeeze the amount.
                       style={{ flexShrink: 0 }}
                     />
                   </View>

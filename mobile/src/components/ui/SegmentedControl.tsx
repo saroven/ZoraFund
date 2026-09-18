@@ -114,6 +114,8 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     minHeight: 34,
     gap: 6,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
   tabActive: {
     borderWidth: 1,
