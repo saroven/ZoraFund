@@ -75,7 +75,7 @@ export function AuthLayout({
         ) : null}
 
         {showBrand ? (
-          <View style={styles.brandRow}>
+          <View style={[styles.brandRow, centered && styles.brandRowCentered]}>
             <View style={[styles.logoMark, { backgroundColor: colors.primary }]}>
               <Text style={[styles.logoLetter, { color: colors.white }]}>Z</Text>
             </View>

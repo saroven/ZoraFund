@@ -130,6 +130,7 @@ export default function ForgotPasswordScreen() {
       }
       backLabel={step === 'reset' ? 'Back to request' : 'Back to sign in'}
       onBack={() => (step === 'reset' ? setStep('request') : router.back())}
+      showBrand
     >
       {generalError ? <AuthBanner tone="error" message={generalError} /> : null}
 

@@ -123,6 +123,7 @@ export default function RegisterScreen() {
       subtitle="A private ledger that works offline and syncs when you're back."
       backLabel="Back to sign in"
       onBack={() => router.back()}
+      showBrand
     >
       {generalError ? <AuthBanner tone="error" message={generalError} /> : null}
 
