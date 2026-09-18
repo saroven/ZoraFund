@@ -8,6 +8,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useNetworkStore } from '../../src/store/networkStore';
+import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import {
   X,
   Calendar,
@@ -42,6 +44,7 @@ import type { SettlementTransaction } from '../../src/api/client';
 
 export default function SettlementHistoryModal() {
   const router = useRouter();
+  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { currency } = useCurrency();
@@ -301,11 +304,19 @@ export default function SettlementHistoryModal() {
             {/* ── Primary Action Section ──────────────────────────────── */}
             {schedule && (
               <View style={styles.actionsCard}>
+                <OfflineEditNotice message="Settling or pausing this schedule needs a connection." />
+
                 {schedule.status === 'active' && (
                   <Button
-                    title={settleMutation.isPending ? 'Settling...' : 'Settle Schedule Now'}
+                    title={
+                      settleMutation.isPending
+                        ? 'Settling...'
+                        : isOffline
+                        ? 'Needs a Connection'
+                        : 'Settle Schedule Now'
+                    }
                     onPress={handleSettleNow}
-                    disabled={settleMutation.isPending}
+                    disabled={settleMutation.isPending || isOffline}
                     variant="primary"
                     style={styles.settleBtn}
                   />
@@ -315,11 +326,14 @@ export default function SettlementHistoryModal() {
                   title={
                     toggleMutation.isPending
                       ? 'Saving...'
+                      : isOffline
+                      ? 'Needs a Connection'
                       : schedule.status === 'active'
                       ? 'Pause Schedule'
                       : 'Resume Schedule'
                   }
                   onPress={handleToggleStatus}
+                  disabled={toggleMutation.isPending || isOffline}
                   variant="secondary"
                 />
               </View>
@@ -488,16 +502,21 @@ export default function SettlementHistoryModal() {
                 style={[
                   styles.deleteBtn,
                   { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
+                  (deleteMutation.isPending || isOffline) && { opacity: 0.5 },
                 ]}
                 onPress={handleDelete}
-                disabled={deleteMutation.isPending}
+                disabled={deleteMutation.isPending || isOffline}
                 activeOpacity={0.7}
                 accessibilityRole="button"
                 accessibilityLabel="Delete recurring schedule"
               >
                 <Trash2 size={15} color={colors.danger} />
                 <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
-                  {deleteMutation.isPending ? 'Deleting...' : 'Delete Recurring Schedule'}
+                  {deleteMutation.isPending
+                    ? 'Deleting...'
+                    : isOffline
+                    ? 'Needs a Connection'
+                    : 'Delete Recurring Schedule'}
                 </Text>
               </TouchableOpacity>
             )}

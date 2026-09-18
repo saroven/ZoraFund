@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useNetworkStore } from '../../src/store/networkStore';
 import {
   X,
   PieChart,
@@ -37,6 +38,7 @@ import type { Transaction } from '../../src/api/client';
 
 export default function BudgetDetailModal() {
   const router = useRouter();
+  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { currency } = useCurrency();
@@ -463,16 +465,21 @@ export default function BudgetDetailModal() {
             style={[
               styles.deleteBtn,
               { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
+              (deleteMutation.isPending || isOffline) && { opacity: 0.5 },
             ]}
             onPress={handleDelete}
-            disabled={deleteMutation.isPending}
+            disabled={deleteMutation.isPending || isOffline}
             activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel="Remove budget limit"
           >
             <Trash2 size={15} color={colors.danger} />
             <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
-              {deleteMutation.isPending ? 'Removing...' : 'Remove Budget Limit'}
+              {deleteMutation.isPending
+                ? 'Removing...'
+                : isOffline
+                ? 'Needs a Connection'
+                : 'Remove Budget Limit'}
             </Text>
           </TouchableOpacity>
         ) : null}

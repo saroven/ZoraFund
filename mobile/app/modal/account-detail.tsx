@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useNetworkStore } from '../../src/store/networkStore';
 import {
   X,
   Landmark,
@@ -33,6 +34,7 @@ import { getErrorMessage } from '../../src/utils/errorMessage';
 
 export default function AccountDetailModal() {
   const router = useRouter();
+  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -321,16 +323,21 @@ export default function AccountDetailModal() {
           style={[
             styles.deleteBtn,
             { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
+            (deleteMutation.isPending || isOffline) && { opacity: 0.5 },
           ]}
           onPress={handleDelete}
-          disabled={deleteMutation.isPending}
+          disabled={deleteMutation.isPending || isOffline}
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityLabel="Move account to trash"
         >
           <Trash2 size={15} color={colors.danger} />
           <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
-            {deleteMutation.isPending ? 'Moving to Trash...' : 'Move Account to Trash'}
+            {deleteMutation.isPending
+              ? 'Moving to Trash...'
+              : isOffline
+              ? 'Needs a Connection'
+              : 'Move Account to Trash'}
           </Text>
         </TouchableOpacity>
       </ScrollView>

@@ -9,6 +9,8 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useNetworkStore } from '../../src/store/networkStore';
+import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import {
   X,
   Target,
@@ -40,6 +42,7 @@ import { useToastStore } from '../../src/store/toastStore';
 
 export default function GoalDetailModal() {
   const router = useRouter();
+  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { format: formatBase, resolveCurrency } = useCurrency();
@@ -380,7 +383,7 @@ export default function GoalDetailModal() {
                       const currentVal = Number(depositAmount) || 0;
                       setDepositAmount(String(currentVal + preset));
                     }}
-                    disabled={isPending}
+                    disabled={isPending || isOffline}
                   >
                     <Text style={[styles.presetChipText, { color: colors.textPrimary }]}>
                       +{format(preset).replace('.00', '')}
@@ -389,10 +392,19 @@ export default function GoalDetailModal() {
                 ))}
               </View>
 
+              <OfflineEditNotice message="Logging a deposit needs a connection." />
+
               <Button
-                title={depositMutation.isPending ? 'Logging Deposit...' : 'Deposit Funds'}
+                title={
+                  depositMutation.isPending
+                    ? 'Logging Deposit...'
+                    : isOffline
+                    ? 'Needs a Connection'
+                    : 'Deposit Funds'
+                }
                 onPress={handleDeposit}
                 loading={depositMutation.isPending}
+                disabled={depositMutation.isPending || isOffline}
                 variant="primary"
                 style={{ marginTop: 12 }}
               />
@@ -454,16 +466,21 @@ export default function GoalDetailModal() {
             style={[
               styles.deleteBtn,
               { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
+              (deleteMutation.isPending || isOffline) && { opacity: 0.5 },
             ]}
             onPress={handleDelete}
-            disabled={deleteMutation.isPending}
+            disabled={deleteMutation.isPending || isOffline}
             activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel="Delete savings goal"
           >
             <Trash2 size={15} color={colors.danger} />
             <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
-              {deleteMutation.isPending ? 'Deleting...' : 'Delete Savings Goal'}
+              {deleteMutation.isPending
+                ? 'Deleting...'
+                : isOffline
+                ? 'Needs a Connection'
+                : 'Delete Savings Goal'}
             </Text>
           </TouchableOpacity>
         </ScrollView>

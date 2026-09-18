@@ -9,6 +9,8 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useNetworkStore } from '../../src/store/networkStore';
+import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import {
   X,
   TrendingDown,
@@ -39,6 +41,7 @@ import { useToastStore } from '../../src/store/toastStore';
 
 export default function DebtDetailModal() {
   const router = useRouter();
+  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { format: formatBase, resolveCurrency } = useCurrency();
@@ -379,7 +382,7 @@ export default function DebtDetailModal() {
                       const currentVal = Number(paymentAmount) || 0;
                       setPaymentAmount(String(currentVal + preset));
                     }}
-                    disabled={isPending}
+                    disabled={isPending || isOffline}
                   >
                     <Text style={[styles.presetChipText, { color: colors.textPrimary }]}>
                       +{format(preset).replace('.00', '')}
@@ -394,7 +397,7 @@ export default function DebtDetailModal() {
                       { backgroundColor: `${colors.primary}15`, borderColor: colors.primary },
                     ]}
                     onPress={() => setPaymentAmount(String(minPayment))}
-                    disabled={isPending}
+                    disabled={isPending || isOffline}
                   >
                     <Text style={[styles.presetChipMinText, { color: colors.primary }]}>
                       Min ({format(minPayment).replace('.00', '')})
@@ -403,10 +406,19 @@ export default function DebtDetailModal() {
                 ) : null}
               </View>
 
+              <OfflineEditNotice message="Recording a repayment needs a connection." />
+
               <Button
-                title={paymentMutation.isPending ? 'Applying Payment...' : 'Apply Repayment'}
+                title={
+                  paymentMutation.isPending
+                    ? 'Applying Payment...'
+                    : isOffline
+                    ? 'Needs a Connection'
+                    : 'Apply Repayment'
+                }
                 onPress={handleRepayment}
                 loading={paymentMutation.isPending}
+                disabled={paymentMutation.isPending || isOffline}
                 variant="primary"
                 style={{ marginTop: 12 }}
               />
@@ -454,16 +466,21 @@ export default function DebtDetailModal() {
             style={[
               styles.deleteBtn,
               { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
+              (deleteMutation.isPending || isOffline) && { opacity: 0.5 },
             ]}
             onPress={handleDelete}
-            disabled={deleteMutation.isPending}
+            disabled={deleteMutation.isPending || isOffline}
             activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel="Delete debt record"
           >
             <Trash2 size={15} color={colors.danger} />
             <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
-              {deleteMutation.isPending ? 'Deleting...' : 'Delete Debt Record'}
+              {deleteMutation.isPending
+                ? 'Deleting...'
+                : isOffline
+                ? 'Needs a Connection'
+                : 'Delete Debt Record'}
             </Text>
           </TouchableOpacity>
         </ScrollView>
