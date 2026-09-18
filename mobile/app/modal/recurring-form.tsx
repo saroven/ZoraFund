@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  View, Text, ScrollView, StyleSheet,
-  TouchableOpacity, KeyboardAvoidingView, Platform, Switch,
+  View, Text, StyleSheet,
+  TouchableOpacity, Switch,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useNetworkStore } from "../../src/store/networkStore";
 import { OfflineEditNotice } from "../../src/components/common/OfflineEditNotice";
-import { X, Trash2, Bell } from "lucide-react-native";
+import { Trash2, Bell } from "lucide-react-native";
 import { useCreateRecurring, useUpdateRecurring, useDeleteRecurring, useRecurring } from "../../src/api/hooks/useRecurring";
 import { useAccounts } from "../../src/api/hooks/useAccounts";
 import { useCategories } from "../../src/api/hooks/useTransactions";
@@ -18,7 +18,7 @@ import { Input } from "../../src/components/ui/Input";
 import { Dropdown } from "../../src/components/ui/Dropdown";
 import { DatePicker } from "../../src/components/ui/DatePicker";
 import { Button } from "../../src/components/ui/Button";
-import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { FormModalShell } from "../../src/components/ui/FormModalShell";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../src/theme/useTheme";
 import { typography } from "../../src/theme/typography";
@@ -43,7 +43,7 @@ export default function RecurringFormModal() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEdit = id != null && id !== "";
 
-  const { data: items = [] } = useRecurring();
+  const { data: items = [], isLoading: recurringLoading } = useRecurring();
   const existing = items.find((r) => r.id === id);
 
   const { data: accountsData } = useAccounts();
@@ -285,38 +285,14 @@ export default function RecurringFormModal() {
   };
 
   return (
-    <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
-      >
-      <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-            {isEdit ? "Edit Recurring Rule" : "New Recurring Rule"}
-          </Text>
-          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-            Automated schedule & subscription cadence
-          </Text>
-        </View>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityRole="button"
-          accessibilityLabel="Close modal"
-        >
-          <X size={20} color={colors.textSecondary} />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={[
-          styles.form,
-          { paddingBottom: Math.max(insets.bottom + 20, 32) },
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
+    <FormModalShell
+      title={isEdit ? "Edit Recurring Rule" : "New Recurring Rule"}
+      subtitle="Automated schedule & subscription cadence"
+      onClose={() => router.back()}
+      isLoading={isEdit && recurringLoading && !existing}
+      loadingText="Loading recurring rule..."
+      insetsBottom={insets.bottom}
+    >
         <Input
           label="Rule / Subcription Name"
           placeholder="e.g. Netflix, Apartment Rent, Salary"
@@ -582,33 +558,11 @@ export default function RecurringFormModal() {
 
           <Button title="Cancel" variant="outline" onPress={() => router.back()} />
         </View>
-      </ScrollView>
-      </KeyboardAvoidingView>
-    </ModalSheet>
+    </FormModalShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-  },
-  headerSubtitle: {
-    ...typography.body.xs,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  headerTitle: {
-    ...typography.heading.md,
-    fontSize: 18,
-    fontWeight: "700",
-  },
-  form: { padding: 20, paddingBottom: 60 },
   label: {
     ...typography.body.xs,
     fontSize: 12,

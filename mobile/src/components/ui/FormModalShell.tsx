@@ -28,15 +28,11 @@ export interface FormModalShellProps {
 
 /**
  * The header + loading-state + scrollable-form wrapper shared identically by
- * account-form, budget-form, debt-form, and goal-form — same title/subtitle/
- * close-button header, same "loading existing record" state, same
- * KeyboardAvoidingView + ScrollView shell. Each screen supplies only its own
- * fields as children; the create/update/delete logic and field-specific
+ * account-form, budget-form, debt-form, goal-form, and recurring-form — same
+ * title/subtitle/close-button header, same "loading existing record" state,
+ * same KeyboardAvoidingView + ScrollView shell. Each screen supplies only its
+ * own fields as children; the create/update/delete logic and field-specific
  * styling stay in the screen, this only owns the chrome around them.
- *
- * recurring-form.tsx deliberately does not use this: it already uses a
- * different picker pattern (Dropdown) and chip color scheme, so folding it
- * in would be a real behavior change, not a pure extraction.
  */
 export function FormModalShell({
   title,
