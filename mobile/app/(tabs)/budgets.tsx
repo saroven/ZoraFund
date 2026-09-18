@@ -6,6 +6,7 @@ import {
   RefreshControl,
   StyleSheet,
   TouchableOpacity,
+  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -95,7 +96,10 @@ export default function BudgetsScreen() {
           data={categories}
           keyExtractor={(item) => item.id ?? `budget-${item.category_id}`}
           contentContainerStyle={styles.listContent}
-          initialNumToRender={10}
+          removeClippedSubviews={Platform.OS !== 'web'}
+          initialNumToRender={12}
+          maxToRenderPerBatch={15}
+          windowSize={7}
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}

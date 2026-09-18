@@ -23,7 +23,7 @@ export async function flushOutboxQueue(queryClient?: QueryClient): Promise<{ pro
     if (processedCount > 0) {
       useToastStore.getState().showToast({
         type: 'success',
-        title: 'OFFLINE SYNC COMPLETE',
+        title: 'Offline Sync Complete',
         message: `Successfully synced ${processedCount} queued offline item(s).`,
       });
 
@@ -45,7 +45,7 @@ export async function flushOutboxQueue(queryClient?: QueryClient): Promise<{ pro
     if (deadLetterCount > 0) {
       useToastStore.getState().showToast({
         type: 'warning',
-        title: 'SYNC NEEDS ATTENTION',
+        title: 'Sync Needs Attention',
         message: `${deadLetterCount} offline item(s) could not be synced and need manual review.`,
       });
     }

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type Account, type Schemas } from '../client';
+import { api, type Account, type ApiError, type Schemas } from '../client';
 import { useAuthStore } from '../../store/authStore';
 
 interface AccountResponseContainer {
@@ -55,7 +55,12 @@ export function useAccount(id?: string) {
         if (!data) return null;
         if ('account' in data && data.account) return data.account;
         return data as Account;
-      } catch {
+      } catch (err) {
+        // Only a genuine 404 falls back to searching the full list — a 401,
+        // 500, or network timeout must surface as a real error instead of
+        // silently masquerading as "not found" (or as a false success, if
+        // the fallback list happens to still contain the account).
+        if ((err as ApiError)?.status !== 404) throw err;
         const allRes = await api.getAccounts();
         const raw = allRes.data as Account[] | AccountResponseContainer | undefined;
         const list: Account[] = Array.isArray(raw)
