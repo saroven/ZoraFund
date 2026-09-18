@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   RefreshControl,
-  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { X, Sparkles, CheckCheck, Trash2, AlertTriangle, AlertCircle, Info } from 'lucide-react-native';
@@ -18,6 +17,7 @@ import {
 } from '../../src/api/hooks/useInsights';
 import { Card } from '../../src/components/ui/Card';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
@@ -187,8 +187,11 @@ export default function InsightsModal() {
       </View>
 
       {isLoading && !data ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
+        <View style={styles.listContent}>
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
         </View>
       ) : (
         <FlatList
@@ -284,11 +287,6 @@ export default function InsightsModal() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   header: {
     flexDirection: 'row',

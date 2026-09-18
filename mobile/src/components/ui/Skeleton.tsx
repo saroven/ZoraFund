@@ -104,9 +104,44 @@ export function SkeletonCard({ height = 110, style }: { height?: number; style?:
   );
 }
 
+/**
+ * Hero amount + ledger-card shape shared by every detail screen (transaction,
+ * account, budget, debt, goal) — a big centered figure followed by a card of
+ * label/value rows.
+ */
+export function SkeletonDetail({ rows = 3, style }: { rows?: number; style?: ViewStyle }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.detailContainer, style]}>
+      <View style={styles.detailHero}>
+        <Skeleton width={48} height={48} borderRadius={24} style={{ marginBottom: 4 }} />
+        <Skeleton width={140} height={30} />
+        <Skeleton width={180} height={14} />
+      </View>
+      <View
+        style={[
+          styles.detailCard,
+          { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+        ]}
+      >
+        {Array.from({ length: rows }).map((_, i) => (
+          <React.Fragment key={i}>
+            {i > 0 && <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />}
+            <View style={styles.detailRow}>
+              <Skeleton width={80} height={13} />
+              <Skeleton width={100} height={15} />
+            </View>
+          </React.Fragment>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 Skeleton.Text = SkeletonText;
 Skeleton.Row = SkeletonRow;
 Skeleton.Card = SkeletonCard;
+Skeleton.Detail = SkeletonDetail;
 
 const styles = StyleSheet.create({
   row: {
@@ -125,5 +160,28 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
     justifyContent: 'center',
+  },
+  detailContainer: {
+    padding: 16,
+  },
+  detailHero: {
+    alignItems: 'center',
+    paddingVertical: 20,
+    gap: 10,
+  },
+  detailCard: {
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 16,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  divider: {
+    height: 1,
+    marginVertical: 10,
   },
 });

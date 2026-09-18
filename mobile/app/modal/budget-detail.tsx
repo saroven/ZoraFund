@@ -27,7 +27,8 @@ import { MoneyText } from '../../src/components/ui/MoneyText';
 import { Progress } from '../../src/components/ui/Progress';
 import { TransactionRow } from '../../src/components/ui/TransactionRow';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
-import { LoadingState, ErrorState } from '../../src/components/ui/QueryState';
+import { ErrorState } from '../../src/components/ui/QueryState';
+import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
@@ -110,7 +111,7 @@ export default function BudgetDetailModal() {
   if (isLoading) {
     return (
       <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
-        <LoadingState message="Loading budget details..." />
+        <Skeleton.Detail rows={3} />
       </ModalSheet>
     );
   }

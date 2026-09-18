@@ -15,7 +15,8 @@ import type { Account } from '../../src/api/client';
 import { Card } from '../../src/components/ui/Card';
 import { AccountRow } from '../../src/components/ui/AccountRow';
 import { MoneyText } from '../../src/components/ui/MoneyText';
-import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
+import { ErrorState, EmptyState } from '../../src/components/ui/QueryState';
+import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
@@ -184,7 +185,13 @@ export default function AccountsScreen() {
       <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
 
       {isLoading && !data ? (
-        <LoadingState message="Loading accounts..." />
+        <View style={styles.listContent}>
+          <Skeleton.Card height={120} style={{ marginBottom: 14 }} />
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
+        </View>
       ) : isError && !data ? (
         <ErrorState
           message={getErrorMessage(error, 'Could not load your accounts.')}

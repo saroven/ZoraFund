@@ -32,7 +32,8 @@ import { Button } from '../../src/components/ui/Button';
 import { MoneyText } from '../../src/components/ui/MoneyText';
 import { Progress } from '../../src/components/ui/Progress';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
-import { LoadingState, ErrorState } from '../../src/components/ui/QueryState';
+import { ErrorState } from '../../src/components/ui/QueryState';
+import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
@@ -63,7 +64,7 @@ export default function GoalDetailModal() {
   if (isLoading && !goal) {
     return (
       <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
-        <LoadingState message="Loading goal details..." />
+        <Skeleton.Detail rows={3} />
       </ModalSheet>
     );
   }

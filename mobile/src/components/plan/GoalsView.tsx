@@ -16,7 +16,8 @@ import { GoalCard } from '../goals/GoalCard';
 import { Card } from '../ui/Card';
 import { MoneyText } from '../ui/MoneyText';
 import { Progress } from '../ui/Progress';
-import { LoadingState, ErrorState, EmptyState } from '../ui/QueryState';
+import { ErrorState, EmptyState } from '../ui/QueryState';
+import { Skeleton } from '../ui/Skeleton';
 import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../theme/layout';
@@ -71,7 +72,12 @@ export function GoalsView({ hideHeader = true }: { hideHeader?: boolean } = {}) 
       )}
 
       {isLoading && goals.length === 0 ? (
-        <LoadingState message="Loading goals..." />
+        <View style={styles.content}>
+          <Skeleton.Card height={100} style={{ marginBottom: 12 }} />
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
+        </View>
       ) : isError && goals.length === 0 ? (
         <ErrorState
           message={getErrorMessage(error, 'Could not load your goals.')}

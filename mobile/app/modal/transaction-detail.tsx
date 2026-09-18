@@ -42,7 +42,8 @@ import {
 } from '../../src/api/hooks/useTransactions';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { MoneyText } from '../../src/components/ui/MoneyText';
-import { LoadingState, ErrorState } from '../../src/components/ui/QueryState';
+import { ErrorState } from '../../src/components/ui/QueryState';
+import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
@@ -113,7 +114,7 @@ export default function TransactionDetailModal() {
   if (isLoading) {
     return (
       <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
-        <LoadingState message="Loading transaction..." />
+        <Skeleton.Detail rows={4} />
       </ModalSheet>
     );
   }

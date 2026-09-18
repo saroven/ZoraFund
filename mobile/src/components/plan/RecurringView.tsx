@@ -20,7 +20,8 @@ import { useNetworkStore } from '../../store/networkStore';
 import { RecurringItem } from '../recurring/RecurringItem';
 import { Card } from '../ui/Card';
 import { MoneyText } from '../ui/MoneyText';
-import { LoadingState, ErrorState, EmptyState } from '../ui/QueryState';
+import { ErrorState, EmptyState } from '../ui/QueryState';
+import { Skeleton } from '../ui/Skeleton';
 import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../theme/layout';
@@ -181,7 +182,12 @@ export function RecurringView({ hideHeader = true }: { hideHeader?: boolean } = 
       ) : null}
 
       {isLoading && items.length === 0 ? (
-        <LoadingState message="Loading recurring rules..." />
+        <View style={styles.listContent}>
+          <Skeleton.Card height={100} style={{ marginBottom: 12 }} />
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
+        </View>
       ) : isError && items.length === 0 ? (
         <ErrorState
           message={getErrorMessage(error, 'Could not load recurring rules.')}

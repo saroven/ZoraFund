@@ -28,7 +28,8 @@ import {
 import type { InAppNotification } from '../../src/api/client';
 import { Card } from '../../src/components/ui/Card';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
-import { LoadingState, ErrorState } from '../../src/components/ui/QueryState';
+import { ErrorState } from '../../src/components/ui/QueryState';
+import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { useTheme } from '../../src/theme/useTheme';
@@ -169,7 +170,12 @@ export default function NotificationsModal() {
       </View>
 
       {isLoading && !data ? (
-        <LoadingState message="Loading notifications..." />
+        <View style={styles.listContent}>
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
+        </View>
       ) : isError && !data ? (
         <ErrorState
           message={getErrorMessage(error, 'Could not load notifications.')}
