@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Platform, Share } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, Download, Calendar } from 'lucide-react-native';
@@ -11,8 +11,7 @@ import { Card } from '../../src/components/ui/Card';
 import { Skeleton } from '../../src/components/ui/Skeleton';
 import { ErrorState } from '../../src/components/ui/QueryState';
 import { getErrorMessage } from '../../src/utils/errorMessage';
-import { useToastStore } from '../../src/store/toastStore';
-import { api } from '../../src/api/client';
+import { downloadTransactionsExport } from '../../src/utils/reportExport';
 
 const TAX_YEARS = ['2024-2025', '2023-2024', '2022-2023'];
 
@@ -24,28 +23,11 @@ export default function TaxValuationReport() {
 
   const { data, isLoading, isError, error, refetch, isRefetching } = useTaxValuation(selectedYear);
 
-  const handleExportCsv = async () => {
-    try {
-      useToastStore.getState().showToast({
-        type: 'info',
-        title: 'Exporting Tax Schedule',
-        message: 'Preparing IT-10B schedule export...',
-      });
-      if (Platform.OS === 'web') {
-        window.open(`/api/v1/reports/export-transactions?tax_year=${selectedYear}`, '_blank');
-      } else {
-        await Share.share({
-          title: `NBR IT-10B Statement (${selectedYear})`,
-          url: `${api.getBaseUrl()}/reports/export-transactions?tax_year=${selectedYear}`,
-        });
-      }
-    } catch {
-      useToastStore.getState().showToast({
-        type: 'error',
-        title: 'Export Failed',
-        message: 'Could not export schedule.',
-      });
-    }
+  const handleExportCsv = () => {
+    downloadTransactionsExport({
+      tax_year: selectedYear,
+      filename: `nbr-it10b-transactions-${selectedYear}.csv`,
+    });
   };
 
   return (

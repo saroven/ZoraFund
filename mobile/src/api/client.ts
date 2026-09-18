@@ -1030,6 +1030,34 @@ export class ZoraFundApiClient {
     return this.request<{ data: T }>(`/api/v1/reports/tax-valuation${query}`);
   }
 
+  /**
+   * Fetch authenticated CSV export stream as text.
+   */
+  async exportTransactionsCsv(params?: { tax_year?: string; date_from?: string; date_to?: string }): Promise<string> {
+    const sp = new URLSearchParams();
+    if (params?.tax_year) sp.append('tax_year', params.tax_year);
+    if (params?.date_from) sp.append('date_from', params.date_from);
+    if (params?.date_to) sp.append('date_to', params.date_to);
+
+    const query = sp.toString() ? `?${sp.toString()}` : '';
+    const token = tokenProvider();
+
+    const response = await fetch(`${this.baseUrl}/api/v1/reports/export-transactions${query}`, {
+      method: 'GET',
+      headers: {
+        Accept: 'text/csv, */*',
+        'X-Platform': Platform.OS,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Export failed with status ${response.status}`);
+    }
+
+    return await response.text();
+  }
+
   get<T>(endpoint: string, options?: RequestInit) {
     return this.request<T>(endpoint.startsWith('/api') ? endpoint : `/api/v1${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`, options);
   }

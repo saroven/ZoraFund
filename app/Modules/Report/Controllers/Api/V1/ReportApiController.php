@@ -42,6 +42,15 @@ class ReportApiController extends BaseApiController
     {
         $dateFrom = $request->get('date_from');
         $dateTo = $request->get('date_to');
+        $taxYear = $request->get('tax_year');
+
+        if ($taxYear && preg_match('/^(\d{4})-(\d{4})$/', (string) $taxYear, $matches)) {
+            $dateFrom = "{$matches[1]}-07-01";
+            $dateTo = "{$matches[2]}-06-30";
+        } elseif ($taxYear && preg_match('/^\d{4}$/', (string) $taxYear)) {
+            $dateFrom = "{$taxYear}-01-01";
+            $dateTo = "{$taxYear}-12-31";
+        }
 
         return $this->reportService->streamTransactionsCsv($dateFrom, $dateTo, $request->user()->id);
     }

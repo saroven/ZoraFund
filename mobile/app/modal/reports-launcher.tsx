@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform, Share } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, FileSpreadsheet, Scale, Download, ChevronRight } from 'lucide-react-native';
@@ -7,38 +7,17 @@ import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { Card } from '../../src/components/ui/Card';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
-import { api } from '../../src/api/client';
-import { useToastStore } from '../../src/store/toastStore';
+import { downloadTransactionsExport } from '../../src/utils/reportExport';
 
 export default function ReportsLauncherModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
 
-  const handleExportCsv = async () => {
-    try {
-      useToastStore.getState().showToast({
-        type: 'info',
-        title: 'Exporting CSV',
-        message: 'Preparing your transactions ledger export...',
-      });
-      // Trigger native share or web download
-      if (Platform.OS === 'web') {
-        window.open('/api/v1/reports/export-transactions', '_blank');
-      } else {
-        await Share.share({
-          title: 'ZoraFund Transactions Export',
-          message: 'ZoraFund transactions export file is ready.',
-          url: `${api.getBaseUrl()}/reports/export-transactions`,
-        });
-      }
-    } catch {
-      useToastStore.getState().showToast({
-        type: 'error',
-        title: 'Export Failed',
-        message: 'Could not export CSV at this time.',
-      });
-    }
+  const handleExportCsv = () => {
+    downloadTransactionsExport({
+      filename: 'transactions-export.csv',
+    });
   };
 
   return (

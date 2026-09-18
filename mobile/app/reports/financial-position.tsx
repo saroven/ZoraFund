@@ -1,8 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Platform, Share } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Download, Scale, ShieldCheck } from 'lucide-react-native';
+import { ArrowLeft, Download, ShieldCheck, Scale } from 'lucide-react-native';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { useFinancialPosition } from '../../src/api/hooks/useReports';
@@ -11,8 +11,7 @@ import { Card } from '../../src/components/ui/Card';
 import { Skeleton } from '../../src/components/ui/Skeleton';
 import { ErrorState } from '../../src/components/ui/QueryState';
 import { getErrorMessage } from '../../src/utils/errorMessage';
-import { useToastStore } from '../../src/store/toastStore';
-import { api } from '../../src/api/client';
+import { downloadTransactionsExport } from '../../src/utils/reportExport';
 
 export default function FinancialPositionReport() {
   const router = useRouter();
@@ -20,28 +19,10 @@ export default function FinancialPositionReport() {
   const { colors } = useTheme();
   const { data, isLoading, isError, error, refetch, isRefetching } = useFinancialPosition();
 
-  const handleExportCsv = async () => {
-    try {
-      useToastStore.getState().showToast({
-        type: 'info',
-        title: 'Exporting CSV',
-        message: 'Preparing statement export...',
-      });
-      if (Platform.OS === 'web') {
-        window.open('/api/v1/reports/export-transactions', '_blank');
-      } else {
-        await Share.share({
-          title: 'Financial Position Statement',
-          url: `${api.getBaseUrl()}/reports/export-transactions`,
-        });
-      }
-    } catch {
-      useToastStore.getState().showToast({
-        type: 'error',
-        title: 'Export Failed',
-        message: 'Could not export statement at this time.',
-      });
-    }
+  const handleExportCsv = () => {
+    downloadTransactionsExport({
+      filename: 'financial-position-transactions.csv',
+    });
   };
 
   return (
