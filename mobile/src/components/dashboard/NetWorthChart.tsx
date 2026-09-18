@@ -23,13 +23,18 @@ interface NetWorthChartProps {
 
 const MONTH_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
+const PADDING_LEFT = 16;
+const PADDING_RIGHT = 16;
+const PADDING_TOP = 20;
+const PADDING_BOTTOM = 30;
+
 function monthLabelFromKey(key: string): string {
   const m = new Date(`${key}-01T00:00:00`);
   if (Number.isNaN(m.getTime())) return key.toUpperCase();
   return MONTH_SHORT[m.getMonth()] ?? key.toUpperCase();
 }
 
-export function NetWorthChart({
+function NetWorthChartBase({
   data: propData,
   netWorth = 0,
   monthlyIncome = 0,
@@ -70,7 +75,37 @@ export function NetWorthChart({
     }
   }, [chartData.length]);
 
-  if (!chartData || chartData.length < 2) {
+  const chartWidth = Math.max(windowWidth - 72, 200);
+  const chartHeight = height - PADDING_TOP - PADDING_BOTTOM;
+
+  // Geometry depends only on the data/dimensions, never on which point is
+  // selected — without this memo, every tap on the chart (selectedIndex
+  // change) recomputed the full point/path/area math from scratch.
+  const geometry = React.useMemo(() => {
+    if (!chartData || chartData.length < 2) return null;
+
+    const values = chartData.map((d) => d.value);
+    const minVal = Math.min(...values) * 0.95;
+    const maxVal = Math.max(...values) * 1.05;
+    const range = maxVal - minVal || 1;
+
+    const points = chartData.map((d, index) => {
+      const x =
+        PADDING_LEFT + (index / (chartData.length - 1)) * (chartWidth - PADDING_LEFT - PADDING_RIGHT);
+      const y = PADDING_TOP + chartHeight - ((d.value - minVal) / range) * chartHeight;
+      return { x, y, ...d };
+    });
+
+    const pathD = points.reduce((acc, pt, idx) => {
+      return idx === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`;
+    }, '');
+
+    const areaD = `${pathD} L ${points[points.length - 1].x} ${height - PADDING_BOTTOM} L ${points[0].x} ${height - PADDING_BOTTOM} Z`;
+
+    return { points, pathD, areaD };
+  }, [chartData, chartWidth, chartHeight, height]);
+
+  if (!geometry) {
     return (
       <View
         style={[
@@ -89,31 +124,11 @@ export function NetWorthChart({
   }
 
   const data = chartData;
-
-  const paddingLeft = 16;
-  const paddingRight = 16;
-  const paddingTop = 20;
-  const paddingBottom = 30;
-
-  const chartWidth = Math.max(windowWidth - 72, 200);
-  const chartHeight = height - paddingTop - paddingBottom;
-
-  const values = data.map((d) => d.value);
-  const minVal = Math.min(...values) * 0.95;
-  const maxVal = Math.max(...values) * 1.05;
-  const range = maxVal - minVal || 1;
-
-  const points = data.map((d, index) => {
-    const x = paddingLeft + (index / (data.length - 1)) * (chartWidth - paddingLeft - paddingRight);
-    const y = paddingTop + chartHeight - ((d.value - minVal) / range) * chartHeight;
-    return { x, y, ...d };
-  });
-
-  const pathD = points.reduce((acc, pt, idx) => {
-    return idx === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`;
-  }, '');
-
-  const areaD = `${pathD} L ${points[points.length - 1].x} ${height - paddingBottom} L ${points[0].x} ${height - paddingBottom} Z`;
+  const { points, pathD, areaD } = geometry;
+  const paddingLeft = PADDING_LEFT;
+  const paddingRight = PADDING_RIGHT;
+  const paddingTop = PADDING_TOP;
+  const paddingBottom = PADDING_BOTTOM;
 
   const selectedPoint = points[selectedIndex] || points[points.length - 1];
 
@@ -245,6 +260,10 @@ export function NetWorthChart({
     </View>
   );
 }
+
+/** Props are plain primitives/small arrays — safe to bail out on an
+ *  unrelated parent re-render (e.g. the dashboard refetching on focus). */
+export const NetWorthChart = React.memo(NetWorthChartBase);
 
 const styles = StyleSheet.create({
   container: {

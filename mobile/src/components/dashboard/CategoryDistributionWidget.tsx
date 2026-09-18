@@ -18,7 +18,7 @@ interface DisplaySlice {
   color: string;
 }
 
-export function CategoryDistributionWidget({
+function CategoryDistributionWidgetBase({
   items = [],
   periodLabel,
   currency = 'BDT',
@@ -38,9 +38,31 @@ export function CategoryDistributionWidget({
     [items, colors.primary, colors.warning, colors.secondary]
   );
 
-  const totalSpent = slices.reduce((sum, item) => sum + (item.amount || 0), 0);
+  // Sorting/collapsing into the top-N + "Other" slice ran on every render
+  // even when the underlying category data hadn't changed — tie it to the
+  // same inputs `slices` already depends on.
+  const { totalSpent, displayItems } = useMemo(() => {
+    const total = slices.reduce((sum, item) => sum + (item.amount || 0), 0);
+    if (slices.length === 0 || total <= 0) {
+      return { totalSpent: total, displayItems: null as DisplaySlice[] | null };
+    }
 
-  if (slices.length === 0 || totalSpent <= 0) {
+    const MAX_SLICES = 7;
+    const sorted = [...slices].sort((a, b) => (b.amount || 0) - (a.amount || 0));
+    let items: DisplaySlice[] = sorted;
+    if (sorted.length > MAX_SLICES) {
+      const top = sorted.slice(0, MAX_SLICES - 1);
+      const rest = sorted.slice(MAX_SLICES - 1);
+      const restTotal = rest.reduce((sum, item) => sum + (item.amount || 0), 0);
+      items = [
+        ...top,
+        { key: '__other', name: `Other (${rest.length} more)`, amount: restTotal, color: colors.textMuted },
+      ];
+    }
+    return { totalSpent: total, displayItems: items };
+  }, [slices, colors.textMuted]);
+
+  if (!displayItems) {
     return (
       <View
         style={[
@@ -62,19 +84,6 @@ export function CategoryDistributionWidget({
         </Text>
       </View>
     );
-  }
-
-  const MAX_SLICES = 7;
-  const sorted = [...slices].sort((a, b) => (b.amount || 0) - (a.amount || 0));
-  let displayItems: DisplaySlice[] = sorted;
-  if (sorted.length > MAX_SLICES) {
-    const top = sorted.slice(0, MAX_SLICES - 1);
-    const rest = sorted.slice(MAX_SLICES - 1);
-    const restTotal = rest.reduce((sum, item) => sum + (item.amount || 0), 0);
-    displayItems = [
-      ...top,
-      { key: '__other', name: `Other (${rest.length} more)`, amount: restTotal, color: colors.textMuted },
-    ];
   }
 
   return (
@@ -163,6 +172,10 @@ export function CategoryDistributionWidget({
     </View>
   );
 }
+
+/** Props are plain primitives/small arrays — safe to bail out on an
+ *  unrelated parent re-render. */
+export const CategoryDistributionWidget = React.memo(CategoryDistributionWidgetBase);
 
 const styles = StyleSheet.create({
   container: {
