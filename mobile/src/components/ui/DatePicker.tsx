@@ -62,7 +62,7 @@ export function DatePicker({
   allowClear = false,
   containerStyle,
 }: DatePickerProps) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const [showNativePicker, setShowNativePicker] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -175,7 +175,7 @@ export function DatePicker({
         <View
           style={[
             styles.webPickerContainer,
-            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+            { backgroundColor: colors.surface, borderColor: colors.borderStrong },
             isFocused && { borderColor: colors.primary },
             error ? { borderColor: colors.danger } : null,
             disabled ? { backgroundColor: colors.background } : null,
@@ -206,7 +206,7 @@ export function DatePicker({
               fontSize: 12,
               outline: 'none',
               cursor: disabled ? 'not-allowed' : 'pointer',
-              colorScheme: 'dark',
+              colorScheme: isDark ? 'dark' : 'light',
               padding: 0,
               margin: 0,
             } as React.CSSProperties}
@@ -227,7 +227,7 @@ export function DatePicker({
         <View
           style={[
             styles.pickerButton,
-            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+            { backgroundColor: colors.surface, borderColor: colors.borderStrong },
             isFocused && { borderColor: colors.primary },
             error ? { borderColor: colors.danger } : null,
             disabled ? { backgroundColor: colors.background } : null,
@@ -366,10 +366,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderWidth: 1,
-    borderRadius: 2,
+    borderWidth: 1.5,
+    borderRadius: 4,
     paddingHorizontal: 12,
-    height: 44,
+    height: 48,
     gap: 8,
   },
   pickerMain: {
@@ -382,10 +382,10 @@ const styles = StyleSheet.create({
   webPickerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 2,
-    paddingHorizontal: 8,
-    height: 40,
+    borderWidth: 1.5,
+    borderRadius: 4,
+    paddingHorizontal: 12,
+    height: 48,
     gap: 6,
     overflow: 'hidden',
   },

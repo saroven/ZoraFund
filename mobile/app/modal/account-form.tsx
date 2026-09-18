@@ -356,9 +356,9 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   typePill: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
     borderWidth: 1,
   },
   typePillText: {

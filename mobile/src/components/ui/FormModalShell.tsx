@@ -24,6 +24,8 @@ export interface FormModalShellProps {
   /** Usually `insets.bottom` from useSafeAreaInsets(). */
   insetsBottom: number;
   children: React.ReactNode;
+  /** Sticky bar below the scroll area (submit/delete buttons) — omit to render nothing there. */
+  footer?: React.ReactNode;
 }
 
 /**
@@ -42,6 +44,7 @@ export function FormModalShell({
   loadingText = 'Loading...',
   insetsBottom,
   children,
+  footer,
 }: FormModalShellProps) {
   const { colors } = useTheme();
 
@@ -77,12 +80,23 @@ export function FormModalShell({
           </View>
         ) : (
           <ScrollView
-            contentContainerStyle={[styles.form, { paddingBottom: Math.max(insetsBottom + 24, 40) }]}
+            contentContainerStyle={[styles.form, { paddingBottom: footer ? 16 : Math.max(insetsBottom + 24, 40) }]}
             keyboardShouldPersistTaps="handled"
           >
             {children}
           </ScrollView>
         )}
+
+        {footer && !isLoading ? (
+          <View
+            style={[
+              styles.footer,
+              { backgroundColor: colors.surface, borderTopColor: colors.borderSubtle, paddingBottom: Math.max(insetsBottom + 8, 14) },
+            ]}
+          >
+            {footer}
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </ModalSheet>
   );
@@ -124,5 +138,11 @@ const styles = StyleSheet.create({
   form: {
     padding: 16,
     gap: 4,
+  },
+  footer: {
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    gap: 8,
   },
 });
