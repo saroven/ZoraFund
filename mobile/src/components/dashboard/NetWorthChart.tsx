@@ -140,7 +140,7 @@ function NetWorthChartBase({
     <View
       style={[
         styles.container,
-        { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+        { backgroundColor: colors.surface, borderColor: colors.border },
       ]}
     >
       <View style={styles.chartHeader}>
@@ -259,6 +259,11 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 6,
     marginTop: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
   chartHeader: {
     flexDirection: 'row',

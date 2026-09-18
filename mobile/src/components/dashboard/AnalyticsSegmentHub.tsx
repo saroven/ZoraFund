@@ -48,10 +48,10 @@ export function AnalyticsSegmentHub({
       <View
         style={{
           flexDirection: 'row',
-          backgroundColor: colors.surface,
+          backgroundColor: colors.surfaceDeep,
           borderWidth: 1,
-          borderColor: colors.borderSubtle,
-          borderRadius: 6,
+          borderColor: colors.border,
+          borderRadius: 8,
           padding: 3,
           gap: 4,
         }}
@@ -62,16 +62,31 @@ export function AnalyticsSegmentHub({
           return (
             <TouchableOpacity
               key={t.id}
-              style={{
-                flex: 1,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                paddingVertical: 7,
-                borderRadius: 4,
-                backgroundColor: isActive ? colors.surfaceElevated : 'transparent',
-              }}
+              style={[
+                {
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  paddingVertical: 8,
+                  borderRadius: 6,
+                },
+                isActive
+                  ? {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      borderWidth: 1,
+                      shadowColor: '#000',
+                      shadowOffset: { width: 0, height: 1 },
+                      shadowOpacity: 0.08,
+                      shadowRadius: 2,
+                      elevation: 1,
+                    }
+                  : {
+                      backgroundColor: 'transparent',
+                    },
+              ]}
               onPress={() => setActiveTab(t.id)}
               activeOpacity={0.8}
             >

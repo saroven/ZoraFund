@@ -342,8 +342,6 @@ export default function AccountFormModal() {
                 placeholder="Internal account notes"
                 value={notes}
                 onChangeText={setNotes}
-                multiline
-                numberOfLines={2}
               />
             </View>
 

@@ -32,8 +32,8 @@ export function SegmentedControl<T extends string = string>({
       style={[
         styles.container,
         {
-          backgroundColor: colors.surface,
-          borderColor: colors.borderSubtle,
+          backgroundColor: colors.surfaceDeep,
+          borderColor: colors.border,
         },
         style,
       ]}
@@ -49,8 +49,14 @@ export function SegmentedControl<T extends string = string>({
               isActive && [
                 styles.tabActive,
                 {
-                  backgroundColor: colors.surfaceElevated,
-                  borderColor: colors.borderSubtle,
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  borderWidth: 1,
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 1 },
+                  shadowOpacity: 0.08,
+                  shadowRadius: 2,
+                  elevation: 1,
                 },
               ],
             ]}
