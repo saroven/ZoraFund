@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
@@ -16,6 +15,7 @@ import { getErrorMessage } from '../../src/utils/errorMessage';
 import { Card } from '../../src/components/ui/Card';
 import { MoneyText } from '../../src/components/ui/MoneyText';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
@@ -239,11 +239,11 @@ export default function DebtSimulatorModal() {
           </View>
 
           {isLoading ? (
-            <View style={styles.loadingBox}>
-              <ActivityIndicator size="small" color={colors.primary} />
-              <Text style={[styles.loadingText, { color: colors.textMuted }]}>
-                Projecting amortisation curve...
-              </Text>
+            <View style={{ gap: 16 }}>
+              <Skeleton.Card height={140} />
+              <Skeleton.Row />
+              <Skeleton.Row />
+              <Skeleton.Row />
             </View>
           ) : isError ? (
             <Card style={[styles.errorCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
@@ -514,15 +514,6 @@ const styles = StyleSheet.create({
   },
   segmentTabText: {
     ...typography.body.xs,
-    fontSize: 12,
-  },
-  loadingBox: {
-    paddingVertical: 36,
-    alignItems: 'center',
-    gap: 10,
-  },
-  loadingText: {
-    ...typography.body.sm,
     fontSize: 12,
   },
   errorCard: {

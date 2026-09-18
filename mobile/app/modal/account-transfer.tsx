@@ -8,7 +8,6 @@ import {
   Pressable,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
   Modal,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -22,6 +21,7 @@ import { MoneyText } from '../../src/components/ui/MoneyText';
 import { Button } from '../../src/components/ui/Button';
 import { Input } from '../../src/components/ui/Input';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { Skeleton } from '../../src/components/ui/Skeleton';
 import { DatePicker } from '../../src/components/ui/DatePicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/theme/useTheme';
@@ -160,8 +160,10 @@ export default function AccountTransferModal() {
         </View>
 
         {isLoadingAccounts ? (
-          <View style={styles.loaderContainer}>
-            <ActivityIndicator size="large" color={colors.primary} />
+          <View style={styles.content}>
+            <Skeleton.Card height={80} style={{ marginBottom: 12 }} />
+            <Skeleton.Card height={80} style={{ marginBottom: 12 }} />
+            <Skeleton height={48} borderRadius={8} />
           </View>
         ) : (
           <ScrollView
@@ -429,7 +431,6 @@ export default function AccountTransferModal() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  loaderContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',

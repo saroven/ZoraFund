@@ -5,7 +5,6 @@ import {
   FlatList,
   StyleSheet,
   TouchableOpacity,
-  ActivityIndicator,
   Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -34,6 +33,7 @@ import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
 import { MoneyText } from '../../src/components/ui/MoneyText';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
@@ -250,8 +250,11 @@ export default function SettlementHistoryModal() {
   if (isLoading && !schedule) {
     return (
       <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
+        <View style={styles.scrollContent}>
+          <Skeleton.Card height={140} />
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
         </View>
       </ModalSheet>
     );
@@ -547,12 +550,6 @@ export default function SettlementHistoryModal() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 32,
-  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
