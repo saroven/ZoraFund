@@ -29,6 +29,7 @@ import { typography } from '../../src/theme/typography';
 import { useCurrency } from '../../src/hooks/useCurrency';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { validateAmountText, parseValidatedAmount } from '../../src/utils/moneyValidation';
+import { safeAdd, safeSub } from '../../src/utils/currency';
 import { generateUuid } from '../../src/utils/uuid';
 import { useToastStore } from '../../src/store/toastStore';
 
@@ -45,6 +46,7 @@ export default function AccountTransferModal() {
   const [fromAccountId, setFromAccountId] = useState<string>('');
   const [toAccountId, setToAccountId] = useState<string>('');
   const [amount, setAmount] = useState<string>('');
+  const [feeAmount, setFeeAmount] = useState<string>('');
   const [transferDate, setTransferDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [description, setDescription] = useState<string>('');
 
@@ -63,12 +65,14 @@ export default function AccountTransferModal() {
   const fromBalanceNum = Number(fromAccount?.balance || 0);
   const toBalanceNum = Number(toAccount?.balance || 0);
   const transferVal = parseValidatedAmount(amount);
+  const feeVal = parseValidatedAmount(feeAmount);
 
-  const fromNewBalance = fromBalanceNum - transferVal;
-  const toNewBalance = toBalanceNum + transferVal;
+  const totalDeduction = safeAdd(transferVal, feeVal);
+  const fromNewBalance = safeSub(fromBalanceNum, totalDeduction);
+  const toNewBalance = safeAdd(toBalanceNum, transferVal);
 
   const isValidAmount = transferVal > 0;
-  const isInsufficient = fromAccount && transferVal > fromBalanceNum;
+  const isInsufficient = fromAccount && totalDeduction > fromBalanceNum;
 
   const handleExecuteTransfer = () => {
     if (createTxMutation.isPending) return;
@@ -105,6 +109,7 @@ export default function AccountTransferModal() {
               account_id: fromAccountId,
               to_account_id: toAccountId,
               amount: transferVal,
+              fee_amount: feeVal > 0 ? feeVal : undefined,
               transaction_date: transferDate,
               description: description.trim() || `Transfer to ${toName}`,
             } as Schemas['StoreTransactionRequest'],
@@ -247,6 +252,13 @@ export default function AccountTransferModal() {
                 label="Transfer Amount"
                 value={amount}
                 onChangeAmount={setAmount}
+                currency={fromAccount?.currency || 'BDT'}
+              />
+
+              <AmountInput
+                label="Transfer Fee (Optional)"
+                value={feeAmount}
+                onChangeAmount={setFeeAmount}
                 currency={fromAccount?.currency || 'BDT'}
               />
 

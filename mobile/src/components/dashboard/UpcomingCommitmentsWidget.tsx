@@ -41,7 +41,7 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
         </Text>
         <TouchableOpacity
           style={styles.seeAllBtn}
-          onPress={() => router.push('/(tabs)/recurring')}
+          onPress={() => router.push('/(tabs)/plan?segment=recurring')}
           activeOpacity={0.7}
         >
           <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>View all →</Text>
@@ -93,7 +93,7 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
                 {upcomingDebts.length} active · {format(debtMinDueTotal)} minimum due
               </Text>
             </View>
-            <TouchableOpacity onPress={() => router.push('/(tabs)/debts')} activeOpacity={0.7}>
+            <TouchableOpacity onPress={() => router.push('/(tabs)/plan?segment=debts')} activeOpacity={0.7}>
               <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>View debts →</Text>
             </TouchableOpacity>
           </View>

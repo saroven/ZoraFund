@@ -164,6 +164,7 @@ function RootNavigation() {
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ headerShown: false }} />
+        <Stack.Screen name="reports" options={{ headerShown: false }} />
       </Stack>
       <AppLockScreen />
       <ToastContainer />

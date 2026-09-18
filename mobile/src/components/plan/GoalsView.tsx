@@ -11,20 +11,20 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Plus, Target } from 'lucide-react-native';
-import { useGoals } from '../../src/api/hooks/useGoals';
-import { GoalCard } from '../../src/components/goals/GoalCard';
-import { Card } from '../../src/components/ui/Card';
-import { MoneyText } from '../../src/components/ui/MoneyText';
-import { Progress } from '../../src/components/ui/Progress';
-import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
-import { useTheme } from '../../src/theme/useTheme';
-import { typography } from '../../src/theme/typography';
-import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
-import { useCurrency } from '../../src/hooks/useCurrency';
-import { getErrorMessage } from '../../src/utils/errorMessage';
-import type { Goal } from '../../src/api/client';
+import { useGoals } from '../../api/hooks/useGoals';
+import { GoalCard } from '../goals/GoalCard';
+import { Card } from '../ui/Card';
+import { MoneyText } from '../ui/MoneyText';
+import { Progress } from '../ui/Progress';
+import { LoadingState, ErrorState, EmptyState } from '../ui/QueryState';
+import { useTheme } from '../../theme/useTheme';
+import { typography } from '../../theme/typography';
+import { TAB_SCROLL_PADDING_BOTTOM } from '../../theme/layout';
+import { useCurrency } from '../../hooks/useCurrency';
+import { getErrorMessage } from '../../utils/errorMessage';
+import type { Goal } from '../../api/client';
 
-export default function GoalsScreen() {
+export function GoalsView({ hideHeader = true }: { hideHeader?: boolean } = {}) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -47,24 +47,28 @@ export default function GoalsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <View style={styles.headerLeft}>
-          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Savings Targets</Text>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>Goals</Text>
-        </View>
-        <TouchableOpacity
-          style={[styles.addBtn, { backgroundColor: colors.brandPrimary }]}
-          onPress={() => router.push('/modal/goal-form')}
-          activeOpacity={0.8}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityLabel="Add new savings goal"
-          accessibilityRole="button"
-        >
-          <Plus size={14} color={colors.brandPrimaryText} strokeWidth={2.5} />
-          <Text style={[styles.addBtnText, { color: colors.brandPrimaryText }]}>New Goal</Text>
-        </TouchableOpacity>
-      </View>
-      <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
+      {!hideHeader && (
+        <>
+          <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+            <View style={styles.headerLeft}>
+              <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Savings Targets</Text>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>Goals</Text>
+            </View>
+            <TouchableOpacity
+              style={[styles.addBtn, { backgroundColor: colors.brandPrimary }]}
+              onPress={() => router.push('/modal/goal-form')}
+              activeOpacity={0.8}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityLabel="Add new savings goal"
+              accessibilityRole="button"
+            >
+              <Plus size={14} color={colors.brandPrimaryText} strokeWidth={2.5} />
+              <Text style={[styles.addBtnText, { color: colors.brandPrimaryText }]}>New Goal</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
+        </>
+      )}
 
       {isLoading && goals.length === 0 ? (
         <LoadingState message="Loading goals..." />

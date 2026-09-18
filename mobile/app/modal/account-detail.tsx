@@ -19,6 +19,7 @@ import {
   ArrowRightLeft,
   Edit2,
   Trash2,
+  Scale,
 } from 'lucide-react-native';
 import { useAccount, useDeleteAccount } from '../../src/api/hooks/useAccounts';
 import type { Account } from '../../src/api/client';
@@ -254,6 +255,28 @@ export default function AccountDetailModal() {
             <View>
               <Text style={[styles.transferActionTitle, { color: colors.textPrimary }]}>Transfer Funds</Text>
               <Text style={[styles.transferActionSub, { color: colors.textMuted }]}>Move money to or from another account</Text>
+            </View>
+          </View>
+        </TouchableOpacity>
+
+        {/* ── Reconcile Quick Action ──────────────────────────────────── */}
+        <TouchableOpacity
+          style={[styles.transferActionBtn, { backgroundColor: colors.surface, borderColor: colors.borderSubtle, marginTop: 8 }]}
+          onPress={() => {
+            router.back();
+            router.push({ pathname: '/modal/reconcile-account', params: { id: acc.id } });
+          }}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel="Reconcile account balance against statement"
+        >
+          <View style={styles.transferActionLeft}>
+            <View style={[styles.transferIconCircle, { backgroundColor: colors.surfaceElevated }]}>
+              <Scale size={16} color={colors.secondary} />
+            </View>
+            <View>
+              <Text style={[styles.transferActionTitle, { color: colors.textPrimary }]}>Reconcile Balance</Text>
+              <Text style={[styles.transferActionSub, { color: colors.textMuted }]}>Audit balance against bank statement</Text>
             </View>
           </View>
         </TouchableOpacity>

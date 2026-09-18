@@ -3,6 +3,7 @@ import { Text, StyleSheet, type TextStyle, type StyleProp } from 'react-native';
 import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { formatCurrency, parseCurrencyString, getCurrencySymbol } from '../../utils/currency';
+import { useSecurityStore } from '../../store/securityStore';
 
 export type MoneyTone = 'auto' | 'income' | 'expense' | 'transfer' | 'neutral' | 'muted';
 export type MoneyVariant = 'hero' | 'xl' | 'lg' | 'md' | 'sm' | 'tiny';
@@ -14,6 +15,7 @@ export interface MoneyTextProps {
   tone?: MoneyTone;
   showSign?: boolean;
   privacy?: boolean;
+  sensitive?: boolean;
   fallback?: string;
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
@@ -36,11 +38,14 @@ export function MoneyText({
   tone = 'neutral',
   showSign = false,
   privacy = false,
+  sensitive = true,
   fallback = '—',
   style,
   numberOfLines = 1,
 }: MoneyTextProps) {
   const { colors } = useTheme();
+  const isGlobalMasked = useSecurityStore((state) => state.isMasked);
+  const shouldMask = privacy || (sensitive && isGlobalMasked);
 
   // Validate financial value safely
   if (value === null || value === undefined || value === '') {
@@ -72,7 +77,7 @@ export function MoneyText({
     );
   }
 
-  if (privacy) {
+  if (shouldMask) {
     const symbol = getCurrencySymbol(currency);
     return (
       <Text

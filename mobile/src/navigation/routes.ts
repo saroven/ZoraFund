@@ -5,8 +5,8 @@ export const Routes = {
   index: '/(tabs)',
   accounts: '/(tabs)/accounts',
   transactions: '/(tabs)/transactions',
-  budgets: '/(tabs)/budgets',
-  more: '/(tabs)/more',
+  plan: '/(tabs)/plan',
+  settings: '/(tabs)/settings',
   authLogin: '/(auth)/login',
   authRegister: '/(auth)/register',
   authForgotPassword: '/(auth)/forgot-password',
@@ -14,6 +14,9 @@ export const Routes = {
   modalAddTransaction: '/modal/add-transaction',
   modalAccountForm: '/modal/account-form',
   modalAccountDetail: '/modal/account-detail',
+  modalAccountTransfer: '/modal/account-transfer',
+  modalReconcileAccount: '/modal/reconcile-account',
+  modalReportsLauncher: '/modal/reports-launcher',
   modalBudgetDetail: '/modal/budget-detail',
   modalBudgetForm: '/modal/budget-form',
   modalDebtDetail: '/modal/debt-detail',
@@ -28,6 +31,8 @@ export const Routes = {
   modalSettlementHistory: '/modal/settlement-history',
   modalTransactionDetail: '/modal/transaction-detail',
   modalCameraCapture: '/modal/camera-capture',
+  reportsFinancialPosition: '/reports/financial-position',
+  reportsTaxValuation: '/reports/tax-valuation',
 } as const satisfies Record<string, Href>;
 
 /** Optional UUID validation guard for route params (M6 audit). */
@@ -65,4 +70,11 @@ export function goRecurringForm(id?: string) {
 export function goSettlementHistory(id?: string) {
   if (id && !validateUuid(id)) throw new Error(`Invalid UUID for settlement-history: ${id}`);
   return { pathname: Routes.modalSettlementHistory, params: { id } } satisfies Href;
+}
+
+export function goPlanSegment(segment?: 'recurring' | 'budgets' | 'debts' | 'goals') {
+  if (segment) {
+    return { pathname: Routes.plan, params: { segment } } satisfies Href;
+  }
+  return Routes.plan satisfies Href;
 }

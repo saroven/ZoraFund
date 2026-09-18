@@ -145,7 +145,7 @@ export default function HealthDiagnosticsModal() {
                 title="View Subscription Plans"
                 onPress={() => {
                   router.back();
-                  router.push('/(tabs)/more');
+                  router.push('/(tabs)/settings');
                 }}
                 variant="primary"
                 style={{ flex: 1 }}

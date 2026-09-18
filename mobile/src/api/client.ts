@@ -625,6 +625,17 @@ export class ZoraFundApiClient {
     });
   }
 
+  reconcileAccount(accountId: string, payload: { actual_balance: number; reason?: string; reconciliation_date?: string }) {
+    return this.request<Schemas['BaseApiResponse']>(
+      `/api/v1/accounts/${accountId}/reconcile`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      true
+    );
+  }
+
   getTrashedAccounts() {
     return this.request<Schemas['AccountListResponse']>('/api/v1/accounts/trashed');
   }
@@ -1003,6 +1014,34 @@ export class ZoraFundApiClient {
         body: JSON.stringify(payload),
       },
       true // Idempotency-Key enabled
+    );
+  }
+
+  // ============================================================================
+  // Reports
+  // ============================================================================
+
+  getFinancialPosition<T = Record<string, unknown>>() {
+    return this.request<{ data: T }>('/api/v1/reports/financial-position');
+  }
+
+  getTaxValuation<T = Record<string, unknown>>(taxYear?: string) {
+    const query = taxYear ? `?tax_year=${encodeURIComponent(taxYear)}` : '';
+    return this.request<{ data: T }>(`/api/v1/reports/tax-valuation${query}`);
+  }
+
+  get<T>(endpoint: string, options?: RequestInit) {
+    return this.request<T>(endpoint.startsWith('/api') ? endpoint : `/api/v1${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`, options);
+  }
+
+  post<T>(endpoint: string, body?: unknown, requireIdempotency = false) {
+    return this.request<T>(
+      endpoint.startsWith('/api') ? endpoint : `/api/v1${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`,
+      {
+        method: 'POST',
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      },
+      requireIdempotency
     );
   }
 

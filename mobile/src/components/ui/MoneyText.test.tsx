@@ -10,6 +10,11 @@ vi.mock('../../theme/useTheme', () => ({
   }),
 }));
 
+vi.mock('../../store/securityStore', () => ({
+  useSecurityStore: (selector: (state: { isMasked: boolean }) => unknown) =>
+    selector ? selector({ isMasked: false }) : { isMasked: false },
+}));
+
 import { MoneyText } from './MoneyText';
 
 describe('MoneyText (financial precision and non-zero fallback)', () => {

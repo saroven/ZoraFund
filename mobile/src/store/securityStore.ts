@@ -15,9 +15,11 @@ interface SecurityState {
   hasPin: boolean;
   failedPinAttempts: number;
   pinLockedUntil: number | null;
+  isMasked: boolean;
   initializeSecurity: () => Promise<void>;
   setBiometricsEnabled: (enabled: boolean) => Promise<void>;
   setUserPin: (pin: string | null) => Promise<void>;
+  togglePrivacyMask: () => void;
   lockApp: () => void;
   unlockApp: () => void;
   resetSecurity: () => Promise<void>;
@@ -27,6 +29,7 @@ interface SecurityState {
 
 const BIOMETRICS_KEY = 'zorafund_biometrics_enabled';
 const PIN_KEY = 'zorafund_user_pin';
+const PRIVACY_MASK_KEY = 'zorafund_privacy_mask_enabled';
 const PIN_ATTEMPTS_KEY = 'zorafund_pin_failed_attempts';
 const PIN_LOCK_UNTIL_KEY = 'zorafund_pin_locked_until';
 const PIN_HASH_PREFIX = 'v2';
@@ -157,6 +160,7 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
   hasPin: false,
   failedPinAttempts: 0,
   pinLockedUntil: null,
+  isMasked: false,
 
   initializeSecurity: async () => {
     try {
@@ -165,6 +169,7 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       const supported = hasHardware && isEnrolled;
 
       const enabledStr = await storage.getItem(BIOMETRICS_KEY);
+      const maskedStr = await storage.getItem(PRIVACY_MASK_KEY);
       let savedPin = await storage.getItem(PIN_KEY);
       // A credential in an older hash format can never verify correctly
       // again once hashPin's algorithm changes — left in place, it would
@@ -189,6 +194,7 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       set({
         isBiometricsSupported: supported,
         isBiometricsEnabled: isEnabled,
+        isMasked: maskedStr === 'true',
         hasPin: Boolean(savedPin),
         failedPinAttempts: throttle.attempts,
         pinLockedUntil: throttle.lockedUntil,
@@ -200,6 +206,12 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
     } catch (e) {
       console.warn('Failed to initialize security store:', e);
     }
+  },
+
+  togglePrivacyMask: () => {
+    const nextMasked = !get().isMasked;
+    set({ isMasked: nextMasked });
+    void storage.setItem(PRIVACY_MASK_KEY, nextMasked ? 'true' : 'false');
   },
 
   setBiometricsEnabled: async (enabled: boolean) => {

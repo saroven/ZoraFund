@@ -36,6 +36,7 @@ class StoreTransactionRequest extends FormRequest
             'tags' => ['nullable', 'array', 'max:20'],
             'tags.*' => ['string', 'max:50', 'regex:/^[\pL\pM\pN _-]+$/u'],
             'receipt' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,pdf', 'max:10240'],
+            'fee_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
         ];
     }
 

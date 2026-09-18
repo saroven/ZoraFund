@@ -11,20 +11,20 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Plus, AlertCircle, CheckCircle2, Wallet } from 'lucide-react-native';
-import { useBudgets } from '../../src/api/hooks/useBudgets';
-import { Card } from '../../src/components/ui/Card';
-import { MoneyText } from '../../src/components/ui/MoneyText';
-import { Progress } from '../../src/components/ui/Progress';
-import { Skeleton } from '../../src/components/ui/Skeleton';
-import { ErrorState, EmptyState } from '../../src/components/ui/QueryState';
-import { useTheme } from '../../src/theme/useTheme';
-import { typography } from '../../src/theme/typography';
-import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
-import { useCurrency } from '../../src/hooks/useCurrency';
-import { getErrorMessage } from '../../src/utils/errorMessage';
-import type { BudgetCategoryItem } from '../../src/api/client';
+import { useBudgets } from '../../api/hooks/useBudgets';
+import { Card } from '../ui/Card';
+import { MoneyText } from '../ui/MoneyText';
+import { Progress } from '../ui/Progress';
+import { Skeleton } from '../ui/Skeleton';
+import { ErrorState, EmptyState } from '../ui/QueryState';
+import { useTheme } from '../../theme/useTheme';
+import { typography } from '../../theme/typography';
+import { TAB_SCROLL_PADDING_BOTTOM } from '../../theme/layout';
+import { useCurrency } from '../../hooks/useCurrency';
+import { getErrorMessage } from '../../utils/errorMessage';
+import type { BudgetCategoryItem } from '../../api/client';
 
-export default function BudgetsScreen() {
+export function BudgetsView({ hideHeader = true }: { hideHeader?: boolean } = {}) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -57,27 +57,30 @@ export default function BudgetsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Header */}
-      <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
-        <View style={styles.headerLeft}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>Category Budgets</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{currentMonthLabel}</Text>
-        </View>
+      {!hideHeader && (
+        <>
+          <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
+            <View style={styles.headerLeft}>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>Category Budgets</Text>
+              <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{currentMonthLabel}</Text>
+            </View>
 
-        <TouchableOpacity
-          style={[styles.addButton, { backgroundColor: colors.brandPrimary }]}
-          onPress={() => router.push('/modal/budget-form')}
-          activeOpacity={0.8}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityLabel="Add new budget"
-          accessibilityRole="button"
-        >
-          <Plus size={14} color={colors.brandPrimaryText} strokeWidth={2.5} />
-          <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>Add Budget</Text>
-        </TouchableOpacity>
-      </View>
+            <TouchableOpacity
+              style={[styles.addButton, { backgroundColor: colors.brandPrimary }]}
+              onPress={() => router.push('/modal/budget-form')}
+              activeOpacity={0.8}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityLabel="Add new budget"
+              accessibilityRole="button"
+            >
+              <Plus size={14} color={colors.brandPrimaryText} strokeWidth={2.5} />
+              <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>Add Budget</Text>
+            </TouchableOpacity>
+          </View>
 
-      <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
+          <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
+        </>
+      )}
 
       {isLoading && !overview ? (
         <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>

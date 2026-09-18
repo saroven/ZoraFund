@@ -3,14 +3,21 @@
 namespace App\Modules\Account\Services;
 
 use App\Modules\Account\Models\Account;
+use App\Modules\Account\Models\AccountReconciliation;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Transaction\Models\Transaction;
+use App\Services\LedgerService;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class AccountService
 {
+    public function __construct(
+        private ?LedgerService $ledgerService = null
+    ) {
+        $this->ledgerService = $this->ledgerService ?? app(LedgerService::class);
+    }
     /**
      * Get all accounts for the authenticated user.
      */
@@ -188,6 +195,70 @@ class AccountService
             ]);
 
             return $locked->fresh();
+        });
+    }
+
+    /**
+     * Reconcile an account balance with a bank statement, recording an auditable adjustment if delta != 0.
+     */
+    public function reconcile(Account $account, array $data): AccountReconciliation
+    {
+        return DB::transaction(function () use ($account, $data) {
+            $locked = Account::where('user_id', $account->user_id)
+                ->whereKey($account->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $previousBalance = (float) $locked->balance;
+            $actualBalance = (float) $data['actual_balance'];
+            $delta = round($actualBalance - $previousBalance, 2);
+            $reason = $data['reason'] ?? null;
+            $reconciledAt = $data['reconciliation_date'] ?? now()->toDateString();
+            $transactionId = null;
+
+            // If delta != 0, create explicit adjustment transaction
+            if (abs($delta) >= 0.01) {
+                $isCredit = $delta > 0;
+                $adjAmount = abs($delta);
+                $type = $isCredit ? 'credit' : 'debit';
+                $description = 'Balance Reconciliation Adjustment: ' . ($reason ?: ($isCredit ? 'Surplus' : 'Deficit'));
+
+                $tx = new Transaction([
+                    'account_id' => $locked->id,
+                    'type' => $type,
+                    'amount' => $adjAmount,
+                    'description' => $description,
+                    'transaction_date' => $reconciledAt,
+                    'metadata' => [
+                        'is_reconciliation' => true,
+                        'previous_balance' => $previousBalance,
+                        'actual_balance' => $actualBalance,
+                        'delta' => $delta,
+                    ],
+                ]);
+                $tx->user_id = $locked->user_id;
+                $tx->save();
+
+                $this->ledgerService->applyTransaction($tx);
+                $transactionId = $tx->id;
+            }
+
+            // Always update account balance directly to actualBalance to guarantee exactness
+            $locked->update(['balance' => $actualBalance]);
+
+            $reconciliation = new AccountReconciliation([
+                'account_id' => $locked->id,
+                'transaction_id' => $transactionId,
+                'previous_balance' => $previousBalance,
+                'actual_balance' => $actualBalance,
+                'delta' => $delta,
+                'reason' => $reason,
+                'reconciled_at' => $reconciledAt,
+            ]);
+            $reconciliation->user_id = $locked->user_id;
+            $reconciliation->save();
+
+            return $reconciliation->load(['account', 'transaction']);
         });
     }
 }

@@ -253,6 +253,7 @@ class TransactionService
         }
 
         $typeTotals = (clone $baseQuery)
+            ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->selectRaw('type, SUM(amount) as total')
             ->groupBy('type')
             ->pluck('total', 'type')
@@ -316,7 +317,8 @@ class TransactionService
             // Owner is never mass-assigned: web callers rely on the
             // BelongsToUser trait, queue callers pass the explicit owner.
             $ownerId = $data['user_id'] ?? auth()->id();
-            unset($data['user_id'], $data['debt_id'], $data['receipt']);
+            $feeAmount = isset($data['fee_amount']) ? (float) $data['fee_amount'] : 0.0;
+            unset($data['user_id'], $data['debt_id'], $data['receipt'], $data['fee_amount']);
 
             if (array_key_exists('tags', $data)) {
                 $data['tags'] = self::normalizeTags($data['tags']);
@@ -328,6 +330,26 @@ class TransactionService
 
             // Update account balance
             $this->ledgerService->applyTransaction($transaction);
+
+            // If it is a transfer with a fee, create and apply the companion fee transaction atomically
+            if ($transaction->type === 'transfer' && $feeAmount > 0) {
+                $feeTx = new Transaction([
+                    'account_id' => $transaction->account_id,
+                    'type' => 'debit',
+                    'amount' => $feeAmount,
+                    'description' => 'Transfer Fee: ' . ($transaction->description ?: 'Internal Transfer'),
+                    'transaction_date' => $transaction->transaction_date,
+                    'metadata' => [
+                        'transfer_id' => $transaction->id,
+                        'is_fee' => true,
+                    ],
+                ]);
+                $feeTx->user_id = $ownerId;
+                $feeTx->save();
+
+                $this->ledgerService->applyTransaction($feeTx);
+                event(new TransactionCreated($feeTx));
+            }
 
             // Fire event
             event(new TransactionCreated($transaction));
@@ -418,6 +440,7 @@ class TransactionService
             ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
             ->whereYear('transaction_date', $year)
             ->whereMonth('transaction_date', $month)
+            ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->groupBy('type')
             ->pluck('total', 'type')
             ->toArray();

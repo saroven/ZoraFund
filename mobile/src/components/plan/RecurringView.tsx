@@ -15,19 +15,19 @@ import {
   useRecurringData,
   useRecurringAudit,
   usePauseStaleRecurring,
-} from '../../src/api/hooks/useRecurring';
-import { useNetworkStore } from '../../src/store/networkStore';
-import { RecurringItem } from '../../src/components/recurring/RecurringItem';
-import { Card } from '../../src/components/ui/Card';
-import { MoneyText } from '../../src/components/ui/MoneyText';
-import { LoadingState, ErrorState, EmptyState } from '../../src/components/ui/QueryState';
-import { useTheme } from '../../src/theme/useTheme';
-import { typography } from '../../src/theme/typography';
-import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
-import { useCurrency } from '../../src/hooks/useCurrency';
-import { useToastStore } from '../../src/store/toastStore';
-import { getErrorMessage } from '../../src/utils/errorMessage';
-import type { Recurring } from '../../src/api/client';
+} from '../../api/hooks/useRecurring';
+import { useNetworkStore } from '../../store/networkStore';
+import { RecurringItem } from '../recurring/RecurringItem';
+import { Card } from '../ui/Card';
+import { MoneyText } from '../ui/MoneyText';
+import { LoadingState, ErrorState, EmptyState } from '../ui/QueryState';
+import { useTheme } from '../../theme/useTheme';
+import { typography } from '../../theme/typography';
+import { TAB_SCROLL_PADDING_BOTTOM } from '../../theme/layout';
+import { useCurrency } from '../../hooks/useCurrency';
+import { useToastStore } from '../../store/toastStore';
+import { getErrorMessage } from '../../utils/errorMessage';
+import type { Recurring } from '../../api/client';
 
 const MULTIPLIERS: Record<string, number> = {
   daily: 30,
@@ -42,7 +42,7 @@ function monthlyAmount(item: Recurring): number {
   return Number(item.amount ?? 0) * (MULTIPLIERS[item.frequency ?? 'monthly'] ?? 1);
 }
 
-export default function RecurringScreen() {
+export function RecurringView({ hideHeader = true }: { hideHeader?: boolean } = {}) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -125,25 +125,62 @@ export default function RecurringScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <View style={styles.headerTopRow}>
-          <View>
-            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Automated Schedules</Text>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>Recurring</Text>
-          </View>
-          <TouchableOpacity
-            style={[styles.addButton, { backgroundColor: colors.brandPrimary }]}
-            onPress={() => router.push('/modal/recurring-form')}
-            activeOpacity={0.8}
-            accessibilityLabel="Add new recurring rule"
-            accessibilityRole="button"
-          >
-            <Plus size={15} color={colors.brandPrimaryText} />
-            <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>New Rule</Text>
-          </TouchableOpacity>
-        </View>
+      {!hideHeader ? (
+        <>
+          <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+            <View style={styles.headerTopRow}>
+              <View>
+                <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Automated Schedules</Text>
+                <Text style={[styles.title, { color: colors.textPrimary }]}>Recurring</Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.addButton, { backgroundColor: colors.brandPrimary }]}
+                onPress={() => router.push('/modal/recurring-form')}
+                activeOpacity={0.8}
+                accessibilityLabel="Add new recurring rule"
+                accessibilityRole="button"
+              >
+                <Plus size={15} color={colors.brandPrimaryText} />
+                <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>New Rule</Text>
+              </TouchableOpacity>
+            </View>
 
-        <View style={styles.filterRow}>
+            <View style={styles.filterRow}>
+              {filterTabs.map((tab) => {
+                const isActive = selectedFilter === tab.value;
+                return (
+                  <TouchableOpacity
+                    key={tab.value}
+                    style={[
+                      styles.filterPill,
+                      {
+                        borderColor: isActive ? colors.primary : colors.borderSubtle,
+                        backgroundColor: isActive ? `${colors.primary}20` : colors.surface,
+                      },
+                    ]}
+                    onPress={() => setSelectedFilter(tab.value)}
+                  >
+                    <Text
+                      style={[
+                        styles.filterPillText,
+                        {
+                          color: isActive ? colors.primary : colors.textMuted,
+                          fontWeight: isActive ? '600' : '500',
+                        },
+                      ]}
+                    >
+                      {tab.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
+        </>
+      ) : (
+        <View style={[styles.filterRowPlan, { borderBottomColor: colors.borderSubtle }]}>
           {filterTabs.map((tab) => {
             const isActive = selectedFilter === tab.value;
             return (
@@ -173,9 +210,7 @@ export default function RecurringScreen() {
             );
           })}
         </View>
-      </View>
-
-      <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
+      )}
 
       {isLoading && items.length === 0 ? (
         <LoadingState message="Loading recurring rules..." />
@@ -456,6 +491,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 6,
     flexWrap: 'wrap',
+  },
+  filterRowPlan: {
+    flexDirection: 'row',
+    gap: 6,
+    flexWrap: 'wrap',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
   },
   filterPill: {
     paddingHorizontal: 12,

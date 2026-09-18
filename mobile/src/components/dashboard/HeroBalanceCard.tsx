@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Eye, EyeOff, Plus, TrendingUp, Shield } from 'lucide-react-native';
+import { Eye, EyeOff, Plus, FileText, Shield } from 'lucide-react-native';
 import { useTheme } from '../../theme/useTheme';
+import { useSecurityStore } from '../../store/securityStore';
 import { typography } from '../../theme/typography';
 import { MoneyText } from '../ui/MoneyText';
 
@@ -30,7 +31,8 @@ export function HeroBalanceCard({
 }: HeroBalanceCardProps) {
   const router = useRouter();
   const { colors } = useTheme();
-  const [hideBalance, setHideBalance] = useState(false);
+  const isMasked = useSecurityStore((state) => state.isMasked);
+  const togglePrivacyMask = useSecurityStore((state) => state.togglePrivacyMask);
 
   const hasScore = healthScore && typeof healthScore.score === 'number' && healthScore.grade;
   const isUnrated = !hasScore || healthScore.grade?.toLowerCase() === 'unrated';
@@ -54,12 +56,12 @@ export function HeroBalanceCard({
           </Text>
           <TouchableOpacity
             style={styles.eyeBtn}
-            onPress={() => setHideBalance(!hideBalance)}
+            onPress={togglePrivacyMask}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            accessibilityLabel={hideBalance ? 'Reveal balance' : 'Hide balance'}
+            accessibilityLabel={isMasked ? 'Reveal balance' : 'Hide balance'}
             accessibilityRole="button"
           >
-            {hideBalance ? (
+            {isMasked ? (
               <EyeOff size={15} color={colors.textMuted} />
             ) : (
               <Eye size={15} color={colors.textMuted} />
@@ -81,7 +83,6 @@ export function HeroBalanceCard({
           value={netWorth}
           currency={currency}
           variant="hero"
-          privacy={hideBalance}
           style={styles.heroMoneyText}
         />
 
@@ -122,7 +123,6 @@ export function HeroBalanceCard({
             variant="sm"
             tone="income"
             showSign={true}
-            privacy={hideBalance}
           />
         </View>
 
@@ -138,7 +138,6 @@ export function HeroBalanceCard({
             variant="sm"
             tone="expense"
             showSign={true}
-            privacy={hideBalance}
           />
         </View>
 
@@ -153,7 +152,6 @@ export function HeroBalanceCard({
             currency={currency}
             variant="sm"
             tone="neutral"
-            privacy={hideBalance}
           />
         </View>
       </View>
@@ -178,14 +176,14 @@ export function HeroBalanceCard({
             styles.actionBtnSecondary,
             { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
           ]}
-          onPress={() => router.push('/modal/insights')}
+          onPress={() => router.push('/modal/reports-launcher')}
           activeOpacity={0.8}
           accessibilityRole="button"
-          accessibilityLabel="View financial insights"
+          accessibilityLabel="Open financial reports"
         >
-          <TrendingUp size={14} color={colors.textSecondary} />
+          <FileText size={14} color={colors.textSecondary} />
           <Text style={[styles.actionBtnSecondaryText, { color: colors.textSecondary }]}>
-            Insights
+            Reports
           </Text>
         </TouchableOpacity>
       </View>

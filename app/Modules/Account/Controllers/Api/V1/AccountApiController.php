@@ -4,6 +4,7 @@ namespace App\Modules\Account\Controllers\Api\V1;
 
 use App\Http\Controllers\Api\BaseApiController;
 use App\Modules\Account\Models\Account;
+use App\Modules\Account\Requests\ReconcileAccountRequest;
 use App\Modules\Account\Requests\StoreAccountRequest;
 use App\Modules\Account\Requests\UpdateAccountRequest;
 use App\Modules\Account\Resources\V1\AccountResource;
@@ -110,5 +111,20 @@ class AccountApiController extends BaseApiController
         $this->accountService->restore($account);
 
         return $this->respondSuccess(new AccountResource($account->fresh()), 'Account restored successfully.');
+    }
+
+    /**
+     * Reconcile account balance against a bank statement.
+     */
+    public function reconcile(ReconcileAccountRequest $request, Account $account): JsonResponse
+    {
+        Gate::authorize('update', $account);
+
+        $reconciliation = $this->accountService->reconcile($account, $request->validated());
+
+        return $this->respondSuccess([
+            'reconciliation' => $reconciliation,
+            'account' => new AccountResource($account->fresh()),
+        ], 'Account balance reconciled successfully.');
     }
 }

@@ -28,33 +28,31 @@ export function AccountRowBase({
   const getAccountIcon = (type?: string) => {
     switch (type) {
       case 'bank':
-        return <Landmark size={15} color={colors.primary} />;
+        return <Landmark size={14} color={colors.textSecondary} />;
       case 'wallet':
-        return <PiggyBank size={15} color={colors.secondary} />;
+        return <PiggyBank size={14} color={colors.textSecondary} />;
       case 'credit_card':
-        return <CreditCard size={15} color={colors.expense} />;
+        return <CreditCard size={14} color={colors.textSecondary} />;
       case 'investment':
-        return <TrendingUp size={15} color={colors.income} />;
+        return <TrendingUp size={14} color={colors.textSecondary} />;
       case 'cash':
-        return <Briefcase size={15} color={colors.textSecondary} />;
+        return <Briefcase size={14} color={colors.textSecondary} />;
       default:
-        return <Wallet size={15} color={colors.textSecondary} />;
+        return <Wallet size={14} color={colors.textSecondary} />;
     }
   };
 
-  const getAccountIconBg = (type?: string) => {
-    switch (type) {
-      case 'bank':
-        return colors.incomeMuted;
-      case 'wallet':
-        return colors.transferMuted;
-      case 'credit_card':
-        return colors.expenseMuted;
-      case 'investment':
-        return colors.incomeMuted;
-      default:
-        return colors.surfaceElevated;
+  const getBadgeContent = () => {
+    const inst = account.institution_name || account.provider || '';
+    const clean = inst.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    if (clean.length >= 2) {
+      return (
+        <Text style={[styles.badgeText, { color: colors.textSecondary }]}>
+          {clean.slice(0, 2)}
+        </Text>
+      );
     }
+    return getAccountIcon(account.type);
   };
 
   const accountType = (account.type || 'account').replace('_', ' ');
@@ -75,10 +73,17 @@ export function AccountRowBase({
       accessibilityHint="Opens account details"
     >
       <View
-        style={[styles.iconCircle, { backgroundColor: getAccountIconBg(account.type) }]}
+        style={[
+          styles.iconCircle,
+          {
+            backgroundColor: colors.surfaceElevated,
+            borderColor: colors.borderSubtle,
+            borderWidth: 1,
+          },
+        ]}
         accessible={false}
       >
-        {getAccountIcon(account.type)}
+        {getBadgeContent()}
       </View>
 
       <View style={styles.detailsCol}>
@@ -125,9 +130,15 @@ const styles = StyleSheet.create({
   iconCircle: {
     width: 32,
     height: 32,
-    borderRadius: 16,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  badgeText: {
+    ...typography.tabular.sm,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   detailsCol: {
     flex: 1,

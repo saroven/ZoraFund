@@ -59,6 +59,14 @@ function TabBarButton({
   );
 }
 
+const TAB_CONFIG: { name: string; label: string; icon: LucideIcon }[] = [
+  { name: 'index', label: 'Overview', icon: LayoutDashboard },
+  { name: 'accounts', label: 'Accounts', icon: Wallet },
+  { name: 'transactions', label: 'Ledger', icon: Receipt },
+  { name: 'plan', label: 'Plan', icon: PieChart },
+  { name: 'settings', label: 'Settings', icon: SlidersHorizontal },
+];
+
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
@@ -73,8 +81,7 @@ export default function TabsLayout() {
         tabBarShowLabel: false,
       }}
       tabBar={(props) => {
-        const routes = props.state.routes;
-        const index = props.state.index;
+        const currentRoute = props.state.routes[props.state.index]?.name;
 
         return (
           <View
@@ -89,38 +96,19 @@ export default function TabsLayout() {
             ]}
           >
             <View style={styles.tabRow}>
-              {routes
-                .filter((r) => !['goals', 'debts', 'recurring'].includes(r.name))
-                .map((route) => {
-                  const realIndex = routes.findIndex((r) => r.name === route.name);
-                  const focused = realIndex === index;
+              {TAB_CONFIG.map((tab) => {
+                const focused = currentRoute === tab.name;
 
-                  const icons: Record<string, LucideIcon> = {
-                    index: LayoutDashboard,
-                    accounts: Wallet,
-                    transactions: Receipt,
-                    budgets: PieChart,
-                    more: SlidersHorizontal,
-                  };
-
-                  const labels: Record<string, string> = {
-                    index: 'Overview',
-                    accounts: 'Accounts',
-                    transactions: 'Ledger',
-                    budgets: 'Budgets',
-                    more: 'Settings',
-                  };
-
-                  return (
-                    <TabBarButton
-                      key={route.key}
-                      label={labels[route.name] ?? route.name}
-                      icon={icons[route.name] ?? LayoutDashboard}
-                      focused={focused}
-                      onPress={() => props.navigation.navigate(route.name)}
-                    />
-                  );
-                })}
+                return (
+                  <TabBarButton
+                    key={tab.name}
+                    label={tab.label}
+                    icon={tab.icon}
+                    focused={focused}
+                    onPress={() => props.navigation.navigate(tab.name)}
+                  />
+                );
+              })}
             </View>
           </View>
         );
@@ -129,11 +117,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="accounts" />
       <Tabs.Screen name="transactions" />
-      <Tabs.Screen name="budgets" />
-      <Tabs.Screen name="more" />
-      <Tabs.Screen name="goals" options={{ href: null }} />
-      <Tabs.Screen name="debts" options={{ href: null }} />
-      <Tabs.Screen name="recurring" options={{ href: null }} />
+      <Tabs.Screen name="plan" />
+      <Tabs.Screen name="settings" />
     </Tabs>
   );
 }
