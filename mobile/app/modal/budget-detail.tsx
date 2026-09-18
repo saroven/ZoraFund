@@ -388,13 +388,13 @@ export default function BudgetDetailModal() {
 
                 return (
                   <View key={hist.month} style={styles.historyCol}>
-                    <View style={[styles.barTrack, { backgroundColor: colors.surfaceElevated }]}>
+                    <View style={[styles.barTrack, { backgroundColor: colors.borderStrong }]}>
                       <View
                         style={[
                           styles.barFill,
                           {
                             height: `${barHeightPct}%`,
-                            backgroundColor: isCurrent ? colors.primary : colors.borderSubtle,
+                            backgroundColor: isCurrent ? colors.primary : colors.borderHard,
                           },
                         ]}
                       />

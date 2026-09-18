@@ -319,7 +319,7 @@ export default function HealthDiagnosticsModal() {
                     </View>
 
                     {/* Hairline Progress */}
-                    <View style={[styles.factorTrack, { backgroundColor: colors.surfaceElevated }]}>
+                    <View style={[styles.factorTrack, { backgroundColor: colors.borderStrong }]}>
                       <View
                         style={[
                           styles.factorFill,
