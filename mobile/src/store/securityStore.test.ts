@@ -14,11 +14,6 @@ vi.mock('expo-secure-store', () => ({
   },
 }));
 
-vi.mock('expo-crypto', () => ({
-  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
-  digestStringAsync: (_algorithm: string, data: string) => Promise.resolve(`digest(${data})`),
-}));
-
 vi.mock('expo-local-authentication', () => ({
   hasHardwareAsync: () => Promise.resolve(false),
   isEnrolledAsync: () => Promise.resolve(false),
@@ -168,5 +163,64 @@ describe('securityStore — PIN throttling & lockout', () => {
 
     expect(secureStorage.has(PIN_ATTEMPTS_KEY)).toBe(false);
     expect(secureStorage.has(PIN_LOCK_UNTIL_KEY)).toBe(false);
+  });
+
+  it('rejects every guess for a wrong PIN of the correct length', async () => {
+    await expect(useSecurityStore.getState().verifyPin('4321')).resolves.toBe(false);
+  });
+});
+
+describe('securityStore — PIN hash format', () => {
+  const PIN_KEY = 'zorafund_user_pin';
+
+  beforeEach(() => {
+    secureStorage.clear();
+    setForcedLogoutHandler(null);
+    useSecurityStore.setState({
+      isBiometricsEnabled: false,
+      isBiometricsSupported: false,
+      isAppLocked: false,
+      isAuthenticating: false,
+      hasPin: false,
+      failedPinAttempts: 0,
+      pinLockedUntil: null,
+    });
+  });
+
+  afterEach(() => {
+    setForcedLogoutHandler(null);
+  });
+
+  it('stores the PIN as a salted v2 PBKDF2 hash, never the raw digits', async () => {
+    await useSecurityStore.getState().setUserPin(CORRECT_PIN);
+
+    const stored = secureStorage.get(PIN_KEY);
+    expect(stored).toBeDefined();
+    expect(stored).toMatch(/^v2\$[^$]+\$[0-9a-f]{64}$/);
+    expect(stored).not.toContain(CORRECT_PIN);
+  });
+
+  it('clears a credential left over from an older hash format instead of leaving it unverifiable', async () => {
+    // Simulates a PIN set before the hashing algorithm changed: same storage
+    // key, a shape hashPin() no longer produces. Left in place, the user's
+    // correct PIN would never match again and would silently burn through
+    // their failed-attempt budget.
+    secureStorage.set(PIN_KEY, 'v1$somesalt$0123456789abcdef');
+
+    await useSecurityStore.getState().initializeSecurity();
+
+    expect(useSecurityStore.getState().hasPin).toBe(false);
+    expect(secureStorage.has(PIN_KEY)).toBe(false);
+  });
+
+  it('leaves a current-format credential untouched on init', async () => {
+    await useSecurityStore.getState().setUserPin(CORRECT_PIN);
+    const stored = secureStorage.get(PIN_KEY);
+
+    await useSecurityStore.getState().initializeSecurity();
+
+    expect(secureStorage.get(PIN_KEY)).toBe(stored);
+    expect(useSecurityStore.getState().hasPin).toBe(true);
+    await expect(useSecurityStore.getState().verifyPin(CORRECT_PIN)).resolves.toBe(true);
   });
 });

@@ -2,7 +2,9 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
-import * as Crypto from 'expo-crypto';
+import { pbkdf2 } from '@noble/hashes/pbkdf2.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex } from '@noble/hashes/utils.js';
 import { generateUuid } from '../utils/uuid';
 
 interface SecurityState {
@@ -27,7 +29,16 @@ const BIOMETRICS_KEY = 'zorafund_biometrics_enabled';
 const PIN_KEY = 'zorafund_user_pin';
 const PIN_ATTEMPTS_KEY = 'zorafund_pin_failed_attempts';
 const PIN_LOCK_UNTIL_KEY = 'zorafund_pin_locked_until';
-const PIN_SALT_PREFIX = 'v1';
+const PIN_HASH_PREFIX = 'v2';
+/**
+ * A 4-digit PIN only has 10,000 possible values, so no iteration count makes
+ * it resistant to offline brute force the way a real password's would — the
+ * actual protection is the lockout in verifyPin below. This is defense in
+ * depth against a fast single-round hash being trivially rainbow-tabled if
+ * SecureStore is ever bypassed (rooted device, backup extraction), while
+ * staying fast enough not to add noticeable latency to interactive unlock.
+ */
+const PIN_PBKDF2_ITERATIONS = 10_000;
 
 const MAX_PIN_ATTEMPTS = 10;
 const BASE_PIN_LOCK_MS = 30 * 1000;
@@ -48,16 +59,15 @@ export function setForcedLogoutHandler(handler: ForcedLogoutHandler | null): voi
   forcedLogoutHandler = handler;
 }
 
-async function hashPin(pin: string, salt: string): Promise<string> {
-  const digest = await Crypto.digestStringAsync(
-    Crypto.CryptoDigestAlgorithm.SHA256,
-    `${salt}:${pin}`
-  );
-  return `${PIN_SALT_PREFIX}$${salt}$${digest}`;
+function hashPin(pin: string, salt: string): string {
+  const derived = pbkdf2(sha256, pin, salt, { c: PIN_PBKDF2_ITERATIONS, dkLen: 32 });
+  return `${PIN_HASH_PREFIX}$${salt}$${bytesToHex(derived)}`;
 }
 
 function isHashedCredential(credential: PinCredential): boolean {
-  return Boolean(credential && credential.split('$').length === 3);
+  return Boolean(
+    credential && credential.startsWith(`${PIN_HASH_PREFIX}$`) && credential.split('$').length === 3
+  );
 }
 
 const storage = {
@@ -155,7 +165,17 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       const supported = hasHardware && isEnrolled;
 
       const enabledStr = await storage.getItem(BIOMETRICS_KEY);
-      const savedPin = await storage.getItem(PIN_KEY);
+      let savedPin = await storage.getItem(PIN_KEY);
+      // A credential in an older hash format can never verify correctly
+      // again once hashPin's algorithm changes — left in place, it would
+      // silently burn through the user's failed-attempt budget on their
+      // *correct* PIN and force a lockout/logout. Clear it instead and fall
+      // back to "no PIN set" so the app stays reachable via biometrics (if
+      // enabled) or the login screen, and the user can set a fresh PIN.
+      if (savedPin && !isHashedCredential(savedPin)) {
+        await storage.deleteItem(PIN_KEY);
+        savedPin = null;
+      }
       cachedPinCredential = savedPin;
       const throttle = await readPinThrottle();
 
@@ -189,7 +209,7 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
 
   setUserPin: async (pin: string | null) => {
     if (pin) {
-      const credential = await hashPin(pin, generateUuid());
+      const credential = hashPin(pin, generateUuid());
       cachedPinCredential = credential;
       await storage.setItem(PIN_KEY, credential);
       await clearPinThrottle();
@@ -293,22 +313,16 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       credential = await storage.getItem(PIN_KEY);
       cachedPinCredential = credential;
     }
-    if (!credential) return false;
+    // Not just a null check: initializeSecurity clears any credential in an
+    // older hash format on load, but verifyPin can run before that has had a
+    // chance to (or against a value read fresh from storage above) — fail
+    // closed rather than crash on `credential.split('$')` if the shape is
+    // ever unexpected.
+    if (!credential || !isHashedCredential(credential)) return false;
 
-    let matched = false;
-    if (isHashedCredential(credential)) {
-      const [, salt, expected] = credential.split('$');
-      const digest = await Crypto.digestStringAsync(
-        Crypto.CryptoDigestAlgorithm.SHA256,
-        `${salt}:${enteredPin}`
-      );
-      matched = digest === expected;
-    } else if (enteredPin === credential) {
-      matched = true;
-      const migrated = await hashPin(enteredPin, generateUuid());
-      cachedPinCredential = migrated;
-      await storage.setItem(PIN_KEY, migrated);
-    }
+    const [, salt, expectedDigest] = credential.split('$');
+    const [, , enteredDigest] = hashPin(enteredPin, salt).split('$');
+    const matched = enteredDigest === expectedDigest;
 
     if (matched) {
       await clearPinThrottle();
