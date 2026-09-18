@@ -11,7 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Plus, Target } from 'lucide-react-native';
-import { useGoals, useDeleteGoal } from '../../src/api/hooks/useGoals';
+import { useGoals } from '../../src/api/hooks/useGoals';
 import { GoalCard } from '../../src/components/goals/GoalCard';
 import { Card } from '../../src/components/ui/Card';
 import { MoneyText } from '../../src/components/ui/MoneyText';
@@ -21,7 +21,6 @@ import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 import { useCurrency } from '../../src/hooks/useCurrency';
-import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import type { Goal } from '../../src/api/client';
 
@@ -31,7 +30,6 @@ export default function GoalsScreen() {
   const { colors } = useTheme();
   const { currency } = useCurrency();
   const { data: goals = [], isLoading, isError, error, refetch, isRefetching } = useGoals();
-  const deleteMutation = useDeleteGoal();
 
   const totalTarget = goals.reduce((s, g) => s + Number(g.target_amount ?? 0), 0);
   const totalSaved = goals.reduce((s, g) => s + Number(g.current_amount ?? 0), 0);
@@ -42,36 +40,6 @@ export default function GoalsScreen() {
     const tgt = Number(g.target_amount ?? 1);
     return (cur / tgt) >= 1 || Number(g.progress_percentage ?? 0) >= 100;
   }).length;
-
-  const handleDelete = (goal: Goal) => {
-    if (!goal.id) return;
-    useToastStore.getState().showConfirm({
-      title: 'Delete Goal',
-      message: 'Are you sure you want to remove ' + (goal.name ?? 'this goal') + '?',
-      confirmText: 'Delete',
-      isDestructive: true,
-      onConfirm: () =>
-        deleteMutation.mutate(goal.id!, {
-          onSuccess: () => {
-            useToastStore.getState().showToast({
-              type: 'success',
-              title: 'Goal Deleted',
-              message: `"${goal.name || 'Goal'}" was deleted.`,
-            });
-          },
-          onError: (e: unknown) =>
-            useToastStore.getState().showToast({
-              type: 'error',
-              title: 'Delete Failed',
-              message: getErrorMessage(e, 'Failed to delete goal.'),
-            }),
-        }),
-    });
-  };
-
-  const handleEdit = (goal: Goal) => {
-    router.push({ pathname: '/modal/goal-form', params: { id: goal.id } });
-  };
 
   const handlePress = (goal: Goal) => {
     router.push({ pathname: '/modal/goal-detail', params: { id: goal.id } });
@@ -174,8 +142,6 @@ export default function GoalsScreen() {
               goal={goal}
               currency={currency}
               onPress={handlePress}
-              onEdit={handleEdit}
-              onDelete={handleDelete}
             />
           )}
           ListEmptyComponent={

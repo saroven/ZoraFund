@@ -13,12 +13,10 @@ import { useCurrency } from '../../hooks/useCurrency';
 interface GoalCardProps {
   goal: Goal;
   onPress?: (goal: Goal) => void;
-  onEdit?: (goal: Goal) => void;
-  onDelete?: (goal: Goal) => void;
   currency?: string;
 }
 
-export function GoalCard({ goal, onPress, onEdit, onDelete, currency }: GoalCardProps) {
+export function GoalCard({ goal, onPress, currency }: GoalCardProps) {
   const { colors } = useTheme();
   const { resolveCurrency } = useCurrency();
   const goalCurrency = resolveCurrency(currency || goal.currency || goal.account?.currency);

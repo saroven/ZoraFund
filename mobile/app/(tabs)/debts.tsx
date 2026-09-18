@@ -11,7 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Plus, AlertTriangle, TrendingDown, Calculator } from 'lucide-react-native';
-import { useDebts, useDeleteDebt } from '../../src/api/hooks/useDebts';
+import { useDebts } from '../../src/api/hooks/useDebts';
 import { DebtCard } from '../../src/components/debts/DebtCard';
 import { Card } from '../../src/components/ui/Card';
 import { MoneyText } from '../../src/components/ui/MoneyText';
@@ -20,7 +20,6 @@ import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 import { useCurrency } from '../../src/hooks/useCurrency';
-import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import type { Debt } from '../../src/api/client';
 
@@ -30,43 +29,12 @@ export default function DebtsScreen() {
   const { colors } = useTheme();
   const { currency } = useCurrency();
   const { data: debts = [], isLoading, isError, error, refetch, isRefetching } = useDebts();
-  const deleteMutation = useDeleteDebt();
 
   const totalBalance = debts.reduce((s, d) => s + Number(d.current_balance ?? 0), 0);
   const highInterestCount = debts.filter((d) => Number(d.interest_rate ?? 0) >= 15).length;
   const avgRate = debts.length > 0
     ? debts.reduce((s, d) => s + Number(d.interest_rate ?? 0), 0) / debts.length
     : 0;
-
-  const handleDelete = (debt: Debt) => {
-    if (!debt.id) return;
-    useToastStore.getState().showConfirm({
-      title: 'Delete Debt',
-      message: 'Are you sure you want to remove ' + (debt.name ?? 'this debt') + '?',
-      confirmText: 'Delete',
-      isDestructive: true,
-      onConfirm: () =>
-        deleteMutation.mutate(debt.id!, {
-          onSuccess: () => {
-            useToastStore.getState().showToast({
-              type: 'success',
-              title: 'Debt Deleted',
-              message: `"${debt.name || 'Debt'}" was deleted.`,
-            });
-          },
-          onError: (e: unknown) =>
-            useToastStore.getState().showToast({
-              type: 'error',
-              title: 'Delete Failed',
-              message: getErrorMessage(e, 'Failed to delete debt.'),
-            }),
-        }),
-    });
-  };
-
-  const handleEdit = (debt: Debt) => {
-    router.push({ pathname: '/modal/debt-form', params: { id: debt.id } });
-  };
 
   const handlePress = (debt: Debt) => {
     router.push({ pathname: '/modal/debt-detail', params: { id: debt.id } });
@@ -194,8 +162,6 @@ export default function DebtsScreen() {
               debt={debt}
               currency={currency}
               onPress={handlePress}
-              onEdit={handleEdit}
-              onDelete={handleDelete}
             />
           )}
           ListEmptyComponent={

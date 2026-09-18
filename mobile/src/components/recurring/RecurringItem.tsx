@@ -12,10 +12,7 @@ interface RecurringItemProps {
   item: Recurring;
   currency?: string;
   isLast?: boolean;
-  onEdit?: (item: Recurring) => void;
-  onDelete?: (item: Recurring) => void;
   onHistory?: (item: Recurring) => void;
-  onSettle?: (item: Recurring) => void;
 }
 
 const FREQ_LABELS: Record<string, string> = {
@@ -31,8 +28,6 @@ export function RecurringItem({
   item,
   currency,
   isLast,
-  onEdit,
-  onDelete,
   onHistory,
 }: RecurringItemProps) {
   const { colors } = useTheme();

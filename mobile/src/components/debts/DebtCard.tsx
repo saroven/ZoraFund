@@ -12,12 +12,10 @@ import { useCurrency } from '../../hooks/useCurrency';
 interface DebtCardProps {
   debt: Debt;
   onPress?: (debt: Debt) => void;
-  onEdit?: (debt: Debt) => void;
-  onDelete?: (debt: Debt) => void;
   currency?: string;
 }
 
-export function DebtCard({ debt, onPress, onEdit, onDelete, currency }: DebtCardProps) {
+export function DebtCard({ debt, onPress, currency }: DebtCardProps) {
   const { colors } = useTheme();
   const { resolveCurrency } = useCurrency();
   const debtCurrency = resolveCurrency(currency || debt.currency || debt.account?.currency);

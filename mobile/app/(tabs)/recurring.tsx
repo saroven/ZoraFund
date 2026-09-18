@@ -13,11 +13,10 @@ import { useRouter } from 'expo-router';
 import { Plus, Clock, Flame, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react-native';
 import {
   useRecurringData,
-  useDeleteRecurring,
-  useSettleRecurring,
   useRecurringAudit,
   usePauseStaleRecurring,
 } from '../../src/api/hooks/useRecurring';
+import { useNetworkStore } from '../../src/store/networkStore';
 import { RecurringItem } from '../../src/components/recurring/RecurringItem';
 import { Card } from '../../src/components/ui/Card';
 import { MoneyText } from '../../src/components/ui/MoneyText';
@@ -55,9 +54,8 @@ export default function RecurringScreen() {
   const items = recurringData?.recurring || [];
   const summary = recurringData?.summary;
 
-  const deleteMutation = useDeleteRecurring();
-  const settleMutation = useSettleRecurring();
   const pauseStaleMutation = usePauseStaleRecurring();
+  const isOffline = useNetworkStore((state) => !state.isConnected);
 
   const staleSubIds = React.useMemo(
     () => new Set(audit?.subscriptions?.filter((s) => s.stale).map((s) => s.id) ?? []),
@@ -121,73 +119,8 @@ export default function RecurringScreen() {
   const activeCount = summary?.active_count ?? items.filter((i) => i.status !== 'paused').length;
   const pausedCount = summary?.paused_count ?? items.filter((i) => i.status === 'paused').length;
 
-  const handleDelete = (item: Recurring) => {
-    if (!item.id) return;
-    useToastStore.getState().showConfirm({
-      title: 'Delete Rule',
-      message: 'Remove ' + (item.name ?? 'this rule') + '?',
-      confirmText: 'Delete',
-      isDestructive: true,
-      onConfirm: () =>
-        deleteMutation.mutate(item.id!, {
-          onSuccess: () => {
-            useToastStore.getState().showToast({
-              type: 'success',
-              title: 'Rule Deleted',
-              message: `"${item.name || 'Rule'}" was removed.`,
-            });
-          },
-          onError: (e: unknown) =>
-            useToastStore.getState().showToast({
-              type: 'error',
-              title: 'Delete Failed',
-              message: getErrorMessage(e, 'Failed to delete recurring rule.'),
-            }),
-        }),
-    });
-  };
-
-  const handleEdit = (item: Recurring) => {
-    router.push({ pathname: '/modal/recurring-form', params: { id: item.id } });
-  };
-
   const handleHistory = (item: Recurring) => {
     router.push({ pathname: '/modal/settlement-history', params: { id: item.id } });
-  };
-
-  const handleSettle = (item: Recurring) => {
-    useToastStore.getState().showConfirm({
-      title: 'Settle Schedule',
-      message: `Record settlement for ${item.name ?? 'this schedule'}?`,
-      confirmText: 'Settle Now',
-      cancelText: 'Cancel',
-      onConfirm: () => {
-        const accountId = item.account?.id || undefined;
-        settleMutation.mutate(
-          {
-            id: item.id!,
-            payload: {
-              record_transaction: true,
-              ...(accountId ? { account_id: accountId } : {}),
-            },
-          },
-          {
-            onSuccess: () =>
-              useToastStore.getState().showToast({
-                type: 'success',
-                title: 'Settlement Recorded',
-                message: 'Settlement recorded successfully.',
-              }),
-            onError: (e: unknown) =>
-              useToastStore.getState().showToast({
-                type: 'error',
-                title: 'Error',
-                message: getErrorMessage(e, 'Failed to settle item.'),
-              }),
-          }
-        );
-      },
-    });
   };
 
   return (
@@ -382,13 +315,21 @@ export default function RecurringScreen() {
                         </Text>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        style={[styles.pauseAllStaleBtn, { backgroundColor: colors.warning }]}
+                        style={[
+                          styles.pauseAllStaleBtn,
+                          { backgroundColor: colors.warning },
+                          (pauseStaleMutation.isPending || isOffline) && { opacity: 0.5 },
+                        ]}
                         onPress={handlePauseAllStale}
-                        disabled={pauseStaleMutation.isPending}
+                        disabled={pauseStaleMutation.isPending || isOffline}
                         activeOpacity={0.7}
                       >
                         <Text style={[styles.pauseAllStaleBtnText, { color: colors.textInverse }]}>
-                          {pauseStaleMutation.isPending ? 'Pausing...' : 'Pause All'}
+                          {pauseStaleMutation.isPending
+                            ? 'Pausing...'
+                            : isOffline
+                            ? 'Needs a Connection'
+                            : 'Pause All'}
                         </Text>
                       </TouchableOpacity>
                     </View>
@@ -443,10 +384,7 @@ export default function RecurringScreen() {
                 item={item}
                 currency={currency}
                 isLast={true}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
                 onHistory={handleHistory}
-                onSettle={handleSettle}
               />
             </Card>
           )}
