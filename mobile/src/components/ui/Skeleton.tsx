@@ -48,7 +48,11 @@ export function Skeleton({
           width: width as DimensionValue,
           height,
           borderRadius,
-          backgroundColor: colors.surfaceElevated,
+          // surfaceElevated is identical to surface in light mode (#FFFFFF on
+          // #FFFFFF) — invisible against the white cards skeletons sit inside.
+          // borderStrong has real contrast against surface/background in both
+          // themes.
+          backgroundColor: colors.borderStrong,
           opacity: opacityAnim,
         },
         style,

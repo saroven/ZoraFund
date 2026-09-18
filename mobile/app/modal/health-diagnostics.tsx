@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,6 +19,7 @@ import { useHealthDiagnostics } from '../../src/api/hooks/useHealthDiagnostics';
 import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 
@@ -76,11 +76,11 @@ export default function HealthDiagnosticsModal() {
   if (isLoading) {
     return (
       <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="small" color={colors.primary} />
-          <Text style={[styles.loadingText, { color: colors.textMuted }]}>
-            Evaluating financial vitals...
-          </Text>
+        <View style={styles.scrollContent}>
+          <Skeleton.Card height={130} />
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
         </View>
       </ModalSheet>
     );
@@ -377,16 +377,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 16,
     gap: 16,
-  },
-  loadingContainer: {
-    paddingVertical: 60,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  loadingText: {
-    ...typography.body.sm,
-    fontSize: 13,
   },
   emptyCard: {
     padding: 24,
