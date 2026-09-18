@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, FileSpreadsheet, Scale, Download, ChevronRight } from 'lucide-react-native';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
@@ -11,7 +10,6 @@ import { downloadTransactionsExport } from '../../src/utils/reportExport';
 
 export default function ReportsLauncherModal() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
 
   const handleExportCsv = () => {
@@ -22,7 +20,8 @@ export default function ReportsLauncherModal() {
 
   return (
     <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      {/* Header — ModalSheet already applies insets.top + drag handle, so no inset here */}
+      <View style={[styles.header, { paddingTop: 8 }]}>
         <View>
           <Text style={[styles.title, { color: colors.textPrimary }]}>Financial Reports</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>

@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
+  type TextStyle,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { X, Flame, Snowflake, ShieldCheck } from 'lucide-react-native';
@@ -96,17 +97,14 @@ export default function DebtSimulatorModal() {
   const touchedPreset = useRef(false);
 
   // Scale preset chips to the user's actual debt load: 10/25/50/100% of
-  // total monthly minimums, rounded to nice numbers per currency.
-  const { data: debtsData } = useDebts();
+  // total monthly minimums, rounded to nice numbers per currency. useDebts()
+  // already unwraps the response shape via its own `select`, so this can
+  // trust a plain Debt[] rather than re-guarding against raw API shapes.
+  const { data: debtsData = [] } = useDebts();
   const totalMinimum = useMemo(() => {
-    const list: any[] = Array.isArray(debtsData)
-      ? debtsData
-      : Array.isArray((debtsData as any)?.data)
-        ? (debtsData as any).data
-        : [];
-    return list
-      .filter((d: any) => d?.status !== 'paid_off' && Number(d?.current_balance ?? 0) > 0)
-      .reduce((sum: number, d: any) => sum + Math.max(0, Number(d?.minimum_payment ?? 0)), 0);
+    return debtsData
+      .filter((d) => d.status !== 'paid_off' && Number(d.current_balance ?? 0) > 0)
+      .reduce((sum, d) => sum + Math.max(0, Number(d.minimum_payment ?? 0)), 0);
   }, [debtsData]);
   const presetExtras = useMemo(() => buildPresets(totalMinimum, currency), [totalMinimum, currency]);
   const chipPrefix = symbol.length > 1 ? `${symbol} ` : symbol;
@@ -246,8 +244,7 @@ export default function DebtSimulatorModal() {
               {/* Hidden mirror in the exact hero style: measures the text so
                   the input can size to content with no gap drift. */}
               <Text
-                style={[styles.amountHeroText, styles.heroMeasurer]}
-                pointerEvents="none"
+                style={[styles.amountHeroText, styles.heroMeasurer, { pointerEvents: 'none' }]}
                 onLayout={(e) => {
                   const w = Math.ceil(e.nativeEvent.layout.width);
                   if (w > 0 && Math.abs(w + 6 - heroWidth) > 1) setHeroWidth(w + 6);
@@ -624,7 +621,7 @@ const styles = StyleSheet.create({
     margin: 0,
     backgroundColor: 'transparent',
     borderWidth: 0,
-    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null),
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as TextStyle) : null),
   },
   heroMeasurer: {
     position: 'absolute',

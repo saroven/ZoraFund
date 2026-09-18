@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, CheckCircle, AlertTriangle } from 'lucide-react-native';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import { useTheme } from '../../src/theme/useTheme';
@@ -20,7 +19,6 @@ import { useNetworkStore } from '../../src/store/networkStore';
 
 export default function ReconcileAccountModal() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const queryClient = useQueryClient();
   const isConnected = useNetworkStore((state) => state.isConnected);
@@ -112,7 +110,8 @@ export default function ReconcileAccountModal() {
 
   return (
     <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+      {/* Header — ModalSheet already applies insets.top + drag handle, so no inset here */}
+      <View style={[styles.header, { paddingTop: 8 }]}>
         <View>
           <Text style={[styles.title, { color: colors.textPrimary }]}>Reconcile Balance</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
