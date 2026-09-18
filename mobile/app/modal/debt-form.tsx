@@ -1,19 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useNetworkStore } from '../../src/store/networkStore';
 import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, Trash2 } from 'lucide-react-native';
+import { Trash2 } from 'lucide-react-native';
 import { useCreateDebt, useUpdateDebt, useDeleteDebt, useDebts } from '../../src/api/hooks/useDebts';
 import type { Schemas } from '../../src/api/client';
 import { getErrorMessage } from '../../src/utils/errorMessage';
@@ -21,7 +12,7 @@ import { validateAmountText, validateIntText, parseValidatedAmount } from '../..
 import { Input } from '../../src/components/ui/Input';
 import { DatePicker } from '../../src/components/ui/DatePicker';
 import { Button } from '../../src/components/ui/Button';
-import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { FormModalShell } from '../../src/components/ui/FormModalShell';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { useToastStore } from '../../src/store/toastStore';
@@ -232,46 +223,14 @@ export default function DebtFormModal() {
   const isPending = createDebt.isPending || updateDebt.isPending;
 
   return (
-    <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
-        style={{ flex: 1 }}
-      >
-        {/* Header */}
-        <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-              {isEdit ? 'Edit Debt Liability' : 'New Debt Liability'}
-            </Text>
-            <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-              Principal, APR, and repayment obligation
-            </Text>
-          </View>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            style={styles.closeBtn}
-            accessibilityRole="button"
-            accessibilityLabel="Close modal"
-          >
-            <X size={20} color={colors.textSecondary} />
-          </TouchableOpacity>
-        </View>
-
-        {isEdit && debtsLoading && !existing ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="small" color={colors.primary} />
-            <Text style={[styles.loadingText, { color: colors.textMuted }]}>Loading debt details...</Text>
-          </View>
-        ) : (
-          <ScrollView
-            contentContainerStyle={[
-              styles.form,
-              { paddingBottom: Math.max(insets.bottom + 24, 40) },
-            ]}
-            keyboardShouldPersistTaps="handled"
-          >
+    <FormModalShell
+      title={isEdit ? 'Edit Debt Liability' : 'New Debt Liability'}
+      subtitle="Principal, APR, and repayment obligation"
+      onClose={() => router.back()}
+      isLoading={isEdit && debtsLoading && !existing}
+      loadingText="Loading debt details..."
+      insetsBottom={insets.bottom}
+    >
             <Input
               label="Creditor / Debt Name"
               placeholder="e.g. Standard Chartered Card, Student Loan"
@@ -466,50 +425,11 @@ export default function DebtFormModal() {
                 </TouchableOpacity>
               )}
             </View>
-          </ScrollView>
-        )}
-      </KeyboardAvoidingView>
-    </ModalSheet>
+    </FormModalShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingTop: 8,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-  },
-  headerTitle: {
-    ...typography.heading.md,
-    fontWeight: '700',
-  },
-  headerSubtitle: {
-    ...typography.body.xs,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  closeBtn: {
-    padding: 4,
-  },
-  loadingContainer: {
-    paddingVertical: 60,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  loadingText: {
-    ...typography.body.sm,
-    fontSize: 13,
-  },
-  form: {
-    padding: 16,
-    gap: 4,
-  },
   fieldLabel: {
     ...typography.body.xs,
     fontSize: 12,
