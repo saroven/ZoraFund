@@ -1,25 +1,18 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-} from 'react-native';
+import { View, Text, TouchableOpacity, Platform, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, AlertCircle, Eye, EyeOff } from 'lucide-react-native';
+import { Eye, EyeOff } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { SearchableDropdown, type SearchableDropdownOption } from '../../src/components/ui/SearchableDropdown';
+import { AuthLayout } from '../../src/components/auth/AuthLayout';
+import { AuthBanner } from '../../src/components/auth/AuthBanner';
 import { useRegister } from '../../src/api/hooks/useAuth';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
-import { spacing, borderWidth } from '../../src/theme/tokens';
+import { spacing } from '../../src/theme/tokens';
 import { getGroupedCurrencies } from '../../src/utils/currency';
 import { getGroupedTimezones } from '../../src/utils/timezones';
 import type { Schemas } from '../../src/api/client';
@@ -49,7 +42,6 @@ function detectTimezone(): string {
 
 export default function RegisterScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
 
   const [name, setName] = useState('');
@@ -126,196 +118,119 @@ export default function RegisterScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
-      style={[styles.keyboardContainer, { backgroundColor: colors.background }]}
+    <AuthLayout
+      title="Create account"
+      subtitle="A private ledger that works offline and syncs when you're back."
+      backLabel="Back to sign in"
+      onBack={() => router.back()}
     >
-      <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          {
-            paddingTop: Math.max(insets.top + 16, 28),
-            paddingBottom: Math.max(insets.bottom + 20, 40),
-          },
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => router.back()}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          accessibilityRole="button"
-          accessibilityLabel="Back to sign in"
-        >
-          <ArrowLeft size={18} color={colors.textSecondary} />
-          <Text style={[styles.backText, { color: colors.textSecondary }]}>Back to sign in</Text>
-        </TouchableOpacity>
+      {generalError ? <AuthBanner tone="error" message={generalError} /> : null}
 
-        <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>Create account</Text>
-        <Text style={[styles.pageSubtitle, { color: colors.textSecondary }]}>
-          A private ledger that works offline and syncs when you're back.
-        </Text>
+      <Input
+        label="Full Name"
+        placeholder="John Doe"
+        value={name}
+        onChangeText={setName}
+        error={fieldErrors.name}
+      />
 
-        {generalError ? (
-          <View style={[styles.errorBanner, { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` }]}>
-            <AlertCircle size={15} color={colors.danger} />
-            <Text style={[styles.errorBannerText, { color: colors.danger }]}>{generalError}</Text>
-          </View>
-        ) : null}
+      <Input
+        label="Email Address"
+        placeholder="you@example.com"
+        autoCapitalize="none"
+        keyboardType="email-address"
+        value={email}
+        onChangeText={setEmail}
+        error={fieldErrors.email}
+      />
 
-        <Input
-          label="Full Name"
-          placeholder="John Doe"
-          value={name}
-          onChangeText={setName}
-          error={fieldErrors.name}
-        />
-
-        <Input
-          label="Email Address"
-          placeholder="you@example.com"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={setEmail}
-          error={fieldErrors.email}
-        />
-
-        <Input
-          label="Password"
-          placeholder="Minimum 8 characters"
-          secureTextEntry={!showPassword}
-          value={password}
-          onChangeText={setPassword}
-          error={fieldErrors.password}
-          rightAccessory={
-            <TouchableOpacity
-              onPress={() => setShowPassword(!showPassword)}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              accessibilityRole="button"
-              accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-            >
-              {showPassword ? (
-                <EyeOff size={18} color={colors.textMuted} />
-              ) : (
-                <Eye size={18} color={colors.textMuted} />
-              )}
-            </TouchableOpacity>
-          }
-        />
-
-        <Input
-          label="Confirm Password"
-          placeholder="Re-type password"
-          secureTextEntry={!showConfirmPassword}
-          value={passwordConfirmation}
-          onChangeText={setPasswordConfirmation}
-          error={fieldErrors.password_confirmation}
-          rightAccessory={
-            <TouchableOpacity
-              onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              accessibilityRole="button"
-              accessibilityLabel={showConfirmPassword ? 'Hide password' : 'Show password'}
-            >
-              {showConfirmPassword ? (
-                <EyeOff size={18} color={colors.textMuted} />
-              ) : (
-                <Eye size={18} color={colors.textMuted} />
-              )}
-            </TouchableOpacity>
-          }
-        />
-
-        <SearchableDropdown
-          label="Primary Currency"
-          value={currency}
-          options={CURRENCY_OPTIONS}
-          onChange={setCurrency}
-          modalTitle="Select currency"
-          searchPlaceholder="Search currency..."
-          groupOrder={CURRENCY_REGION_ORDER}
-          containerStyle={styles.currencyField}
-        />
-
-        <SearchableDropdown
-          label="Timezone"
-          value={timezone}
-          options={TIMEZONE_OPTIONS}
-          onChange={setTimezone}
-          modalTitle="Select timezone"
-          searchPlaceholder="Search city or region..."
-          containerStyle={styles.currencyField}
-        />
-
-        <Button
-          title="Create Account"
-          onPress={handleRegister}
-          loading={registerMutation.isPending}
-          style={styles.submitButton}
-        />
-
-        <View style={styles.loginRow}>
-          <Text style={[styles.loginPrompt, { color: colors.textSecondary }]}>
-            Already have an account?{' '}
-          </Text>
-          <TouchableOpacity onPress={() => router.push('/(auth)/login')}>
-            <Text style={[styles.loginLinkText, { color: colors.primary }]}>Sign in</Text>
+      <Input
+        label="Password"
+        placeholder="Minimum 8 characters"
+        secureTextEntry={!showPassword}
+        value={password}
+        onChangeText={setPassword}
+        error={fieldErrors.password}
+        rightAccessory={
+          <TouchableOpacity
+            onPress={() => setShowPassword(!showPassword)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityRole="button"
+            accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+          >
+            {showPassword ? (
+              <EyeOff size={18} color={colors.textMuted} />
+            ) : (
+              <Eye size={18} color={colors.textMuted} />
+            )}
           </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        }
+      />
+
+      <Input
+        label="Confirm Password"
+        placeholder="Re-type password"
+        secureTextEntry={!showConfirmPassword}
+        value={passwordConfirmation}
+        onChangeText={setPasswordConfirmation}
+        error={fieldErrors.password_confirmation}
+        rightAccessory={
+          <TouchableOpacity
+            onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityRole="button"
+            accessibilityLabel={showConfirmPassword ? 'Hide password' : 'Show password'}
+          >
+            {showConfirmPassword ? (
+              <EyeOff size={18} color={colors.textMuted} />
+            ) : (
+              <Eye size={18} color={colors.textMuted} />
+            )}
+          </TouchableOpacity>
+        }
+      />
+
+      <SearchableDropdown
+        label="Primary Currency"
+        value={currency}
+        options={CURRENCY_OPTIONS}
+        onChange={setCurrency}
+        modalTitle="Select currency"
+        searchPlaceholder="Search currency..."
+        groupOrder={CURRENCY_REGION_ORDER}
+        containerStyle={styles.currencyField}
+      />
+
+      <SearchableDropdown
+        label="Timezone"
+        value={timezone}
+        options={TIMEZONE_OPTIONS}
+        onChange={setTimezone}
+        modalTitle="Select timezone"
+        searchPlaceholder="Search city or region..."
+        containerStyle={styles.currencyField}
+      />
+
+      <Button
+        title="Create Account"
+        onPress={handleRegister}
+        loading={registerMutation.isPending}
+        style={styles.submitButton}
+      />
+
+      <View style={styles.loginRow}>
+        <Text style={[styles.loginPrompt, { color: colors.textSecondary }]}>
+          Already have an account?{' '}
+        </Text>
+        <TouchableOpacity onPress={() => router.push('/(auth)/login')}>
+          <Text style={[styles.loginLinkText, { color: colors.primary }]}>Sign in</Text>
+        </TouchableOpacity>
+      </View>
+    </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  keyboardContainer: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: spacing.xl,
-    alignSelf: 'flex-start',
-  },
-  backText: {
-    ...typography.body.xs,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  pageTitle: {
-    ...typography.display.lg,
-    marginBottom: 6,
-  },
-  pageSubtitle: {
-    ...typography.body.sm,
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: spacing.xl,
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderWidth: borderWidth.hairline,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 16,
-  },
-  errorBannerText: {
-    flex: 1,
-    ...typography.body.xs,
-    fontSize: 12,
-    fontWeight: '600',
-  },
   currencyField: {
     marginBottom: spacing.sm,
   },

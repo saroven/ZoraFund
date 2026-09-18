@@ -1,29 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ActivityIndicator,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CheckCircle2, AlertCircle, ArrowLeft, ChevronRight, RefreshCw } from 'lucide-react-native';
+import { ChevronRight, RefreshCw } from 'lucide-react-native';
 import { useAuthStore } from '../../src/store/authStore';
 import { useVerifyEmail, useResendVerification } from '../../src/api/hooks/useAuth';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
-import { spacing, borderWidth } from '../../src/theme/tokens';
+import { AuthLayout } from '../../src/components/auth/AuthLayout';
+import { AuthBanner } from '../../src/components/auth/AuthBanner';
 import { OtpInput } from '../../src/components/ui/OtpInput';
 import { Button } from '../../src/components/ui/Button';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 
 export default function VerifyEmailScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const params = useLocalSearchParams<{ email?: string }>();
   const storeUser = useAuthStore((state) => state.user);
@@ -122,181 +112,83 @@ export default function VerifyEmailScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
+    <AuthLayout
+      title="Verify your email"
+      subtitle={
+        <>
+          We sent a 6-digit code to{'\n'}
+          <Text style={[styles.emailHighlight, { color: colors.textPrimary }]}>{targetEmail}</Text>
+        </>
+      }
+      backLabel="Back to sign in"
+      onBack={() => router.back()}
+      centered
     >
-      <ScrollView
-        contentContainerStyle={[
-          styles.scrollContainer,
-          {
-            paddingTop: Math.max(insets.top + 16, 28),
-            paddingBottom: Math.max(insets.bottom + 20, 36),
-          },
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => router.back()}
-          accessibilityLabel="Back to sign in"
-          accessibilityRole="button"
-        >
-          <ArrowLeft size={18} color={colors.textSecondary} />
-          <Text style={[styles.backButtonText, { color: colors.textSecondary }]}>Back to sign in</Text>
-        </TouchableOpacity>
+      {errorMessage ? <AuthBanner tone="error" message={errorMessage} /> : null}
+      {successMessage ? <AuthBanner tone="success" message={successMessage} /> : null}
 
-        <View style={styles.headerContainer}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>Verify your email</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            We sent a 6-digit code to{'\n'}
-            <Text style={[styles.emailHighlight, { color: colors.textPrimary }]}>{targetEmail}</Text>
-          </Text>
-        </View>
+      <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+        6-Digit Verification Code
+      </Text>
+      <OtpInput
+        value={code}
+        onChange={(next) => {
+          setCode(next);
+          setErrorMessage('');
+          setSuccessMessage('');
+        }}
+        onComplete={(fullCode) => handleVerify(fullCode)}
+        error={Boolean(errorMessage)}
+        disabled={verifyMutation.isPending}
+        autoFocus
+      />
 
-        {errorMessage ? (
-          <View style={[styles.errorBox, { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` }]}>
-            <AlertCircle size={16} color={colors.danger} style={{ marginTop: 2 }} />
-            <Text style={[styles.errorText, { color: colors.danger }]}>{errorMessage}</Text>
-          </View>
-        ) : null}
+      <Button
+        title="Verify & Continue"
+        onPress={() => handleVerify()}
+        loading={verifyMutation.isPending}
+        style={styles.submitButton}
+      />
 
-        {successMessage ? (
-          <View style={[styles.successBox, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}40` }]}>
-            <CheckCircle2 size={16} color={colors.primary} style={{ marginTop: 2 }} />
-            <Text style={[styles.successText, { color: colors.primary }]}>{successMessage}</Text>
-          </View>
-        ) : null}
-
-        <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-          6-Digit Verification Code
+      <View style={styles.resendRow}>
+        <Text style={[styles.resendLabel, { color: colors.textSecondary }]}>
+          Didn&apos;t receive the code?{' '}
         </Text>
-        <OtpInput
-          value={code}
-          onChange={(next) => {
-            setCode(next);
-            setErrorMessage('');
-            setSuccessMessage('');
-          }}
-          onComplete={(fullCode) => handleVerify(fullCode)}
-          error={Boolean(errorMessage)}
-          disabled={verifyMutation.isPending}
-          autoFocus
-        />
-
-        <Button
-          title="Verify & Continue"
-          onPress={() => handleVerify()}
-          loading={verifyMutation.isPending}
-          style={styles.submitButton}
-        />
-
-        <View style={styles.resendRow}>
-          <Text style={[styles.resendLabel, { color: colors.textSecondary }]}>
-            Didn&apos;t receive the code?{' '}
-          </Text>
-          <TouchableOpacity
-            onPress={handleResend}
-            disabled={resendCooldown > 0 || resendMutation.isPending}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+        <TouchableOpacity
+          onPress={handleResend}
+          disabled={resendCooldown > 0 || resendMutation.isPending}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+        >
+          {resendMutation.isPending ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : (
+            <RefreshCw size={12} color={resendCooldown > 0 ? colors.textMuted : colors.primary} />
+          )}
+          <Text
+            style={[
+              styles.resendLink,
+              { color: colors.primary },
+              resendCooldown > 0 && { color: colors.textMuted },
+            ]}
           >
-            {resendMutation.isPending ? (
-              <ActivityIndicator size="small" color={colors.primary} />
-            ) : (
-              <RefreshCw size={12} color={resendCooldown > 0 ? colors.textMuted : colors.primary} />
-            )}
-            <Text
-              style={[
-                styles.resendLink,
-                { color: colors.primary },
-                resendCooldown > 0 && { color: colors.textMuted },
-              ]}
-            >
-              {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        <TouchableOpacity onPress={handleCheckStatus} style={styles.checkStatusButton}>
-          <Text style={[styles.checkStatusText, { color: colors.textSecondary }]}>
-            Clicked the link in your email? Check status
+            {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
           </Text>
-          <ChevronRight size={14} color={colors.textSecondary} />
         </TouchableOpacity>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </View>
+
+      <TouchableOpacity onPress={handleCheckStatus} style={styles.checkStatusButton}>
+        <Text style={[styles.checkStatusText, { color: colors.textSecondary }]}>
+          Clicked the link in your email? Check status
+        </Text>
+        <ChevronRight size={14} color={colors.textSecondary} />
+      </TouchableOpacity>
+    </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollContainer: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    justifyContent: 'center',
-    maxWidth: 440,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: spacing.xl,
-    alignSelf: 'flex-start',
-  },
-  backButtonText: {
-    ...typography.body.xs,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  headerContainer: {
-    alignItems: 'center',
-    marginBottom: spacing.xl,
-  },
-  title: {
-    ...typography.display.lg,
-    textAlign: 'center',
-  },
-  subtitle: {
-    ...typography.body.sm,
-    fontSize: 13,
-    textAlign: 'center',
-    marginTop: 6,
-    lineHeight: 19,
-  },
   emailHighlight: {
     fontWeight: '600',
-  },
-  errorBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    borderWidth: borderWidth.hairline,
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
-  },
-  errorText: {
-    flex: 1,
-    ...typography.body.xs,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  successBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    borderWidth: borderWidth.hairline,
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
-  },
-  successText: {
-    flex: 1,
-    ...typography.body.xs,
-    fontSize: 12,
-    lineHeight: 18,
   },
   inputLabel: {
     ...typography.body.xs,

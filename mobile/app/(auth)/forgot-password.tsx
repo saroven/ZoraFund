@@ -1,29 +1,20 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-} from 'react-native';
+import { View, Text, TouchableOpacity, Platform, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, AlertCircle, Eye, EyeOff } from 'lucide-react-native';
+import { Eye, EyeOff } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { OtpInput } from '../../src/components/ui/OtpInput';
+import { AuthLayout } from '../../src/components/auth/AuthLayout';
+import { AuthBanner } from '../../src/components/auth/AuthBanner';
 import { useForgotPassword, useResetPassword } from '../../src/api/hooks/useAuth';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
-import { spacing, borderWidth } from '../../src/theme/tokens';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
 
   const [step, setStep] = useState<'request' | 'reset'>('request');
@@ -130,206 +121,127 @@ export default function ForgotPasswordScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 24}
-      style={[styles.keyboardContainer, { backgroundColor: colors.background }]}
+    <AuthLayout
+      title={step === 'request' ? 'Reset password' : 'Enter 6-digit code'}
+      subtitle={
+        step === 'request'
+          ? "We'll email you a one-time code to reset your password."
+          : `We sent a code to ${email}. Enter it below with your new password.`
+      }
+      backLabel={step === 'reset' ? 'Back to request' : 'Back to sign in'}
+      onBack={() => (step === 'reset' ? setStep('request') : router.back())}
     >
-      <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          {
-            paddingTop: Math.max(insets.top + 16, 28),
-            paddingBottom: Math.max(insets.bottom + 20, 40),
-          },
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => (step === 'reset' ? setStep('request') : router.back())}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          accessibilityRole="button"
-          accessibilityLabel={step === 'reset' ? 'Back to request' : 'Back to sign in'}
-        >
-          <ArrowLeft size={18} color={colors.textSecondary} />
-          <Text style={[styles.backText, { color: colors.textSecondary }]}>
-            {step === 'reset' ? 'Back to request' : 'Back to sign in'}
+      {generalError ? <AuthBanner tone="error" message={generalError} /> : null}
+
+      {step === 'request' ? (
+        <>
+          <Input
+            label="Account Email"
+            placeholder="you@example.com"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            value={email}
+            onChangeText={setEmail}
+            error={fieldErrors.email}
+          />
+
+          <Button
+            title="Send Verification Code"
+            onPress={handleRequestOtp}
+            loading={forgotMutation.isPending}
+            style={styles.submitButton}
+          />
+        </>
+      ) : (
+        <>
+          <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
+            6-Digit Verification Code
           </Text>
-        </TouchableOpacity>
-
-        <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>
-          {step === 'request' ? 'Reset password' : 'Enter 6-digit code'}
-        </Text>
-        <Text style={[styles.pageSubtitle, { color: colors.textSecondary }]}>
-          {step === 'request'
-            ? "We'll email you a one-time code to reset your password."
-            : `We sent a code to ${email}. Enter it below with your new password.`}
-        </Text>
-
-        {generalError ? (
-          <View style={[styles.errorBanner, { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` }]}>
-            <AlertCircle size={15} color={colors.danger} />
-            <Text style={[styles.errorBannerText, { color: colors.danger }]}>{generalError}</Text>
-          </View>
-        ) : null}
-
-        {step === 'request' ? (
-          <>
-            <Input
-              label="Account Email"
-              placeholder="you@example.com"
-              autoCapitalize="none"
-              keyboardType="email-address"
-              value={email}
-              onChangeText={setEmail}
-              error={fieldErrors.email}
-            />
-
-            <Button
-              title="Send Verification Code"
-              onPress={handleRequestOtp}
-              loading={forgotMutation.isPending}
-              style={styles.submitButton}
-            />
-          </>
-        ) : (
-          <>
-            <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-              6-Digit Verification Code
+          <OtpInput
+            value={code}
+            onChange={(next) => {
+              setCode(next);
+              if (fieldErrors.code) {
+                setFieldErrors((prev) => ({ ...prev, code: '' }));
+              }
+            }}
+            error={Boolean(fieldErrors.code)}
+            autoFocus
+          />
+          {fieldErrors.code ? (
+            <Text style={[styles.errorText, { color: colors.danger }]} accessibilityLiveRegion="polite">
+              {fieldErrors.code}
             </Text>
-            <OtpInput
-              value={code}
-              onChange={(next) => {
-                setCode(next);
-                if (fieldErrors.code) {
-                  setFieldErrors((prev) => ({ ...prev, code: '' }));
-                }
-              }}
-              error={Boolean(fieldErrors.code)}
-              autoFocus
-            />
-            {fieldErrors.code ? (
-              <Text style={[styles.errorText, { color: colors.danger }]} accessibilityLiveRegion="polite">
-                {fieldErrors.code}
-              </Text>
-            ) : null}
+          ) : null}
 
-            <Input
-              label="New Password"
-              placeholder="Minimum 8 characters"
-              secureTextEntry={!showPassword}
-              value={password}
-              onChangeText={setPassword}
-              error={fieldErrors.password}
-              rightAccessory={
-                <TouchableOpacity
-                  onPress={() => setShowPassword(!showPassword)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  accessibilityRole="button"
-                  accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? (
-                    <EyeOff size={18} color={colors.textMuted} />
-                  ) : (
-                    <Eye size={18} color={colors.textMuted} />
-                  )}
-                </TouchableOpacity>
-              }
-            />
+          <Input
+            label="New Password"
+            placeholder="Minimum 8 characters"
+            secureTextEntry={!showPassword}
+            value={password}
+            onChangeText={setPassword}
+            error={fieldErrors.password}
+            rightAccessory={
+              <TouchableOpacity
+                onPress={() => setShowPassword(!showPassword)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? (
+                  <EyeOff size={18} color={colors.textMuted} />
+                ) : (
+                  <Eye size={18} color={colors.textMuted} />
+                )}
+              </TouchableOpacity>
+            }
+          />
 
-            <Input
-              label="Confirm New Password"
-              placeholder="Re-type new password"
-              secureTextEntry={!showConfirmPassword}
-              value={passwordConfirmation}
-              onChangeText={setPasswordConfirmation}
-              error={fieldErrors.password_confirmation}
-              rightAccessory={
-                <TouchableOpacity
-                  onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  accessibilityRole="button"
-                  accessibilityLabel={showConfirmPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff size={18} color={colors.textMuted} />
-                  ) : (
-                    <Eye size={18} color={colors.textMuted} />
-                  )}
-                </TouchableOpacity>
-              }
-            />
+          <Input
+            label="Confirm New Password"
+            placeholder="Re-type new password"
+            secureTextEntry={!showConfirmPassword}
+            value={passwordConfirmation}
+            onChangeText={setPasswordConfirmation}
+            error={fieldErrors.password_confirmation}
+            rightAccessory={
+              <TouchableOpacity
+                onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel={showConfirmPassword ? 'Hide password' : 'Show password'}
+              >
+                {showConfirmPassword ? (
+                  <EyeOff size={18} color={colors.textMuted} />
+                ) : (
+                  <Eye size={18} color={colors.textMuted} />
+                )}
+              </TouchableOpacity>
+            }
+          />
 
-            <Button
-              title="Update Password & Sign In"
-              onPress={handleResetPassword}
-              loading={resetMutation.isPending}
-              style={styles.submitButton}
-            />
-          </>
-        )}
+          <Button
+            title="Update Password & Sign In"
+            onPress={handleResetPassword}
+            loading={resetMutation.isPending}
+            style={styles.submitButton}
+          />
+        </>
+      )}
 
-        <View style={styles.loginRow}>
-          <Text style={[styles.loginPrompt, { color: colors.textSecondary }]}>
-            Remembered your password?{' '}
-          </Text>
-          <TouchableOpacity onPress={() => router.replace('/(auth)/login')}>
-            <Text style={[styles.loginLinkText, { color: colors.primary }]}>Sign in</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <View style={styles.loginRow}>
+        <Text style={[styles.loginPrompt, { color: colors.textSecondary }]}>
+          Remembered your password?{' '}
+        </Text>
+        <TouchableOpacity onPress={() => router.replace('/(auth)/login')}>
+          <Text style={[styles.loginLinkText, { color: colors.primary }]}>Sign in</Text>
+        </TouchableOpacity>
+      </View>
+    </AuthLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  keyboardContainer: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: spacing.xl,
-    alignSelf: 'flex-start',
-  },
-  backText: {
-    ...typography.body.xs,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  pageTitle: {
-    ...typography.display.lg,
-    marginBottom: 6,
-  },
-  pageSubtitle: {
-    ...typography.body.sm,
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: spacing.xl,
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderWidth: borderWidth.hairline,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 16,
-  },
-  errorBannerText: {
-    flex: 1,
-    ...typography.body.xs,
-    fontSize: 12,
-    fontWeight: '600',
-  },
   inputLabel: {
     ...typography.body.xs,
     fontSize: 12,
