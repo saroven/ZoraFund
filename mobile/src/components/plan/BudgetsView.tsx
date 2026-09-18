@@ -28,7 +28,7 @@ export function BudgetsView({ hideHeader = true }: { hideHeader?: boolean } = {}
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { currency } = useCurrency();
+  const { currency, format } = useCurrency();
 
   const now = new Date();
   const currentMonth = now.getMonth() + 1;
@@ -234,10 +234,10 @@ export function BudgetsView({ hideHeader = true }: { hideHeader?: boolean } = {}
                   accessibilityRole="button"
                   accessibilityLabel={`${item.category_name || 'Category'} budget: ${
                     hasBudget
-                      ? `${spent} of ${limit}, ${isOver ? 'over budget' : `${remaining} remaining`}`
+                      ? `${format(spent)} of ${format(limit)}, ${isOver ? 'over budget' : `${format(remaining)} remaining`}`
                       : isUnbudgeted
-                      ? `Unbudgeted, ${spent} spent`
-                      : `$0 budget, ${spent} spent`
+                      ? `Unbudgeted, ${format(spent)} spent`
+                      : `${format(0)} budget, ${format(spent)} spent`
                   }`}
                   accessibilityHint="Tap to view budget details and breakdown"
                 >
@@ -275,7 +275,7 @@ export function BudgetsView({ hideHeader = true }: { hideHeader?: boolean } = {}
                           tone={spent > 0 ? 'expense' : 'neutral'}
                         />
                         <Text style={[styles.limitText, { color: colors.textMuted }]}>
-                          {' ($0 limit)'}
+                          {` (${format(0)} limit)`}
                         </Text>
                       </View>
                     ) : (
@@ -333,7 +333,7 @@ export function BudgetsView({ hideHeader = true }: { hideHeader?: boolean } = {}
                   ) : isExplicitZero ? (
                     <>
                       <Text style={[styles.footerStatusText, { color: spent > 0 ? colors.danger : colors.textSecondary }]}>
-                        {spent > 0 ? 'Exceeded zero budget limit' : 'On track ($0 limit)'}
+                        {spent > 0 ? 'Exceeded zero budget limit' : `On track (${format(0)} limit)`}
                       </Text>
                       <Text style={[styles.footerActionText, { color: colors.textSecondary }]}>Edit →</Text>
                     </>

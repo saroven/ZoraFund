@@ -154,10 +154,10 @@ export default function TaxValuationReport() {
 
               <View style={styles.wealthBreakdownRow}>
                 <Text style={[styles.wealthSubText, { color: colors.textSecondary }]}>
-                  Assets: <Text style={{ color: colors.income, fontWeight: '600' }}>BDT {data?.total_assets.toLocaleString()}</Text>
+                  Assets: <MoneyText value={data?.total_assets ?? 0} currency="BDT" variant="sm" tone="neutral" />
                 </Text>
                 <Text style={[styles.wealthSubText, { color: colors.textSecondary }]}>
-                  Liabilities: <Text style={{ color: colors.expense, fontWeight: '600' }}>BDT {data?.total_liabilities.toLocaleString()}</Text>
+                  Liabilities: <MoneyText value={data?.total_liabilities ?? 0} currency="BDT" variant="sm" tone="neutral" />
                 </Text>
               </View>
             </View>

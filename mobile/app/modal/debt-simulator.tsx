@@ -45,7 +45,7 @@ export default function DebtSimulatorModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { currency } = useCurrency();
+  const { currency, symbol, format } = useCurrency();
 
   const [extraPayment, setExtraPayment] = useState<number>(100);
   const [selectedStrategy, setSelectedStrategy] = useState<'avalanche' | 'snowball'>('avalanche');
@@ -122,7 +122,7 @@ export default function DebtSimulatorModal() {
             </Text>
 
             <View style={styles.amountDisplayRow}>
-              <Text style={[styles.currencyPrefix, { color: colors.textMuted }]}>{currency}</Text>
+              <Text style={[styles.currencyPrefix, { color: colors.textMuted }]}>{symbol}</Text>
               <Text style={[styles.amountHeroText, { color: colors.textPrimary }]}>
                 {extraPayment.toLocaleString()}
               </Text>
@@ -148,7 +148,7 @@ export default function DebtSimulatorModal() {
                     { color: extraPayment === 0 ? colors.primary : colors.textSecondary },
                   ]}
                 >
-                  $0 (Min)
+                  {symbol}0 (Min)
                 </Text>
               </TouchableOpacity>
 
@@ -173,7 +173,7 @@ export default function DebtSimulatorModal() {
                         { color: isSelected ? colors.primary : colors.textPrimary },
                       ]}
                     >
-                      +${val}
+                      +{symbol}{val}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -351,7 +351,7 @@ export default function DebtSimulatorModal() {
                   <View style={styles.metricItem}>
                     <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Total Cost</Text>
                     <Text style={[styles.metricValue, { color: colors.textPrimary }]}>
-                      {currency} {Math.round(activeResult.total_paid ?? (activeStartingTotal + activeInterest)).toLocaleString()}
+                      {format(Math.round(activeResult.total_paid ?? (activeStartingTotal + activeInterest)))}
                     </Text>
                   </View>
                 </View>
@@ -396,7 +396,7 @@ export default function DebtSimulatorModal() {
                             <View style={{ alignItems: 'flex-end' }}>
                               <Text style={[styles.interestPaidLabel, { color: colors.textMuted }]}>Interest</Text>
                               <Text style={[styles.interestPaidValue, { color: colors.textSecondary }]}>
-                                {currency} {Math.round(item.interest_paid).toLocaleString()}
+                                {format(Math.round(item.interest_paid))}
                               </Text>
                             </View>
                           ) : null}

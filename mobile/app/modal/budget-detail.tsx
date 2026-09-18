@@ -42,7 +42,7 @@ export default function BudgetDetailModal() {
   const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { currency } = useCurrency();
+  const { currency, format } = useCurrency();
   const params = useLocalSearchParams<{
     id?: string;
     categoryId?: string;
@@ -305,8 +305,8 @@ export default function BudgetDetailModal() {
                   ]}
                 >
                   {isOver
-                    ? `Over budget by ${currency} ${overAmount.toFixed(2)}`
-                    : `${currency} ${remaining.toFixed(2)} remaining`}
+                    ? `Over budget by ${format(overAmount)}`
+                    : `${format(remaining)} remaining`}
                 </Text>
                 <Text style={[styles.percentageText, { color: colors.textMuted }]}>
                   {pct}% consumed
@@ -352,7 +352,7 @@ export default function BudgetDetailModal() {
                     { color: isOver ? colors.expense : colors.primary },
                   ]}
                 >
-                  {isOver ? '$0.00' : `${currency} ${safeDailySpend.toFixed(2)}`}
+                  {isOver ? format(0) : format(safeDailySpend)}
                 </Text>
               </View>
               <View style={[styles.gridDivider, { backgroundColor: colors.borderSubtle }]} />
@@ -364,7 +364,7 @@ export default function BudgetDetailModal() {
                     { color: projectedSpend > limit ? colors.expense : colors.textPrimary },
                   ]}
                 >
-                  {currency} {projectedSpend.toFixed(0)}
+                  {format(Math.round(projectedSpend))}
                 </Text>
               </View>
             </View>
@@ -416,7 +416,7 @@ export default function BudgetDetailModal() {
                       ]}
                       numberOfLines={1}
                     >
-                      {spendVal > 0 ? `${currency}${Math.round(spendVal)}` : '—'}
+                      {spendVal > 0 ? format(Math.round(spendVal)) : '—'}
                     </Text>
                   </View>
                 );
