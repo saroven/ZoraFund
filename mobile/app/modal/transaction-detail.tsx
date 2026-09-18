@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Alert,
   Image,
   ActivityIndicator,
   Modal,
@@ -93,7 +92,7 @@ export default function TransactionDetailModal() {
           onError: (err: unknown) => {
             const msg = getErrorMessage(err, 'Could not upload receipt image.');
             setReceiptError(msg);
-            Alert.alert('Upload Failed', msg);
+            useToastStore.getState().showToast({ type: 'error', title: 'Upload Failed', message: msg });
           },
         }
       );

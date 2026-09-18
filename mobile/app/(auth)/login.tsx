@@ -7,7 +7,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +14,7 @@ import { Shield, AlertCircle, Eye, EyeOff, ArrowRight, Zap, Lock } from 'lucide-
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useLogin } from '../../src/api/hooks/useAuth';
+import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
@@ -64,9 +64,11 @@ export default function LoginScreen() {
           }
           const msg = getErrorMessage(error, 'Invalid email or password.');
           setGeneralError(msg);
-          if (Platform.OS !== 'web') {
-            Alert.alert('Authentication Failed', msg);
-          }
+          useToastStore.getState().showToast({
+            type: 'error',
+            title: 'Authentication Failed',
+            message: msg,
+          });
         },
       }
     );

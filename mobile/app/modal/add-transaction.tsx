@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
-  Alert,
   Switch,
   Image,
   ActivityIndicator,
@@ -219,14 +218,14 @@ export default function AddTransactionModal() {
     const parsedAmount = parseValidatedAmount(amount);
 
     if (accounts.length === 0) {
-      Alert.alert(
-        'No Account Found',
-        'You need to create at least one account (e.g. Bank, Cash, or Wallet) before recording transactions.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Create Account Now', onPress: () => router.push('/modal/account-form') },
-        ]
-      );
+      useToastStore.getState().showConfirm({
+        title: 'No Account Found',
+        message:
+          'You need to create at least one account (e.g. Bank, Cash, or Wallet) before recording transactions.',
+        confirmText: 'Create Account Now',
+        cancelText: 'Cancel',
+        onConfirm: () => router.push('/modal/account-form'),
+      });
       return;
     }
 

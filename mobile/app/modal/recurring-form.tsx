@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   View, Text, ScrollView, StyleSheet,
-  TouchableOpacity, Alert, KeyboardAvoidingView, Platform, Switch,
+  TouchableOpacity, KeyboardAvoidingView, Platform, Switch,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useNetworkStore } from "../../src/store/networkStore";
@@ -158,44 +158,47 @@ export default function RecurringFormModal() {
     subtitle: (cat.type || type).toUpperCase(),
   }));
 
+  const showValidationError = (message: string) =>
+    useToastStore.getState().showToast({ type: 'warning', title: 'Validation', message });
+
   const handleSubmit = () => {
     if (isPending) return;
-    if (!name.trim()) return Alert.alert("Validation", "Rule name is required.");
+    if (!name.trim()) return showValidationError("Rule name is required.");
     // Backend StoreRecurringTransactionRequest: amount min:0.01 — "0" must fail.
     const amountErr = validateAmountText(amount, { label: 'Amount' });
-    if (amountErr) return Alert.alert("Validation", amountErr);
-    if (!nextDueDate) return Alert.alert("Validation", "Next due date is required.");
+    if (amountErr) return showValidationError(amountErr);
+    if (!nextDueDate) return showValidationError("Next due date is required.");
     if (type === 'transfer' && !toAccountId) {
-      return Alert.alert("Validation", "Choose a destination account for transfers.");
+      return showValidationError("Choose a destination account for transfers.");
     }
     if (type === 'transfer' && toAccountId && toAccountId === (accountId || accounts[0]?.id)) {
-      return Alert.alert("Validation", "Destination account must differ from the source account.");
+      return showValidationError("Destination account must differ from the source account.");
     }
     const endErr = validateDateOrder(nextDueDate, endDate.trim(), 'End date');
-    if (endErr) return Alert.alert("Validation", `${endErr} (must be on or after the next due date).`);
+    if (endErr) return showValidationError(`${endErr} (must be on or after the next due date).`);
 
     // Mirror backend limits (Store/UpdateRecurringTransactionRequest) so users
     // get a clear message instead of a raw 422.
     if (reminderDays.trim() !== "") {
       const n = Number(reminderDays);
       if (!Number.isInteger(n) || n < 0 || n > 30) {
-        return Alert.alert("Validation", "Reminder days must be a whole number between 0 and 30.");
+        return showValidationError("Reminder days must be a whole number between 0 and 30.");
       }
     }
     if (billingDay.trim() !== "") {
       const n = Number(billingDay);
       if (!Number.isInteger(n) || n < 1 || n > 31) {
-        return Alert.alert("Validation", "Billing day must be a whole number between 1 and 31.");
+        return showValidationError("Billing day must be a whole number between 1 and 31.");
       }
     }
     if (totalCycles.trim() !== "") {
       const n = Number(totalCycles);
       if (!Number.isInteger(n) || n < 1) {
-        return Alert.alert("Validation", "Total cycles must be a whole number of 1 or more.");
+        return showValidationError("Total cycles must be a whole number of 1 or more.");
       }
     }
     if (!useGlobalChannels && channels.length === 0) {
-      return Alert.alert("Validation", "Pick at least one notify channel or follow the global rule.");
+      return showValidationError("Pick at least one notify channel or follow the global rule.");
     }
 
     const selectedAccId = accountId || accounts[0]?.id;
@@ -232,13 +235,23 @@ export default function RecurringFormModal() {
         { id, payload },
         {
           onSuccess: () => router.back(),
-          onError: (e: unknown) => Alert.alert("Error", getErrorMessage(e, "Failed to update recurring rule.")),
+          onError: (e: unknown) =>
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Error',
+              message: getErrorMessage(e, "Failed to update recurring rule."),
+            }),
         }
       );
     } else {
       createMutation.mutate(payload, {
         onSuccess: () => router.back(),
-        onError: (e: unknown) => Alert.alert("Error", getErrorMessage(e, "Failed to create recurring rule.")),
+        onError: (e: unknown) =>
+          useToastStore.getState().showToast({
+            type: 'error',
+            title: 'Error',
+            message: getErrorMessage(e, "Failed to create recurring rule."),
+          }),
       });
     }
   };

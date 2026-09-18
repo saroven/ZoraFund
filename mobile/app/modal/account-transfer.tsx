@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   Pressable,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
@@ -73,15 +72,18 @@ export default function AccountTransferModal() {
 
   const handleExecuteTransfer = () => {
     if (createTxMutation.isPending) return;
+    const showValidationError = (message: string) =>
+      useToastStore.getState().showToast({ type: 'warning', title: 'Validation Error', message });
+
     if (!fromAccountId || !toAccountId) {
-      return Alert.alert('Validation Error', 'Please select both source and destination accounts.');
+      return showValidationError('Please select both source and destination accounts.');
     }
     if (fromAccountId === toAccountId) {
-      return Alert.alert('Validation Error', 'Source and destination accounts must be distinct.');
+      return showValidationError('Source and destination accounts must be distinct.');
     }
     const amountErr = validateAmountText(amount, { label: 'Transfer amount' });
     if (amountErr || !isValidAmount) {
-      return Alert.alert('Validation Error', amountErr ?? 'Please enter a valid transfer amount.');
+      return showValidationError(amountErr ?? 'Please enter a valid transfer amount.');
     }
 
     const fromName = fromAccount?.name || 'Source Account';

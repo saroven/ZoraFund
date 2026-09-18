@@ -7,7 +7,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Alert,
   Modal,
   Pressable,
 } from 'react-native';
@@ -17,6 +16,7 @@ import { ArrowLeft, AlertCircle, Eye, EyeOff, Check, Shield, ChevronDown, X } fr
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useRegister } from '../../src/api/hooks/useAuth';
+import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
@@ -90,9 +90,11 @@ export default function RegisterScreen() {
           }
           const msg = getErrorMessage(error, 'Could not register account.');
           setGeneralError(msg);
-          if (Platform.OS !== 'web') {
-            Alert.alert('Registration Error', msg);
-          }
+          useToastStore.getState().showToast({
+            type: 'error',
+            title: 'Registration Error',
+            message: msg,
+          });
         },
       }
     );
