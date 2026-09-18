@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Shield, AlertCircle, Eye, EyeOff, ArrowRight, Zap, Lock } from 'lucide-react-native';
+import { AlertCircle, Eye, EyeOff, Zap } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { useLogin } from '../../src/api/hooks/useAuth';
@@ -18,6 +18,7 @@ import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
+import { radii, spacing, borderWidth } from '../../src/theme/tokens';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -90,173 +91,107 @@ export default function LoginScreen() {
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        {/* ── Brand Header ────────────────────────────────────────────── */}
-        <View style={styles.brandContainer}>
-          <View style={[styles.logoBadge, { backgroundColor: colors.primary }]}>
+        <View style={styles.brandRow}>
+          <View style={[styles.logoMark, { backgroundColor: colors.primary }]}>
             <Text style={[styles.logoLetter, { color: colors.white }]}>Z</Text>
           </View>
-          <View style={styles.brandMeta}>
-            <Text style={[styles.appName, { color: colors.textPrimary }]}>ZoraFund</Text>
-            <Text style={[styles.brandTagline, { color: colors.textSecondary }]}>
-              Wealth Management & Offline Ledger
-            </Text>
+          <Text style={[styles.wordmark, { color: colors.textPrimary }]}>ZoraFund</Text>
+        </View>
+
+        <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>Sign in</Text>
+        <Text style={[styles.pageSubtitle, { color: colors.textSecondary }]}>
+          Access your accounts, budgets, and net worth ledger.
+        </Text>
+
+        {generalError ? (
+          <View style={[styles.errorBanner, { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` }]}>
+            <AlertCircle size={15} color={colors.danger} />
+            <Text style={[styles.errorBannerText, { color: colors.danger }]}>{generalError}</Text>
           </View>
-        </View>
+        ) : null}
 
-        {/* ── Page Intro ─────────────────────────────────────────────── */}
-        <View style={styles.pageHeader}>
-          <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>Welcome back</Text>
-          <Text style={[styles.pageSubtitle, { color: colors.textSecondary }]}>
-            Sign in to access your portfolio, budgets, and accounts.
-          </Text>
-        </View>
+        <Input
+          label="Email Address"
+          placeholder="you@example.com"
+          autoCapitalize="none"
+          keyboardType="email-address"
+          autoComplete="email"
+          value={email}
+          onChangeText={setEmail}
+          error={fieldErrors.email}
+        />
 
-        {/* ── Form Card ──────────────────────────────────────────────── */}
-        <View
-          style={[
-            styles.formCard,
-            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
-          ]}
-        >
-          {/* Error Banner */}
-          {generalError ? (
-            <View
-              style={[
-                styles.errorBanner,
-                { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` },
-              ]}
+        <Input
+          label="Password"
+          placeholder="••••••••"
+          secureTextEntry={!showPassword}
+          autoComplete="password"
+          value={password}
+          onChangeText={setPassword}
+          error={fieldErrors.password}
+          rightAccessory={
+            <TouchableOpacity
+              onPress={() => setShowPassword(!showPassword)}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
             >
-              <AlertCircle size={15} color={colors.danger} />
-              <Text style={[styles.errorBannerText, { color: colors.danger }]}>{generalError}</Text>
-            </View>
-          ) : null}
+              {showPassword ? (
+                <EyeOff size={18} color={colors.textMuted} />
+              ) : (
+                <Eye size={18} color={colors.textMuted} />
+              )}
+            </TouchableOpacity>
+          }
+        />
 
-          {/* Email Field */}
-          <Input
-            label="Email Address"
-            placeholder="you@example.com"
-            autoCapitalize="none"
-            keyboardType="email-address"
-            autoComplete="email"
-            value={email}
-            onChangeText={setEmail}
-            error={fieldErrors.email}
-          />
-
-          {/* Password Field with Eye Toggle */}
-          <Input
-            label="Password"
-            placeholder="••••••••"
-            secureTextEntry={!showPassword}
-            autoComplete="password"
-            value={password}
-            onChangeText={setPassword}
-            error={fieldErrors.password}
-            rightAccessory={
-              <TouchableOpacity
-                onPress={() => setShowPassword(!showPassword)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                accessibilityRole="button"
-                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? (
-                  <EyeOff size={18} color={colors.textMuted} />
-                ) : (
-                  <Eye size={18} color={colors.textMuted} />
-                )}
-              </TouchableOpacity>
-            }
-          />
-
-          {/* Forgot Password */}
-          <TouchableOpacity
-            style={styles.forgotButton}
-            onPress={() => router.push('/(auth)/forgot-password')}
-          >
-            <Text style={[styles.forgotText, { color: colors.primary }]}>Forgot password?</Text>
-          </TouchableOpacity>
-
-          {/* Submit Button */}
-          <Button
-            title="Sign In"
-            onPress={handleLogin}
-            loading={loginMutation.isPending}
-            style={styles.submitButton}
-          />
-
-          {/* Quick Demo Fill Buttons (Dev Only) */}
-          {__DEV__ && (
-            <View style={styles.devSection}>
-              <TouchableOpacity
-                style={[
-                  styles.devFillBtn,
-                  { backgroundColor: `${colors.primary}10`, borderColor: `${colors.primary}30` },
-                ]}
-                onPress={() => {
-                  setEmail('demo@pwms.test');
-                  setPassword('password');
-                }}
-              >
-                <Zap size={12} color={colors.primary} />
-                <Text style={[styles.devFillText, { color: colors.primary }]}>
-                  Fill Demo (demo@pwms.test)
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[
-                  styles.devFillBtn,
-                  { backgroundColor: `${colors.textMuted}10`, borderColor: colors.borderSubtle },
-                ]}
-                onPress={() => {
-                  setEmail('test@example.com');
-                  setPassword('password');
-                }}
-              >
-                <Zap size={12} color={colors.textSecondary} />
-                <Text style={[styles.devFillText, { color: colors.textSecondary }]}>
-                  Fill Free (test@example.com)
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
-
-        {/* ── Register Switch ────────────────────────────────────────── */}
-        <View
-          style={[
-            styles.registerBox,
-            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
-          ]}
+        <TouchableOpacity
+          style={styles.forgotButton}
+          onPress={() => router.push('/(auth)/forgot-password')}
         >
-          <Text style={[styles.registerPrompt, { color: colors.textSecondary }]}>
-            Don't have an account?
-          </Text>
-          <TouchableOpacity
-            style={styles.registerLinkBtn}
-            onPress={() => router.push('/(auth)/register')}
-          >
-            <Text style={[styles.registerLinkText, { color: colors.primary }]}>Create account</Text>
-            <ArrowRight size={13} color={colors.primary} />
-          </TouchableOpacity>
-        </View>
+          <Text style={[styles.forgotText, { color: colors.primary }]}>Forgot password?</Text>
+        </TouchableOpacity>
 
-        {/* ── Trust Badges ───────────────────────────────────────────── */}
-        <View style={styles.trustBar}>
-          <View style={styles.trustItem}>
-            <Shield size={12} color={colors.textMuted} />
-            <Text style={[styles.trustText, { color: colors.textMuted }]}>256-bit encryption</Text>
+        <Button
+          title="Sign In"
+          onPress={handleLogin}
+          loading={loginMutation.isPending}
+          style={styles.submitButton}
+        />
+
+        {__DEV__ && (
+          <View style={styles.devSection}>
+            <TouchableOpacity
+              style={[styles.devFillBtn, { backgroundColor: `${colors.primary}10`, borderColor: `${colors.primary}30` }]}
+              onPress={() => {
+                setEmail('demo@pwms.test');
+                setPassword('password');
+              }}
+            >
+              <Zap size={12} color={colors.primary} />
+              <Text style={[styles.devFillText, { color: colors.primary }]}>Fill Demo (demo@pwms.test)</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.devFillBtn, { backgroundColor: `${colors.textMuted}10`, borderColor: colors.borderSubtle }]}
+              onPress={() => {
+                setEmail('test@example.com');
+                setPassword('password');
+              }}
+            >
+              <Zap size={12} color={colors.textSecondary} />
+              <Text style={[styles.devFillText, { color: colors.textSecondary }]}>Fill Free (test@example.com)</Text>
+            </TouchableOpacity>
           </View>
-          <View style={[styles.trustDivider, { backgroundColor: colors.borderSubtle }]} />
-          <View style={styles.trustItem}>
-            <Lock size={12} color={colors.textMuted} />
-            <Text style={[styles.trustText, { color: colors.textMuted }]}>Private ledger</Text>
-          </View>
-          <View style={[styles.trustDivider, { backgroundColor: colors.borderSubtle }]} />
-          <View style={styles.trustItem}>
-            <Zap size={12} color={colors.textMuted} />
-            <Text style={[styles.trustText, { color: colors.textMuted }]}>Offline engine</Text>
-          </View>
+        )}
+
+        <View style={styles.registerRow}>
+          <Text style={[styles.registerPrompt, { color: colors.textSecondary }]}>
+            Don&apos;t have an account?{' '}
+          </Text>
+          <TouchableOpacity onPress={() => router.push('/(auth)/register')}>
+            <Text style={[styles.registerLinkText, { color: colors.primary }]}>Create account</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -272,61 +207,44 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 24,
   },
-  brandContainer: {
+  brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    marginBottom: 28,
+    gap: spacing.sm,
+    marginBottom: spacing.xl + 4,
   },
-  logoBadge: {
-    width: 40,
-    height: 40,
+  logoMark: {
+    width: 30,
+    height: 30,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 8,
+    borderRadius: radii.sm,
   },
   logoLetter: {
-    fontSize: 20,
+    fontSize: 15,
     fontWeight: '800',
   },
-  brandMeta: {
-    justifyContent: 'center',
-  },
-  appName: {
-    fontSize: 20,
-    fontWeight: '700',
-    letterSpacing: -0.3,
-  },
-  brandTagline: {
-    fontSize: 11,
-    marginTop: 1,
-  },
-  pageHeader: {
-    marginBottom: 24,
+  wordmark: {
+    ...typography.body.bold,
+    fontSize: 15,
+    letterSpacing: -0.2,
   },
   pageTitle: {
-    ...typography.heading.lg,
-    fontSize: 26,
-    fontWeight: '700',
+    ...typography.heading.xl,
     marginBottom: 6,
   },
   pageSubtitle: {
     ...typography.body.sm,
     fontSize: 13,
     lineHeight: 19,
-  },
-  formCard: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 20,
-    marginBottom: 18,
+    marginBottom: spacing.xl,
   },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    borderWidth: 1,
-    borderRadius: 8,
+    borderWidth: borderWidth.hairline,
+    borderRadius: radii.sm,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 16,
@@ -339,8 +257,8 @@ const styles = StyleSheet.create({
   },
   forgotButton: {
     alignSelf: 'flex-end',
-    marginTop: 2,
-    marginBottom: 18,
+    marginTop: -4,
+    marginBottom: 20,
     paddingVertical: 4,
   },
   forgotText: {
@@ -362,56 +280,27 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 8,
     paddingHorizontal: 12,
-    borderRadius: 6,
-    borderWidth: 1,
+    borderRadius: radii.sm,
+    borderWidth: borderWidth.hairline,
   },
   devFillText: {
     ...typography.body.xs,
     fontSize: 11,
     fontWeight: '600',
   },
-  registerBox: {
+  registerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderRadius: 8,
-    paddingVertical: 14,
-    marginBottom: 24,
+    marginTop: 28,
   },
   registerPrompt: {
     ...typography.body.sm,
     fontSize: 13,
   },
-  registerLinkBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
   registerLinkText: {
     ...typography.body.sm,
     fontSize: 13,
     fontWeight: '700',
-  },
-  trustBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  trustItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  trustText: {
-    ...typography.body.xs,
-    fontSize: 11,
-  },
-  trustDivider: {
-    width: 3,
-    height: 3,
-    borderRadius: 1.5,
   },
 });
