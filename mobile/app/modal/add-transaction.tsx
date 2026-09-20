@@ -45,7 +45,7 @@ import { useEntitlements } from '../../src/hooks/useEntitlements';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
 import { useNetworkStore } from '../../src/store/networkStore';
 import { useToastStore } from '../../src/store/toastStore';
-import { OFFLINE_RECEIPT_KEY } from '../../src/api/batchSync';
+import { OFFLINE_RECEIPT_KEY } from '../../src/utils/transactionPayload';
 import type { Account, Transaction } from '../../src/api/client';
 import { AmountInput } from '../../src/components/ui/AmountInput';
 import { Input } from '../../src/components/ui/Input';

@@ -17,9 +17,12 @@ import { typography } from '../src/theme/typography';
 import { useTheme } from '../src/theme/useTheme';
 import { useThemeStore } from '../src/store/themeStore';
 import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
-import { useOfflineQueueStore } from '../src/store/offlineQueueStore';
 import { restoreQueryCache, setupQueryCachePersister, setQueryCacheOwner } from '../src/utils/queryPersister';
-import { initSyncWorker } from '../src/services/syncWorker';
+import { initDrizzle } from '../src/db/client';
+import { bootstrapSync } from '../src/sync/bootstrap';
+import { isBootstrapComplete } from '../src/sync/meta';
+import { startSyncEngine } from '../src/sync/engine';
+import { BootstrapScreen } from '../src/components/common/BootstrapScreen';
 
 setupAlertPolyfill();
 
@@ -60,13 +63,23 @@ function RootNavigation() {
   const lockApp = useSecurityStore((state) => state.lockApp);
   const [appReady, setAppReady] = useState(false);
   const [forceUpdateUrl, setForceUpdateUrl] = useState<string | null>(null);
+  const [dbReady, setDbReady] = useState(false);
+  const [bootstrapDone, setBootstrapDone] = useState(false);
 
   useEffect(() => {
     let mounted = true;
     const unsubNet = initializeNetworkListener();
     initializeSecurity();
-    // Queue hydration happens in the session-ownership effect below (after
-    // auth resolves) so another user's entries are never loaded pre-login.
+    // Drizzle must be open before any repo/hook touches it — including the
+    // auth store's logout path, which wipes DB tables.
+    initDrizzle()
+      .then(() => {
+        if (mounted) setDbReady(true);
+      })
+      .catch((e) => {
+        console.warn('Drizzle init failed:', e);
+        if (mounted) setDbReady(true); // let UI render an error state
+      });
     initializeAuth().then(() => {
       if (mounted) setAppReady(true);
     });
@@ -107,24 +120,45 @@ function RootNavigation() {
 
   const segKey = segments.join('/');
 
-  // Session ownership: persisted query cache + offline queue are per-user.
-  // Restore runs only after auth resolves so entries belonging to another
-  // user on this device are never hydrated into memory.
+  // Session ownership: persisted aggregate cache is per-user. Restore runs
+  // only after auth resolves so entries belonging to another user on this
+  // device are never hydrated into memory.
   const userId = (user as unknown as { id?: string } | null)?.id ?? null;
   useEffect(() => {
     if (isLoading) return;
     setQueryCacheOwner(userId);
-    const queue = useOfflineQueueStore.getState();
     if (userId) {
-      queue.setOwner(userId);
-      void queue.loadQueue(userId);
-      // In-memory client starts empty each launch; hydrate only this owner's
-      // entries (logout clears it via the registered session resetter).
       void restoreQueryCache(queryClient).catch(() => {});
-    } else {
-      queue.setOwner(null);
     }
   }, [isLoading, userId, queryClient]);
+
+  // Bootstrap gate: after auth + DB init, run the full-lifetime pull unless
+  // already complete for this user. Blocks entry into (tabs) until done.
+  useEffect(() => {
+    if (!appReady || isLoading || !dbReady) return;
+    if (!isAuthenticated || !userId) {
+      setBootstrapDone(true);
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        if (await isBootstrapComplete()) {
+          if (!cancelled) setBootstrapDone(true);
+          return;
+        }
+        await bootstrapSync(userId);
+        if (!cancelled) setBootstrapDone(true);
+      } catch (e) {
+        console.warn('Bootstrap failed:', e);
+        if (!cancelled) setBootstrapDone(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [appReady, isLoading, dbReady, isAuthenticated, userId]);
 
   useEffect(() => {
     if (!appReady || isLoading) return;
@@ -148,12 +182,16 @@ function RootNavigation() {
 
   const { colors, isDark } = useTheme();
 
-  if (!appReady || isLoading) {
+  if (!appReady || isLoading || !dbReady) {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
+  }
+
+  if (isAuthenticated && !bootstrapDone) {
+    return <BootstrapScreen />;
   }
 
   return (
@@ -197,7 +235,7 @@ export default function RootLayout() {
       queryClient.clear();
     });
     const unsubPersist = setupQueryCachePersister(queryClient);
-    const unsubSync = initSyncWorker(queryClient);
+    const unsubSync = startSyncEngine();
     return () => {
       unregisterResetter();
       unsubPersist();

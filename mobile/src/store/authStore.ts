@@ -4,8 +4,9 @@ import * as SecureStore from 'expo-secure-store';
 import { api, setAuthTokenProvider, setUnauthorizedHandler } from '../api/client';
 import type { components } from '../api/schema';
 import { useSecurityStore, setForcedLogoutHandler } from './securityStore';
-import { useOfflineQueueStore } from './offlineQueueStore';
 import { clearQueryCache } from '../utils/queryPersister';
+import { wipeDatabase } from '../db/client';
+import { clearAllReceipts } from '../services/receiptStore';
 import { runSessionResetters } from './sessionReset';
 import { extractUser } from '../utils/extractUser';
 
@@ -139,9 +140,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // Order matters: stop queued work first, then wipe persisted + in-memory
     // user state so a subsequent login can never observe it.
     try {
-      await useOfflineQueueStore.getState().clearQueue();
+      await wipeDatabase();
     } catch (e) {
-      console.warn('Failed to clear offline queue on logout:', e);
+      console.warn('Failed to wipe local DB on logout:', e);
+    }
+    try {
+      await clearAllReceipts();
+    } catch (e) {
+      console.warn('Failed to clear receipts on logout:', e);
     }
     try {
       await clearQueryCache();

@@ -584,6 +584,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/budgets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get budget details by budget ID
+         * @description Returns consumption pacing, historical trend, and recent contributing transactions for a specific budget.
+         */
+        get: operations["budgetsGetById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budgets/category/{categoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get budget details by category ID
+         * @description Returns consumption pacing, historical trend, and recent contributing transactions for a specific category.
+         */
+        get: operations["budgetsGetByCategory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/budgets/{budget}": {
         parameters: {
             query?: never;
@@ -786,6 +826,46 @@ export interface paths {
          * @description Sets up a recurring subscription or payment schedule.
          */
         post: operations["recurringCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Subscription audit and annual burn analysis
+         * @description Returns subscription audit metrics, monthly/annual burn, 90-day payments, and stale schedules.
+         */
+        get: operations["recurringAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring/audit/pause-stale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Batch pause all stale subscription schedules
+         * @description Automatically updates all active expense schedules flagged as stale to paused status.
+         */
+        post: operations["recurringPauseStale"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1723,16 +1803,19 @@ export interface components {
                 net?: number;
                 /**
                  * Format: double
+                 * @description BC alias of inflow.
                  * @example 85000
                  */
                 total_income?: number;
                 /**
                  * Format: double
+                 * @description BC alias of outflow.
                  * @example 32400
                  */
                 total_expenses?: number;
                 /**
                  * Format: double
+                 * @description BC alias of net.
                  * @example 52600
                  */
                 net_savings?: number;
@@ -2194,6 +2277,8 @@ export interface components {
             status?: "active" | "paused" | "completed" | "cancelled";
             /** @example false */
             auto_record?: boolean;
+            /** @description Notification channels override for reminders */
+            channels?: string[] | null;
             /** @example false */
             is_overdue?: boolean;
             /** @example false */
@@ -2269,6 +2354,81 @@ export interface components {
             /** @example true */
             success?: boolean;
             data?: components["schemas"]["RecurringResource"];
+        };
+        RecurringAuditResponse: {
+            /** @example true */
+            success?: boolean;
+            data?: {
+                /** @example 5 */
+                subscription_count?: number;
+                /**
+                 * Format: double
+                 * @example 12500
+                 */
+                monthly_burn?: number;
+                /**
+                 * Format: double
+                 * @example 150000
+                 */
+                annual_burn?: number;
+                /**
+                 * Format: double
+                 * @example 37500
+                 */
+                paid_last_90d?: number;
+                /** @example 1 */
+                stale_count?: number;
+                subscriptions?: {
+                    /** Format: uuid */
+                    id?: string;
+                    /** @example Fiber Internet */
+                    name?: string;
+                    /**
+                     * Format: double
+                     * @example 2000
+                     */
+                    amount?: number;
+                    /** @example monthly */
+                    frequency?: string;
+                    /**
+                     * Format: double
+                     * @example 2000
+                     */
+                    monthly_amount?: number;
+                    /**
+                     * Format: double
+                     * @example 24000
+                     */
+                    yearly_amount?: number;
+                    /** Format: date */
+                    next_due_date?: string | null;
+                    /** Format: date */
+                    last_paid_date?: string | null;
+                    /** @example 3 */
+                    settlements_90d?: number;
+                    /**
+                     * Format: double
+                     * @example 6000
+                     */
+                    paid_90d?: number;
+                    account_name?: string | null;
+                    category_name?: string | null;
+                    /** @example false */
+                    stale?: boolean;
+                    /** @example true */
+                    top_spend?: boolean;
+                }[];
+            };
+        };
+        PauseStaleSubscriptionsResponse: {
+            /** @example true */
+            success?: boolean;
+            /** @example Successfully paused 2 stale subscription(s). */
+            message?: string;
+            data?: {
+                /** @example 2 */
+                paused_count?: number;
+            };
         };
         DashboardResponse: {
             /** @example true */
@@ -3273,8 +3433,8 @@ export interface operations {
                 account_id?: string;
                 category_id?: string;
                 type?: "income" | "expense" | "transfer";
-                start_date?: string;
-                end_date?: string;
+                date_from?: string;
+                date_to?: string;
                 search?: string;
                 tag?: string;
             };
@@ -3555,6 +3715,54 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    budgetsGetById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Budget details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseApiResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    budgetsGetByCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Budget details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BaseApiResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     budgetsDelete: {
@@ -3965,6 +4173,48 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    recurringAudit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recurring audit breakdown */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringAuditResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    recurringPauseStale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stale schedules paused */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PauseStaleSubscriptionsResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     recurringGet: {

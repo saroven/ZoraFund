@@ -11,12 +11,17 @@ use App\Modules\Debt\Models\Debt;
 use App\Modules\Debt\Resources\V1\DebtResource;
 use App\Modules\Goal\Models\Goal;
 use App\Modules\Goal\Resources\V1\GoalResource;
+use App\Modules\Insight\Models\Insight;
+use App\Modules\Insight\Resources\V1\InsightResource;
+use App\Modules\Recurring\Models\RecurringTransaction;
+use App\Modules\Recurring\Resources\V1\RecurringResource;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Resources\V1\CategoryResource;
 use App\Modules\Transaction\Resources\V1\TransactionResource;
 use App\Modules\Transaction\Services\TransactionService;
 use Carbon\Carbon;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
 
 class SyncService
@@ -26,56 +31,67 @@ class SyncService
     ) {}
 
     /**
-     * Get delta updates across all financial entities since a given ISO timestamp.
+     * Delta sync across all user-owned entities. When $since is null/empty,
+     * returns the full lifetime (used for initial bootstrap on mobile).
      */
     public function getDelta(User $user, ?string $since): array
     {
+        $sinceDate = null;
         if ($since) {
             $cleaned = str_replace(' ', '+', $since);
             try {
                 $sinceDate = Carbon::parse($cleaned);
             } catch (\Throwable) {
-                $sinceDate = Carbon::now()->subMonths(3);
+                $sinceDate = null;
             }
-        } else {
-            $sinceDate = Carbon::now()->subMonths(3);
         }
 
-        // Accounts delta
-        $accounts = Account::withTrashed()
-            ->where('user_id', $user->id)
-            ->where('updated_at', '>=', $sinceDate)
-            ->get();
+        $applySince = fn ($query) => $sinceDate
+            ? $query->where('updated_at', '>=', $sinceDate)
+            : $query;
 
-        // Transactions delta
-        $transactions = Transaction::withTrashed()
-            ->where('user_id', $user->id)
-            ->where('updated_at', '>=', $sinceDate)
-            ->with(['account', 'toAccount', 'category'])
-            ->get();
+        $accounts = $applySince(
+            Account::withTrashed()->where('user_id', $user->id)
+        )->get();
 
-        // Categories delta
-        $categories = Category::where(function ($q) use ($user) {
-            $q->where('user_id', $user->id)->orWhere('is_system', true);
-        })
-            ->where('updated_at', '>=', $sinceDate)
-            ->get();
+        $transactions = $applySince(
+            Transaction::withTrashed()
+                ->where('user_id', $user->id)
+                ->with(['account', 'toAccount', 'category'])
+        )->get();
 
-        // Goals delta
-        $goals = Goal::withTrashed()
-            ->where('user_id', $user->id)
-            ->where('updated_at', '>=', $sinceDate)
-            ->get();
+        $categories = $applySince(
+            Category::where(function ($q) use ($user) {
+                $q->where('user_id', $user->id)->orWhere('is_system', true);
+            })
+        )->get();
 
-        // Debts delta
-        $debts = Debt::where('user_id', $user->id)
-            ->where('updated_at', '>=', $sinceDate)
-            ->get();
+        $goals = $applySince(
+            Goal::withTrashed()->where('user_id', $user->id)
+        )->get();
 
-        // Budgets delta
-        $budgets = Budget::where('user_id', $user->id)
-            ->where('updated_at', '>=', $sinceDate)
-            ->get();
+        $debts = $applySince(
+            Debt::withTrashed()->where('user_id', $user->id)
+        )->get();
+
+        $budgets = $applySince(
+            Budget::withTrashed()->where('user_id', $user->id)
+        )->get();
+
+        $recurring = $applySince(
+            RecurringTransaction::withTrashed()
+                ->where('user_id', $user->id)
+                ->with(['account', 'toAccount', 'category'])
+        )->get();
+
+        $insights = $applySince(
+            Insight::where('user_id', $user->id)
+        )->get();
+
+        $notifications = $applySince(
+            DatabaseNotification::where('notifiable_type', User::class)
+                ->where('notifiable_id', $user->id)
+        )->get();
 
         return [
             'synced_at' => now()->toIso8601String(),
@@ -97,52 +113,197 @@ class SyncService
                 'deleted_ids' => $goals->whereNotNull('deleted_at')->pluck('id')->values(),
             ],
             'debts' => [
-                'upserted' => DebtResource::collection($debts),
-                'deleted_ids' => [],
+                'upserted' => DebtResource::collection($debts->whereNull('deleted_at')),
+                'deleted_ids' => $debts->whereNotNull('deleted_at')->pluck('id')->values(),
             ],
             'budgets' => [
-                'upserted' => BudgetResource::collection($budgets),
+                'upserted' => BudgetResource::collection($budgets->whereNull('deleted_at')),
+                'deleted_ids' => $budgets->whereNotNull('deleted_at')->pluck('id')->values(),
+            ],
+            'recurring' => [
+                'upserted' => RecurringResource::collection($recurring->whereNull('deleted_at')),
+                'deleted_ids' => $recurring->whereNotNull('deleted_at')->pluck('id')->values(),
+            ],
+            'insights' => [
+                'upserted' => InsightResource::collection($insights),
+                'deleted_ids' => [],
+            ],
+            'notifications' => [
+                'upserted' => $notifications->map(fn ($n) => [
+                    'id' => $n->id,
+                    'type' => $n->type,
+                    'notifiable_type' => $n->notifiable_type,
+                    'notifiable_id' => $n->notifiable_id,
+                    'data' => $n->data,
+                    'read_at' => $n->read_at?->toIso8601String(),
+                    'created_at' => $n->created_at?->toIso8601String(),
+                    'updated_at' => $n->updated_at?->toIso8601String(),
+                    'deleted_at' => null,
+                ])->values(),
                 'deleted_ids' => [],
             ],
         ];
     }
 
     /**
-     * Batch process offline-created transactions.
+     * Batch apply mixed-entity mutations from the mobile outbox. Per-item
+     * result carries status ('success' | 'stale' | 'not_found' | 'validation_error').
+     * LWW: a mutation is 'stale' if the server row's updated_at is newer than
+     * the caller's client_updated_at.
+     */
+    public function batchApplyMutations(User $user, array $mutations): array
+    {
+        $results = [];
+
+        foreach ($mutations as $mutation) {
+            $results[] = $this->applyMutation($user, $mutation);
+        }
+
+        $user->increment('user_change_sequence');
+
+        return [
+            'synced_at' => now()->toIso8601String(),
+            'current_sequence' => (int) $user->fresh()->user_change_sequence,
+            'results' => $results,
+        ];
+    }
+
+    private function applyMutation(User $user, array $mutation): array
+    {
+        $clientId = $mutation['client_id'] ?? null;
+        $entity = $mutation['entity'] ?? null;
+        $action = $mutation['action'] ?? null;
+        $entityId = $mutation['entity_id'] ?? null;
+        $clientUpdatedAt = isset($mutation['client_updated_at'])
+            ? Carbon::parse($mutation['client_updated_at'])
+            : now();
+        $payload = $mutation['payload'] ?? [];
+
+        try {
+            return DB::transaction(function () use ($user, $clientId, $entity, $action, $entityId, $clientUpdatedAt, $payload) {
+                $modelClass = $this->modelFor($entity);
+                if ($modelClass === null) {
+                    return $this->result($clientId, 'validation_error', ['error' => "Unknown entity: {$entity}"]);
+                }
+
+                if ($action === 'create') {
+                    return $this->applyCreate($user, $modelClass, $entity, $clientId, $entityId, $payload);
+                }
+
+                $record = $modelClass::withTrashed()
+                    ->where('user_id', $user->id)
+                    ->find($entityId);
+
+                if ($record === null) {
+                    return $this->result($clientId, 'not_found', ['entity_id' => $entityId]);
+                }
+
+                if ($record->updated_at && $record->updated_at->gt($clientUpdatedAt)) {
+                    return $this->result($clientId, 'stale', [
+                        'entity_snapshot' => $this->snapshot($entity, $record),
+                    ]);
+                }
+
+                if ($action === 'update') {
+                    $record->fill($payload)->save();
+
+                    return $this->result($clientId, 'success', [
+                        'entity_snapshot' => $this->snapshot($entity, $record->fresh()),
+                    ]);
+                }
+
+                if ($action === 'delete') {
+                    $record->delete();
+
+                    return $this->result($clientId, 'success', [
+                        'entity_id' => $entityId,
+                        'deleted_at' => now()->toIso8601String(),
+                    ]);
+                }
+
+                return $this->result($clientId, 'validation_error', ['error' => "Unknown action: {$action}"]);
+            });
+        } catch (\Throwable $e) {
+            return $this->result($clientId, 'validation_error', ['error' => $e->getMessage()]);
+        }
+    }
+
+    private function applyCreate(User $user, string $modelClass, string $entity, ?string $clientId, ?string $entityId, array $payload): array
+    {
+        $existing = $modelClass::withTrashed()->find($entityId);
+        if ($existing !== null) {
+            return $this->result($clientId, 'success', [
+                'entity_snapshot' => $this->snapshot($entity, $existing),
+                'idempotent' => true,
+            ]);
+        }
+
+        $record = new $modelClass;
+        $record->id = $entityId;
+        $record->user_id = $user->id;
+        $record->fill($payload);
+        $record->save();
+
+        return $this->result($clientId, 'success', [
+            'entity_snapshot' => $this->snapshot($entity, $record->fresh()),
+        ]);
+    }
+
+    private function result(?string $clientId, string $status, array $extra = []): array
+    {
+        return array_merge([
+            'client_id' => $clientId,
+            'status' => $status,
+        ], $extra);
+    }
+
+    private function modelFor(?string $entity): ?string
+    {
+        return match ($entity) {
+            'account' => Account::class,
+            'transaction' => Transaction::class,
+            'category' => Category::class,
+            'budget' => Budget::class,
+            'goal' => Goal::class,
+            'debt' => Debt::class,
+            'recurring' => RecurringTransaction::class,
+            'insight' => Insight::class,
+            default => null,
+        };
+    }
+
+    private function snapshot(string $entity, $record): array
+    {
+        return match ($entity) {
+            'account' => (new AccountResource($record))->toArray(request()),
+            'transaction' => (new TransactionResource($record->load(['account', 'toAccount', 'category'])))->toArray(request()),
+            'category' => (new CategoryResource($record))->toArray(request()),
+            'budget' => (new BudgetResource($record))->toArray(request()),
+            'goal' => (new GoalResource($record))->toArray(request()),
+            'debt' => (new DebtResource($record))->toArray(request()),
+            'recurring' => (new RecurringResource($record->load(['account', 'toAccount', 'category'])))->toArray(request()),
+            'insight' => (new InsightResource($record))->toArray(request()),
+            default => [],
+        };
+    }
+
+    /**
+     * Kept for backwards-compat callers; delegates to batchApplyMutations
+     * by wrapping legacy transaction payloads.
+     *
+     * @deprecated Use batchApplyMutations with mutations[] schema.
      */
     public function batchUploadTransactions(User $user, array $transactionsData): array
     {
-        return DB::transaction(function () use ($user, $transactionsData) {
-            $created = [];
-            $results = [];
+        $mutations = array_map(fn ($tx) => [
+            'client_id' => $tx['client_tx_id'] ?? (string) \Illuminate\Support\Str::uuid(),
+            'entity' => 'transaction',
+            'action' => 'create',
+            'entity_id' => $tx['id'] ?? (string) \Illuminate\Support\Str::uuid(),
+            'client_updated_at' => now()->toIso8601String(),
+            'payload' => $tx,
+        ], $transactionsData);
 
-            foreach ($transactionsData as $txData) {
-                try {
-                    $tx = $this->transactionService->create($txData);
-                    $resource = new TransactionResource($tx->load(['account', 'toAccount', 'category']));
-                    $created[] = $resource;
-                    $results[] = [
-                        'client_tx_id' => $txData['client_tx_id'] ?? null,
-                        'status' => 'success',
-                    ];
-                } catch (\Throwable $e) {
-                    $results[] = [
-                        'client_tx_id' => $txData['client_tx_id'] ?? null,
-                        'status' => 'failed',
-                        'error' => $e->getMessage(),
-                    ];
-                }
-            }
-
-            $user->increment('user_change_sequence');
-
-            return [
-                'synced_at' => now()->toIso8601String(),
-                'current_sequence' => (int) $user->fresh()->user_change_sequence,
-                'processed_count' => count($created),
-                'results' => $results,
-                'transactions' => $created,
-            ];
-        });
+        return $this->batchApplyMutations($user, $mutations);
     }
 }

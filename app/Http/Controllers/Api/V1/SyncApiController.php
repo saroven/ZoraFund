@@ -14,7 +14,9 @@ class SyncApiController extends BaseApiController
     ) {}
 
     /**
-     * Delta sync: Return all records created, updated, or deleted since a timestamp.
+     * Delta sync: return every user-owned record created, updated, or deleted
+     * since the caller's cursor. Pass an empty `since` to bootstrap the
+     * caller's local store with the user's full lifetime of data.
      */
     public function delta(Request $request): JsonResponse
     {
@@ -25,25 +27,26 @@ class SyncApiController extends BaseApiController
     }
 
     /**
-     * Offline batch mutations: Atomically sync transactions recorded while offline.
+     * Apply a batch of mixed-entity mutations queued by an offline client.
+     * Per-mutation results carry status: success, stale, not_found, validation_error.
      */
     public function batch(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'transactions' => ['required', 'array', 'min:1', 'max:50'],
-            'transactions.*.account_id' => ['required', 'uuid'],
-            'transactions.*.to_account_id' => ['nullable', 'uuid'],
-            'transactions.*.category_id' => ['nullable', 'uuid'],
-            'transactions.*.type' => ['required', 'in:credit,debit,transfer'],
-            'transactions.*.amount' => ['required', 'numeric', 'min:0.01'],
-            'transactions.*.transaction_date' => ['required', 'date'],
-            'transactions.*.description' => ['nullable', 'string', 'max:500'],
-            'transactions.*.payee' => ['nullable', 'string', 'max:255'],
-            'transactions.*.reference' => ['nullable', 'string', 'max:255'],
+            'mutations' => ['required', 'array', 'min:1', 'max:100'],
+            'mutations.*.client_id' => ['required', 'uuid'],
+            'mutations.*.entity' => ['required', 'string', 'in:account,transaction,category,budget,goal,debt,recurring,insight'],
+            'mutations.*.action' => ['required', 'string', 'in:create,update,delete'],
+            'mutations.*.entity_id' => ['required', 'uuid'],
+            'mutations.*.client_updated_at' => ['required', 'date'],
+            'mutations.*.payload' => ['required', 'array'],
         ]);
 
-        $result = $this->syncService->batchUploadTransactions($request->user(), $validated['transactions']);
+        $result = $this->syncService->batchApplyMutations(
+            $request->user(),
+            $validated['mutations']
+        );
 
-        return $this->respondSuccess($result, 'Offline transactions synced successfully.');
+        return $this->respondSuccess($result, 'Batch mutations applied.');
     }
 }

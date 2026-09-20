@@ -8,33 +8,18 @@ const MAX_ENTRIES = 100;
 const MAX_ENTRY_BYTES = 400 * 1024;
 const FLUSH_DEBOUNCE_MS = 1000;
 
+// Drizzle SQLite is the source of truth for entity reads. This persister is
+// now scoped to server-computed aggregates that can't be reconstructed offline
+// (health scoring rules live server-side).
 const PERSISTENT_QUERY_KEYS = [
-  'dashboard',
-  'accounts',
-  'transactions',
-  'transaction-summary',
-  'transaction-tags',
-  'budgets',
-  'goals',
-  'debts',
-  'recurring',
-  'categories',
-  'insights',
+  'health-score',
+  'health-diagnostics',
   'notification-rules',
 ];
 
 const TTL_BY_DOMAIN: Record<string, number> = {
-  dashboard: 5 * 60 * 1000,
-  'transaction-summary': 5 * 60 * 1000,
-  accounts: 15 * 60 * 1000,
-  budgets: 15 * 60 * 1000,
-  transactions: 60 * 60 * 1000,
-  goals: 60 * 60 * 1000,
-  debts: 60 * 60 * 1000,
-  recurring: 60 * 60 * 1000,
-  insights: 60 * 60 * 1000,
-  categories: 24 * 60 * 60 * 1000,
-  'transaction-tags': 24 * 60 * 60 * 1000,
+  'health-score': 60 * 60 * 1000,
+  'health-diagnostics': 60 * 60 * 1000,
   'notification-rules': 24 * 60 * 60 * 1000,
 };
 
