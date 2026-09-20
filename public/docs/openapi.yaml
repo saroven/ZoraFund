@@ -55,6 +55,9 @@ tags:
     name: Notifications
     description: 'In-app alerts, push notifications, and user reminder rules.'
   -
+    name: Reports
+    description: 'Statement of financial position, tax valuation, and transaction exports.'
+  -
     name: 'Sync Engine'
     description: 'Offline delta synchronization and batch mutation ingestion.'
   -
@@ -329,15 +332,15 @@ paths:
     post:
       tags:
         - Authentication
-      summary: 'Resend verification email'
-      description: 'Dispatches a new email verification notification.'
+      summary: 'Resend email verification notification'
+      description: 'Dispatches a fresh 6-digit OTP code and verification link to user email.'
       operationId: authResendVerificationEmail
       security:
         -
           bearerAuth: []
       responses:
         200:
-          description: 'Verification email dispatched'
+          description: 'Verification notification dispatched'
           content:
             application/json:
               schema:
@@ -415,6 +418,58 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/auth/avatar:
+    post:
+      tags:
+        - Authentication
+      summary: 'Upload or replace profile photo'
+      description: 'Uploads a profile avatar image (JPEG, PNG, WebP up to 5MB) and returns the updated user profile with avatar_url.'
+      operationId: authUploadAvatar
+      security:
+        -
+          bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - avatar
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: 'Avatar image (JPEG, PNG, WebP, max 5MB)'
+      responses:
+        200:
+          description: 'Profile photo updated'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        422:
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      tags:
+        - Authentication
+      summary: 'Remove profile photo'
+      description: 'Deletes the stored avatar file and clears avatar_url on the user profile.'
+      operationId: authRemoveAvatar
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Profile photo removed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
         401:
           $ref: '#/components/responses/Unauthorized'
   /api/v1/accounts:
@@ -605,6 +660,47 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         404:
           $ref: '#/components/responses/NotFound'
+  '/api/v1/accounts/{account}/reconcile':
+    post:
+      tags:
+        - Accounts
+      summary: 'Reconcile account balance against a bank statement'
+      description: 'Adjusts the account balance to the verified actual balance and records an auditable reconciliation entry with an offsetting ledger transaction.'
+      operationId: accountsReconcile
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: account
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        -
+          $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReconcileAccountRequest'
+      responses:
+        200:
+          description: 'Account balance reconciled successfully'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountSingleResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/ValidationError'
   /api/v1/categories:
     get:
       tags:
@@ -1829,6 +1925,92 @@ paths:
                 $ref: '#/components/schemas/DashboardResponse'
         401:
           $ref: '#/components/responses/Unauthorized'
+  /api/v1/reports/financial-position:
+    get:
+      tags:
+        - Reports
+      summary: 'Get statement of financial position'
+      description: 'Returns net worth, total assets, total liabilities, asset breakdown by liquid/savings/credit, liability breakdown, and current monthly totals.'
+      operationId: reportsFinancialPosition
+      security:
+        -
+          bearerAuth: []
+      responses:
+        200:
+          description: 'Financial position snapshot'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/reports/tax-valuation:
+    get:
+      tags:
+        - Reports
+      summary: 'Get NBR IT-10B wealth statement data'
+      description: 'Returns gross income, total expenses, net savings, assets, liabilities, and net wealth for a Bangladesh fiscal year (YYYY-YYYY) or calendar year.'
+      operationId: reportsTaxValuation
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: tax_year
+          in: query
+          description: 'Fiscal year like 2024-2025 or calendar year like 2024'
+          schema:
+            type: string
+            example: 2024-2025
+      responses:
+        200:
+          description: 'Tax valuation payload'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseApiResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+  /api/v1/reports/export-transactions:
+    get:
+      tags:
+        - Reports
+      summary: 'Export transactions as CSV'
+      description: 'Streams a CSV export of the user transactions filtered by date range or tax year for mobile sharing and saving.'
+      operationId: reportsExportTransactions
+      security:
+        -
+          bearerAuth: []
+      parameters:
+        -
+          name: date_from
+          in: query
+          schema:
+            type: string
+            format: date
+        -
+          name: date_to
+          in: query
+          schema:
+            type: string
+            format: date
+        -
+          name: tax_year
+          in: query
+          description: 'Fiscal year like 2024-2025 or calendar year like 2024'
+          schema:
+            type: string
+            example: 2024-2025
+      responses:
+        200:
+          description: 'CSV export stream'
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        401:
+          $ref: '#/components/responses/Unauthorized'
   /api/v1/health-score:
     get:
       tags:
@@ -2623,6 +2805,10 @@ components:
         locale:
           type: string
           example: en
+        avatar_url:
+          type: string
+          format: uri
+          nullable: true
         is_suspended:
           type: boolean
           example: false
@@ -2824,6 +3010,28 @@ components:
           type: string
           format: date-time
           nullable: true
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+    ReconcileAccountRequest:
+      type: object
+      required:
+        - actual_balance
+      properties:
+        actual_balance:
+          type: number
+          format: double
+          example: 50000.0
+        reason:
+          type: string
+          nullable: true
+          example: 'Bank statement verification'
+        reconciliation_date:
+          type: string
+          format: date
+          nullable: true
+          example: '2026-09-20'
     AccountListResponse:
       type: object
       properties:
@@ -2887,6 +3095,10 @@ components:
           type: string
           format: date-time
           nullable: true
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
     StoreCategoryRequest:
       type: object
       required:
@@ -2931,6 +3143,22 @@ components:
         id:
           type: string
           format: uuid
+        account_id:
+          type: string
+          format: uuid
+          nullable: true
+        to_account_id:
+          type: string
+          format: uuid
+          nullable: true
+        category_id:
+          type: string
+          format: uuid
+          nullable: true
+        debt_id:
+          type: string
+          format: uuid
+          nullable: true
         type:
           type: string
           enum:
@@ -2973,6 +3201,10 @@ components:
           example:
             - food
             - home
+        metadata:
+          type: object
+          nullable: true
+          additionalProperties: true
         receipt_url:
           type:
             - string
@@ -3022,6 +3254,10 @@ components:
           format: date-time
           nullable: true
         updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        deleted_at:
           type: string
           format: date-time
           nullable: true
@@ -3293,6 +3529,10 @@ components:
         id:
           type: string
           format: uuid
+        linked_account_id:
+          type: string
+          format: uuid
+          nullable: true
         name:
           type: string
           example: 'City Bank Credit Card'
@@ -3301,6 +3541,10 @@ components:
           nullable: true
           example: credit_card
         lender:
+          type: string
+          nullable: true
+          example: 'City Bank'
+        lender_name:
           type: string
           nullable: true
           example: 'City Bank'
@@ -3373,6 +3617,10 @@ components:
           format: date-time
           nullable: true
         updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        deleted_at:
           type: string
           format: date-time
           nullable: true
@@ -3604,6 +3852,10 @@ components:
           type: string
           format: date-time
           nullable: true
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
     StoreGoalRequest:
       type: object
       required:
@@ -3695,6 +3947,18 @@ components:
         id:
           type: string
           format: uuid
+        account_id:
+          type: string
+          format: uuid
+          nullable: true
+        to_account_id:
+          type: string
+          format: uuid
+          nullable: true
+        category_id:
+          type: string
+          format: uuid
+          nullable: true
         name:
           type: string
           example: 'Fiber Internet'
@@ -3784,6 +4048,10 @@ components:
           format: date-time
           nullable: true
         updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        deleted_at:
           type: string
           format: date-time
           nullable: true
@@ -4345,6 +4613,8 @@ components:
               - client_id
               - entity
               - action
+              - entity_id
+              - client_updated_at
               - payload
             properties:
               client_id:
@@ -4354,17 +4624,28 @@ components:
               entity:
                 type: string
                 enum:
-                  - transaction
                   - account
+                  - transaction
                   - category
                   - budget
                   - goal
+                  - debt
+                  - recurring
+                  - insight
               action:
                 type: string
                 enum:
                   - create
                   - update
                   - delete
+              entity_id:
+                type: string
+                format: uuid
+                description: 'Client-authoritative UUID for the entity.'
+              client_updated_at:
+                type: string
+                format: date-time
+                description: 'Client timestamp for LWW conflict resolution.'
               payload:
                 type: object
                 description: 'Mutation data payload'

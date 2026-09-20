@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { AlertCircle, CheckCircle2 } from 'lucide-react-native';
 import { useTheme } from '../../theme/useTheme';

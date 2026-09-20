@@ -111,9 +111,11 @@ class LedgerServiceTest extends TestCase
         $goal->save();
 
         $depositTx = $this->ledgerService->recordGoalDeposit($account, $goal, 500.0);
-        $this->assertEquals(1500.0, $account->fresh()->balance);
+        // Virtual envelope allocation: physical balance is untouched.
+        $this->assertEquals(2000.0, (float) $account->fresh()->balance);
         $this->assertEquals('debit', $depositTx->type);
-        $this->assertEquals(500.0, $depositTx->amount);
-        $this->assertEquals(['goal_id' => $goal->id], $depositTx->metadata);
+        $this->assertEquals(500.0, (float) $depositTx->amount);
+        $this->assertEquals($goal->id, $depositTx->metadata['goal_id']);
+        $this->assertTrue((bool) ($depositTx->metadata['is_allocation'] ?? false));
     }
 }

@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import { View, ViewStyle, StyleProp, TouchableOpacity } from 'react-native';
 import { useTheme } from '../../theme/useTheme';
 

@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ShieldCheck, ShieldAlert, ChevronRight } from 'lucide-react-native';

@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -80,7 +79,10 @@ export default function TabsLayout() {
         tabBarStyle: [styles.tabBar, { height: TAB_HEIGHT + bottomInset }],
         tabBarShowLabel: false,
       }}
-      tabBar={(props) => {
+      tabBar={(props: {
+        state: { routes: { name: string }[]; index: number };
+        navigation: { navigate: (name: string) => void };
+      }) => {
         const currentRoute = props.state.routes[props.state.index]?.name;
 
         return (

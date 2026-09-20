@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { X, FileSpreadsheet, Scale, Download, ChevronRight } from 'lucide-react-native';

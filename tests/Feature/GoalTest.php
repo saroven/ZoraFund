@@ -94,8 +94,8 @@ class GoalTest extends TestCase
             'current_amount' => 6000,
             'status' => 'active',
         ]);
-        // Ledger-backed: account deducted + debit tx recorded.
-        $this->assertDatabaseHas('accounts', ['id' => $account->id, 'balance' => 48000]);
+        // Virtual envelope allocation: physical balance untouched + allocation tx recorded.
+        $this->assertDatabaseHas('accounts', ['id' => $account->id, 'balance' => 50000]);
         $this->assertDatabaseHas('transactions', [
             'user_id' => $this->user->id,
             'account_id' => $account->id,

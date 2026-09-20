@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React from 'react';
+import { useState } from 'react';
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, KeyboardAvoidingView, Platform,
@@ -128,27 +129,27 @@ export default function EditProfileModal() {
         },
         ...(avatarUrl
           ? [
-              {
-                text: "Remove Photo",
-                style: "destructive" as const,
-                onPress: () => {
-                  removeAvatarMutation.mutate(undefined, {
-                    onSuccess: () =>
-                      useToastStore.getState().showToast({
-                        type: "info",
-                        title: "Photo Removed",
-                        message: "Profile photo removed.",
-                      }),
-                    onError: (e: unknown) =>
-                      useToastStore.getState().showToast({
-                        type: "error",
-                        title: "Remove Failed",
-                        message: getErrorMessage(e, "Could not remove photo."),
-                      }),
-                  });
-                },
+            {
+              text: "Remove Photo",
+              style: "destructive" as const,
+              onPress: () => {
+                removeAvatarMutation.mutate(undefined, {
+                  onSuccess: () =>
+                    useToastStore.getState().showToast({
+                      type: "info",
+                      title: "Photo Removed",
+                      message: "Profile photo removed.",
+                    }),
+                  onError: (e: unknown) =>
+                    useToastStore.getState().showToast({
+                      type: "error",
+                      title: "Remove Failed",
+                      message: getErrorMessage(e, "Could not remove photo."),
+                    }),
+                });
               },
-            ]
+            },
+          ]
           : []),
         { text: "Cancel", style: "cancel" as const },
       ],
@@ -231,80 +232,80 @@ export default function EditProfileModal() {
           ]}
           keyboardShouldPersistTaps="handled"
         >
-        <TouchableOpacity
-          style={[styles.avatarPreview, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}40` }]}
-          onPress={handlePhotoPress}
-          disabled={photoBusy}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel="Change profile photo"
-        >
-          {avatarUrl ? (
-            <Image source={{ uri: avatarUrl }} style={styles.avatarImage} contentFit="cover" />
-          ) : (
-            <Text style={[styles.avatarInitials, { color: colors.primary }]}>{initials}</Text>
-          )}
-          <View style={[styles.avatarBadge, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
-            <Camera size={12} color={colors.textSecondary} />
-          </View>
-          {photoBusy && (
-            <View style={styles.avatarLoading}>
-              <ActivityIndicator size="small" color={colors.primary} />
+          <TouchableOpacity
+            style={[styles.avatarPreview, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}40` }]}
+            onPress={handlePhotoPress}
+            disabled={photoBusy}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Change profile photo"
+          >
+            {avatarUrl ? (
+              <Image source={{ uri: avatarUrl }} style={styles.avatarImage} contentFit="cover" />
+            ) : (
+              <Text style={[styles.avatarInitials, { color: colors.primary }]}>{initials}</Text>
+            )}
+            <View style={[styles.avatarBadge, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+              <Camera size={12} color={colors.textSecondary} />
             </View>
-          )}
-        </TouchableOpacity>
-        {formError ? (
-          <View style={[styles.errorBanner, { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` }]}>
-            <Text style={[styles.errorText, { color: colors.danger }]}>{formError}</Text>
+            {photoBusy && (
+              <View style={styles.avatarLoading}>
+                <ActivityIndicator size="small" color={colors.primary} />
+              </View>
+            )}
+          </TouchableOpacity>
+          {formError ? (
+            <View style={[styles.errorBanner, { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` }]}>
+              <Text style={[styles.errorText, { color: colors.danger }]}>{formError}</Text>
+            </View>
+          ) : null}
+          <Input
+            label="Full Name"
+            placeholder="Your name"
+            value={name}
+            onChangeText={(t) => { setName(t); setFormError(null); }}
+          />
+
+          <SearchableDropdown
+            label="Preferred Currency"
+            value={currency}
+            options={CURRENCY_OPTIONS}
+            onChange={setCurrency}
+            modalTitle="Select currency"
+            searchPlaceholder="Search currency..."
+            groupOrder={CURRENCY_REGION_ORDER}
+          />
+
+          <SearchableDropdown
+            label="Timezone"
+            value={timezone}
+            options={TIMEZONE_OPTIONS}
+            onChange={setTimezone}
+            modalTitle="Select timezone"
+            searchPlaceholder="Search city or region..."
+          />
+
+          <View style={[styles.readonlyField, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceElevated }]}>
+            <Text style={[styles.readonlyLabel, { color: colors.textMuted }]}>Email</Text>
+            <Text style={[styles.readonlyValue, { color: colors.textSecondary }]}>{user?.email}</Text>
           </View>
-        ) : null}
-        <Input
-          label="Full Name"
-          placeholder="Your name"
-          value={name}
-          onChangeText={(t) => { setName(t); setFormError(null); }}
-        />
 
-        <SearchableDropdown
-          label="Preferred Currency"
-          value={currency}
-          options={CURRENCY_OPTIONS}
-          onChange={setCurrency}
-          modalTitle="Select currency"
-          searchPlaceholder="Search currency..."
-          groupOrder={CURRENCY_REGION_ORDER}
-        />
+          <View style={[styles.readonlyField, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceElevated }]}>
+            <Text style={[styles.readonlyLabel, { color: colors.textMuted }]}>Plan</Text>
+            <Text style={[styles.readonlyValue, { color: colors.textSecondary }]}>
+              {user?.subscription?.plan ?? user?.subscription?.slug ?? user?.tier ?? "Free"}
+            </Text>
+          </View>
 
-        <SearchableDropdown
-          label="Timezone"
-          value={timezone}
-          options={TIMEZONE_OPTIONS}
-          onChange={setTimezone}
-          modalTitle="Select timezone"
-          searchPlaceholder="Search city or region..."
-        />
-
-        <View style={[styles.readonlyField, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceElevated }]}>
-          <Text style={[styles.readonlyLabel, { color: colors.textMuted }]}>Email</Text>
-          <Text style={[styles.readonlyValue, { color: colors.textSecondary }]}>{user?.email}</Text>
-        </View>
-
-        <View style={[styles.readonlyField, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceElevated }]}>
-          <Text style={[styles.readonlyLabel, { color: colors.textMuted }]}>Plan</Text>
-          <Text style={[styles.readonlyValue, { color: colors.textSecondary }]}>
-            {user?.subscription?.plan ?? user?.subscription?.slug ?? user?.tier ?? "Free"}
-          </Text>
-        </View>
-
-        <Button
-          title="Save Changes"
-          onPress={handleSubmit}
-          loading={updateMutation.isPending}
-          style={{ marginTop: 16 }}
-        />
-        <Button title="Cancel" variant="outline" onPress={() => router.back()} />
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <Button
+            title="Save Changes"
+            onPress={handleSubmit}
+            loading={updateMutation.isPending}
+            style={{ marginTop: 16 }}
+          />
+          <Button title="Cancel" variant="outline" onPress={() => router.back()} />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </ModalSheet>
   );
 }

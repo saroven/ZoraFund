@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { TrendingUp, BarChart2, PieChart } from 'lucide-react-native';
 import { NetWorthChart } from './NetWorthChart';

@@ -28,7 +28,8 @@ use Illuminate\Support\Str;
 class SyncService
 {
     public function __construct(
-        private TransactionService $transactionService
+        private TransactionService $transactionService,
+        private LedgerService $ledgerService
     ) {}
 
     /**
@@ -206,6 +207,17 @@ class SyncService
                 }
 
                 if ($action === 'update') {
+                    if ($entity === 'transaction') {
+                        // Keep ledger in sync: reverse old effect, apply new.
+                        $this->ledgerService->reverseTransaction($record);
+                        $record->fill($payload)->save();
+                        $this->ledgerService->applyTransaction($record->fresh());
+
+                        return $this->result($clientId, 'success', [
+                            'entity_snapshot' => $this->snapshot($entity, $record->fresh()),
+                        ]);
+                    }
+
                     $record->fill($payload)->save();
 
                     return $this->result($clientId, 'success', [
@@ -214,6 +226,9 @@ class SyncService
                 }
 
                 if ($action === 'delete') {
+                    if ($entity === 'transaction') {
+                        $this->ledgerService->reverseTransaction($record);
+                    }
                     $record->delete();
 
                     return $this->result($clientId, 'success', [
@@ -244,6 +259,10 @@ class SyncService
         $record->user_id = $user->id;
         $record->fill($payload);
         $record->save();
+
+        if ($entity === 'transaction') {
+            $this->ledgerService->applyTransaction($record->fresh());
+        }
 
         return $this->result($clientId, 'success', [
             'entity_snapshot' => $this->snapshot($entity, $record->fresh()),

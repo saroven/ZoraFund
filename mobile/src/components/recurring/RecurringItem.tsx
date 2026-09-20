@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ArrowDownLeft, ArrowUpRight, Repeat } from 'lucide-react-native';
 import type { Recurring } from '../../api/client';

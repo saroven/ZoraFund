@@ -1,4 +1,3 @@
-import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useSyncProgressStore } from '../../store/syncProgressStore';
 import { useTheme } from '../../theme/useTheme';

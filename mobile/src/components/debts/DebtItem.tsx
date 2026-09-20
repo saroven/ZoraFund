@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ArrowUpRight } from 'lucide-react-native';
 import type { Debt } from '../../api/client';
