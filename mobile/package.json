@@ -47,6 +47,7 @@
   "devDependencies": {
     "@babel/core": "^7.25.2",
     "@types/react": "~18.3.12",
+    "babel-plugin-inline-import": "^3.0.0",
     "drizzle-kit": "^0.28.1",
     "typescript": "^5.3.3",
     "vitest": "^5.0.1"
