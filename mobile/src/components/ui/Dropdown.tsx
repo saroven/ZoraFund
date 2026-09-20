@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { X, Wallet, Check, ChevronDown } from "lucide-react-native";
 import { Card } from "./Card";
-import { colors } from "../../theme/colors";
+import { useTheme } from "../../theme/useTheme";
 import { typography } from "../../theme/typography";
 
 export interface DropdownOption {
@@ -47,27 +47,52 @@ export function Dropdown({
   accentColor,
   icon,
 }: DropdownProps) {
+  const { colors } = useTheme();
   const [visible, setVisible] = useState(false);
   const accent = accentColor || colors.primary;
   const selected = options.find((o) => o.id === value);
 
   return (
     <>
-      <Text style={styles.label}>{label}</Text>
+      <Text
+        style={[
+          styles.label,
+          { color: colors.textSecondary },
+        ]}
+      >
+        {label}
+      </Text>
       <TouchableOpacity
-        style={styles.trigger}
+        style={[
+          styles.trigger,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.borderSubtle,
+          },
+        ]}
         onPress={() => setVisible(true)}
         activeOpacity={0.8}
       >
         <View style={styles.triggerLeft}>
-          <View style={[styles.iconBox, { backgroundColor: `${accent}20` }]}>
+          <View
+            style={[
+              styles.iconBox,
+              {
+                backgroundColor: `${accent}20`,
+                borderColor: colors.borderSubtle,
+              },
+            ]}
+          >
             {icon || <Wallet size={16} color={accent} />}
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.triggerTitle} numberOfLines={1}>
+            <Text
+              style={[styles.triggerTitle, { color: colors.textPrimary }]}
+              numberOfLines={1}
+            >
               {selected?.title || placeholder || 'Select'}
             </Text>
-            <Text style={styles.triggerSubtitle}>
+            <Text style={[styles.triggerSubtitle, { color: colors.textMuted }]}>
               {selected?.subtitle || 'Tap to select'}
             </Text>
           </View>
@@ -85,9 +110,24 @@ export function Dropdown({
           style={styles.modalOverlay}
           onPress={() => setVisible(false)}
         >
-          <Card style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{modalTitle || label}</Text>
+          <Card
+            style={[
+              styles.modalCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderSubtle,
+              },
+            ]}
+          >
+            <View
+              style={[
+                styles.modalHeader,
+                { borderBottomColor: colors.borderSubtle },
+              ]}
+            >
+              <Text style={[styles.modalTitle, { color: colors.textSecondary }]}>
+                {modalTitle || label}
+              </Text>
               <TouchableOpacity
                 onPress={() => setVisible(false)}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -100,29 +140,53 @@ export function Dropdown({
 
             <ScrollView style={{ maxHeight: 320 }}>
               {options.length === 0 ? (
-                <Text style={styles.emptyText}>{emptyText || 'No options available.'}</Text>
+                <Text style={[styles.emptyText, { color: colors.textMuted }]}>
+                  {emptyText || 'No options available.'}
+                </Text>
               ) : (
                 options.map((opt) => {
                   const isSelected = opt.id === value;
                   return (
                     <TouchableOpacity
                       key={`dropdown-opt-${opt.id}`}
-                      style={[styles.item, isSelected && styles.itemSelected]}
+                      style={[
+                        styles.item,
+                        { borderBottomColor: colors.borderSubtle },
+                        isSelected && styles.itemSelected,
+                      ]}
                       onPress={() => {
                         onSelect(opt.id);
                         setVisible(false);
                       }}
                     >
                       <View style={styles.itemLeft}>
-                        <View style={[styles.iconBox, { backgroundColor: isSelected ? `${accent}30` : `${colors.border}40` }]}>
+                        <View
+                          style={[
+                            styles.iconBox,
+                            {
+                              backgroundColor: isSelected
+                                ? `${accent}30`
+                                : `${colors.border}40`,
+                              borderColor: colors.borderSubtle,
+                            },
+                          ]}
+                        >
                           {icon || <Wallet size={16} color={isSelected ? accent : colors.textMuted} />}
                         </View>
                         <View style={{ flex: 1 }}>
-                          <Text style={[styles.itemName, isSelected && styles.itemNameSelected]}>
+                          <Text
+                            style={[
+                              styles.itemName,
+                              { color: colors.textPrimary },
+                              isSelected && styles.itemNameSelected,
+                            ]}
+                          >
                             {opt.title}
                           </Text>
                           {opt.subtitle ? (
-                            <Text style={styles.itemSubtext}>{opt.subtitle}</Text>
+                            <Text style={[styles.itemSubtext, { color: colors.textMuted }]}>
+                              {opt.subtitle}
+                            </Text>
                           ) : null}
                         </View>
                       </View>
@@ -141,9 +205,8 @@ export function Dropdown({
 
 const styles = StyleSheet.create({
   label: {
-    ...typography.monoPrimary.label,
+    ...typography.body.sm,
     fontSize: 11,
-    color: colors.textSecondary,
     marginBottom: 8,
     marginTop: 4,
   },
@@ -152,10 +215,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 12,
-    borderRadius: 2,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+    borderRadius: 6,
+    borderWidth: 1,
     marginBottom: 16,
   },
   triggerLeft: {
@@ -169,19 +230,16 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 2,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
     justifyContent: 'center',
     alignItems: 'center',
   },
   triggerTitle: {
     ...typography.heading.sm,
     fontSize: 13,
-    color: colors.textPrimary,
   },
   triggerSubtitle: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9.5,
-    color: colors.textMuted,
+    ...typography.body.sm,
+    fontSize: 10,
     marginTop: 1,
   },
   modalOverlay: {
@@ -194,10 +252,8 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 420,
-    backgroundColor: colors.surface,
-    borderWidth: 2,
-    borderColor: colors.borderStrong,
-    borderRadius: 2,
+    borderWidth: 1,
+    borderRadius: 6,
     padding: 16,
   },
   modalHeader: {
@@ -207,12 +263,10 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     paddingBottom: 10,
     borderBottomWidth: 1.5,
-    borderBottomColor: colors.borderStrong,
   },
   modalTitle: {
-    ...typography.monoPrimary.label,
+    ...typography.body.sm,
     fontSize: 11,
-    color: colors.primary,
   },
   item: {
     flexDirection: 'row',
@@ -222,10 +276,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 2,
     borderBottomWidth: 1,
-    borderBottomColor: colors.borderStrong,
   },
   itemSelected: {
-    backgroundColor: `${colors.primary}12`,
+    backgroundColor: `rgba(0,0,0,0.07)`,
   },
   itemLeft: {
     flexDirection: 'row',
@@ -236,21 +289,18 @@ const styles = StyleSheet.create({
   itemName: {
     ...typography.heading.sm,
     fontSize: 13,
-    color: colors.textPrimary,
   },
   itemNameSelected: {
-    color: colors.primary,
+    color: undefined, // overridden per-render via accent
     fontWeight: '800',
   },
   itemSubtext: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9.5,
-    color: colors.textMuted,
+    ...typography.body.sm,
+    fontSize: 10,
     marginTop: 1,
   },
   emptyText: {
     ...typography.body.sm,
-    color: colors.textMuted,
     textAlign: 'center',
     paddingVertical: 16,
   },

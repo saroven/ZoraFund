@@ -126,6 +126,51 @@ export type CategoryBreakdownItem = NonNullable<
  */
 export type BudgetOverview = NonNullable<Schemas['BudgetOverviewResponse']['data']>;
 export type BudgetCategoryItem = NonNullable<BudgetOverview['categories']>[number];
+
+export interface BudgetDetailPacing {
+  days_in_month: number;
+  current_day: number;
+  days_remaining: number;
+  safe_daily_spend: number;
+  current_daily_spend: number;
+  projected_spend: number;
+  is_over_budget: boolean;
+  over_amount: number;
+}
+
+export interface BudgetHistoryItem {
+  month: string;
+  month_label: string;
+  budget_amount: number | null;
+  spent_amount: number;
+  percentage: number | null;
+}
+
+export interface BudgetDetailData {
+  id: string | null;
+  category_id: string;
+  category: {
+    id: string;
+    name: string;
+    color: string | null;
+    type: string;
+  };
+  month: string;
+  month_label: string;
+  budget_amount: number;
+  spent_amount: number;
+  remaining: number;
+  percentage: number;
+  status: 'good' | 'warning' | 'exceeded' | 'unbudgeted';
+  notes: string | null;
+  pacing: BudgetDetailPacing;
+  history: BudgetHistoryItem[];
+  recent_transactions: Transaction[];
+}
+
+export type BudgetDetailResponse = Schemas['BaseApiResponse'] & {
+  data?: BudgetDetailData;
+};
 /**
  * Single source of truth for the recurring index payload.
  * Matches GET /api/v1/recurring ({ recurring, upcoming, summary }).
@@ -224,6 +269,10 @@ export interface HealthDiagnosticItem {
 
 export interface HealthDiagnosticsResponse {
   has_data: boolean;
+  composite?: number;
+  grade?: string;
+  delta?: { points: number; direction: 'up' | 'down' | 'same' };
+  history?: Array<{ date: string; composite: number }>;
   diagnostics: HealthDiagnosticItem[];
 }
 
@@ -576,6 +625,17 @@ export class ZoraFundApiClient {
     });
   }
 
+  reconcileAccount(accountId: string, payload: { actual_balance: number; reason?: string; reconciliation_date?: string }) {
+    return this.request<Schemas['BaseApiResponse']>(
+      `/api/v1/accounts/${accountId}/reconcile`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      true
+    );
+  }
+
   getTrashedAccounts() {
     return this.request<Schemas['AccountListResponse']>('/api/v1/accounts/trashed');
   }
@@ -643,6 +703,28 @@ export class ZoraFundApiClient {
     );
   }
 
+  async uploadAvatar(fileUri: string, filename = 'avatar.jpg', mimeType = 'image/jpeg') {
+    const formData = new FormData();
+    await appendReceiptToFormData(formData, { uri: fileUri, filename, mimeType }, 'avatar');
+
+    return this.request<Schemas['UserProfileResponse']>(
+      '/api/v1/auth/avatar',
+      {
+        method: 'POST',
+        body: formData,
+      }
+    );
+  }
+
+  removeAvatar() {
+    return this.request<Schemas['UserProfileResponse']>(
+      '/api/v1/auth/avatar',
+      {
+        method: 'DELETE',
+      }
+    );
+  }
+
   deleteReceipt(transactionId: string) {
     return this.request<Schemas['TransactionSingleResponse']>(
       `/api/v1/transactions/${transactionId}/receipt`,
@@ -692,6 +774,11 @@ export class ZoraFundApiClient {
     return this.request<Schemas['BaseApiResponse']>(`/api/v1/budgets/${budgetId}`, {
       method: 'DELETE',
     });
+  }
+
+  getBudgetDetail(idOrCategoryId: string, month?: string) {
+    const query = month ? `?month=${encodeURIComponent(month)}` : '';
+    return this.request<BudgetDetailResponse>(`/api/v1/budgets/${idOrCategoryId}${query}`);
   }
 
   // ============================================================================
@@ -949,6 +1036,62 @@ export class ZoraFundApiClient {
         body: JSON.stringify(payload),
       },
       true // Idempotency-Key enabled
+    );
+  }
+
+  // ============================================================================
+  // Reports
+  // ============================================================================
+
+  getFinancialPosition<T = Record<string, unknown>>() {
+    return this.request<{ data: T }>('/api/v1/reports/financial-position');
+  }
+
+  getTaxValuation<T = Record<string, unknown>>(taxYear?: string) {
+    const query = taxYear ? `?tax_year=${encodeURIComponent(taxYear)}` : '';
+    return this.request<{ data: T }>(`/api/v1/reports/tax-valuation${query}`);
+  }
+
+  /**
+   * Fetch authenticated CSV export stream as text.
+   */
+  async exportTransactionsCsv(params?: { tax_year?: string; date_from?: string; date_to?: string }): Promise<string> {
+    const sp = new URLSearchParams();
+    if (params?.tax_year) sp.append('tax_year', params.tax_year);
+    if (params?.date_from) sp.append('date_from', params.date_from);
+    if (params?.date_to) sp.append('date_to', params.date_to);
+
+    const query = sp.toString() ? `?${sp.toString()}` : '';
+    const token = tokenProvider();
+
+    const response = await fetch(`${this.baseUrl}/api/v1/reports/export-transactions${query}`, {
+      method: 'GET',
+      headers: {
+        Accept: 'text/csv, */*',
+        'X-Platform': Platform.OS,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Export failed with status ${response.status}`);
+    }
+
+    return await response.text();
+  }
+
+  get<T>(endpoint: string, options?: RequestInit) {
+    return this.request<T>(endpoint.startsWith('/api') ? endpoint : `/api/v1${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`, options);
+  }
+
+  post<T>(endpoint: string, body?: unknown, requireIdempotency = false) {
+    return this.request<T>(
+      endpoint.startsWith('/api') ? endpoint : `/api/v1${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`,
+      {
+        method: 'POST',
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      },
+      requireIdempotency
     );
   }
 

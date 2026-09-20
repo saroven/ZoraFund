@@ -13,7 +13,6 @@ class StaleSubscriptionDigestNotification extends Notification implements Should
 
     /**
      * @param  array<int, array<string, mixed>>  $staleSubscriptions
-     * @param  float  $totalAnnualBurn
      */
     public function __construct(
         public array $staleSubscriptions,

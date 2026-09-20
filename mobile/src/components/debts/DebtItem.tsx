@@ -2,9 +2,9 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ArrowUpRight } from 'lucide-react-native';
 import type { Debt } from '../../api/client';
-import { colors } from '../../theme/colors';
+import { MoneyText } from '../ui/MoneyText';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
-import { useCurrency } from '../../hooks/useCurrency';
 import { formatDate } from '../../utils/dates';
 
 interface DebtItemProps {
@@ -15,62 +15,66 @@ interface DebtItemProps {
 }
 
 export function DebtItem({ item, currency, isLast, onPress }: DebtItemProps) {
-  const { format, resolveCurrency } = useCurrency();
-  const debtCurrency = resolveCurrency(currency || item.currency || item.account?.currency);
+  const { colors } = useTheme();
   const amount = Number(item.minimum_payment ?? 0);
   const days = item.days_until_due;
   const dueSoon = !item.is_overdue && days != null && days > 0 && days <= 7;
 
   return (
     <TouchableOpacity
-      style={[styles.row, isLast && { borderBottomWidth: 0 }]}
+      style={[
+        styles.row,
+        { borderBottomColor: colors.borderSubtle },
+        isLast && { borderBottomWidth: 0 },
+      ]}
       onPress={() => onPress?.(item)}
-      activeOpacity={0.75}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={`Debt ${item.name ?? ''}`}
+      accessibilityHint="Opens debt details"
     >
-      <View style={[styles.iconMark, { backgroundColor: `${colors.expense}18` }]}>
+      {/* Icon — squircle, no border, matches TransactionRow anatomy */}
+      <View style={[styles.iconMark, { backgroundColor: colors.expenseMuted }]}>
         <ArrowUpRight size={14} color={colors.expense} />
       </View>
 
       <View style={styles.details}>
-        <View style={styles.titleRow}>
-          <Text style={styles.description} numberOfLines={1}>
-            {item.name ?? 'Debt'}
-          </Text>
-        </View>
+        <Text style={[styles.description, { color: colors.textPrimary }]} numberOfLines={1}>
+          {item.name ?? 'Debt'}
+        </Text>
+
+        {/* Single clean meta line: type · due date — same pattern as RecurringItem */}
         <View style={styles.metaRow}>
-          <View style={styles.typePill}>
-            <Text style={styles.typePillText}>
-              {(item.type ?? 'liability').replace(/_/g, ' ')}
-            </Text>
-          </View>
-          {item.next_payment_date != null && (
-            <Text style={styles.date}>Due: {formatDate(item.next_payment_date)}</Text>
-          )}
+          <Text style={[styles.metaText, { color: colors.textMuted }]} numberOfLines={1}>
+            {(item.type ?? 'liability').replace(/_/g, ' ')}
+            {item.next_payment_date != null ? ` · Due: ${formatDate(item.next_payment_date)}` : ''}
+          </Text>
+
+          {/* Single consolidated statusPill — only semantic status gets a pill */}
           {item.is_overdue ? (
-            <View style={styles.pillOverdue}>
-              <Text style={styles.pillTextOverdue}>OVERDUE</Text>
+            <View style={[styles.statusPill, { borderColor: 'rgba(244, 63, 94, 0.35)', backgroundColor: `${colors.danger}15` }]}>
+              <Text style={[styles.statusPillText, { color: colors.danger }]}>Overdue</Text>
             </View>
           ) : days === 0 ? (
-            <View style={styles.pillDueToday}>
-              <Text style={styles.pillTextDueToday}>DUE TODAY</Text>
+            <View style={[styles.statusPill, { borderColor: `${colors.warning}50`, backgroundColor: `${colors.warning}15` }]}>
+              <Text style={[styles.statusPillText, { color: colors.warning }]}>Due today</Text>
             </View>
           ) : dueSoon ? (
-            <View style={styles.pillDueSoon}>
-              <Text style={styles.pillTextDueSoon}>DUE SOON</Text>
+            <View style={[styles.statusPill, { borderColor: `${colors.secondary}50`, backgroundColor: `${colors.secondary}15` }]}>
+              <Text style={[styles.statusPillText, { color: colors.secondary }]}>Due soon</Text>
             </View>
           ) : null}
         </View>
       </View>
 
-      <View style={styles.rightGroup}>
-        <View style={styles.rightInfo}>
-          <Text style={[styles.amount, { color: colors.expense }]}>
-            -{format(amount, debtCurrency)}
+      {/* Trailing — MoneyText instead of raw format() */}
+      <View style={styles.rightInfo}>
+        <MoneyText value={amount} currency={currency} variant="sm" tone="expense" showSign />
+        {item.lender ? (
+          <Text style={[styles.lender, { color: colors.textMuted }]} numberOfLines={1}>
+            {item.lender}
           </Text>
-          {item.lender ? (
-            <Text style={styles.lender} numberOfLines={1}>{item.lender}</Text>
-          ) : null}
-        </View>
+        ) : null}
       </View>
     </TouchableOpacity>
   );
@@ -80,111 +84,57 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: 13,   // unified: matches TransactionRow
     borderBottomWidth: 1,
-    borderBottomColor: colors.borderStrong,
-    gap: 8,
+    minHeight: 52,         // unified: matches TransactionRow
+    gap: 12,               // unified: matches TransactionRow
   },
   iconMark: {
     width: 32,
     height: 32,
-    borderRadius: 2,
+    borderRadius: 8,       // unified squircle — no borderWidth
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
   },
   details: {
     flex: 1,
     gap: 3,
-    paddingRight: 4,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
+    minWidth: 0,
   },
   description: {
-    flex: 1,
-    ...typography.heading.card,
-    color: colors.textPrimary,
+    ...typography.body.bold,
+    fontSize: 14,
+    fontWeight: '600',
+    flexShrink: 1,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    flexWrap: 'wrap',
-  },
-  typePill: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderWidth: 1,
-    borderRadius: 2,
-    borderColor: colors.secondary,
-    backgroundColor: 'rgba(56,189,248,0.12)',
-  },
-  typePillText: {
-    ...typography.monoPrimary.tiny,
-    textTransform: 'uppercase',
-    color: colors.secondary,
-  },
-  pillOverdue: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderWidth: 1,
-    borderRadius: 2,
-    borderColor: colors.danger,
-    backgroundColor: 'rgba(244,63,94,0.15)',
-  },
-  pillTextOverdue: {
-    ...typography.monoPrimary.tiny,
-    color: colors.danger,
-    fontWeight: '700',
-  },
-  pillDueToday: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderWidth: 1,
-    borderRadius: 2,
-    borderColor: colors.warning,
-    backgroundColor: 'rgba(245,158,11,0.15)',
-  },
-  pillTextDueToday: {
-    ...typography.monoPrimary.tiny,
-    color: colors.warning,
-    fontWeight: '700',
-  },
-  pillDueSoon: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderWidth: 1,
-    borderRadius: 2,
-    borderColor: colors.secondary,
-    backgroundColor: 'rgba(56,189,248,0.15)',
-  },
-  pillTextDueSoon: {
-    ...typography.monoPrimary.tiny,
-    color: colors.secondary,
-    fontWeight: '700',
-  },
-  date: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-  },
-  rightGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 6,
+  },
+  metaText: {
+    ...typography.body.sm,
+    fontSize: 12,          // unified: matches TransactionRow metaText
+    flexShrink: 1,
+  },
+  // Single consolidated pill style — no more pillOverdue / pillDueToday / pillDueSoon
+  statusPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderWidth: 1,
+    borderRadius: 4,       // unified: matches RecurringItem
+  },
+  statusPillText: {
+    ...typography.body.xs,
+    fontSize: 10.5,
+    fontWeight: '600',
   },
   rightInfo: {
     alignItems: 'flex-end',
     gap: 2,
   },
-  amount: {
-    ...typography.monoPrimary.sm,
-  },
   lender: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
+    ...typography.body.xs,
+    fontSize: 11,
   },
 });

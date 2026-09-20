@@ -14,6 +14,10 @@ class TransactionResource extends BaseApiResource
     {
         return [
             'id' => $this->id,
+            'account_id' => $this->account_id,
+            'to_account_id' => $this->to_account_id,
+            'category_id' => $this->category_id,
+            'debt_id' => $this->debt_id,
             'type' => $this->type,
             'amount' => $this->formatAmount($this->amount),
             'transaction_date' => $this->transaction_date?->format('Y-m-d') ?? $this->formatDate($this->transaction_date),
@@ -23,6 +27,7 @@ class TransactionResource extends BaseApiResource
             'reference' => $this->reference,
             'is_recurring' => (bool) $this->is_recurring,
             'tags' => $this->tags ?? [],
+            'metadata' => $this->metadata ?? [],
             'receipt_url' => ! empty($this->metadata['receipt_path'])
                 ? asset('storage/'.$this->metadata['receipt_path'])
                 : ($this->metadata['receipt_url'] ?? null),

@@ -1,22 +1,22 @@
-import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
-import { Scale, Trash2, Edit2, AlertTriangle } from "lucide-react-native";
-import { Card } from "../ui/Card";
-import { colors } from "../../theme/colors";
-import { typography } from "../../theme/typography";
-import type { Debt } from "../../api/client";
-import { formatCurrency } from "../../utils/currency";
-import { useCurrency } from "../../hooks/useCurrency";
+import React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Scale, AlertTriangle } from 'lucide-react-native';
+import { Card } from '../ui/Card';
+import { MoneyText } from '../ui/MoneyText';
+import { Progress } from '../ui/Progress';
+import { useTheme } from '../../theme/useTheme';
+import { typography } from '../../theme/typography';
+import type { Debt } from '../../api/client';
+import { useCurrency } from '../../hooks/useCurrency';
 
 interface DebtCardProps {
   debt: Debt;
   onPress?: (debt: Debt) => void;
-  onEdit?: (debt: Debt) => void;
-  onDelete?: (debt: Debt) => void;
   currency?: string;
 }
 
-export function DebtCard({ debt, onPress, onEdit, onDelete, currency }: DebtCardProps) {
+export function DebtCard({ debt, onPress, currency }: DebtCardProps) {
+  const { colors } = useTheme();
   const { resolveCurrency } = useCurrency();
   const debtCurrency = resolveCurrency(currency || debt.currency || debt.account?.currency);
   const balance = Number(debt.current_balance ?? 0);
@@ -34,73 +34,76 @@ export function DebtCard({ debt, onPress, onEdit, onDelete, currency }: DebtCard
       activeOpacity={0.8}
       onPress={() => onPress?.(debt)}
       disabled={!onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Debt ${debt.name ?? ''}, Balance ${balance}`}
+      accessibilityHint="Opens debt details and repayment"
     >
-      <Card style={[styles.card, isHighInterest && styles.cardWarning]}>
-      <View style={styles.header}>
-        <View style={styles.titleRow}>
-          <Scale size={16} color={isHighInterest ? colors.warning : colors.secondary} />
-          <Text style={styles.name} numberOfLines={1}>{debt.name}</Text>
-          {isHighInterest && <AlertTriangle size={14} color={colors.warning} />}
+      <Card
+        style={[
+          styles.card,
+          {
+            borderColor: isHighInterest ? colors.warning : colors.border,
+            elevation: 1,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 1 },
+            shadowOpacity: isHighInterest ? 0.08 : 0.05,
+            shadowRadius: 2,
+          },
+          isHighInterest && { backgroundColor: `${colors.warning}08` },
+        ]}
+      >
+        <View style={styles.header}>
+          <View style={styles.titleRow}>
+            <Scale size={16} color={isHighInterest ? colors.warning : colors.secondary} />
+            <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
+              {debt.name}
+            </Text>
+            {isHighInterest && <AlertTriangle size={14} color={colors.warning} />}
+          </View>
         </View>
-        <View style={styles.actions}>
-          {onEdit != null && (
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={() => onEdit!(debt)}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel={`Edit ${debt.name ?? 'debt'}`}
-            >
-              <Edit2 size={16} color={colors.textSecondary} />
-            </TouchableOpacity>
-          )}
-          {onDelete != null && (
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={() => onDelete!(debt)}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel={`Delete ${debt.name ?? 'debt'}`}
-              accessibilityHint="Asks for confirmation"
-            >
-              <Trash2 size={16} color={colors.danger} />
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
 
-      <View style={styles.statsRow}>
-        <View style={styles.stat}>
-          <Text style={styles.statLabel}>BALANCE</Text>
-          <Text style={[styles.statValue, { color: colors.expense }]}>{formatCurrency(balance, debtCurrency)}</Text>
+        <View style={styles.statsRow}>
+          <View style={styles.stat}>
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Balance</Text>
+            <MoneyText value={balance} currency={debtCurrency} variant="sm" tone="expense" />
+          </View>
+          <View style={styles.stat}>
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>APR</Text>
+            <Text style={[styles.statValue, { color: isHighInterest ? colors.warning : colors.textPrimary }]}>
+              {interestRate.toFixed(1)}%
+            </Text>
+          </View>
+          {debt.minimum_payment != null && (
+            <View style={styles.stat}>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Min. Pay</Text>
+              <MoneyText
+                value={Number(debt.minimum_payment)}
+                currency={debtCurrency}
+                variant="sm"
+                tone="neutral"
+              />
+            </View>
+          )}
+          <View style={styles.stat}>
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Paid Off</Text>
+            <Text style={[styles.statValue, { color: colors.income }]}>{pctStr}</Text>
+          </View>
         </View>
-        <View style={styles.stat}>
-          <Text style={styles.statLabel}>APR</Text>
-          <Text style={[styles.statValue, isHighInterest && { color: colors.warning }]}>
-            {interestRate.toFixed(1)}%
+
+        <Progress
+          value={paid}
+          max={original}
+          tone="income"
+          height={5}
+          style={styles.progressBar}
+        />
+
+        <View style={styles.footerRow}>
+          <Text style={[styles.paidLabel, { color: colors.textMuted }]}>
+            <MoneyText value={paid} currency={debtCurrency} variant="sm" tone="muted" /> paid of{' '}
+            <MoneyText value={original} currency={debtCurrency} variant="sm" tone="muted" />
           </Text>
         </View>
-        {debt.minimum_payment != null && (
-          <View style={styles.stat}>
-            <Text style={styles.statLabel}>MIN. PAY</Text>
-            <Text style={styles.statValue}>{formatCurrency(Number(debt.minimum_payment), debtCurrency)}</Text>
-          </View>
-        )}
-        <View style={styles.stat}>
-          <Text style={styles.statLabel}>PAID OFF</Text>
-          <Text style={[styles.statValue, { color: colors.primary }]}>{pctStr}</Text>
-        </View>
-      </View>
-
-      <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${Number(pct)}%` }]} />
-      </View>
-
-      <View style={styles.footerRow}>
-        <Text style={styles.paidLabel}>
-          {formatCurrency(paid, debtCurrency)} paid of {formatCurrency(original, debtCurrency)}
-        </Text>
-      </View>
       </Card>
     </TouchableOpacity>
   );
@@ -108,91 +111,53 @@ export function DebtCard({ debt, onPress, onEdit, onDelete, currency }: DebtCard
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    padding: 12,
+    padding: 14,
     marginBottom: 10,
   },
-  cardWarning: {
-    borderColor: colors.warning,
-    backgroundColor: 'rgba(245, 158, 11, 0.08)',
-  },
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: 10,
   },
   titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     flex: 1,
   },
   name: {
-    ...typography.heading.card,
-    color: colors.textPrimary,
+    ...typography.heading.sm,
+    fontSize: 14,
+    fontWeight: '600',
     flex: 1,
   },
-  actions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  actionBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.background,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   statsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     marginBottom: 10,
   },
   stat: {
-    alignItems: "center",
+    alignItems: 'center',
   },
   statLabel: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9,
-    color: colors.textMuted,
+    ...typography.body.xs,
+    fontSize: 11,
     marginBottom: 2,
   },
   statValue: {
-    ...typography.monoPrimary.sm,
-    fontSize: 11,
-    color: colors.textPrimary,
-    fontWeight: '700',
+    ...typography.tabular.sm,
+    fontWeight: '600',
   },
-  progressTrack: {
-    height: 6,
-    backgroundColor: colors.background,
-    borderRadius: 2,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    overflow: "hidden",
-    marginBottom: 6,
-  },
-  progressFill: {
-    height: "100%",
-    backgroundColor: colors.primary,
-    borderRadius: 1,
+  progressBar: {
+    marginBottom: 8,
   },
   footerRow: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
   },
   paidLabel: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9.5,
-    color: colors.textMuted,
+    ...typography.body.xs,
   },
 });

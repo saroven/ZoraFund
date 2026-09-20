@@ -40,6 +40,7 @@ abstract class BaseApiResource extends JsonResource
         return [
             'created_at' => $this->formatDate($this->resource->created_at),
             'updated_at' => $this->formatDate($this->resource->updated_at),
+            'deleted_at' => $this->formatDate($this->resource->deleted_at ?? null),
         ];
     }
 }

@@ -5,13 +5,13 @@ import {
   PanResponder,
   Platform,
   type PanResponderInstance,
-  StyleSheet,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { colors } from '../../theme/colors';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../../theme/useTheme';
 
 // Drag down this far (px) to dismiss, or flick down fast past the velocity threshold.
 const DISMISS_DISTANCE = 100;
@@ -102,14 +102,27 @@ interface ModalDragHandleProps {
  * Drop-in replacement for `<View style={styles.handle} />`.
  */
 export function ModalDragHandle({ handlers }: ModalDragHandleProps) {
+  const { colors } = useTheme();
   return (
     <View
       {...handlers}
-      style={styles.touchZone}
+      style={{
+        alignSelf: 'stretch',
+        alignItems: 'center',
+        paddingVertical: 10,
+        marginTop: 2,
+      }}
       accessible
       accessibilityLabel="Drag down to close this screen"
     >
-      <View style={styles.pill} />
+      <View
+        style={{
+          width: 40,
+          height: 4,
+          borderRadius: 2,
+          backgroundColor: colors.borderSubtle,
+        }}
+      />
     </View>
   );
 }
@@ -141,28 +154,14 @@ interface ModalSheetProps {
  */
 export function ModalSheet({ children, style, onClose }: ModalSheetProps) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { sheetStyle, handleResponders } = useSheetDragToClose(
     onClose ?? (() => router.back())
   );
   return (
-    <Animated.View style={[{ flex: 1 }, sheetStyle, style]}>
+    <Animated.View style={[{ flex: 1, paddingTop: insets.top }, sheetStyle, style]}>
       <ModalDragHandle handlers={handleResponders} />
       {children}
     </Animated.View>
   );
 }
-
-const styles = StyleSheet.create({
-  touchZone: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    paddingVertical: 10,
-    marginTop: 2,
-  },
-  pill: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderStrong,
-  },
-});

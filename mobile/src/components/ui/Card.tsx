@@ -1,8 +1,8 @@
 import React from 'react';
-import { View, ViewStyle, StyleSheet, StyleProp, TouchableOpacity } from 'react-native';
-import { colors } from '../../theme/colors';
+import { View, ViewStyle, StyleProp, TouchableOpacity } from 'react-native';
+import { useTheme } from '../../theme/useTheme';
 
-interface CardProps {
+export interface CardProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   elevated?: boolean;
@@ -14,8 +14,8 @@ interface CardProps {
 }
 
 /**
- * ZoraFund Card — neobrutalist style aligned with the web's StatCard / FinancialHero panels.
- * Sharp corners, hard border, no shadows.
+ * Institutional card container.
+ * Features hairline borders, clean background separation, and zero faux-3D elevation clutter.
  */
 export function Card({
   children,
@@ -27,19 +27,33 @@ export function Card({
   accessibilityLabel,
   accessibilityHint,
 }: CardProps) {
-  const containerStyle: ViewStyle[] = [
-    styles.base,
-    elevated ? styles.elevated : styles.default,
-    variant === 'inverse' ? styles.inverse : {},
-    padding !== undefined ? { padding } : {},
-  ];
+  const { colors } = useTheme();
+
+  const dynamicStyles: ViewStyle = {
+    backgroundColor:
+      variant === 'inverse'
+        ? colors.surfaceInverse
+        : elevated
+        ? colors.surfaceElevated
+        : colors.surface,
+    borderColor:
+      variant === 'inverse'
+        ? colors.borderInverse
+        : elevated
+        ? colors.border
+        : colors.borderSubtle,
+    borderWidth: 1,
+    borderRadius: 6,
+    overflow: 'hidden',
+    padding: padding !== undefined ? padding : 16,
+  };
 
   const styleArray = Array.isArray(style) ? style : style ? [style] : [];
 
   if (onPress) {
     return (
       <TouchableOpacity
-        style={[...containerStyle, ...styleArray]}
+        style={[dynamicStyles, ...styleArray]}
         onPress={onPress}
         activeOpacity={0.75}
         accessibilityRole="button"
@@ -51,29 +65,5 @@ export function Card({
     );
   }
 
-  return <View style={[...containerStyle, ...styleArray]}>{children}</View>;
+  return <View style={[dynamicStyles, ...styleArray]}>{children}</View>;
 }
-
-const styles = StyleSheet.create({
-  base: {
-    // Sharp corners — neobrutalist, matching the web's zero-radius cards
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  default: {
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-  },
-  elevated: {
-    backgroundColor: colors.surface,
-    // Heavier border matching web's border-2 border-slate-900
-    borderWidth: 2,
-    borderColor: colors.borderHard,
-  },
-  inverse: {
-    backgroundColor: colors.surfaceInverse,
-    borderWidth: 2,
-    borderColor: colors.textInverse,
-  },
-});

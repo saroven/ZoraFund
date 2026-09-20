@@ -1,32 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useNetworkStore } from '../../src/store/networkStore';
+import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, Trash2 } from 'lucide-react-native';
+import { Trash2 } from 'lucide-react-native';
 import { useBudgets, useSetBudget, useDeleteBudget } from '../../src/api/hooks/useBudgets';
 import { useCategories } from '../../src/api/hooks/useTransactions';
 import { Input } from '../../src/components/ui/Input';
-import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Button } from '../../src/components/ui/Button';
-import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
-import { colors } from '../../src/theme/colors';
+import { FormModalShell } from '../../src/components/ui/FormModalShell';
+import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { validateAmountText, parseValidatedAmount } from '../../src/utils/moneyValidation';
 import { useToastStore } from '../../src/store/toastStore';
 
 export default function BudgetFormModal() {
   const router = useRouter();
+  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{
     id?: string;
     categoryId?: string;
@@ -42,7 +36,6 @@ export default function BudgetFormModal() {
 
   const budgetsList = overview?.categories ?? [];
   const categoriesList = Array.isArray(categories) ? categories : [];
-
   const expenseCategories = categoriesList.filter((c) => c.type === 'expense');
 
   const existingBudget = params.id
@@ -61,287 +54,276 @@ export default function BudgetFormModal() {
   const [notes, setNotes] = useState<string>(existingBudget?.notes ?? '');
   const [errors, setErrors] = useState<{ categoryId?: string; amount?: string }>({});
 
+  const setBudgetMutation = useSetBudget();
+  const deleteBudgetMutation = useDeleteBudget();
+
   useEffect(() => {
     if (existingBudget) {
-      if (existingBudget.category_id) setSelectedCategoryId(existingBudget.category_id);
-      if (existingBudget.budget_amount != null) setAmount(String(existingBudget.budget_amount));
-      if (existingBudget.notes != null) setNotes(existingBudget.notes);
+      if (!selectedCategoryId && existingBudget.category_id) {
+        setSelectedCategoryId(existingBudget.category_id);
+      }
+      if (!amount && existingBudget.budget_amount != null) {
+        setAmount(String(existingBudget.budget_amount));
+      }
+      if (!notes && existingBudget.notes) {
+        setNotes(existingBudget.notes);
+      }
     }
   }, [existingBudget]);
 
-  const setMutation = useSetBudget();
-  const deleteMutation = useDeleteBudget();
-  const isPending = setMutation.isPending || deleteMutation.isPending;
+  const validate = (): boolean => {
+    const nextErrors: typeof errors = {};
 
-  const validate = () => {
-    const newErrors: { categoryId?: string; amount?: string } = {};
     if (!selectedCategoryId) {
-      newErrors.categoryId = 'Please select an expense category.';
+      nextErrors.categoryId = 'Please select an expense category.';
     }
-    const amountNum = parseFloat(amount);
-    if (isNaN(amountNum) || amountNum <= 0) {
-      newErrors.amount = 'Please enter a valid monthly budget amount greater than zero.';
+
+    const amountErr = validateAmountText(amount, {
+      label: 'Budget amount',
+      min: 0.01,
+      max: 999999999,
+    });
+    if (amountErr) {
+      nextErrors.amount = amountErr;
     }
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = () => {
-    if (isPending) return;
+  const handleSave = () => {
     if (!validate()) return;
 
-    const amountNum = parseFloat(amount);
+    const parsedAmount = parseValidatedAmount(amount);
+    if (parsedAmount == null) return;
 
-    setMutation.mutate(
+    setBudgetMutation.mutate(
       {
         category_id: selectedCategoryId,
-        amount: amountNum,
-        month: currentMonth,
-        year: currentYear,
+        amount: parsedAmount,
         notes: notes.trim() || undefined,
+        month: `${currentYear}-${String(currentMonth).padStart(2, '0')}`,
       },
       {
-        onSuccess: () => router.back(),
-        onError: (err: unknown) => Alert.alert('Error', getErrorMessage(err, 'Failed to save budget.')),
+        onSuccess: () => {
+          useToastStore.getState().showToast({
+            type: 'success',
+            title: isEdit ? 'Budget Updated' : 'Budget Created',
+            message: 'Monthly spending target has been saved.',
+          });
+          router.back();
+        },
+        onError: (err: unknown) => {
+          useToastStore.getState().showToast({
+            type: 'error',
+            title: 'Save Failed',
+            message: getErrorMessage(err, 'Failed to save budget.'),
+          });
+        },
       }
     );
   };
 
   const handleDelete = () => {
     const budgetId = existingBudget?.id || params.id;
-    if (!budgetId || isPending) return;
+    if (!budgetId) return;
 
     useToastStore.getState().showConfirm({
-      title: 'Delete Budget',
-      message: 'Are you sure you want to remove this category budget?',
-      confirmText: 'DELETE',
+      title: 'Remove Budget Limit',
+      message: 'Remove this monthly spending limit? The category will return to an unbudgeted state.',
+      confirmText: 'Remove Limit',
       isDestructive: true,
       onConfirm: () => {
-        deleteMutation.mutate(budgetId, {
+        deleteBudgetMutation.mutate(budgetId, {
           onSuccess: () => {
             useToastStore.getState().showToast({
               type: 'success',
-              title: 'Budget Deleted',
-              message: 'Category budget limit was removed.',
+              title: 'Budget Removed',
+              message: 'Category budget limit has been removed.',
             });
             router.back();
           },
-          onError: (err: unknown) =>
+          onError: (err: unknown) => {
             useToastStore.getState().showToast({
               type: 'error',
-              title: 'Delete Failed',
-              message: getErrorMessage(err, 'Failed to delete budget.'),
-            }),
+              title: 'Removal Failed',
+              message: getErrorMessage(err, 'Failed to remove budget limit.'),
+            });
+          },
         });
       },
     });
   };
 
   return (
-    <ModalSheet style={styles.container}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
-        style={{ flex: 1 }}
-      >
-        <View style={styles.header}>
-          <View>
-            <HeaderTag label={isEdit ? 'EDIT BUDGET' : 'NEW BUDGET'} />
-            <Text style={styles.headerTitle}>{isEdit ? 'Edit Budget Limit' : 'Set Category Budget'}</Text>
-          </View>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            accessibilityRole="button"
-            accessibilityLabel="Close modal"
-          >
-            <X size={22} color={colors.textMuted} />
-          </TouchableOpacity>
-        </View>
-
-        {isEdit && isOverviewLoading && !existingBudget ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={styles.loadingText}>LOADING BUDGET...</Text>
-          </View>
-        ) : (
-          <ScrollView
-            contentContainerStyle={[
-              styles.form,
-              { paddingBottom: Math.max(insets.bottom + 20, 32) },
-            ]}
-            keyboardShouldPersistTaps="handled"
-          >
-            <Text style={styles.label}>Select Category</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pillRow}>
+    <FormModalShell
+      title={isEdit ? 'Edit Budget Limit' : 'Set Category Budget'}
+      subtitle="Monthly spending threshold"
+      onClose={() => router.back()}
+      isLoading={isEdit && isOverviewLoading && !existingBudget}
+      loadingText="Loading budget settings..."
+      insetsBottom={insets.bottom}
+    >
+            {/* Category Selector */}
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Category</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.pillRow}
+            >
               {expenseCategories.map((cat) => {
                 const isSelected = selectedCategoryId === cat.id;
                 return (
                   <TouchableOpacity
                     key={cat.id}
-                    style={[styles.pill, isSelected && styles.pillActive]}
+                    style={[
+                      styles.pill,
+                      {
+                        backgroundColor: isSelected ? `${colors.primary}15` : colors.surface,
+                        borderColor: isSelected ? colors.primary : colors.borderSubtle,
+                      },
+                    ]}
                     onPress={() => {
                       setSelectedCategoryId(cat.id || '');
                       if (errors.categoryId) setErrors((prev) => ({ ...prev, categoryId: undefined }));
                     }}
+                    activeOpacity={0.7}
                   >
-                    <Text style={[styles.pillText, isSelected && styles.pillTextActive]}>
-                      {(cat.name ?? '').toUpperCase()}
+                    <View
+                      style={[
+                        styles.catDot,
+                        { backgroundColor: cat.color || colors.primary },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        styles.pillText,
+                        { color: isSelected ? colors.textPrimary : colors.textSecondary },
+                        isSelected && { fontWeight: '700' },
+                      ]}
+                    >
+                      {cat.name ?? 'Category'}
                     </Text>
                   </TouchableOpacity>
                 );
               })}
             </ScrollView>
             {errors.categoryId && (
-              <Text style={styles.errorText} accessibilityLiveRegion="polite">
-                {errors.categoryId}
-              </Text>
+              <Text style={[styles.errorText, { color: colors.expense }]}>{errors.categoryId}</Text>
             )}
 
-            <Input
-              label="Monthly Spending Limit"
-              placeholder="e.g. 15000"
-              value={amount}
-              onChangeText={(v) => {
-                setAmount(v);
-                if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
-              }}
-              error={errors.amount}
-              keyboardType="decimal-pad"
-              autoFocus={!isEdit}
-            />
+            {/* Monthly Limit Input */}
+            <View style={{ marginTop: 12 }}>
+              <Input
+                label="Monthly Limit Amount"
+                placeholder="0.00"
+                value={amount}
+                onChangeText={(val) => {
+                  setAmount(val);
+                  if (errors.amount) setErrors((prev) => ({ ...prev, amount: undefined }));
+                }}
+                keyboardType="decimal-pad"
+                error={errors.amount}
+              />
+            </View>
 
-            <Input
-              label="Notes / Strategy (optional)"
-              placeholder="Add budget notes or guidelines..."
-              value={notes}
-              onChangeText={setNotes}
-              multiline
-              numberOfLines={2}
-            />
+            {/* Notes */}
+            <View style={{ marginTop: 12 }}>
+              <Input
+                label="Notes (Optional)"
+                placeholder="Purpose or spending guidelines for this category"
+                value={notes}
+                onChangeText={setNotes}
+                multiline
+                numberOfLines={2}
+              />
+            </View>
+
+            {/* Actions */}
+            <OfflineEditNotice message="Saving a budget needs a connection. Your existing budgets stay readable offline." />
 
             <View style={styles.buttonStack}>
               <Button
-                title={isEdit ? 'UPDATE BUDGET' : 'SET BUDGET LIMIT'}
-                onPress={handleSubmit}
-                loading={isPending}
+                title={isEdit ? 'Save Budget Changes' : 'Create Budget Target'}
+                onPress={handleSave}
+                loading={setBudgetMutation.isPending}
+                disabled={setBudgetMutation.isPending || isOffline}
+                variant="primary"
               />
 
-              {isEdit && (
+              {isEdit && (existingBudget?.id || params.id) && (
                 <TouchableOpacity
-                  style={[styles.deleteBtn, isPending && { opacity: 0.5 }]}
+                  style={[
+                    styles.deleteBtn,
+                    { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
+                    (deleteBudgetMutation.isPending || isOffline) && { opacity: 0.5 },
+                  ]}
                   onPress={handleDelete}
-                  disabled={isPending}
+                  disabled={deleteBudgetMutation.isPending || isOffline}
+                  activeOpacity={0.7}
                 >
-                  <Trash2 size={16} color={colors.danger} />
-                  <Text style={styles.deleteBtnText}>DELETE BUDGET LIMIT</Text>
+                  <Trash2 size={15} color={colors.danger} />
+                  <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
+                    {deleteBudgetMutation.isPending ? 'Removing...' : 'Remove Budget Limit'}
+                  </Text>
                 </TouchableOpacity>
               )}
-
-              <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
             </View>
-          </ScrollView>
-        )}
-      </KeyboardAvoidingView>
-    </ModalSheet>
+    </FormModalShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  loadingContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
-    gap: 12,
-  },
-  loadingText: {
-    ...typography.monoPrimary.sm,
-    color: colors.textMuted,
-  },
-  errorText: {
-    ...typography.body.sm,
-    color: colors.danger,
-    marginTop: -12,
-    marginBottom: 12,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.border,
-  },
-  headerSubtitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.primary,
-    marginBottom: 2,
-  },
-  headerTitle: {
-    ...typography.heading.lg,
-    color: colors.textPrimary,
-  },
-  form: {
-    padding: 20,
-    paddingBottom: 60,
-  },
-  label: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.textSecondary,
+  fieldLabel: {
+    ...typography.body.xs,
+    fontSize: 12,
+    fontWeight: '600',
     marginBottom: 8,
-    marginTop: 4,
   },
   pillRow: {
     flexDirection: 'row',
-    marginBottom: 20,
+    gap: 8,
+    paddingBottom: 4,
   },
   pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 2,
-    backgroundColor: colors.surface,
+    paddingVertical: 6,
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.border,
-    marginRight: 8,
+    gap: 6,
   },
-  pillActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
+  catDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
   },
   pillText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.textMuted,
+    ...typography.body.xs,
+    fontSize: 12,
   },
-  pillTextActive: {
-    color: colors.white,
+  errorText: {
+    ...typography.body.xs,
+    fontSize: 11,
+    marginTop: 4,
   },
   buttonStack: {
-    marginTop: 16,
-    gap: 10,
+    marginTop: 24,
+    gap: 12,
   },
   deleteBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 12,
-    borderRadius: 2,
+    paddingVertical: 13,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: `${colors.danger}60`,
-    backgroundColor: `${colors.danger}15`,
   },
   deleteBtnText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.danger,
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

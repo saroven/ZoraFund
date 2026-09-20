@@ -4,13 +4,13 @@ import {
   Text,
   ActivityIndicator,
   StyleSheet,
-  ViewStyle,
-  TextStyle,
+  type ViewStyle,
+  type TextStyle,
 } from 'react-native';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 
-interface ButtonProps {
+export interface ButtonProps {
   title: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost';
@@ -20,12 +20,12 @@ interface ButtonProps {
   textStyle?: TextStyle;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  icon?: React.ReactNode;
 }
 
 /**
- * ZoraFund Button — sharp rectangular, mono uppercase label.
- * Mirrors the web's "Quick Entry" button and primary action buttons:
- *   `bg-slate-900 text-white font-mono font-bold uppercase tracking-wider`
+ * Standardized institutional action button.
+ * Uses high-contrast monochrome for primary actions to preserve emerald exclusively for money.
  */
 export function Button({
   title,
@@ -37,32 +37,61 @@ export function Button({
   textStyle,
   accessibilityLabel,
   accessibilityHint,
+  icon,
 }: ButtonProps) {
+  const { colors } = useTheme();
   const isDisabled = disabled || loading;
-
-  // 'outline' is an alias for 'secondary' — kept for backwards compatibility
   const resolvedVariant = variant === 'outline' ? 'secondary' : variant;
 
-  const containerStyles: ViewStyle[] = [
-    styles.base,
-    styles[resolvedVariant],
-    isDisabled ? styles.disabled : {},
-    style || {},
-  ];
+  const getContainerStyle = (): ViewStyle => {
+    switch (resolvedVariant) {
+      case 'primary':
+        return {
+          backgroundColor: colors.brandPrimary,
+          borderColor: colors.brandPrimary,
+        };
+      case 'secondary':
+        return {
+          backgroundColor: colors.surfaceElevated,
+          borderColor: colors.borderSubtle,
+        };
+      case 'danger':
+        return {
+          backgroundColor: 'transparent',
+          borderColor: colors.danger,
+        };
+      case 'ghost':
+        return {
+          backgroundColor: 'transparent',
+          borderColor: 'transparent',
+        };
+    }
+  };
 
-  const labelStyles: TextStyle[] = [
-    styles.label,
-    styles[`label_${resolvedVariant}` as keyof typeof styles] as TextStyle,
-    isDisabled ? styles.labelDisabled : {},
-    textStyle || {},
-  ];
+  const getLabelStyle = (): TextStyle => {
+    switch (resolvedVariant) {
+      case 'primary':
+        return { color: colors.brandPrimaryText };
+      case 'secondary':
+        return { color: colors.textPrimary };
+      case 'danger':
+        return { color: colors.danger };
+      case 'ghost':
+        return { color: colors.textSecondary };
+    }
+  };
 
   return (
     <TouchableOpacity
       onPress={onPress}
       disabled={isDisabled}
       activeOpacity={0.75}
-      style={containerStyles}
+      style={[
+        styles.base,
+        getContainerStyle(),
+        isDisabled && styles.disabled,
+        style,
+      ]}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityHint={accessibilityHint}
@@ -71,10 +100,15 @@ export function Button({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'primary' ? colors.textPrimary : colors.primary}
+          color={resolvedVariant === 'primary' ? colors.brandPrimaryText : colors.primary}
         />
       ) : (
-        <Text style={labelStyles}>{title.toUpperCase()}</Text>
+        <>
+          {icon ? icon : null}
+          <Text style={[styles.label, getLabelStyle(), textStyle]}>
+            {title}
+          </Text>
+        </>
       )}
     </TouchableOpacity>
   );
@@ -83,53 +117,21 @@ export function Button({
 const styles = StyleSheet.create({
   base: {
     height: 46,
-    borderRadius: 2,
+    borderRadius: 6,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    borderWidth: 1.5,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    minHeight: 44, // Minimum accessible touch target
   },
-
-  // ── Variants ─────────────────────────────────────────────────────
-  primary: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primaryDark,
-  },
-  secondary: {
-    backgroundColor: 'transparent',
-    borderColor: colors.borderStrong,
-  },
-  danger: {
-    backgroundColor: 'transparent',
-    borderColor: colors.danger,
-  },
-  ghost: {
-    backgroundColor: 'transparent',
-    borderColor: 'transparent',
-  },
-
-  // ── Labels ───────────────────────────────────────────────────────
   label: {
-    ...typography.monoPrimary.label,
-    letterSpacing: 1.5,
+    fontFamily: typography.sans,
+    fontSize: 13,
+    fontWeight: '600',
   },
-  label_primary: {
-    color: colors.textInverse,
-  },
-  label_secondary: {
-    color: colors.textSecondary,
-  },
-  label_danger: {
-    color: colors.danger,
-  },
-  label_ghost: {
-    color: colors.primary,
-    letterSpacing: 1.2,
-  },
-
-  // ── States ───────────────────────────────────────────────────────
   disabled: {
     opacity: 0.45,
   },
-  labelDisabled: {},
 });

@@ -8,10 +8,6 @@ vi.mock('../store/authStore', () => ({
     selector ? selector({ user: mockUser }) : { user: mockUser },
 }));
 
-vi.mock('../api/hooks/useProfile', () => ({
-  useProfile: () => ({ data: null }),
-}));
-
 describe('useCurrency hook', () => {
   beforeEach(() => {
     mockUser = null;

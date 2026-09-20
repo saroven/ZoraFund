@@ -34,7 +34,7 @@ import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { requestWebNotificationPermission, triggerBrowserNotification } from '../../src/utils/notifications';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage } from '../../src/utils/errorMessage';
-import { colors } from '../../src/theme/colors';
+import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 
 interface RuleMeta {
@@ -53,7 +53,7 @@ const RULE_META: RuleMeta[] = [
     label: 'Bills & Subscriptions',
     description: 'Reminders before recurring bills and utility payments are due.',
     icon: Bell,
-    tint: colors.secondary,
+    tint: '#38bdf8',
     defaultDays: [3, 1, 0],
     defaultChannels: ['database', 'mail', 'fcm'],
   },
@@ -62,7 +62,7 @@ const RULE_META: RuleMeta[] = [
     label: 'Debt & EMI Paydown',
     description: 'Alerts before loan installment dates to avoid late fees.',
     icon: Scale,
-    tint: colors.warning,
+    tint: '#f59e0b',
     defaultDays: [3, 1, 0],
     defaultChannels: ['database', 'mail', 'fcm'],
   },
@@ -71,7 +71,7 @@ const RULE_META: RuleMeta[] = [
     label: 'Savings Goal Milestones',
     description: 'Target-date nudges and progress milestone updates.',
     icon: Target,
-    tint: colors.income,
+    tint: '#10b981',
     defaultDays: [7, 3, 1],
     defaultChannels: ['database', 'fcm'],
   },
@@ -80,7 +80,7 @@ const RULE_META: RuleMeta[] = [
     label: 'Investment Maturity',
     description: 'Warnings when deposits or investments reach maturity.',
     icon: TrendingUp,
-    tint: colors.expense,
+    tint: '#f43f5e',
     defaultDays: [7, 3, 1],
     defaultChannels: ['database', 'mail', 'fcm'],
   },
@@ -90,13 +90,13 @@ const LEAD_OPTIONS = [
   { day: 7, label: '7D' },
   { day: 3, label: '3D' },
   { day: 1, label: '1D' },
-  { day: 0, label: 'DUE DAY' },
+  { day: 0, label: 'Due day' },
 ];
 
 const CHANNEL_OPTIONS = [
-  { id: 'database', label: 'IN-APP', icon: Bell },
-  { id: 'mail', label: 'EMAIL', icon: Mail },
-  { id: 'fcm', label: 'PUSH', icon: Smartphone },
+  { id: 'database', label: 'In-app', icon: Bell },
+  { id: 'mail', label: 'Email', icon: Mail },
+  { id: 'fcm', label: 'Push', icon: Smartphone },
 ];
 
 function buildDefaults(): Record<string, NotificationRule> {
@@ -114,6 +114,7 @@ function buildDefaults(): Record<string, NotificationRule> {
 }
 
 export default function NotificationRulesModal() {
+  const { colors } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const {
@@ -217,17 +218,19 @@ export default function NotificationRulesModal() {
   };
 
   return (
-    <ModalSheet style={styles.container}>
+    <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
         <View style={styles.headerLeft}>
-          <Text style={styles.eyebrow}>NOTIFICATION COMMAND</Text>
-          <Text style={styles.title}>Alerts & Reminders</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>Alerts & Reminders</Text>
           <View style={styles.statusRow}>
             <View
               style={[
                 styles.statusPill,
-                isError ? styles.statusPillError : styles.statusPillOk,
+                {
+                  backgroundColor: isError ? `${colors.danger}1F` : `${colors.secondary}1F`,
+                  borderColor: isError ? `${colors.danger}73` : `${colors.secondary}59`,
+                },
               ]}
             >
               {isFetching || syncing ? (
@@ -240,14 +243,15 @@ export default function NotificationRulesModal() {
               <Text
                 style={[
                   styles.statusText,
-                  isError ? styles.statusTextError : styles.statusTextOk,
+                  { color: isError ? colors.danger : colors.secondary },
+                  isError && styles.statusTextError,
                 ]}
               >
-                {isError ? 'OFFLINE' : isFetching || syncing ? 'SYNCING' : 'SYNCED'}
+                {isError ? 'Offline' : isFetching || syncing ? 'Syncing' : 'Synced'}
               </Text>
             </View>
-            <Text style={styles.activeCount}>
-              {activeCount} OF {RULE_META.length} ACTIVE
+            <Text style={[styles.activeCount, { color: colors.textMuted }]}>
+              {activeCount} of {RULE_META.length} active
             </Text>
           </View>
         </View>
@@ -277,13 +281,16 @@ export default function NotificationRulesModal() {
       >
         {isError ? (
           <TouchableOpacity
-            style={styles.offlineBox}
+            style={[
+              styles.offlineBox,
+              { backgroundColor: `${colors.danger}12`, borderColor: `${colors.danger}55` },
+            ]}
             onPress={() => refetch()}
             activeOpacity={0.8}
           >
             <RefreshCw size={13} color={colors.danger} />
-            <Text style={styles.offlineText}>
-              SERVER UNREACHABLE — SHOWING LAST KNOWN SETTINGS. TAP TO RETRY.
+            <Text style={[styles.offlineText, { color: colors.danger }]}>
+              Cannot reach server — showing cached settings. Tap to retry.
             </Text>
           </TouchableOpacity>
         ) : null}
@@ -298,17 +305,26 @@ export default function NotificationRulesModal() {
           return (
             <View
               key={meta.type}
-              style={[styles.card, !isEnabled && styles.cardDisabled]}
+              style={[
+                styles.card,
+                { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+                !isEnabled && styles.cardDisabled,
+              ]}
             >
               <View style={styles.cardTop}>
-                <View style={[styles.iconMark, { backgroundColor: `${meta.tint}18` }]}>
+                <View
+                  style={[
+                    styles.iconMark,
+                    { backgroundColor: `${meta.tint}18`, borderColor: colors.borderSubtle },
+                  ]}
+                >
                   <Icon size={15} color={meta.tint} />
                 </View>
                 <View style={styles.cardTitles}>
-                  <Text style={styles.cardTitle} numberOfLines={1}>
+                  <Text style={[styles.cardTitle, { color: colors.textPrimary }]} numberOfLines={1}>
                     {meta.label}
                   </Text>
-                  <Text style={styles.cardDesc} numberOfLines={2}>
+                  <Text style={[styles.cardDesc, { color: colors.textMuted }]} numberOfLines={2}>
                     {meta.description}
                   </Text>
                 </View>
@@ -321,21 +337,28 @@ export default function NotificationRulesModal() {
               </View>
 
               {isEnabled && (
-                <View style={styles.controls}>
-                  <Text style={styles.controlLabel}>REMIND ME</Text>
+                <View style={[styles.controls, { borderTopColor: colors.borderSubtle }]}>
+                  <Text style={[styles.controlLabel, { color: colors.textMuted }]}>Remind me</Text>
                   <View style={styles.pillRow}>
                     {LEAD_OPTIONS.map((opt) => {
                       const active = days.includes(opt.day);
                       return (
                         <TouchableOpacity
                           key={`${meta.type}-${opt.day}`}
-                          style={[styles.leadPill, active && styles.leadPillActive]}
+                          style={[
+                            styles.leadPill,
+                            {
+                              backgroundColor: active ? colors.primary : colors.surfaceElevated,
+                              borderColor: active ? colors.primary : colors.borderSubtle,
+                            },
+                          ]}
                           onPress={() => toggleDay(meta.type, opt.day)}
                           activeOpacity={0.75}
                         >
                           <Text
                             style={[
                               styles.leadPillText,
+                              { color: active ? colors.background : colors.textMuted },
                               active && styles.leadPillTextActive,
                             ]}
                           >
@@ -346,7 +369,9 @@ export default function NotificationRulesModal() {
                     })}
                   </View>
 
-                  <Text style={[styles.controlLabel, { marginTop: 10 }]}>SEND VIA</Text>
+                  <Text style={[styles.controlLabel, { color: colors.textMuted, marginTop: 10 }]}>
+                    Send via
+                  </Text>
                   <View style={styles.pillRow}>
                     {CHANNEL_OPTIONS.map((ch) => {
                       const ChIcon = ch.icon;
@@ -354,7 +379,13 @@ export default function NotificationRulesModal() {
                       return (
                         <TouchableOpacity
                           key={`${meta.type}-${ch.id}`}
-                          style={[styles.chanChip, active && styles.chanChipActive]}
+                          style={[
+                            styles.chanChip,
+                            {
+                              backgroundColor: active ? `${colors.primary}15` : colors.surfaceElevated,
+                              borderColor: active ? colors.primary : colors.borderSubtle,
+                            },
+                          ]}
                           onPress={() => toggleChannel(meta.type, ch.id)}
                           activeOpacity={0.75}
                         >
@@ -365,6 +396,7 @@ export default function NotificationRulesModal() {
                           <Text
                             style={[
                               styles.chanChipText,
+                              { color: active ? colors.primary : colors.textMuted },
                               active && styles.chanChipTextActive,
                             ]}
                           >
@@ -381,18 +413,34 @@ export default function NotificationRulesModal() {
         })}
 
         {/* Push diagnostic */}
-        <View style={styles.testCard}>
+        <View
+          style={[
+            styles.testCard,
+            { backgroundColor: colors.surface, borderColor: `${colors.primary}45` },
+          ]}
+        >
           <View style={styles.testTop}>
-            <View style={styles.iconMark}>
+            <View
+              style={[
+                styles.iconMark,
+                { backgroundColor: `${colors.primary}15`, borderColor: colors.borderSubtle },
+              ]}
+            >
               <Smartphone size={15} color={colors.primary} />
             </View>
             <View style={styles.cardTitles}>
-              <Text style={styles.cardTitle}>Push Diagnostic</Text>
-              <Text style={styles.cardDesc}>Verify delivery to this device.</Text>
+              <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>Push Diagnostic</Text>
+              <Text style={[styles.cardDesc, { color: colors.textMuted }]}>
+                Verify delivery to this device.
+              </Text>
             </View>
           </View>
           <TouchableOpacity
-            style={[styles.testButton, testPushMutation.isPending && { opacity: 0.5 }]}
+            style={[
+              styles.testButton,
+              { backgroundColor: `${colors.primary}18`, borderColor: colors.primary },
+              testPushMutation.isPending && { opacity: 0.5 },
+            ]}
             onPress={sendTestPush}
             disabled={testPushMutation.isPending}
             activeOpacity={0.8}
@@ -402,7 +450,7 @@ export default function NotificationRulesModal() {
             ) : (
               <>
                 <Send size={13} color={colors.primary} />
-                <Text style={styles.testButtonText}>SEND TEST PUSH</Text>
+                <Text style={[styles.testButtonText, { color: colors.primary }]}>Send test push</Text>
               </>
             )}
           </TouchableOpacity>
@@ -415,7 +463,6 @@ export default function NotificationRulesModal() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
@@ -424,23 +471,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 14,
     paddingBottom: 12,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.borderStrong,
+    borderBottomWidth: 1,
   },
   headerLeft: {
     flex: 1,
     paddingRight: 12,
   },
-  eyebrow: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
-    color: colors.textMuted,
-    letterSpacing: 1.2,
-  },
   title: {
     ...typography.display.md,
     fontSize: 19,
-    color: colors.textPrimary,
     marginTop: 2,
   },
   statusRow: {
@@ -458,30 +497,17 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     borderWidth: 1,
   },
-  statusPillOk: {
-    backgroundColor: 'rgba(56,189,248,0.12)',
-    borderColor: 'rgba(56,189,248,0.35)',
-  },
-  statusPillError: {
-    backgroundColor: 'rgba(244,63,94,0.12)',
-    borderColor: 'rgba(244,63,94,0.45)',
-  },
   statusText: {
-    ...typography.monoPrimary.tiny,
+    ...typography.body.sm,
     fontSize: 8,
     letterSpacing: 1,
   },
-  statusTextOk: {
-    color: colors.secondary,
-  },
   statusTextError: {
-    color: colors.danger,
     fontWeight: '700',
   },
   activeCount: {
-    ...typography.monoPrimary.tiny,
+    ...typography.body.sm,
     fontSize: 8,
-    color: colors.textMuted,
     letterSpacing: 1,
   },
   content: {
@@ -494,23 +520,18 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 12,
     borderRadius: 2,
-    backgroundColor: `${colors.danger}12`,
     borderWidth: 1,
-    borderColor: `${colors.danger}55`,
     marginBottom: 12,
   },
   offlineText: {
-    ...typography.monoPrimary.tiny,
+    ...typography.body.sm,
     flex: 1,
     fontSize: 9,
-    color: colors.danger,
     letterSpacing: 0.6,
     lineHeight: 14,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+    borderWidth: 1,
     borderRadius: 2,
     padding: 14,
     marginBottom: 12,
@@ -530,8 +551,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: `${colors.primary}15`,
   },
   cardTitles: {
     flex: 1,
@@ -540,24 +559,20 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     ...typography.heading.card,
-    color: colors.textPrimary,
   },
   cardDesc: {
     ...typography.body.sm,
     fontSize: 11,
-    color: colors.textMuted,
     lineHeight: 15,
   },
   controls: {
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
   },
   controlLabel: {
-    ...typography.monoPrimary.tiny,
+    ...typography.body.sm,
     fontSize: 8,
-    color: colors.textMuted,
     letterSpacing: 1.2,
     marginBottom: 7,
   },
@@ -570,21 +585,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 2,
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
-  leadPillActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
   },
   leadPillText: {
-    ...typography.monoPrimary.tiny,
+    ...typography.body.sm,
     fontSize: 9,
-    color: colors.textMuted,
   },
   leadPillTextActive: {
-    color: colors.background,
     fontWeight: '800',
   },
   chanChip: {
@@ -594,27 +601,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 2,
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
-  chanChipActive: {
-    borderColor: colors.primary,
-    backgroundColor: `${colors.primary}15`,
   },
   chanChipText: {
-    ...typography.monoPrimary.tiny,
+    ...typography.body.sm,
     fontSize: 9,
-    color: colors.textMuted,
   },
   chanChipTextActive: {
-    color: colors.primary,
     fontWeight: '700',
   },
   testCard: {
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: `${colors.primary}45`,
+    borderWidth: 1,
     borderRadius: 2,
     padding: 14,
     marginTop: 2,
@@ -632,15 +629,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    backgroundColor: `${colors.primary}18`,
     borderWidth: 1.5,
-    borderColor: colors.primary,
   },
   testButtonText: {
-    ...typography.monoPrimary.label,
-    color: colors.primary,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    fontWeight: '700',
+    ...typography.body.sm,
+    fontSize: 12,
+    fontWeight: '600',
   },
 });

@@ -4,17 +4,18 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Image,
   ActivityIndicator,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { X, Camera, RotateCcw, Check } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../../src/theme/colors';
+import { useTheme } from '../../src/theme/useTheme';
 import { radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
+import { downscaleReceiptImage } from '../../src/utils/receiptPicker';
 
 /**
  * In-app receipt camera. The system camera intent (expo-image-picker
@@ -25,36 +26,48 @@ import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
 export default function CameraCaptureModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const cameraRef = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
-  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<{ uri: string; width?: number; height?: number } | null>(null);
   const [capturing, setCapturing] = useState(false);
+  const [processing, setProcessing] = useState(false);
 
   const takePhoto = async () => {
     if (!cameraRef.current || capturing) return;
     setCapturing(true);
     try {
-      const photo = await cameraRef.current.takePictureAsync({
+      const captured = await cameraRef.current.takePictureAsync({
         quality: 0.8,
         exif: true,
         skipProcessing: false,
       });
-      if (photo?.uri) setPhotoUri(photo.uri);
+      if (captured?.uri) {
+        setPhoto({ uri: captured.uri, width: captured.width, height: captured.height });
+      }
     } finally {
       setCapturing(false);
     }
   };
 
-  const usePhoto = () => {
-    if (!photoUri) return;
-    useReceiptCaptureStore.getState().setPendingUri(photoUri);
-    router.back();
+  const usePhoto = async () => {
+    if (!photo || processing) return;
+    setProcessing(true);
+    try {
+      // Full sensor resolution (often 3000px+) is wasted on a receipt photo —
+      // downscale before it ever reaches the pending-upload store.
+      const resized = await downscaleReceiptImage(photo.uri, photo.width, photo.height);
+      useReceiptCaptureStore.getState().setPendingUri(resized.uri);
+      router.back();
+    } finally {
+      setProcessing(false);
+    }
   };
 
   // Permission still loading
   if (!permission) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
@@ -63,26 +76,26 @@ export default function CameraCaptureModal() {
   // Permission denied — explain and offer a way to grant it
   if (!permission.granted) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
+      <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
         <View style={styles.deniedBox}>
           <Camera size={28} color={colors.textMuted} />
-          <Text style={styles.deniedTitle}>CAMERA ACCESS NEEDED</Text>
-          <Text style={styles.deniedText}>
+          <Text style={[styles.deniedTitle, { color: colors.textPrimary }]}>Camera access needed</Text>
+          <Text style={[styles.deniedText, { color: colors.textMuted }]}>
             Allow camera access to photograph receipts and documents.
           </Text>
           <TouchableOpacity
-            style={[styles.primaryBtn, styles.deniedBtn]}
+            style={[styles.primaryBtn, styles.deniedBtn, { backgroundColor: colors.primary }]}
             onPress={requestPermission}
             activeOpacity={0.8}
           >
-            <Text style={styles.primaryBtnText}>GRANT CAMERA ACCESS</Text>
+            <Text style={[styles.primaryBtnText, { color: colors.white }]}>Grant camera access</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.ghostBtn}
             onPress={() => router.back()}
             activeOpacity={0.8}
           >
-            <Text style={styles.ghostBtnText}>GO BACK</Text>
+            <Text style={[styles.ghostBtnText, { color: colors.textMuted }]}>Go back</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -90,11 +103,11 @@ export default function CameraCaptureModal() {
   }
 
   // Review the captured photo
-  if (photoUri) {
+  if (photo) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <View style={styles.topBar}>
-          <Text style={styles.topBarTitle}>REVIEW RECEIPT</Text>
+      <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+        <View style={[styles.topBar, { borderBottomColor: colors.borderSubtle }]}>
+          <Text style={[styles.topBarTitle, { color: colors.textPrimary }]}>Review receipt</Text>
           <TouchableOpacity
             onPress={() => router.back()}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -104,19 +117,39 @@ export default function CameraCaptureModal() {
             <X size={22} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
-        <Image source={{ uri: photoUri }} style={styles.preview} resizeMode="contain" />
+        <Image
+          source={{ uri: photo.uri }}
+          style={[styles.preview, { backgroundColor: colors.black }]}
+          contentFit="contain"
+        />
         <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <TouchableOpacity
-            style={styles.secondaryBtn}
-            onPress={() => setPhotoUri(null)}
+            style={[
+              styles.secondaryBtn,
+              { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}40` },
+              processing && { opacity: 0.5 },
+            ]}
+            onPress={() => setPhoto(null)}
             activeOpacity={0.8}
+            disabled={processing}
           >
             <RotateCcw size={15} color={colors.primary} />
-            <Text style={styles.secondaryBtnText}>RETAKE</Text>
+            <Text style={[styles.secondaryBtnText, { color: colors.primary }]}>Retake</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.primaryBtn} onPress={usePhoto} activeOpacity={0.8}>
-            <Check size={15} color={colors.white} />
-            <Text style={styles.primaryBtnText}>USE PHOTO</Text>
+          <TouchableOpacity
+            style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+            onPress={usePhoto}
+            activeOpacity={0.8}
+            disabled={processing}
+          >
+            {processing ? (
+              <ActivityIndicator size="small" color={colors.white} />
+            ) : (
+              <>
+                <Check size={15} color={colors.white} />
+                <Text style={[styles.primaryBtnText, { color: colors.white }]}>Use photo</Text>
+              </>
+            )}
           </TouchableOpacity>
         </View>
       </View>
@@ -125,9 +158,9 @@ export default function CameraCaptureModal() {
 
   // Live viewfinder
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.topBar}>
-        <Text style={styles.topBarTitle}>CAPTURE RECEIPT</Text>
+    <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+      <View style={[styles.topBar, { borderBottomColor: colors.borderSubtle }]}>
+        <Text style={[styles.topBarTitle, { color: colors.textPrimary }]}>Capture receipt</Text>
         <TouchableOpacity
           onPress={() => router.back()}
           hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -137,12 +170,16 @@ export default function CameraCaptureModal() {
           <X size={22} color={colors.textMuted} />
         </TouchableOpacity>
       </View>
-      <View style={styles.viewfinder}>
+      <View style={[styles.viewfinder, { borderColor: colors.borderSubtle, backgroundColor: colors.black }]}>
         <CameraView ref={cameraRef} style={styles.camera} facing="back" />
       </View>
       <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <TouchableOpacity
-          style={[styles.shutter, capturing && styles.shutterBusy]}
+          style={[
+            styles.shutter,
+            { borderColor: colors.primary, backgroundColor: `${colors.primary}15` },
+            capturing && styles.shutterBusy,
+          ]}
           onPress={takePhoto}
           activeOpacity={0.8}
           disabled={capturing}
@@ -151,7 +188,7 @@ export default function CameraCaptureModal() {
           {capturing ? (
             <ActivityIndicator size="small" color={colors.white} />
           ) : (
-            <View style={styles.shutterInner} />
+            <View style={[styles.shutterInner, { backgroundColor: colors.primary }]} />
           )}
         </TouchableOpacity>
       </View>
@@ -162,7 +199,6 @@ export default function CameraCaptureModal() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   topBar: {
     flexDirection: 'row',
@@ -170,23 +206,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.borderStrong,
+    borderBottomWidth: 1,
   },
   topBarTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.textPrimary,
-    letterSpacing: 1.2,
+    ...typography.heading.card,
+    fontSize: 15,
   },
   viewfinder: {
     flex: 1,
     margin: 16,
-    borderRadius: radii.sharp,
+    borderRadius: radii.md,
     overflow: 'hidden',
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.black,
+    borderWidth: 1,
   },
   camera: {
     flex: 1,
@@ -194,8 +225,7 @@ const styles = StyleSheet.create({
   preview: {
     flex: 1,
     margin: 16,
-    borderRadius: radii.sharp,
-    backgroundColor: colors.black,
+    borderRadius: radii.md,
   },
   bottomBar: {
     flexDirection: 'row',
@@ -210,10 +240,8 @@ const styles = StyleSheet.create({
     height: 72,
     borderRadius: radii.circle,
     borderWidth: 3,
-    borderColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: `${colors.primary}15`,
   },
   shutterBusy: {
     opacity: 0.6,
@@ -222,7 +250,6 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: radii.circle,
-    backgroundColor: colors.primary,
   },
   primaryBtn: {
     flex: 1,
@@ -230,15 +257,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: colors.primary,
     paddingVertical: 12,
-    borderRadius: radii.sharp,
+    borderRadius: radii.md,
   },
   primaryBtnText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.white,
-    fontWeight: '800',
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '700',
   },
   secondaryBtn: {
     flex: 1,
@@ -246,17 +271,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: `${colors.primary}15`,
     borderWidth: 1,
-    borderColor: `${colors.primary}40`,
     paddingVertical: 12,
-    borderRadius: radii.sharp,
+    borderRadius: radii.md,
   },
   secondaryBtnText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.primary,
-    fontWeight: '700',
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '600',
   },
   ghostBtn: {
     alignItems: 'center',
@@ -271,9 +293,9 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   ghostBtnText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.textMuted,
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '600',
   },
   deniedBox: {
     flex: 1,
@@ -283,14 +305,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
   },
   deniedTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 12,
-    color: colors.textPrimary,
+    ...typography.heading.card,
+    fontSize: 15,
     marginTop: 8,
   },
   deniedText: {
     ...typography.body.sm,
-    color: colors.textMuted,
     textAlign: 'center',
     marginBottom: 8,
   },

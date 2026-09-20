@@ -19,6 +19,9 @@ class InsightResource extends BaseApiResource
             'type' => $this->type,
             'severity' => $this->severity ?? 'info',
             'is_read' => (bool) $this->is_read,
+            'is_actionable' => (bool) ($this->is_actionable ?? false),
+            'action_url' => $this->action_url,
+            'expires_at' => $this->formatDate($this->expires_at),
             'data' => $this->data ?? [],
             ...$this->timestamps(),
         ];

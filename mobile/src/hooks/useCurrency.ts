@@ -1,5 +1,4 @@
 import { useAuthStore } from '../store/authStore';
-import { useProfile } from '../api/hooks/useProfile';
 import {
   getCurrencyConfig,
   DEFAULT_CURRENCY,
@@ -11,9 +10,8 @@ import {
 } from '../utils/currency';
 
 export function useCurrency() {
-  const userFromStore = useAuthStore((s) => s.user);
-  const { data: liveProfile } = useProfile();
-  const currency = liveProfile?.currency || userFromStore?.currency || DEFAULT_CURRENCY;
+  const user = useAuthStore((s) => s.user);
+  const currency = user?.currency || DEFAULT_CURRENCY;
   const config: CurrencyConfig = getCurrencyConfig(currency);
 
   return {

@@ -1,28 +1,42 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { WifiOff } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNetworkStore } from '../../store/networkStore';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 
 export function OfflineBanner() {
+  const { colors } = useTheme();
   const isConnected = useNetworkStore((state) => state.isConnected);
+  const insets = useSafeAreaInsets();
 
   if (isConnected) {
     return null;
   }
 
   return (
-    <View style={styles.banner}>
-      <WifiOff color={colors.white} size={16} />
-      <Text style={styles.text}>Offline Mode: Changes will sync when reconnected</Text>
+    <View
+      style={[
+        styles.banner,
+        {
+          backgroundColor: colors.warning,
+          paddingTop: insets.top + 6,
+        },
+      ]}
+    >
+      <WifiOff color={colors.textInverse} size={16} />
+      {/* Only queued transactions actually sync; promising it for every change
+          was false on the account, budget, goal, debt and recurring screens. */}
+      <Text style={[styles.text, { color: colors.textInverse }]}>
+        Offline — transactions will sync later; other edits need a connection
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   banner: {
-    backgroundColor: colors.warning,
-    paddingVertical: 6,
+    paddingBottom: 6,
     paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -30,8 +44,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   text: {
-    color: colors.textInverse,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
+    flexShrink: 1,
   },
 });

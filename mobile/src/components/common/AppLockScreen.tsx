@@ -10,11 +10,12 @@ import {
 } from 'react-native';
 import { Fingerprint, Lock, Settings, Delete } from 'lucide-react-native';
 import { useSecurityStore } from '../../store/securityStore';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { radii } from '../../theme/tokens';
 import { typography } from '../../theme/typography';
 
 export function AppLockScreen() {
+  const { colors } = useTheme();
   const { isAppLocked, isBiometricsEnabled, isBiometricsSupported, isAuthenticating, hasPin, pinLockedUntil, authenticateWithBiometrics, verifyPin, unlockApp } = useSecurityStore();
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
@@ -79,22 +80,27 @@ export function AppLockScreen() {
 
   return (
     <Modal visible={isAppLocked} animationType="fade" transparent={false}>
-      <View style={styles.container}>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
         {/* Brand header */}
         <View style={styles.brandRow}>
-          <View style={styles.logoMark}>
-            <Text style={styles.logoLetter}>Z</Text>
+          <View style={[styles.logoMark, { backgroundColor: colors.textPrimary }]}>
+            <Text style={[styles.logoLetter, { color: colors.background }]}>Z</Text>
           </View>
-          <Text style={styles.appName}>ZoraFund</Text>
+          <Text style={[styles.appName, { color: colors.textPrimary }]}>ZoraFund</Text>
         </View>
 
-        <View style={styles.lockBadge}>
+        <View
+          style={[
+            styles.lockBadge,
+            { backgroundColor: `${colors.primary}15`, borderColor: colors.primary },
+          ]}
+        >
           <Lock size={20} color={colors.primary} />
-          <Text style={styles.lockBadgeText}>SECURE SESSION LOCKED</Text>
+          <Text style={[styles.lockBadgeText, { color: colors.primary }]}>Secure session locked</Text>
         </View>
 
-        <Text style={styles.title}>Authentication Required</Text>
-        <Text style={styles.subtitle}>Confirm your identity to access financial records</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>Authentication Required</Text>
+        <Text style={[styles.subtitle, { color: colors.textMuted }]}>Confirm your identity to access financial records</Text>
 
         {hasPin ? (
           <View style={styles.pinSection}>
@@ -104,15 +110,19 @@ export function AppLockScreen() {
                   key={idx}
                   style={[
                     styles.pinDot,
-                    pinInput.length > idx && styles.pinDotFilled,
-                    pinError && styles.pinDotError,
+                    { borderColor: colors.borderSubtle, backgroundColor: colors.surface },
+                    pinInput.length > idx && { backgroundColor: colors.primary, borderColor: colors.primary },
+                    pinError && { backgroundColor: colors.danger, borderColor: colors.danger },
                   ]}
                 />
               ))}
             </View>
-            {pinError && (
-              <Text style={styles.errorText}>
-                {locked ? 'TOO MANY ATTEMPTS — TRY AGAIN SOON' : 'INCORRECT PIN — TRY AGAIN'}
+            {/* `locked` alone must show a message: the lockout now survives a
+                restart, but pinError does not — otherwise the keypad would
+                silently ignore every tap with nothing on screen to explain it. */}
+            {(pinError || locked) && (
+              <Text style={[styles.errorText, { color: colors.danger }]}>
+                {locked ? 'Too many attempts — try again soon' : 'Incorrect PIN — try again'}
               </Text>
             )}
 
@@ -121,25 +131,40 @@ export function AppLockScreen() {
               {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
                 <TouchableOpacity
                   key={digit}
-                  style={styles.keypadBtn}
+                  style={[
+                    styles.keypadBtn,
+                    { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+                  ]}
                   onPress={() => handleKeyPress(digit)}
                   activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={digit}
                 >
-                  <Text style={styles.keypadText}>{digit}</Text>
+                  <Text style={[styles.keypadText, { color: colors.textPrimary }]}>{digit}</Text>
                 </TouchableOpacity>
               ))}
               <View style={styles.keypadBtnPlaceholder} />
               <TouchableOpacity
-                style={styles.keypadBtn}
+                style={[
+                  styles.keypadBtn,
+                  { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+                ]}
                 onPress={() => handleKeyPress('0')}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="0"
               >
-                <Text style={styles.keypadText}>0</Text>
+                <Text style={[styles.keypadText, { color: colors.textPrimary }]}>0</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.keypadBtn}
+                style={[
+                  styles.keypadBtn,
+                  { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+                ]}
                 onPress={handleBackspace}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Delete last digit"
               >
                 <Delete size={20} color={colors.textPrimary} />
               </TouchableOpacity>
@@ -150,7 +175,11 @@ export function AppLockScreen() {
         {/* Biometric trigger button — only when the user enabled it */}
         {isBiometricsEnabled && isBiometricsSupported ? (
           <TouchableOpacity
-            style={[styles.unlockBtn, isAuthenticating && styles.unlockBtnDisabled]}
+            style={[
+              styles.unlockBtn,
+              { backgroundColor: colors.primary, borderColor: colors.primaryDark },
+              isAuthenticating && styles.unlockBtnDisabled,
+            ]}
             onPress={() => {
               authenticateWithBiometrics().catch(() => {});
             }}
@@ -158,8 +187,8 @@ export function AppLockScreen() {
             disabled={isAuthenticating}
           >
             <Fingerprint size={20} color={colors.textInverse} />
-            <Text style={styles.unlockBtnText}>
-              {isAuthenticating ? 'WAITING FOR SCANNER…' : 'UNLOCK WITH BIOMETRICS'}
+            <Text style={[styles.unlockBtnText, { color: colors.textInverse }]}>
+              {isAuthenticating ? 'Waiting for scanner…' : 'Unlock with biometrics'}
             </Text>
           </TouchableOpacity>
         ) : null}
@@ -168,7 +197,7 @@ export function AppLockScreen() {
         {__DEV__ && (
           <TouchableOpacity style={styles.devUnlockBtn} onPress={unlockApp}>
             <Settings size={12} color={colors.textMuted} />
-            <Text style={styles.devUnlockText}>DEV OVERRIDE — UNLOCK APP</Text>
+            <Text style={[styles.devUnlockText, { color: colors.textMuted }]}>Dev override — unlock app</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -179,7 +208,6 @@ export function AppLockScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
@@ -193,19 +221,16 @@ const styles = StyleSheet.create({
   logoMark: {
     width: 36,
     height: 36,
-    backgroundColor: colors.textPrimary,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 2,
+    borderRadius: radii.md,
   },
   logoLetter: {
     ...typography.display.md,
-    color: colors.background,
     fontSize: 20,
   },
   appName: {
     ...typography.display.md,
-    color: colors.textPrimary,
     fontSize: 22,
   },
   lockBadge: {
@@ -214,25 +239,21 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    backgroundColor: `${colors.primary}15`,
     borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: 2,
+    borderRadius: radii.pill,
     marginBottom: 12,
   },
   lockBadgeText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.primary,
+    ...typography.body.sm,
+    fontSize: 11,
+    fontWeight: '600',
   },
   title: {
     ...typography.heading.lg,
-    color: colors.textPrimary,
     marginBottom: 4,
   },
   subtitle: {
     ...typography.body.sm,
-    color: colors.textMuted,
     textAlign: 'center',
     marginBottom: 24,
   },
@@ -250,20 +271,11 @@ const styles = StyleSheet.create({
     height: 14,
     borderRadius: radii.circle,
     borderWidth: 2,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
-  },
-  pinDotFilled: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  pinDotError: {
-    backgroundColor: colors.danger,
-    borderColor: colors.danger,
   },
   errorText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.danger,
+    ...typography.body.sm,
+    fontSize: 11,
+    fontWeight: '600',
     marginBottom: 16,
   },
   keypadGrid: {
@@ -276,10 +288,8 @@ const styles = StyleSheet.create({
   keypadBtn: {
     width: 68,
     height: 54,
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderRadius: 2,
+    borderWidth: 1,
+    borderRadius: radii.md,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -290,25 +300,21 @@ const styles = StyleSheet.create({
   keypadText: {
     ...typography.display.md,
     fontSize: 20,
-    color: colors.textPrimary,
   },
   unlockBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.primary,
     paddingHorizontal: 24,
     paddingVertical: 12,
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: colors.primaryDark,
+    borderRadius: radii.md,
+    borderWidth: 1,
     marginTop: 12,
   },
   unlockBtnText: {
-    ...typography.monoPrimary.label,
-    color: colors.textInverse,
-    fontSize: 11,
-    letterSpacing: 1,
+    ...typography.body.sm,
+    fontSize: 12,
+    fontWeight: '700',
   },
   unlockBtnDisabled: {
     opacity: 0.6,
@@ -322,8 +328,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   devUnlockText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-    letterSpacing: 0.8,
+    ...typography.body.sm,
+    fontSize: 10,
   },
 });

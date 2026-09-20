@@ -10,5 +10,6 @@ Route::prefix('v1/accounts')->middleware(['auth:sanctum', 'verified.api', 'throt
     Route::get('/{account}', [AccountApiController::class, 'show'])->name('api.v1.accounts.show');
     Route::put('/{account}', [AccountApiController::class, 'update'])->middleware(['throttle:api.mutations', 'idempotent'])->name('api.v1.accounts.update');
     Route::delete('/{account}', [AccountApiController::class, 'destroy'])->middleware('throttle:api.mutations')->name('api.v1.accounts.destroy');
+    Route::post('/{account}/reconcile', [AccountApiController::class, 'reconcile'])->middleware(['throttle:api.mutations', 'idempotent'])->name('api.v1.accounts.reconcile');
     Route::post('/{id}/restore', [AccountApiController::class, 'restore'])->middleware('throttle:api.mutations')->name('api.v1.accounts.restore');
 });

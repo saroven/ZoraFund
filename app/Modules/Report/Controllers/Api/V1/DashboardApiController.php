@@ -4,6 +4,7 @@ namespace App\Modules\Report\Controllers\Api\V1;
 
 use App\Http\Controllers\Api\BaseApiController;
 use App\Modules\Account\Services\AccountService;
+use App\Modules\Debt\Resources\V1\DebtResource;
 use App\Modules\Debt\Services\DebtService;
 use App\Modules\Goal\Resources\V1\GoalResource;
 use App\Modules\Goal\Services\GoalService;
@@ -49,7 +50,7 @@ class DashboardApiController extends BaseApiController
             'active_goals' => GoalResource::collection($activeGoals),
             'debt_summary' => $this->debtService->getSummary(),
             'upcoming_recurring' => RecurringResource::collection($upcomingRecurring),
-            'upcoming_debts' => \App\Modules\Debt\Resources\V1\DebtResource::collection($upcomingDebts),
+            'upcoming_debts' => DebtResource::collection($upcomingDebts),
             'category_breakdown' => $this->transactionService->getCategoryBreakdown(null, null, $userId)->values()->all(),
             'monthly_trend' => $this->transactionService->getMonthlyTrend(6, null, null, $userId)->values()->all(),
             'health_score' => [

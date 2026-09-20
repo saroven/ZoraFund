@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Models\User;
 use App\Modules\Account\Models\Account;
+use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Transaction\Models\Category;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -189,7 +190,7 @@ class RecurringApiTest extends TestCase
         $this->postJson('/api/v1/recurring/audit/pause-stale')->assertStatus(401);
 
         // Create a stale subscription (last paid >90d ago)
-        $stale = \App\Modules\Recurring\Models\RecurringTransaction::create([
+        $stale = RecurringTransaction::create([
             'user_id' => $user->id,
             'account_id' => $account->id,
             'category_id' => $category->id,
@@ -203,7 +204,7 @@ class RecurringApiTest extends TestCase
         ]);
 
         // Create an active fresh subscription
-        $active = \App\Modules\Recurring\Models\RecurringTransaction::create([
+        $active = RecurringTransaction::create([
             'user_id' => $user->id,
             'account_id' => $account->id,
             'category_id' => $category->id,
@@ -231,4 +232,3 @@ class RecurringApiTest extends TestCase
         $this->assertSame('active', $active->fresh()->status);
     }
 }
-

@@ -9,6 +9,7 @@ use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
 class Transaction extends Model
 {
@@ -122,7 +123,7 @@ class Transaction extends Model
         }
 
         try {
-            $this->attributes['transaction_date'] = \Illuminate\Support\Carbon::parse($value)->toDateString();
+            $this->attributes['transaction_date'] = Carbon::parse($value)->toDateString();
         } catch (\Throwable) {
             $this->attributes['transaction_date'] = $value;
         }

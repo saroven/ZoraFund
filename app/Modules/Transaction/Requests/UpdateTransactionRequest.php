@@ -3,6 +3,7 @@
 namespace App\Modules\Transaction\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 class UpdateTransactionRequest extends FormRequest
@@ -14,6 +15,10 @@ class UpdateTransactionRequest extends FormRequest
 
     public function rules(): array
     {
+        // "Today" in the viewer's timezone, not server UTC.
+        $tz = $this->user()?->timezone ?? config('app.timezone');
+        $today = Carbon::now($tz)->toDateString();
+
         return [
             'account_id' => ['sometimes', 'required', 'uuid', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
             'to_account_id' => ['nullable', 'required_if:type,transfer', 'uuid', Rule::exists('accounts', 'id')->where('user_id', auth()->id()), 'different:account_id'],
@@ -29,7 +34,7 @@ class UpdateTransactionRequest extends FormRequest
             'amount' => ['sometimes', 'required', 'numeric', 'min:0.01', 'max:9999999999.99'],
             'description' => ['nullable', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'transaction_date' => ['sometimes', 'required', 'date', 'before_or_equal:today'],
+            'transaction_date' => ['sometimes', 'required', 'date', 'before_or_equal:'.$today],
             'reference' => ['nullable', 'string', 'max:255'],
             'payee' => ['nullable', 'string', 'max:255'],
             'is_recurring' => ['boolean'],

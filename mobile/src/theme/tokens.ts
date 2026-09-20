@@ -8,6 +8,9 @@
  */
 export const radii = {
   sharp: 2,
+  sm: 4,
+  md: 6,
+  pill: 999,
   circle: 999,
 } as const;
 
@@ -25,6 +28,11 @@ export const borderWidth = {
   heavy: 2,
 } as const;
 
+export const layoutTokens = {
+  minTouchTarget: 44,
+} as const;
+
 export type Radii = typeof radii;
 export type Spacing = typeof spacing;
 export type BorderWidth = typeof borderWidth;
+export type LayoutTokens = typeof layoutTokens;

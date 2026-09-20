@@ -213,7 +213,6 @@ export default function Index({ transactions, accounts = [], categories = [], cu
         notes: '',
         tags: '',
         receipt: null as File | null,
-        is_recurring: false as boolean,
     });
 
     transform((formData) => ({
@@ -273,7 +272,6 @@ export default function Index({ transactions, accounts = [], categories = [], cu
             notes: '',
             tags: '',
             receipt: null,
-            is_recurring: false,
         });
         setIsModalOpen(true);
     };
@@ -293,7 +291,6 @@ export default function Index({ transactions, accounts = [], categories = [], cu
             notes: tx.notes || '',
             tags: Array.isArray(tx.tags) ? tx.tags.join(', ') : '',
             receipt: null,
-            is_recurring: tx.is_recurring || false,
         });
         clearErrors();
         setIsModalOpen(true);

@@ -5,30 +5,84 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, ShieldAlert, ShieldCheck, AlertCircle, Sparkles } from 'lucide-react-native';
+import {
+  X,
+  ShieldAlert,
+  AlertCircle,
+  CheckCircle2,
+  Lock,
+} from 'lucide-react-native';
 import { useHealthDiagnostics } from '../../src/api/hooks/useHealthDiagnostics';
-import { HeaderTag } from '../../src/components/ui/HeaderTag';
 import { Card } from '../../src/components/ui/Card';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
-import { colors } from '../../src/theme/colors';
-import { radii } from '../../src/theme/tokens';
+import { Skeleton } from '../../src/components/ui/Skeleton';
+import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
+
+function getHealthStatus(score: number): {
+  label: string;
+  tone: 'good' | 'moderate' | 'attention';
+  badgeBg: string;
+  badgeText: string;
+  description: string;
+} {
+  if (score >= 80) {
+    return {
+      label: 'Optimal',
+      tone: 'good',
+      badgeBg: 'rgba(16, 185, 129, 0.12)',
+      badgeText: '#10B981',
+      description: 'Institutional grade liquidity reserve and healthy debt metrics.',
+    };
+  }
+  if (score >= 60) {
+    return {
+      label: 'Stable',
+      tone: 'good',
+      badgeBg: 'rgba(59, 130, 246, 0.12)',
+      badgeText: '#3B82F6',
+      description: 'Sound financial health. Minor opportunities for pacing efficiency.',
+    };
+  }
+  if (score >= 40) {
+    return {
+      label: 'Fair',
+      tone: 'moderate',
+      badgeBg: 'rgba(245, 158, 11, 0.12)',
+      badgeText: '#F59E0B',
+      description: 'Moderate leverage detected. Focus on high-rate debt retirement.',
+    };
+  }
+  return {
+    label: 'Critical',
+    tone: 'attention',
+    badgeBg: 'rgba(239, 68, 68, 0.12)',
+    badgeText: '#EF4444',
+    description: 'High debt exposure and low reserves require immediate realignment.',
+  };
+}
 
 export default function HealthDiagnosticsModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { data, isLoading, isError, error } = useHealthDiagnostics();
+  const { colors } = useTheme();
 
-  if (isLoading && !data) {
+  const { data: diagData, isLoading, isError, error } = useHealthDiagnostics();
+
+  if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
+      <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
+        <View style={styles.scrollContent}>
+          <Skeleton.Card height={130} />
+          <Skeleton.Row />
+          <Skeleton.Row />
+          <Skeleton.Row />
+        </View>
+      </ModalSheet>
     );
   }
 
@@ -37,336 +91,456 @@ export default function HealthDiagnosticsModal() {
     : undefined;
   const errorMessage = error instanceof Error ? error.message : '';
   const isPlanRestricted = isError && (errorStatus === 403 || errorMessage.toLowerCase().includes('plan'));
-  const hasData = Boolean(data?.has_data);
-  const diagnostics = data?.diagnostics || [];
+
+  const hasData = Boolean(diagData?.has_data);
+  const compositeScore = diagData?.composite ?? 0;
+  const diagnostics = diagData?.diagnostics || [];
+  const statusInfo = getHealthStatus(compositeScore);
 
   return (
-    <ModalSheet style={styles.container}>
-      <View style={styles.header}>
-        <View>
-          <HeaderTag label="FINANCIAL HEALTH" />
-          <Text style={styles.headerTitle}>Health Diagnostics</Text>
+    <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* ── Header ─────────────────────────────────────────────────── */}
+      <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+            Health Diagnostics
+          </Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
+            Composite financial vitals & resilience audit
+          </Text>
         </View>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <X size={22} color={colors.textMuted} />
+        <TouchableOpacity
+          onPress={() => router.back()}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          style={styles.closeBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Close modal"
+        >
+          <X size={20} color={colors.textSecondary} />
         </TouchableOpacity>
       </View>
 
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom + 20, 60) },
+          { paddingBottom: Math.max(insets.bottom + 24, 40) },
         ]}
+        keyboardShouldPersistTaps="handled"
       >
         {isPlanRestricted ? (
-          /* Pro Tier Restriction Card */
-          <Card style={styles.emptyCard}>
-            <View style={[styles.emptyIconContainer, { backgroundColor: `${colors.secondary}15`, borderColor: colors.secondary }]}>
-              <Sparkles size={36} color={colors.secondary} />
+          /* Subscription Plan Tier Card */
+          <Card style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+            <View style={[styles.emptyIconCircle, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
+              <Lock size={26} color={colors.primary} />
             </View>
-            <View style={[styles.unratedBadge, { borderColor: colors.secondary }]}>
-              <Text style={[styles.unratedBadgeText, { color: colors.secondary }]}>PRO TIER FEATURE</Text>
-            </View>
-            <Text style={styles.emptyTitle}>Detailed Diagnostics</Text>
-            <Text style={styles.emptyDesc}>
-              Financial health ratio breakdowns, debt-to-income diagnostics, and tailored financial guidance require an active Pro or Premium subscription.
+            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+              Detailed Health Diagnostics
+            </Text>
+            <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
+              In-depth debt-to-income diagnostics, liquidity buffer benchmarks, and tailored guidance require an upgraded subscription tier.
             </Text>
 
             <View style={styles.actionRow}>
               <Button
-                title="View Plans"
+                title="View Subscription Plans"
                 onPress={() => {
                   router.back();
-                  router.push('/(tabs)/more');
+                  router.push('/(tabs)/settings');
                 }}
-                style={styles.actionBtn}
-              />
-              <Button
-                title="Close"
-                variant="outline"
-                onPress={() => router.back()}
-                style={styles.actionBtn}
+                variant="primary"
+                style={{ flex: 1 }}
               />
             </View>
           </Card>
         ) : !hasData ? (
-          /* Zero-data Neo-brutalist Empty State */
-          <Card style={styles.emptyCard}>
-            <View style={styles.emptyIconContainer}>
-              <ShieldAlert size={36} color={colors.textMuted} />
+          /* Awaiting Financial Ledger Data */
+          <Card style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+            <View style={[styles.emptyIconCircle, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
+              <ShieldAlert size={26} color={colors.textMuted} />
             </View>
-            <Text style={styles.emptyScore}>-- / 100</Text>
-            <View style={styles.unratedBadge}>
-              <Text style={styles.unratedBadgeText}>AWAITING FINANCIAL DATA</Text>
-            </View>
-            <Text style={styles.emptyTitle}>No Activity Recorded Yet</Text>
-            <Text style={styles.emptyDesc}>
-              Your composite financial score and diagnostic ratios need initial accounts and transactions to calculate savings rate, runway buffer, and debt-to-income balance.
+            <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+              Awaiting Financial Data
+            </Text>
+            <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
+              Your composite financial score requires recorded accounts and ledger transactions to calculate liquidity buffer, savings rate, and liabilities balance.
             </Text>
 
             <View style={styles.actionRow}>
               <Button
                 title="Add Account"
                 onPress={() => router.push('/modal/account-form')}
-                style={styles.actionBtn}
+                variant="primary"
+                style={{ flex: 1 }}
               />
               <Button
                 title="Log Transaction"
-                variant="outline"
                 onPress={() => router.push('/modal/add-transaction')}
-                style={styles.actionBtn}
+                variant="outline"
+                style={{ flex: 1 }}
               />
             </View>
           </Card>
         ) : (
-          /* Active Health Overview */
-          <Card style={styles.overviewCard}>
-            <View style={styles.overviewHeader}>
-              <ShieldCheck size={28} color={colors.primary} />
-              <Text style={styles.overviewTitle}>Financial Health Evaluation</Text>
-            </View>
-            <Text style={styles.overviewDesc}>
-              Detailed breakdown of your financial vitals across savings, runway, liabilities, and goal progress.
-            </Text>
-          </Card>
-        )}
-
-        {/* Diagnostics Factor Breakdown Cards */}
-        <Text style={styles.sectionHeading}>METRICS & RECOMMENDATIONS</Text>
-        {diagnostics.map((item) => {
-          const score = item.score || 0;
-          const scoreColor =
-            score >= 75 ? colors.primary : score >= 50 ? colors.warning : colors.danger;
-
-          return (
-            <Card key={item.key} style={styles.factorCard}>
-              <View style={styles.factorHeader}>
-                <View style={styles.factorLabelContainer}>
-                  <Text style={styles.factorLabel}>{item.label}</Text>
-                  <Text style={styles.factorValue}>{item.value}</Text>
+          <>
+            {/* ── Composite Score Hero ───────────────────────────────── */}
+            <Card style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+              <View style={styles.heroTopRow}>
+                <View style={styles.scoreGroup}>
+                  <Text style={[styles.scoreHeroNumber, { color: colors.textPrimary }]}>
+                    {compositeScore}
+                  </Text>
+                  <Text style={[styles.scoreScaleTotal, { color: colors.textMuted }]}>/ 100</Text>
                 </View>
-                <View style={styles.factorScoreContainer}>
-                  <Text style={[styles.factorScore, { color: scoreColor }]}>{score}</Text>
-                  <Text style={styles.factorScoreMax}>/100</Text>
+
+                <View
+                  style={[
+                    styles.statusPill,
+                    {
+                      borderColor:
+                        statusInfo.tone === 'good'
+                          ? `${colors.income}40`
+                          : statusInfo.tone === 'moderate'
+                          ? `${colors.warning}40`
+                          : `${colors.expense}40`,
+                      backgroundColor:
+                        statusInfo.tone === 'good'
+                          ? `${colors.income}15`
+                          : statusInfo.tone === 'moderate'
+                          ? `${colors.warning}15`
+                          : `${colors.expense}15`,
+                    },
+                  ]}
+                >
+                  {statusInfo.tone === 'good' ? (
+                    <CheckCircle2 size={11} color={colors.income} style={{ marginRight: 4 }} />
+                  ) : (
+                    <AlertCircle size={11} color={colors.warning} style={{ marginRight: 4 }} />
+                  )}
+                  <Text
+                    style={[
+                      styles.statusPillText,
+                      {
+                        color:
+                          statusInfo.tone === 'good'
+                            ? colors.income
+                            : statusInfo.tone === 'moderate'
+                            ? colors.warning
+                            : colors.expense,
+                      },
+                    ]}
+                  >
+                    {statusInfo.label}
+                  </Text>
                 </View>
               </View>
 
-              {/* Progress bar */}
-              <View style={styles.progressBarBackground}>
+              {/* Segmented Meter Track */}
+              <View style={styles.meterContainer}>
                 <View
                   style={[
-                    styles.progressBarFill,
+                    styles.meterSegment,
                     {
-                      width: `${Math.min(score, 100)}%`,
-                      backgroundColor: scoreColor,
+                      backgroundColor: compositeScore >= 25 ? colors.expense : colors.borderSubtle,
+                      borderTopLeftRadius: 3,
+                      borderBottomLeftRadius: 3,
+                    },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.meterSegment,
+                    {
+                      backgroundColor: compositeScore >= 50 ? colors.warning : colors.borderSubtle,
+                    },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.meterSegment,
+                    {
+                      backgroundColor: compositeScore >= 75 ? colors.primary : colors.borderSubtle,
+                    },
+                  ]}
+                />
+                <View
+                  style={[
+                    styles.meterSegment,
+                    {
+                      backgroundColor: compositeScore >= 85 ? colors.income : colors.borderSubtle,
+                      borderTopRightRadius: 3,
+                      borderBottomRightRadius: 3,
                     },
                   ]}
                 />
               </View>
-
-              {/* Recommendation Callout */}
-              <View style={styles.recBox}>
-                <AlertCircle size={14} color={colors.secondary} style={{ marginTop: 2 }} />
-                <Text style={styles.recText}>{item.recommendation}</Text>
+              <View style={styles.meterLabelsRow}>
+                <Text style={[styles.meterLabel, { color: colors.textMuted }]}>Critical</Text>
+                <Text style={[styles.meterLabel, { color: colors.textMuted }]}>Fair</Text>
+                <Text style={[styles.meterLabel, { color: colors.textMuted }]}>Stable</Text>
+                <Text style={[styles.meterLabel, { color: colors.textMuted }]}>Excellent</Text>
               </View>
             </Card>
-          );
-        })}
 
-        <Button
-          title="Done"
-          variant="outline"
-          onPress={() => router.back()}
-          style={styles.closeBtn}
-        />
+            {/* ── Financial Vitals Shelf ────────────────────────────── */}
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+                Diagnostic Breakdown
+              </Text>
+              <Text style={[styles.sectionCount, { color: colors.textMuted }]}>
+                {diagnostics.length} vital factors
+              </Text>
+            </View>
+
+            <View style={styles.diagnosticsList}>
+              {diagnostics.map((item) => {
+                const score = item.score || 0;
+                const scoreTone =
+                  score >= 75 ? colors.income : score >= 50 ? colors.warning : colors.expense;
+
+                return (
+                  <Card
+                    key={item.key}
+                    style={[styles.factorCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+                  >
+                    <View style={styles.factorTopRow}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.factorLabel, { color: colors.textSecondary }]}>
+                          {item.label}
+                        </Text>
+                        <Text style={[styles.factorValue, { color: colors.textPrimary }]}>
+                          {item.value}
+                        </Text>
+                      </View>
+
+                      <View style={[styles.scoreBadge, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
+                        <Text style={[styles.scoreBadgeVal, { color: scoreTone }]}>{score}</Text>
+                        <Text style={[styles.scoreBadgeMax, { color: colors.textMuted }]}>/100</Text>
+                      </View>
+                    </View>
+
+                    {/* Hairline Progress */}
+                    <View style={[styles.factorTrack, { backgroundColor: colors.borderStrong }]}>
+                      <View
+                        style={[
+                          styles.factorFill,
+                          {
+                            width: `${Math.min(score, 100)}%`,
+                            backgroundColor: scoreTone,
+                          },
+                        ]}
+                      />
+                    </View>
+
+                    {/* Recommendation Commentary */}
+                    {item.recommendation ? (
+                      <View style={[styles.recRow, { borderTopColor: colors.borderSubtle }]}>
+                        <AlertCircle size={13} color={colors.textMuted} style={{ marginTop: 2, marginRight: 6 }} />
+                        <Text style={[styles.recText, { color: colors.textSecondary }]}>
+                          {item.recommendation}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </Card>
+                );
+              })}
+            </View>
+          </>
+        )}
       </ScrollView>
     </ModalSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.background,
-  },
+  container: { flex: 1 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
   headerTitle: {
-    fontSize: 18,
+    ...typography.heading.md,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   headerSubtitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.primary,
-    marginBottom: 2,
+    ...typography.body.xs,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  closeBtn: {
+    padding: 4,
   },
   scrollContent: {
-    padding: 20,
-    paddingBottom: 60,
+    padding: 16,
+    gap: 16,
   },
   emptyCard: {
-    alignItems: 'center',
     padding: 24,
-    marginBottom: 20,
-  },
-  emptyIconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: radii.circle,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    justifyContent: 'center',
+    borderRadius: 8,
     alignItems: 'center',
-    marginBottom: 12,
+    gap: 10,
   },
-  emptyScore: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: colors.textMuted,
-  },
-  unratedBadge: {
-    backgroundColor: colors.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: radii.sharp,
+  emptyIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: colors.border,
-    marginTop: 6,
-    marginBottom: 14,
-  },
-  unratedBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.textMuted,
-    letterSpacing: 0.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
   },
   emptyTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: 6,
+    ...typography.heading.sm,
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   emptyDesc: {
+    ...typography.body.sm,
     fontSize: 13,
-    color: colors.textMuted,
     textAlign: 'center',
-    lineHeight: 18,
-    marginBottom: 20,
+    lineHeight: 19,
   },
   actionRow: {
-    width: '100%',
+    flexDirection: 'row',
     gap: 10,
-  },
-  actionBtn: {
+    marginTop: 8,
     width: '100%',
   },
-  overviewCard: {
-    padding: 16,
-    marginBottom: 20,
+  heroCard: {
+    padding: 18,
+    borderRadius: 8,
+    gap: 14,
   },
-  overviewHeader: {
+  heroTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  scoreGroup: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
+  },
+  scoreHeroNumber: {
+    ...typography.tabular.hero,
+    fontSize: 38,
+    fontWeight: '700',
+    lineHeight: 44,
+  },
+  scoreScaleTotal: {
+    ...typography.body.sm,
+    fontSize: 14,
+  },
+  statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginBottom: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
   },
-  overviewTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.textPrimary,
+  statusPillText: {
+    ...typography.body.xs,
+    fontSize: 11,
+    fontWeight: '600',
   },
-  overviewDesc: {
+  meterContainer: {
+    flexDirection: 'row',
+    gap: 4,
+    height: 6,
+  },
+  meterSegment: {
+    flex: 1,
+  },
+  meterLabelsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingTop: 2,
+  },
+  meterLabel: {
+    ...typography.body.xs,
+    fontSize: 10,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  sectionTitle: {
+    ...typography.heading.sm,
     fontSize: 13,
-    color: colors.textMuted,
-    lineHeight: 18,
+    fontWeight: '600',
   },
-  sectionHeading: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: colors.textMuted,
-    letterSpacing: 0.5,
-    marginBottom: 12,
-    marginLeft: 2,
+  sectionCount: {
+    ...typography.body.xs,
+    fontSize: 11,
+  },
+  diagnosticsList: {
+    gap: 10,
   },
   factorCard: {
-    padding: 16,
-    marginBottom: 12,
+    padding: 14,
+    borderRadius: 8,
+    gap: 10,
   },
-  factorHeader: {
+  factorTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 10,
-  },
-  factorLabelContainer: {
-    flex: 1,
   },
   factorLabel: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.textPrimary,
+    ...typography.body.xs,
+    fontSize: 11,
   },
   factorValue: {
-    fontSize: 13,
-    color: colors.textSecondary,
+    ...typography.tabular.sm,
+    fontSize: 15,
+    fontWeight: '700',
     marginTop: 2,
   },
-  factorScoreContainer: {
+  scoreBadge: {
     flexDirection: 'row',
     alignItems: 'baseline',
-  },
-  factorScore: {
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  factorScoreMax: {
-    fontSize: 12,
-    color: colors.textMuted,
-    marginLeft: 2,
-  },
-  progressBarBackground: {
-    height: 6,
-    borderRadius: radii.sharp,
-    backgroundColor: colors.background,
-    overflow: 'hidden',
-    marginBottom: 12,
-  },
-  progressBarFill: {
-    height: '100%',
-    borderRadius: radii.sharp,
-  },
-  recBox: {
-    flexDirection: 'row',
-    gap: 8,
-    backgroundColor: colors.surface,
-    padding: 10,
-    borderRadius: radii.sharp,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.border,
+    gap: 2,
+  },
+  scoreBadgeVal: {
+    ...typography.tabular.sm,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  scoreBadgeMax: {
+    ...typography.body.xs,
+    fontSize: 9,
+  },
+  factorTrack: {
+    height: 4,
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  factorFill: {
+    height: '100%',
+    borderRadius: 2,
+  },
+  recRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingTop: 8,
+    borderTopWidth: 1,
   },
   recText: {
-    flex: 1,
-    fontSize: 12,
-    color: colors.textSecondary,
+    ...typography.body.xs,
+    fontSize: 11,
     lineHeight: 16,
-  },
-  closeBtn: {
-    marginTop: 8,
+    flex: 1,
   },
 });

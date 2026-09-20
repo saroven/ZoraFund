@@ -870,6 +870,46 @@ class OpenApiSpecBuilder
                     ],
                 ],
             ],
+            '/api/v1/budgets/{id}' => [
+                'get' => [
+                    'tags' => ['Budgets'],
+                    'summary' => 'Get budget details by budget ID',
+                    'description' => 'Returns consumption pacing, historical trend, and recent contributing transactions for a specific budget.',
+                    'operationId' => 'budgetsGetById',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'id', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Budget details',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/BaseApiResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                    ],
+                ],
+            ],
+            '/api/v1/budgets/category/{categoryId}' => [
+                'get' => [
+                    'tags' => ['Budgets'],
+                    'summary' => 'Get budget details by category ID',
+                    'description' => 'Returns consumption pacing, historical trend, and recent contributing transactions for a specific category.',
+                    'operationId' => 'budgetsGetByCategory',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'categoryId', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Budget details',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/BaseApiResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                    ],
+                ],
+            ],
             '/api/v1/budgets/{budget}' => [
                 'delete' => [
                     'tags' => ['Budgets'],
@@ -1960,6 +2000,7 @@ class OpenApiSpecBuilder
                     'currency' => ['type' => 'string', 'example' => 'BDT'],
                     'timezone' => ['type' => 'string', 'example' => 'Asia/Dhaka'],
                     'locale' => ['type' => 'string', 'example' => 'en'],
+                    'avatar_url' => ['type' => 'string', 'format' => 'uri', 'nullable' => true],
                     'is_suspended' => ['type' => 'boolean', 'example' => false],
                     'subscription' => ['type' => 'object'],
                     'created_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],

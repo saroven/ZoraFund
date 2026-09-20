@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { TrendingUp, BarChart2, PieChart } from 'lucide-react-native';
 import { NetWorthChart } from './NetWorthChart';
 import { CashflowComparisonChart } from './CashflowComparisonChart';
 import { CategoryDistributionWidget } from './CategoryDistributionWidget';
 import type { CategoryBreakdownItem } from '../../api/client';
-import { colors } from '../../theme/colors';
-import { radii } from '../../theme/tokens';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 
 interface AnalyticsSegmentHubProps {
@@ -31,33 +30,75 @@ export function AnalyticsSegmentHub({
   periodLabel,
   currency = 'BDT',
 }: AnalyticsSegmentHubProps) {
+  const { colors } = useTheme();
   const [activeTab, setActiveTab] = useState<TabType>('trajectory');
 
   const tabs = React.useMemo(
     () => [
-      { id: 'trajectory' as TabType, label: 'TRAJECTORY', icon: TrendingUp },
-      { id: 'cashflow' as TabType, label: 'CASHFLOW', icon: BarChart2 },
-      { id: 'breakdown' as TabType, label: 'BREAKDOWN', icon: PieChart },
+      { id: 'trajectory' as TabType, label: 'Net Worth', icon: TrendingUp },
+      { id: 'cashflow' as TabType, label: 'Cash Flow', icon: BarChart2 },
+      { id: 'breakdown' as TabType, label: 'Spending', icon: PieChart },
     ],
     []
   );
 
   return (
-    <View style={styles.container}>
+    <View style={{ marginTop: 14 }}>
       {/* Segment Tab Bar */}
-      <View style={styles.segmentTabBar}>
+      <View
+        style={{
+          flexDirection: 'row',
+          backgroundColor: colors.surfaceDeep,
+          borderWidth: 1,
+          borderColor: colors.border,
+          borderRadius: 8,
+          padding: 3,
+          gap: 4,
+        }}
+      >
         {tabs.map((t) => {
           const Icon = t.icon;
           const isActive = activeTab === t.id;
           return (
             <TouchableOpacity
               key={t.id}
-              style={[styles.segmentTab, isActive && styles.segmentTabActive]}
+              style={[
+                {
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 6,
+                  paddingVertical: 8,
+                  borderRadius: 6,
+                },
+                isActive
+                  ? {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      borderWidth: 1,
+                      shadowColor: '#000',
+                      shadowOffset: { width: 0, height: 1 },
+                      shadowOpacity: 0.08,
+                      shadowRadius: 2,
+                      elevation: 1,
+                    }
+                  : {
+                      backgroundColor: 'transparent',
+                    },
+              ]}
               onPress={() => setActiveTab(t.id)}
               activeOpacity={0.8}
             >
-              <Icon size={13} color={isActive ? colors.white : colors.textMuted} />
-              <Text style={[styles.segmentTabText, isActive && styles.segmentTabTextActive]}>
+              <Icon size={13} color={isActive ? colors.textPrimary : colors.textMuted} />
+              <Text
+                style={{
+                  ...(typography.body.sm as object),
+                  fontSize: 12,
+                  color: isActive ? colors.textPrimary : colors.textMuted,
+                  fontWeight: isActive ? '600' : '500',
+                }}
+              >
                 {t.label}
               </Text>
             </TouchableOpacity>
@@ -66,7 +107,7 @@ export function AnalyticsSegmentHub({
       </View>
 
       {/* Dynamic Tab Body */}
-      <View style={styles.bodyContainer}>
+      <View>
         {activeTab === 'trajectory' && (
           <NetWorthChart
             netWorth={netWorth}
@@ -97,42 +138,3 @@ export function AnalyticsSegmentHub({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    marginTop: 16,
-  },
-  segmentTabBar: {
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.sharp,
-    padding: 3,
-    gap: 4,
-  },
-  segmentTab: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 8,
-    borderRadius: radii.sharp,
-  },
-  segmentTabActive: {
-    backgroundColor: colors.primary,
-  },
-  segmentTabText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.textMuted,
-  },
-  segmentTabTextActive: {
-    color: colors.white,
-    fontWeight: '800',
-  },
-  bodyContainer: {
-    marginTop: 0,
-  },
-});

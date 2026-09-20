@@ -14,3 +14,16 @@ export function useHealthDiagnostics() {
     enabled: isAuthenticated,
   });
 }
+
+export function useHealthScore() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  return useQuery({
+    queryKey: ['health-score'],
+    queryFn: async () => {
+      const response = await api.getHealthScore();
+      return response.data;
+    },
+    enabled: isAuthenticated,
+  });
+}

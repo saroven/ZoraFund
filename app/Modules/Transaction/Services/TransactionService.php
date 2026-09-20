@@ -37,6 +37,16 @@ class TransactionService
             ->orderBy('transaction_date', 'desc')
             ->orderBy('created_at', 'desc');
 
+        $this->applyListFilters($query, $filters);
+
+        return $query->paginate($perPage);
+    }
+
+    /**
+     * Shared filter set for the list, export, and summary total_count.
+     */
+    private function applyListFilters($query, array $filters): void
+    {
         if (isset($filters['type'])) {
             $query->ofType($filters['type']);
         }
@@ -76,18 +86,7 @@ class TransactionService
             $query->where('is_recurring', filter_var($filters['is_recurring'], FILTER_VALIDATE_BOOLEAN));
         }
 
-        if (isset($filters['tag']) && trim((string) $filters['tag']) !== '') {
-            $filters['tag'] = mb_strtolower(trim((string) $filters['tag']));
-            $query->whereJsonContains('tags', $filters['tag']);
-        }
-
-        if (! empty($filters['tags']) && is_array($filters['tags'])) {
-            foreach (self::normalizeTags($filters['tags']) as $tag) {
-                $query->whereJsonContains('tags', $tag);
-            }
-        }
-
-        return $query->paginate($perPage);
+        $this->applyTagFilters($query, $filters);
     }
 
     /**
@@ -100,45 +99,7 @@ class TransactionService
             ->orderBy('transaction_date', 'desc')
             ->orderBy('id');
 
-        if (isset($filters['type'])) {
-            $query->ofType($filters['type']);
-        }
-
-        if (isset($filters['account_id'])) {
-            $query->forAccount($filters['account_id']);
-        }
-
-        if (isset($filters['category_id'])) {
-            $query->forCategory($filters['category_id']);
-        }
-
-        $this->applyTransactionDateFilters($query, $filters);
-        $this->applyTagFilters($query, $filters);
-
-        if (isset($filters['search']) && ! empty($filters['search'])) {
-            $driver = DB::connection()->getDriverName();
-            $likeOp = $driver === 'pgsql' ? 'ilike' : 'like';
-
-            $query->where(function ($q) use ($filters, $likeOp) {
-                $q->where('description', $likeOp, '%'.$filters['search'].'%')
-                    ->orWhere('payee', $likeOp, '%'.$filters['search'].'%')
-                    ->orWhere('reference', $likeOp, '%'.$filters['search'].'%')
-                    ->orWhere('notes', $likeOp, '%'.$filters['search'].'%')
-                    ->orWhereHas('category', fn ($cq) => $cq->where('name', $likeOp, '%'.$filters['search'].'%'));
-            });
-        }
-
-        if (isset($filters['min_amount'])) {
-            $query->where('amount', '>=', $filters['min_amount']);
-        }
-
-        if (isset($filters['max_amount'])) {
-            $query->where('amount', '<=', $filters['max_amount']);
-        }
-
-        if (isset($filters['is_recurring']) && $filters['is_recurring'] !== '') {
-            $query->where('is_recurring', filter_var($filters['is_recurring'], FILTER_VALIDATE_BOOLEAN));
-        }
+        $this->applyListFilters($query, $filters);
 
         return $query;
     }
@@ -253,6 +214,7 @@ class TransactionService
         }
 
         $typeTotals = (clone $baseQuery)
+            ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->selectRaw('type, SUM(amount) as total')
             ->groupBy('type')
             ->pluck('total', 'type')
@@ -284,7 +246,11 @@ class TransactionService
             ->where('is_recurring', true)
             ->count();
 
-        $totalCount = (clone $countQuery)->count();
+        // Must match the paginated list's filters exactly (unlike $countQuery above).
+        $totalCountQuery = Transaction::query()
+            ->when($userId !== null, fn ($q) => $q->where('transactions.user_id', $userId));
+        $this->applyListFilters($totalCountQuery, $filters);
+        $totalCount = $totalCountQuery->count();
 
         return [
             'inflow' => $inflow,
@@ -316,7 +282,8 @@ class TransactionService
             // Owner is never mass-assigned: web callers rely on the
             // BelongsToUser trait, queue callers pass the explicit owner.
             $ownerId = $data['user_id'] ?? auth()->id();
-            unset($data['user_id'], $data['debt_id'], $data['receipt']);
+            $feeAmount = isset($data['fee_amount']) ? (float) $data['fee_amount'] : 0.0;
+            unset($data['user_id'], $data['debt_id'], $data['receipt'], $data['fee_amount']);
 
             if (array_key_exists('tags', $data)) {
                 $data['tags'] = self::normalizeTags($data['tags']);
@@ -328,6 +295,26 @@ class TransactionService
 
             // Update account balance
             $this->ledgerService->applyTransaction($transaction);
+
+            // If it is a transfer with a fee, create and apply the companion fee transaction atomically
+            if ($transaction->type === 'transfer' && $feeAmount > 0) {
+                $feeTx = new Transaction([
+                    'account_id' => $transaction->account_id,
+                    'type' => 'debit',
+                    'amount' => $feeAmount,
+                    'description' => 'Transfer Fee: '.($transaction->description ?: 'Internal Transfer'),
+                    'transaction_date' => $transaction->transaction_date,
+                    'metadata' => [
+                        'transfer_id' => $transaction->id,
+                        'is_fee' => true,
+                    ],
+                ]);
+                $feeTx->user_id = $ownerId;
+                $feeTx->save();
+
+                $this->ledgerService->applyTransaction($feeTx);
+                event(new TransactionCreated($feeTx));
+            }
 
             // Fire event
             event(new TransactionCreated($transaction));
@@ -418,6 +405,7 @@ class TransactionService
             ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
             ->whereYear('transaction_date', $year)
             ->whereMonth('transaction_date', $month)
+            ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->groupBy('type')
             ->pluck('total', 'type')
             ->toArray();

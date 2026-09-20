@@ -5,6 +5,20 @@
 
 const DEFAULT_DECIMALS = 2;
 
+/** ISO 4217 minor-unit scale. Everything not listed uses 2. */
+const ZERO_DECIMAL_CURRENCIES = new Set([
+  'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'UYI', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
+]);
+const THREE_DECIMAL_CURRENCIES = new Set(['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND']);
+
+/** Minor-unit decimals for a currency code (0, 2, or 3). */
+export function decimalsForCurrency(code?: string | null): number {
+  const c = (code || '').toUpperCase();
+  if (ZERO_DECIMAL_CURRENCIES.has(c)) return 0;
+  if (THREE_DECIMAL_CURRENCIES.has(c)) return 3;
+  return DEFAULT_DECIMALS;
+}
+
 /**
  * Parses a currency string into a number, safely handling both standard English
  * ("1,234.56") and European ("1.234,56" or "1234,56") decimal/grouping separators.
@@ -12,6 +26,13 @@ const DEFAULT_DECIMALS = 2;
 export function parseCurrencyString(value: string): number {
   let cleaned = value.trim();
   if (!cleaned) return 0;
+
+  // Accounting notation: ($100) / -$100 -> -100
+  let negative = false;
+  if (/^\(.*\)$/.test(cleaned)) {
+    negative = true;
+    cleaned = cleaned.slice(1, -1).trim();
+  }
 
   if (cleaned.includes(',') && cleaned.includes('.')) {
     if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) {
@@ -23,16 +44,25 @@ export function parseCurrencyString(value: string): number {
     }
   } else if (cleaned.includes(',')) {
     // Single separator comma: "1234,56" or "1,234"
-    // If comma is followed by 1 or 2 digits at end of string, treat as decimal
-    if (/,\d{1,2}$/.test(cleaned)) {
+    // A comma followed by exactly 3 digits at the end is grouping ("1,234").
+    // Otherwise treat a single trailing comma-group as decimal ("1234,56").
+    const parts = cleaned.split(',');
+    if (parts.length === 2 && /^\d{3}$/.test(parts[1]) && parts[0].length <= 3) {
+      cleaned = parts.join('');
+    } else if (parts.length === 2 && /^\d{1,2}$/.test(parts[1])) {
       cleaned = cleaned.replace(',', '.');
     } else {
       cleaned = cleaned.replace(/,/g, '');
     }
   }
 
-  const num = parseFloat(cleaned.replace(/[^0-9.-]/g, ''));
-  return isNaN(num) ? 0 : num;
+  cleaned = cleaned.replace(/[^0-9.\-]/g, '');
+  // Strict shape: reject "--12", "12.34.56", "-", "." instead of silently truncating.
+  if (!/^-?\d+(\.\d+)?$/.test(cleaned)) return 0;
+
+  const num = parseFloat(cleaned);
+  if (!Number.isFinite(num)) return 0;
+  return negative ? -Math.abs(num) : num;
 }
 
 /**
@@ -40,8 +70,13 @@ export function parseCurrencyString(value: string): number {
  */
 export function toMinorUnits(value: number | string, decimals = DEFAULT_DECIMALS): number {
   const num = typeof value === 'string' ? parseCurrencyString(value) : value;
+  if (!Number.isFinite(num)) return 0;
   const factor = Math.pow(10, decimals);
-  return Math.round(num * factor);
+  const units = Math.round(num * factor);
+  if (!Number.isSafeInteger(units)) {
+    throw new Error('Amount exceeds safe integer range for minor-unit conversion.');
+  }
+  return units;
 }
 
 /**
@@ -68,6 +103,33 @@ export function safeSub(a: number | string, b: number | string, decimals = DEFAU
   const minorA = toMinorUnits(a, decimals);
   const minorB = toMinorUnits(b, decimals);
   return fromMinorUnits(minorA - minorB, decimals);
+}
+
+/**
+ * Multiplies a monetary amount by a scalar (quantity, rate, percentage/100)
+ * using integer minor-unit arithmetic. The minor-unit result is rounded
+ * half-up via Math.round.
+ */
+export function safeMul(amount: number | string, scalar: number, decimals = DEFAULT_DECIMALS): number {
+  if (!Number.isFinite(scalar)) return 0;
+  const minor = toMinorUnits(amount, decimals);
+  return fromMinorUnits(Math.round(minor * scalar), decimals);
+}
+
+/**
+ * Divides a monetary amount by a non-zero scalar in minor units.
+ * Returns 0 for non-finite or zero divisors instead of Infinity/NaN.
+ */
+export function safeDiv(amount: number | string, divisor: number, decimals = DEFAULT_DECIMALS): number {
+  if (!Number.isFinite(divisor) || divisor === 0) return 0;
+  const minor = toMinorUnits(amount, decimals);
+  return fromMinorUnits(Math.round(minor / divisor), decimals);
+}
+
+/** `pct` percent of `amount` (e.g. safePercentOf(200, 15) -> 30). */
+export function safePercentOf(amount: number | string, pct: number, decimals = DEFAULT_DECIMALS): number {
+  if (!Number.isFinite(pct)) return 0;
+  return safeMul(amount, pct / 100, decimals);
 }
 
 export interface CurrencyConfig {
@@ -221,12 +283,13 @@ export function formatCurrency(
   const locale = customLocale || config.locale || 'en-US';
 
   try {
+    const fractionDigits = decimalsForCurrency(currencyCode);
     const formatted = new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: currencyCode,
       currencyDisplay: 'narrowSymbol',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      minimumFractionDigits: fractionDigits,
+      maximumFractionDigits: fractionDigits,
     }).format(numericVal);
 
     if (currencyCode.toUpperCase() === 'BDT' && formatted.includes('BDT')) {
@@ -234,8 +297,9 @@ export function formatCurrency(
     }
     return formatted;
   } catch {
+    const fractionDigits = decimalsForCurrency(currencyCode);
     const symbol = config.symbol || getCurrencySymbol(currencyCode, locale);
-    return `${symbol}${numericVal.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return `${symbol}${numericVal.toLocaleString(locale, { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits })}`;
   }
 }
 
@@ -293,7 +357,7 @@ export function formatCompactNumber(
     }
     if (absVal >= 1000) {
       const k = absVal / 1000;
-      return `${sign}${prefix}${k % 1 === 0 ? k.toFixed(0) : k.toFixed(0)}k`;
+      return `${sign}${prefix}${k % 1 === 0 ? k.toFixed(0) : k.toFixed(1)}k`;
     }
     return `${sign}${prefix}${Math.round(absVal).toLocaleString(config.locale)}`;
   }
@@ -308,7 +372,7 @@ export function formatCompactNumber(
   }
   if (absVal >= 1000) {
     const k = absVal / 1000;
-    return `${sign}${prefix}${k % 1 === 0 ? k.toFixed(0) : k.toFixed(0)}k`;
+    return `${sign}${prefix}${k % 1 === 0 ? k.toFixed(0) : k.toFixed(1)}k`;
   }
 
   return `${sign}${prefix}${Math.round(absVal).toLocaleString(config.locale)}`;

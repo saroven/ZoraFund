@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ShieldCheck, ShieldAlert, ChevronRight } from 'lucide-react-native';
 import { Card } from '../ui/Card';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { radii } from '../../theme/tokens';
 
 interface HealthScoreBadgeProps {
@@ -13,6 +13,7 @@ interface HealthScoreBadgeProps {
 
 export function HealthScoreBadge({ score, grade }: HealthScoreBadgeProps) {
   const router = useRouter();
+  const { colors } = useTheme();
   const isUnrated = !grade || grade.toLowerCase() === 'unrated';
 
   const getGradeColor = () => {
@@ -40,8 +41,8 @@ export function HealthScoreBadge({ score, grade }: HealthScoreBadgeProps) {
             )}
           </View>
           <View style={styles.textContainer}>
-            <Text style={styles.title}>Financial Health Score</Text>
-            <Text style={styles.subtitle}>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Financial Health Score</Text>
+            <Text style={[styles.subtitle, { color: colors.textMuted }]}>
               {isUnrated
                 ? 'Tap to view diagnostics & unlock score'
                 : 'Based on savings, debt ratio, and budget discipline'}
@@ -61,10 +62,11 @@ export function HealthScoreBadge({ score, grade }: HealthScoreBadgeProps) {
               <Text
                 style={[
                   styles.gradeText,
-                  isUnrated && { color: colors.textMuted, fontSize: 10 },
+                  { color: isUnrated ? colors.textMuted : colors.textInverse },
+                  isUnrated && { fontSize: 10 },
                 ]}
               >
-                {isUnrated ? 'UNRATED' : grade}
+                {isUnrated ? 'Unrated' : grade}
               </Text>
             </View>
           </View>
@@ -97,11 +99,9 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 14,
     fontWeight: '700',
-    color: colors.textPrimary,
   },
   subtitle: {
     fontSize: 11,
-    color: colors.textMuted,
     marginTop: 2,
   },
   scoreContainer: {
@@ -119,7 +119,6 @@ const styles = StyleSheet.create({
   },
   gradeText: {
     fontSize: 11,
-    fontWeight: '800',
-    color: colors.textInverse,
+    fontWeight: '700',
   },
 });

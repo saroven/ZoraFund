@@ -25,6 +25,11 @@ class LedgerService
      */
     public function applyTransaction(Transaction $transaction): void
     {
+        // Virtual goal allocations do not alter physical account balances
+        if (! empty($transaction->metadata['is_allocation'])) {
+            return;
+        }
+
         $account = $this->lockedAccount($transaction->account_id, $transaction->user_id);
 
         if ($account) {
@@ -50,6 +55,11 @@ class LedgerService
      */
     public function reverseTransaction(Transaction $transaction): void
     {
+        // Virtual goal allocations do not alter physical account balances
+        if (! empty($transaction->metadata['is_allocation'])) {
+            return;
+        }
+
         $account = $this->lockedAccount($transaction->account_id, $transaction->user_id);
 
         if ($account) {
@@ -146,7 +156,11 @@ class LedgerService
     }
 
     /**
-     * Record a goal deposit by debiting the deposit amount from the source account.
+     * Record a goal deposit by logging a virtual savings allocation.
+     * In accordance with canonical financial domain rules:
+     * - Goal allocations are virtual/savings envelopes within the funding account.
+     * - They do NOT decrement physical account balance.
+     * - They do NOT count as ordinary expense burn.
      */
     public function recordGoalDeposit(Account $account, Goal $goal, float $appliedAmount): Transaction
     {
@@ -154,15 +168,16 @@ class LedgerService
             ->lockForUpdate()
             ->findOrFail($account->id);
 
-        $lockedAccount->decrement('balance', $appliedAmount);
-
         $tx = new Transaction([
             'account_id' => $lockedAccount->id,
             'type' => 'debit',
             'amount' => $appliedAmount,
-            'description' => "Goal Deposit: {$goal->name}",
+            'description' => "Goal Allocation: {$goal->name}",
             'transaction_date' => now()->toDateString(),
-            'metadata' => ['goal_id' => $goal->id],
+            'metadata' => [
+                'goal_id' => $goal->id,
+                'is_allocation' => true,
+            ],
         ]);
         $tx->user_id = $goal->user_id;
         $tx->save();

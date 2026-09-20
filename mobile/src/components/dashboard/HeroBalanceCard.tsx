@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Eye, EyeOff, Plus, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react-native';
-import { colors } from '../../theme/colors';
-import { radii } from '../../theme/tokens';
+import { Eye, EyeOff, Plus, FileText, Shield, ChevronRight } from 'lucide-react-native';
+import { useTheme } from '../../theme/useTheme';
+import { useSecurityStore } from '../../store/securityStore';
 import { typography } from '../../theme/typography';
-import { formatCurrency, getCurrencySymbol } from '../../utils/currency';
+import { MoneyText } from '../ui/MoneyText';
 
 interface HeroBalanceCardProps {
   netWorth: number;
@@ -30,24 +30,38 @@ export function HeroBalanceCard({
   healthScore,
 }: HeroBalanceCardProps) {
   const router = useRouter();
-  const [hideBalance, setHideBalance] = useState(false);
+  const { colors } = useTheme();
+  const isMasked = useSecurityStore((state) => state.isMasked);
+  const togglePrivacyMask = useSecurityStore((state) => state.togglePrivacyMask);
 
-  const netCashflow = monthlyIncome - monthlyExpenses;
-  const isPositiveCashflow = netCashflow >= 0;
+  const hasScore = healthScore && typeof healthScore.score === 'number' && healthScore.grade;
+  const isUnrated = !hasScore || healthScore.grade?.toLowerCase() === 'unrated';
+
+  const scoreColor = (() => {
+    if (!hasScore || isUnrated) return colors.textMuted;
+    const s = healthScore.score ?? 0;
+    if (s >= 80) return colors.primary;
+    if (s >= 65) return colors.secondary;
+    if (s >= 50) return colors.warning;
+    return colors.danger;
+  })();
 
   return (
-    <View style={styles.cardContainer}>
-      <View style={styles.topAccentBar} />
-
+    <View style={styles.heroContainer}>
+      {/* Header Row */}
       <View style={styles.cardHeader}>
         <View style={styles.titleRow}>
-          <Text style={styles.monoTag}>NET POSITION</Text>
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
+            Net Worth
+          </Text>
           <TouchableOpacity
             style={styles.eyeBtn}
-            onPress={() => setHideBalance(!hideBalance)}
+            onPress={togglePrivacyMask}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityLabel={isMasked ? 'Reveal balance' : 'Hide balance'}
+            accessibilityRole="button"
           >
-            {hideBalance ? (
+            {isMasked ? (
               <EyeOff size={15} color={colors.textMuted} />
             ) : (
               <Eye size={15} color={colors.textMuted} />
@@ -55,84 +69,122 @@ export function HeroBalanceCard({
           </TouchableOpacity>
         </View>
 
-        {healthScore && healthScore.score != null ? (
-          <TouchableOpacity
-            style={styles.healthBadge}
-            onPress={() => router.push('/modal/health-diagnostics')}
-            activeOpacity={0.8}
-          >
-            <ShieldCheck size={12} color={colors.primary} />
-            <Text style={styles.healthScoreText}>HEALTH: {healthScore.score}</Text>
-            <Text style={styles.healthGradeText}>({healthScore.grade || 'GOOD'})</Text>
-          </TouchableOpacity>
-        ) : userName ? (
-          <Text style={styles.greetingText}>
-            PORTFOLIO • <Text style={styles.userName}>{userName.toUpperCase()}</Text>
+        {userName ? (
+          <Text style={[styles.greetingText, { color: colors.textMuted }]}>
+            Portfolio •{' '}
+            <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>{userName}</Text>
           </Text>
         ) : null}
       </View>
 
+      {/* Hero Net Worth Balance */}
       <View style={styles.balanceContainer}>
-        <Text
-          style={styles.netWorthText}
-          numberOfLines={1}
-          adjustsFontSizeToFit={true}
-          minimumFontScale={0.6}
+        <MoneyText
+          value={netWorth}
+          currency={currency}
+          variant="hero"
+          style={styles.heroMoneyText}
+        />
+
+        {/* Health Score — quiet inline text link, not a neon game badge */}
+        <TouchableOpacity
+          style={styles.healthChip}
+          onPress={() => router.push('/modal/health-diagnostics')}
+          activeOpacity={0.6}
+          accessibilityLabel="View financial health diagnostics"
         >
-          {hideBalance ? `${getCurrencySymbol(currency)} ••••••••` : formatCurrency(netWorth, currency)}
-        </Text>
-        {!hideBalance && isPositiveCashflow && (
-          <View style={styles.trendPill}>
-            <TrendingUp size={12} color={colors.income} />
-            <Text style={styles.trendPillText}>+POSITIVE</Text>
-          </View>
-        )}
+          <Shield size={12} color={scoreColor} />
+          <Text style={[styles.healthChipText, { color: scoreColor }]}>
+            {isUnrated
+              ? 'Health: Unrated'
+              : `Health: ${healthScore!.grade} · ${healthScore!.score}`}
+          </Text>
+          <ChevronRight size={12} color={colors.textMuted} />
+        </TouchableOpacity>
       </View>
 
-      <View style={styles.cashflowBar}>
+      {/* Cash Flow Shelf */}
+      <View
+        style={[
+          styles.cashflowBar,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.borderSubtle,
+          },
+        ]}
+      >
         <View style={styles.cashflowItem}>
-          <Text style={styles.cashflowLabel}>INFLOW</Text>
-          <Text style={[styles.cashflowValue, { color: colors.income }]} numberOfLines={1}>
-            {hideBalance ? '••••' : formatCurrency(monthlyIncome, currency)}
+          <Text style={[styles.cashflowLabel, { color: colors.textMuted }]}>
+            Inflow
           </Text>
+          <MoneyText
+            value={monthlyIncome}
+            currency={currency}
+            variant="sm"
+            tone="income"
+            showSign={true}
+          />
         </View>
 
-        <View style={styles.verticalDivider} />
+        <View style={[styles.verticalDivider, { backgroundColor: colors.borderSubtle }]} />
 
         <View style={styles.cashflowItem}>
-          <Text style={styles.cashflowLabel}>OUTFLOW</Text>
-          <Text style={[styles.cashflowValue, { color: colors.expense }]} numberOfLines={1}>
-            {hideBalance ? '••••' : formatCurrency(monthlyExpenses, currency)}
+          <Text style={[styles.cashflowLabel, { color: colors.textMuted }]}>
+            Outflow
           </Text>
+          <MoneyText
+            value={monthlyExpenses}
+            currency={currency}
+            variant="sm"
+            tone="expense"
+            showSign={true}
+          />
         </View>
 
-        <View style={styles.verticalDivider} />
+        <View style={[styles.verticalDivider, { backgroundColor: colors.borderSubtle }]} />
 
         <View style={styles.cashflowItem}>
-          <Text style={styles.cashflowLabel}>LIQUID</Text>
-          <Text style={styles.cashflowValue} numberOfLines={1}>
-            {hideBalance ? '••••' : formatCurrency(liquidAssets, currency)}
+          <Text style={[styles.cashflowLabel, { color: colors.textMuted }]}>
+            Liquid Assets
           </Text>
+          <MoneyText
+            value={liquidAssets}
+            currency={currency}
+            variant="sm"
+            tone="neutral"
+          />
         </View>
       </View>
 
+      {/* Action Row */}
       <View style={styles.actionRow}>
         <TouchableOpacity
-          style={styles.actionBtnPrimary}
+          style={[styles.actionBtnPrimary, { backgroundColor: colors.brandPrimary }]}
           onPress={() => router.push('/modal/add-transaction')}
           activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Record transaction entry"
         >
-          <Plus size={15} color={colors.white} />
-          <Text style={styles.actionBtnPrimaryText}>RECORD ENTRY</Text>
+          <Plus size={15} color={colors.brandPrimaryText} strokeWidth={2.5} />
+          <Text style={[styles.actionBtnPrimaryText, { color: colors.brandPrimaryText }]}>
+            Record Entry
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.actionBtnSecondary}
-          onPress={() => router.push('/modal/insights')}
+          style={[
+            styles.actionBtnSecondary,
+            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+          ]}
+          onPress={() => router.push('/modal/reports-launcher')}
           activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Open financial reports"
         >
-          <Sparkles size={14} color={colors.primary} />
-          <Text style={styles.actionBtnSecondaryText}>INSIGHTS</Text>
+          <FileText size={14} color={colors.textSecondary} />
+          <Text style={[styles.actionBtnSecondaryText, { color: colors.textSecondary }]}>
+            Reports
+          </Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -140,22 +192,9 @@ export function HeroBalanceCard({
 }
 
 const styles = StyleSheet.create({
-  cardContainer: {
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.sharp,
-    padding: 18,
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  topAccentBar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 3,
-    backgroundColor: colors.primary,
+  heroContainer: {
+    paddingVertical: 8,
+    marginBottom: 4,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -168,107 +207,63 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  monoTag: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.primary,
-    letterSpacing: 1.2,
+  sectionLabel: {
+    ...typography.body.md,
+    fontSize: 13,
+    fontWeight: '500',
   },
   eyeBtn: {
-    padding: 2,
+    padding: 3,
   },
   greetingText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-    fontSize: 9,
-  },
-  userName: {
-    color: colors.textSecondary,
-    fontWeight: '700',
-  },
-  healthBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: `${colors.primary}20`,
-    borderWidth: 1,
-    borderColor: `${colors.primary}50`,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 2,
-  },
-  healthScoreText: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
-    color: colors.primary,
-    fontWeight: '700',
-  },
-  healthGradeText: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9,
-    color: colors.textMuted,
+    ...typography.body.sm,
+    fontSize: 12,
   },
   balanceContainer: {
     flexDirection: 'column',
     alignItems: 'flex-start',
-    gap: 8,
     marginBottom: 16,
+    marginTop: 2,
+    gap: 8,
   },
-  netWorthText: {
-    ...typography.monoPrimary.hero,
-    fontSize: 32,
-    color: colors.textPrimary,
-    fontWeight: '800',
-    width: '100%',
+  heroMoneyText: {
+    fontSize: 34,
+    fontWeight: '700',
   },
-  trendPill: {
+  healthChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    backgroundColor: `${colors.income}20`,
-    borderWidth: 1,
-    borderColor: `${colors.income}50`,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 2,
+    gap: 5,
+    paddingVertical: 2,
   },
-  trendPillText: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
-    color: colors.income,
+  healthChipText: {
+    ...typography.tabular.sm,
+    fontSize: 11,
+    fontWeight: '500',
   },
   cashflowBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 2,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderRadius: 6,
     marginBottom: 16,
   },
   cashflowItem: {
     flex: 1,
     alignItems: 'center',
+    gap: 3,
   },
   verticalDivider: {
     width: 1,
-    height: 24,
-    backgroundColor: colors.border,
+    height: 26,
   },
   cashflowLabel: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9,
-    color: colors.textMuted,
-    marginBottom: 2,
-  },
-  cashflowValue: {
-    ...typography.monoPrimary.sm,
+    ...typography.body.sm,
     fontSize: 11,
-    color: colors.textPrimary,
-    fontWeight: '700',
+    fontWeight: '500',
   },
   actionRow: {
     flexDirection: 'row',
@@ -280,15 +275,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: colors.primary,
     paddingVertical: 12,
-    borderRadius: radii.sharp,
+    borderRadius: 6,
+    minHeight: 44,
   },
   actionBtnPrimaryText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.white,
-    fontWeight: '800',
+    fontFamily: typography.sans,
+    fontSize: 13,
+    fontWeight: '600',
   },
   actionBtnSecondary: {
     flex: 1,
@@ -296,16 +290,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: `${colors.primary}15`,
     borderWidth: 1,
-    borderColor: `${colors.primary}40`,
     paddingVertical: 12,
-    borderRadius: radii.sharp,
+    borderRadius: 6,
+    minHeight: 44,
   },
   actionBtnSecondaryText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.primary,
-    fontWeight: '700',
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

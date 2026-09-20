@@ -1,40 +1,30 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient } from '@tanstack/react-query';
+import { encryptForStorage, decryptFromStorage } from './cacheEncryption';
 
-const CACHE_VERSION = 2;
+// v3: entry.data (account balances, transaction amounts, budgets, debts...)
+// is now AES-256-GCM encrypted before it reaches AsyncStorage. Bumping the
+// version means old plaintext v2 entries fail the version check below and
+// get evicted rather than misread.
+const CACHE_VERSION = 3;
 const CACHE_KEY_PREFIX = `@zorafund_query_cache_v${CACHE_VERSION}:`;
 const LEGACY_CACHE_KEY = '@zorafund_query_cache_v1';
 const MAX_ENTRIES = 100;
 const MAX_ENTRY_BYTES = 400 * 1024;
 const FLUSH_DEBOUNCE_MS = 1000;
 
+// Drizzle SQLite is the source of truth for entity reads. This persister is
+// now scoped to server-computed aggregates that can't be reconstructed offline
+// (health scoring rules live server-side).
 const PERSISTENT_QUERY_KEYS = [
-  'dashboard',
-  'accounts',
-  'transactions',
-  'transaction-summary',
-  'transaction-tags',
-  'budgets',
-  'goals',
-  'debts',
-  'recurring',
-  'categories',
-  'insights',
+  'health-score',
+  'health-diagnostics',
   'notification-rules',
 ];
 
 const TTL_BY_DOMAIN: Record<string, number> = {
-  dashboard: 5 * 60 * 1000,
-  'transaction-summary': 5 * 60 * 1000,
-  accounts: 15 * 60 * 1000,
-  budgets: 15 * 60 * 1000,
-  transactions: 60 * 60 * 1000,
-  goals: 60 * 60 * 1000,
-  debts: 60 * 60 * 1000,
-  recurring: 60 * 60 * 1000,
-  insights: 60 * 60 * 1000,
-  categories: 24 * 60 * 60 * 1000,
-  'transaction-tags': 24 * 60 * 60 * 1000,
+  'health-score': 60 * 60 * 1000,
+  'health-diagnostics': 60 * 60 * 1000,
   'notification-rules': 24 * 60 * 60 * 1000,
 };
 
@@ -43,8 +33,22 @@ const DEFAULT_TTL_MS = 5 * 60 * 1000;
 interface PersistedCacheEntry {
   version: number;
   queryKey: unknown[];
-  data: unknown;
+  /** AES-256-GCM ciphertext (hex) of JSON.stringify(data) — see cacheEncryption.ts. */
+  encryptedData: string;
   timestamp: number;
+  /** User id that owned this entry. Entries without an owner predate scoping. */
+  owner?: string | null;
+}
+
+/**
+ * Current session owner. When set, restore skips entries belonging to other
+ * users (or legacy owner-less entries) so a second login on the same device
+ * never sees the previous account's balances.
+ */
+let cacheOwner: string | null = null;
+
+export function setQueryCacheOwner(userId: string | null): void {
+  cacheOwner = userId;
 }
 
 function stableStringify(value: unknown): string {
@@ -104,14 +108,28 @@ export async function restoreQueryCache(queryClient: QueryClient): Promise<void>
       if (
         entry?.version !== CACHE_VERSION ||
         !Array.isArray(entry.queryKey) ||
-        !('data' in entry) ||
+        typeof entry.encryptedData !== 'string' ||
         typeof entry.timestamp !== 'number' ||
-        now - entry.timestamp > ttlFor(entry.queryKey)
+        now - entry.timestamp > ttlFor(entry.queryKey) ||
+        (cacheOwner !== null && entry.owner !== cacheOwner)
       ) {
         expired.push(storageKey);
         continue;
       }
-      queryClient.setQueryData(entry.queryKey, entry.data);
+      const decryptedJson = await decryptFromStorage(entry.encryptedData);
+      if (decryptedJson === null) {
+        expired.push(storageKey);
+        continue;
+      }
+      let data: unknown;
+      try {
+        data = JSON.parse(decryptedJson);
+      } catch {
+        expired.push(storageKey);
+        continue;
+      }
+      // Keep the original fetch time so staleTime still triggers a refetch.
+      queryClient.setQueryData(entry.queryKey, data, { updatedAt: entry.timestamp });
     }
 
     if (expired.length > 0) {
@@ -179,23 +197,34 @@ export function setupQueryCachePersister(queryClient: QueryClient): () => void {
     const queryKey = [...query.queryKey];
     if (!isWhitelisted(queryKey)) return;
 
-    const entry: PersistedCacheEntry = {
-      version: CACHE_VERSION,
-      queryKey,
-      data: query.state.data,
-      timestamp: Date.now(),
-    };
-    let raw: string;
+    let dataJson: string;
     try {
-      raw = JSON.stringify(entry);
+      dataJson = JSON.stringify(query.state.data);
     } catch {
       return;
     }
-    if (raw.length > MAX_ENTRY_BYTES) return;
+    if (dataJson.length > MAX_ENTRY_BYTES) return;
 
     const storageKey = entryKey(queryKey);
-    pending.set(storageKey, { storageKey, raw });
-    schedule();
+    void (async () => {
+      const encryptedData = await encryptForStorage(dataJson);
+      if (encryptedData === null) return;
+      const entry: PersistedCacheEntry = {
+        version: CACHE_VERSION,
+        queryKey,
+        encryptedData,
+        timestamp: Date.now(),
+        owner: cacheOwner,
+      };
+      let raw: string;
+      try {
+        raw = JSON.stringify(entry);
+      } catch {
+        return;
+      }
+      pending.set(storageKey, { storageKey, raw });
+      schedule();
+    })();
   });
 
   return () => {

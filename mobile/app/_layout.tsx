@@ -3,32 +3,42 @@ import { View, Text, ActivityIndicator, StyleSheet, TouchableOpacity, AppState, 
 import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../src/store/authStore';
 import { useNetworkStore } from '../src/store/networkStore';
 import { useSecurityStore } from '../src/store/securityStore';
+import { registerSessionResetter } from '../src/store/sessionReset';
 import { api, type ApiError } from '../src/api/client';
 import { OfflineBanner } from '../src/components/common/OfflineBanner';
 import { AppLockScreen } from '../src/components/common/AppLockScreen';
 import { ForceUpdateModal } from '../src/components/common/ForceUpdateModal';
 import { ToastContainer } from '../src/components/ui/ToastContainer';
-import { colors } from '../src/theme/colors';
 import { typography } from '../src/theme/typography';
+import { useTheme } from '../src/theme/useTheme';
+import { useThemeStore } from '../src/store/themeStore';
 import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
-import { useOfflineQueueStore } from '../src/store/offlineQueueStore';
-import { restoreQueryCache, setupQueryCachePersister } from '../src/utils/queryPersister';
-import { initDatabase } from '../src/services/database';
-import { initSyncWorker } from '../src/services/syncWorker';
+import { restoreQueryCache, setupQueryCachePersister, setQueryCacheOwner } from '../src/utils/queryPersister';
+import { initDrizzle } from '../src/db/client';
+import { bootstrapSync } from '../src/sync/bootstrap';
+import { isBootstrapComplete } from '../src/sync/meta';
+import { startSyncEngine } from '../src/sync/engine';
+import { BootstrapScreen } from '../src/components/common/BootstrapScreen';
 
 setupAlertPolyfill();
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const { colors } = useTheme();
   return (
-    <View style={styles.errorContainer}>
-      <Text style={styles.errorTitle}>SYSTEM EXCEPTION</Text>
-      <Text style={styles.errorMessage}>{error.message || 'An unexpected runtime error occurred.'}</Text>
-      <TouchableOpacity style={styles.retryButton} onPress={retry}>
-        <Text style={styles.retryButtonText}>RELOAD APP</Text>
+    <View style={[styles.errorContainer, { backgroundColor: colors.background }]}>
+      <Text style={[styles.errorTitle, { color: colors.danger }]}>Application Notice</Text>
+      <Text style={[styles.errorMessage, { color: colors.textPrimary }]}>{error.message || 'An unexpected runtime error occurred.'}</Text>
+      <TouchableOpacity
+        style={[styles.retryButton, { backgroundColor: colors.brandPrimary }]}
+        onPress={retry}
+        accessibilityRole="button"
+        accessibilityLabel="Reload application"
+      >
+        <Text style={[styles.retryButtonText, { color: colors.brandPrimaryText }]}>Reload Application</Text>
       </TouchableOpacity>
     </View>
   );
@@ -38,17 +48,38 @@ function RootNavigation() {
   const router = useRouter();
   const segments = useSegments();
   const rootSegment = segments[0];
-  const { isAuthenticated, isLoading, initializeAuth, user } = useAuthStore();
+  // Field-level selectors, not whole-store destructuring: this component wraps
+  // every screen in the app, so subscribing to the entire auth/security stores
+  // re-rendered the whole navigator on changes it does not read — `token`, and
+  // every isAppLocked/isAuthenticating/failedPinAttempts transition during an
+  // unlock, which is already the heaviest moment in the app's lifecycle.
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const isLoading = useAuthStore((state) => state.isLoading);
+  const initializeAuth = useAuthStore((state) => state.initializeAuth);
+  const user = useAuthStore((state) => state.user);
+  const queryClient = useQueryClient();
   const initializeNetworkListener = useNetworkStore((state) => state.initializeNetworkListener);
-  const { initializeSecurity, lockApp } = useSecurityStore();
+  const initializeSecurity = useSecurityStore((state) => state.initializeSecurity);
+  const lockApp = useSecurityStore((state) => state.lockApp);
   const [appReady, setAppReady] = useState(false);
   const [forceUpdateUrl, setForceUpdateUrl] = useState<string | null>(null);
+  const [dbReady, setDbReady] = useState(false);
+  const [bootstrapDone, setBootstrapDone] = useState(false);
 
   useEffect(() => {
     let mounted = true;
     const unsubNet = initializeNetworkListener();
     initializeSecurity();
-    useOfflineQueueStore.getState().loadQueue();
+    // Drizzle must be open before any repo/hook touches it — including the
+    // auth store's logout path, which wipes DB tables.
+    initDrizzle()
+      .then(() => {
+        if (mounted) setDbReady(true);
+      })
+      .catch((e) => {
+        console.warn('Drizzle init failed:', e);
+        if (mounted) setDbReady(true); // let UI render an error state
+      });
     initializeAuth().then(() => {
       if (mounted) setAppReady(true);
     });
@@ -89,6 +120,46 @@ function RootNavigation() {
 
   const segKey = segments.join('/');
 
+  // Session ownership: persisted aggregate cache is per-user. Restore runs
+  // only after auth resolves so entries belonging to another user on this
+  // device are never hydrated into memory.
+  const userId = (user as unknown as { id?: string } | null)?.id ?? null;
+  useEffect(() => {
+    if (isLoading) return;
+    setQueryCacheOwner(userId);
+    if (userId) {
+      void restoreQueryCache(queryClient).catch(() => {});
+    }
+  }, [isLoading, userId, queryClient]);
+
+  // Bootstrap gate: after auth + DB init, run the full-lifetime pull unless
+  // already complete for this user. Blocks entry into (tabs) until done.
+  useEffect(() => {
+    if (!appReady || isLoading || !dbReady) return;
+    if (!isAuthenticated || !userId) {
+      setBootstrapDone(true);
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        if (await isBootstrapComplete()) {
+          if (!cancelled) setBootstrapDone(true);
+          return;
+        }
+        await bootstrapSync(userId);
+        if (!cancelled) setBootstrapDone(true);
+      } catch (e) {
+        console.warn('Bootstrap failed:', e);
+        if (!cancelled) setBootstrapDone(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [appReady, isLoading, dbReady, isAuthenticated, userId]);
+
   useEffect(() => {
     if (!appReady || isLoading) return;
 
@@ -109,22 +180,29 @@ function RootNavigation() {
     }
   }, [isAuthenticated, user?.email_verified_at, isLoading, appReady, rootSegment, segKey, router]);
 
-  if (!appReady || isLoading) {
+  const { colors, isDark } = useTheme();
+
+  if (!appReady || isLoading || !dbReady) {
     return (
-      <View style={styles.loadingContainer}>
+      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
+  if (isAuthenticated && !bootstrapDone) {
+    return <BootstrapScreen />;
+  }
+
   return (
-    <View style={styles.container}>
-      <StatusBar style="light" />
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <OfflineBanner />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ headerShown: false }} />
+        <Stack.Screen name="reports" options={{ headerShown: false }} />
       </Stack>
       <AppLockScreen />
       <ToastContainer />
@@ -153,11 +231,14 @@ export default function RootLayout() {
   );
 
   useEffect(() => {
-    initDatabase();
-    restoreQueryCache(queryClient).catch(() => {});
+    useThemeStore.getState().initializeTheme();
+    const unregisterResetter = registerSessionResetter(() => {
+      queryClient.clear();
+    });
     const unsubPersist = setupQueryCachePersister(queryClient);
-    const unsubSync = initSyncWorker(queryClient);
+    const unsubSync = startSyncEngine();
     return () => {
+      unregisterResetter();
       unsubPersist();
       unsubSync();
     };
@@ -175,42 +256,36 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
   errorContainer: {
     flex: 1,
-    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
   },
   errorTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 12,
-    color: colors.danger,
+    ...typography.heading.sm,
+    fontSize: 15,
     marginBottom: 8,
   },
   errorMessage: {
     ...typography.body.md,
-    color: colors.textPrimary,
     textAlign: 'center',
     marginBottom: 20,
   },
   retryButton: {
-    backgroundColor: colors.primary,
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderRadius: 2,
+    borderRadius: 6,
   },
   retryButtonText: {
-    ...typography.monoPrimary.label,
-    color: colors.textInverse,
-    fontSize: 11,
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '700',
   },
 });

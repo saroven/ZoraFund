@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, useWindowDimensions, TouchableOpacity } from 'react-native';
 import Svg, { Path, Defs, LinearGradient, Stop, Line, Circle } from 'react-native-svg';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
-import { formatCurrency } from '../../utils/currency';
 
 interface DataPoint {
   label: string;
@@ -23,13 +22,18 @@ interface NetWorthChartProps {
 
 const MONTH_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
+const PADDING_LEFT = 16;
+const PADDING_RIGHT = 16;
+const PADDING_TOP = 20;
+const PADDING_BOTTOM = 30;
+
 function monthLabelFromKey(key: string): string {
   const m = new Date(`${key}-01T00:00:00`);
   if (Number.isNaN(m.getTime())) return key.toUpperCase();
   return MONTH_SHORT[m.getMonth()] ?? key.toUpperCase();
 }
 
-export function NetWorthChart({
+function NetWorthChartBase({
   data: propData,
   netWorth = 0,
   monthlyIncome = 0,
@@ -39,6 +43,8 @@ export function NetWorthChart({
   height = 180,
 }: NetWorthChartProps) {
   const { width: windowWidth } = useWindowDimensions();
+  const { colors } = useTheme();
+
   const chartData: DataPoint[] = React.useMemo(() => {
     if (propData && propData.length >= 2) return propData;
 
@@ -54,23 +60,9 @@ export function NetWorthChart({
       }));
     }
 
-    if (netWorth <= 0 && monthlyIncome <= 0 && monthlyExpenses <= 0) return [];
-
-    const now = new Date();
-    const netDelta = monthlyIncome - monthlyExpenses;
-    const points: DataPoint[] = [];
-    const count = 6;
-
-    for (let i = count - 1; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const estimatedValue = Math.max(0, netWorth - i * (netDelta * 0.85));
-      points.push({
-        label: MONTH_SHORT[d.getMonth()] ?? 'M',
-        value: Math.round(estimatedValue),
-      });
-    }
-    return points;
-  }, [propData, trend, netWorth, monthlyIncome, monthlyExpenses]);
+    // Honest financial reporting: Do not synthesize fake historical curves
+    return [];
+  }, [propData, trend, netWorth]);
 
   const [selectedIndex, setSelectedIndex] = useState<number>(
     chartData.length > 0 ? chartData.length - 1 : 0
@@ -82,43 +74,60 @@ export function NetWorthChart({
     }
   }, [chartData.length]);
 
-  if (!chartData || chartData.length < 2) {
+  const chartWidth = Math.max(windowWidth - 72, 200);
+  const chartHeight = height - PADDING_TOP - PADDING_BOTTOM;
+
+  // Geometry depends only on the data/dimensions, never on which point is
+  // selected — without this memo, every tap on the chart (selectedIndex
+  // change) recomputed the full point/path/area math from scratch.
+  const geometry = React.useMemo(() => {
+    if (!chartData || chartData.length < 2) return null;
+
+    const values = chartData.map((d) => d.value);
+    const minVal = Math.min(...values) * 0.95;
+    const maxVal = Math.max(...values) * 1.05;
+    const range = maxVal - minVal || 1;
+
+    const points = chartData.map((d, index) => {
+      const x =
+        PADDING_LEFT + (index / (chartData.length - 1)) * (chartWidth - PADDING_LEFT - PADDING_RIGHT);
+      const y = PADDING_TOP + chartHeight - ((d.value - minVal) / range) * chartHeight;
+      return { x, y, ...d };
+    });
+
+    const pathD = points.reduce((acc, pt, idx) => {
+      return idx === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`;
+    }, '');
+
+    const areaD = `${pathD} L ${points[points.length - 1].x} ${height - PADDING_BOTTOM} L ${points[0].x} ${height - PADDING_BOTTOM} Z`;
+
+    return { points, pathD, areaD };
+  }, [chartData, chartWidth, chartHeight, height]);
+
+  if (!geometry) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.monoTitle}>NET WORTH TRAJECTORY</Text>
-        <Text style={styles.emptyText}>
-          Not enough history yet. Record transactions to build your trajectory.
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+        ]}
+      >
+        <Text style={[styles.chartTitle, { color: colors.textSecondary }]}>
+          Net Worth Trend
+        </Text>
+        <Text style={[styles.emptyText, { color: colors.textMuted }]}>
+          Snapshot history accumulating. Your net worth trajectory will chart here as balance changes are recorded across multiple billing periods.
         </Text>
       </View>
     );
   }
 
   const data = chartData;
-
-  const paddingLeft = 16;
-  const paddingRight = 16;
-  const paddingTop = 20;
-  const paddingBottom = 30;
-
-  const chartWidth = Math.max(windowWidth - 72, 200); // Padding from card, min 200
-  const chartHeight = height - paddingTop - paddingBottom;
-
-  const values = data.map((d) => d.value);
-  const minVal = Math.min(...values) * 0.95;
-  const maxVal = Math.max(...values) * 1.05;
-  const range = maxVal - minVal || 1;
-
-  const points = data.map((d, index) => {
-    const x = paddingLeft + (index / (data.length - 1)) * (chartWidth - paddingLeft - paddingRight);
-    const y = paddingTop + chartHeight - ((d.value - minVal) / range) * chartHeight;
-    return { x, y, ...d };
-  });
-
-  const pathD = points.reduce((acc, pt, idx) => {
-    return idx === 0 ? `M ${pt.x} ${pt.y}` : `${acc} L ${pt.x} ${pt.y}`;
-  }, '');
-
-  const areaD = `${pathD} L ${points[points.length - 1].x} ${height - paddingBottom} L ${points[0].x} ${height - paddingBottom} Z`;
+  const { points, pathD, areaD } = geometry;
+  const paddingLeft = PADDING_LEFT;
+  const paddingRight = PADDING_RIGHT;
+  const paddingTop = PADDING_TOP;
+  const paddingBottom = PADDING_BOTTOM;
 
   const selectedPoint = points[selectedIndex] || points[points.length - 1];
 
@@ -128,27 +137,39 @@ export function NetWorthChart({
   const isPositive = parseFloat(pctChange) >= 0;
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+      ]}
+    >
       <View style={styles.chartHeader}>
         <View>
-          <Text style={styles.monoTitle}>NET WORTH TRAJECTORY</Text>
-          <Text style={styles.selectedAmount}>
-            {formatCurrency(selectedPoint.value, currency)}
+          <Text style={[styles.chartTitle, { color: colors.textSecondary }]}>
+            Net Worth Trend
+          </Text>
+          {/* Show the selected month, not a duplicate of the hero balance */}
+          <Text style={[styles.selectedMonthLabel, { color: colors.textMuted }]}>
+            {selectedPoint.label}
           </Text>
         </View>
-        <View style={[styles.badge, isPositive ? styles.badgePositive : styles.badgeNegative]}>
-          <Text style={[styles.badgeText, isPositive ? styles.badgeTextPositive : styles.badgeTextNegative]}>
-            {isPositive ? '▲ +' : '▼ '}{pctChange}%
-          </Text>
-        </View>
+        {/* Calm plain-text change indicator — not a crypto badge */}
+        <Text
+          style={[
+            styles.changeText,
+            { color: isPositive ? colors.income : colors.expense },
+          ]}
+        >
+          {isPositive ? '+' : ''}{pctChange}%
+        </Text>
       </View>
 
       <View style={{ height }}>
         <Svg width={chartWidth} height={height}>
           <Defs>
             <LinearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0%" stopColor={colors.primary} stopOpacity="0.35" />
-              <Stop offset="100%" stopColor={colors.primary} stopOpacity="0.0" />
+              <Stop offset="0%" stopColor={colors.chartLine} stopOpacity="0.08" />
+              <Stop offset="100%" stopColor={colors.chartLine} stopOpacity="0.0" />
             </LinearGradient>
           </Defs>
 
@@ -161,7 +182,7 @@ export function NetWorthChart({
                 y1={y}
                 x2={chartWidth - paddingRight}
                 y2={y}
-                stroke={colors.border}
+                stroke={colors.chartGrid}
                 strokeWidth={1}
                 strokeDasharray="4 4"
               />
@@ -170,16 +191,16 @@ export function NetWorthChart({
 
           <Path d={areaD} fill="url(#chartGradient)" />
 
-          <Path d={pathD} stroke={colors.primary} strokeWidth={2.5} fill="none" />
+          <Path d={pathD} stroke={colors.chartLine} strokeWidth={2} fill="none" />
 
           <Line
             x1={selectedPoint.x}
             y1={paddingTop}
             x2={selectedPoint.x}
             y2={height - paddingBottom}
-            stroke={colors.primary}
-            strokeWidth={1.5}
-            strokeDasharray="2 2"
+            stroke={colors.chartLine}
+            strokeWidth={1}
+            strokeDasharray="3 3"
           />
 
           {points.map((pt, idx) => {
@@ -189,10 +210,10 @@ export function NetWorthChart({
                 key={idx}
                 cx={pt.x}
                 cy={pt.y}
-                r={isSelected ? 6 : 3.5}
-                fill={isSelected ? colors.primary : colors.background}
-                stroke={colors.primary}
-                strokeWidth={isSelected ? 3 : 1.5}
+                r={isSelected ? 5 : 3}
+                fill={isSelected ? colors.chartLine : colors.background}
+                stroke={colors.chartLine}
+                strokeWidth={isSelected ? 2 : 1}
               />
             );
           })}
@@ -216,6 +237,7 @@ export function NetWorthChart({
             key={idx}
             style={[
               styles.xLabel,
+              { color: idx === selectedIndex ? colors.textPrimary : colors.textMuted },
               idx === selectedIndex && styles.xLabelActive,
             ]}
           >
@@ -227,77 +249,64 @@ export function NetWorthChart({
   );
 }
 
+/** Props are plain primitives/small arrays — safe to bail out on an
+ *  unrelated parent re-render (e.g. the dashboard refetching on focus). */
+export const NetWorthChart = React.memo(NetWorthChartBase);
+
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.surface,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderWidth: 1,
     padding: 16,
-    borderRadius: 2,
-    marginTop: 16,
+    borderRadius: 6,
+    marginTop: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
   chartHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 8,
+    marginBottom: 10,
   },
-  monoTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.textMuted,
+  chartTitle: {
+    ...typography.body.md,
+    fontSize: 13,
+    fontWeight: '500',
   },
-  selectedAmount: {
-    ...typography.monoPrimary.lg,
-    fontSize: 22,
-    color: colors.textPrimary,
+  selectedMonthLabel: {
+    ...typography.body.sm,
+    fontSize: 11,
+    fontWeight: '500',
     marginTop: 2,
   },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 2,
-    borderWidth: 1,
-  },
-  badgePositive: {
-    backgroundColor: `${colors.income}15`,
-    borderColor: `${colors.income}50`,
-  },
-  badgeNegative: {
-    backgroundColor: `${colors.expense}15`,
-    borderColor: `${colors.expense}50`,
-  },
-  badgeText: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-  },
-  badgeTextPositive: {
-    color: colors.income,
-  },
-  badgeTextNegative: {
-    color: colors.expense,
+  changeText: {
+    ...typography.tabular.sm,
+    fontSize: 12,
+    fontWeight: '500',
+    alignSelf: 'flex-start',
+    marginTop: 2,
   },
   xAxisRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    marginTop: 4,
+    marginTop: 8,
+    paddingHorizontal: 10,
   },
   xLabel: {
-    ...typography.monoPrimary.label,
-    fontSize: 9,
-    color: colors.textMuted,
+    ...typography.tabular.sm,
+    fontSize: 10,
+    fontWeight: '500',
   },
   xLabelActive: {
-    color: colors.primary,
     fontWeight: '700',
   },
   emptyText: {
-    ...typography.body.sm,
-    color: colors.textMuted,
-    marginTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: 12,
+    ...typography.body.md,
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 8,
   },
 });

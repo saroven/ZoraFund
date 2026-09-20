@@ -9,6 +9,7 @@ use App\Modules\Insight\Models\Insight;
 use App\Modules\Snapshot\Models\Snapshot;
 use App\Modules\Transaction\Models\Transaction;
 use App\Modules\User\Models\UserDevice;
+use App\Notifications\VerifyEmailNotification;
 use App\Traits\HasUuid;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -17,22 +18,36 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Notifications\VerifyEmailNotification;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'currency', 'timezone', 'locale', 'user_change_sequence', 'email_verified_at'])]
+#[Fillable(['name', 'email', 'password', 'avatar_path', 'currency', 'timezone', 'locale', 'user_change_sequence', 'email_verified_at'])]
 
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, HasSubscription, HasUuid, Notifiable, SoftDeletes;
+
+    protected $appends = ['avatar_url'];
+
+    public function getAvatarUrlAttribute(): ?string
+    {
+        if (empty($this->avatar_path)) {
+            return null;
+        }
+        if (str_starts_with($this->avatar_path, 'http')) {
+            return $this->avatar_path;
+        }
+
+        return Storage::disk('public')->url($this->avatar_path);
+    }
 
     /**
      * Send the email verification notification containing 6-digit OTP code.

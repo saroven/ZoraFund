@@ -24,7 +24,7 @@ return new class extends Migration
                 foreach ($rows as $row) {
                     try {
                         $clean = Carbon::parse($row->transaction_date)->toDateString();
-                    } catch (\Throwable) {
+                    } catch (Throwable) {
                         continue;
                     }
 

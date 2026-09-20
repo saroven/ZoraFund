@@ -185,4 +185,13 @@ class ReportTest extends TestCase
         $response->assertRedirect(route('reports.index'));
         $response->assertSessionHas('error');
     }
+
+    public function test_api_v1_export_transactions_with_tax_year(): void
+    {
+        $response = $this->actingAs($this->user, 'sanctum')
+            ->get('/api/v1/reports/export-transactions?tax_year=2024-2025');
+
+        $response->assertStatus(200);
+        $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+    }
 }

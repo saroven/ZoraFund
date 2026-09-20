@@ -5,13 +5,12 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Alert,
-  Image,
   ActivityIndicator,
   Modal,
   SafeAreaView,
   Linking,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import {
   X,
@@ -29,23 +28,24 @@ import {
   FileText,
   ExternalLink,
   Maximize2,
+  Trash2,
+  Edit2,
 } from 'lucide-react-native';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
 import { useEntitlements } from '../../src/hooks/useEntitlements';
-import { promptReceiptPicker } from '../../src/utils/receiptPicker';
+import { promptReceiptPicker, discardLocalReceipt } from '../../src/utils/receiptPicker';
 import {
   useTransaction,
   useDeleteTransaction,
   useUploadReceipt,
   useDeleteReceipt,
 } from '../../src/api/hooks/useTransactions';
-import { Card } from '../../src/components/ui/Card';
-import { HeaderTag } from '../../src/components/ui/HeaderTag';
-import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { MoneyText } from '../../src/components/ui/MoneyText';
+import { ErrorState } from '../../src/components/ui/QueryState';
+import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../../src/theme/colors';
-import { radii } from '../../src/theme/tokens';
+import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { useCurrency } from '../../src/hooks/useCurrency';
 import { formatDate } from '../../src/utils/dates';
@@ -56,7 +56,8 @@ import { getErrorMessage } from '../../src/utils/errorMessage';
 export default function TransactionDetailModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { format, resolveCurrency } = useCurrency();
+  const { colors } = useTheme();
+  const { resolveCurrency } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { hasFeature } = useEntitlements();
   const canUploadReceipt = hasFeature('receipt_upload');
@@ -64,7 +65,7 @@ export default function TransactionDetailModal() {
   const [receiptError, setReceiptError] = useState<string | null>(null);
   const [previewVisible, setPreviewVisible] = useState<boolean>(false);
 
-  const { data: transaction, isLoading } = useTransaction(id);
+  const { data: transaction, isLoading, isError, error, refetch } = useTransaction(id);
   const deleteTxMutation = useDeleteTransaction();
   const uploadReceiptMutation = useUploadReceipt();
   const deleteReceiptMutation = useDeleteReceipt();
@@ -85,11 +86,14 @@ export default function TransactionDetailModal() {
           mimeType: file.mimeType || 'image/jpeg',
         },
         {
-          onSuccess: () => setReceiptError(null),
+          onSuccess: () => {
+            setReceiptError(null);
+            void discardLocalReceipt(file.uri);
+          },
           onError: (err: unknown) => {
             const msg = getErrorMessage(err, 'Could not upload receipt image.');
             setReceiptError(msg);
-            Alert.alert('Upload Failed', msg);
+            useToastStore.getState().showToast({ type: 'error', title: 'Upload Failed', message: msg });
           },
         }
       );
@@ -97,42 +101,50 @@ export default function TransactionDetailModal() {
     [id, uploadReceiptMutation]
   );
 
-  // Pick up photos captured in the in-app camera.
-  // NOTE: must stay above any early return to keep hook order stable.
   useFocusEffect(
     useCallback(() => {
       const uri = useReceiptCaptureStore.getState().consumePendingUri();
       if (uri) {
-        handleUploadMediaAsset({
-          uri,
-          filename: uri.split('/').pop() || 'receipt.jpg',
-          mimeType: 'image/jpeg',
-        });
+        const filename = uri.split('/').pop() || 'receipt.jpg';
+        handleUploadMediaAsset({ uri, filename, mimeType: 'image/jpeg' });
       }
     }, [handleUploadMediaAsset])
   );
 
-  if (isLoading || !transaction) {
+  if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
+      <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
+        <Skeleton.Detail rows={4} />
+      </ModalSheet>
     );
   }
 
-  const isIncome = transaction.type === 'credit';
-  const isExpense = transaction.type === 'debit';
-  const amountColor = isIncome ? colors.income : isExpense ? colors.expense : colors.transfer;
-  const prefix = isIncome ? '+' : isExpense ? '-' : '';
+  if (isError || !transaction) {
+    return (
+      <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
+        <ErrorState
+          message={
+            !isError
+              ? 'This transaction could not be found. It may have been deleted.'
+              : getErrorMessage(error, 'Could not load this transaction.')
+          }
+          onRetry={() => refetch()}
+        />
+      </ModalSheet>
+    );
+  }
+
+  const isIncome = transaction.type === 'credit' || transaction.type === 'income';
+  const isExpense = transaction.type === 'debit' || transaction.type === 'expense';
+  const tone = isIncome ? 'income' : isExpense ? 'expense' : 'transfer';
+  const amountColor = colors[tone];
 
   const handleEdit = () => {
     if (!id) return;
-    router.replace({ pathname: '/modal/add-transaction', params: { id } });
+    router.push({ pathname: '/modal/add-transaction', params: { id } });
   };
 
   const handlePickReceipt = () => {
-    if (!id) return;
-    setReceiptError(null);
     promptReceiptPicker({
       canUploadReceipt,
       onSelect: (file) => handleUploadMediaAsset(file),
@@ -145,7 +157,7 @@ export default function TransactionDetailModal() {
     useToastStore.getState().showConfirm({
       title: 'Remove Receipt',
       message: 'Are you sure you want to remove this attached receipt?',
-      confirmText: 'REMOVE',
+      confirmText: 'Remove',
       isDestructive: true,
       onConfirm: () => {
         deleteReceiptMutation.mutate(id, {
@@ -170,9 +182,9 @@ export default function TransactionDetailModal() {
   const handleDeleteTransaction = () => {
     if (!id) return;
     useToastStore.getState().showConfirm({
-      title: 'Delete Record',
+      title: 'Delete Transaction',
       message: 'Remove this transaction record? Account balances will be recalculated.',
-      confirmText: 'DELETE',
+      confirmText: 'Delete',
       isDestructive: true,
       onConfirm: () => {
         deleteTxMutation.mutate(id, {
@@ -195,19 +207,39 @@ export default function TransactionDetailModal() {
     });
   };
 
+  const Icon = isIncome ? ArrowDownLeft : isExpense ? ArrowUpRight : Repeat;
+
   return (
-    <ModalSheet style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={{ flex: 1, paddingRight: 12 }}>
-          <HeaderTag label="TRANSACTION RECORD" />
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {transaction.description || transaction.category?.name || 'Transaction Details'}
-          </Text>
+    <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* ── Header ────────────────────────────────────────────────────── */}
+      <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Transaction Details</Text>
         </View>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <X size={22} color={colors.textMuted} />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            onPress={handleEdit}
+            style={[
+              styles.editBtn,
+              { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+            ]}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Edit transaction"
+          >
+            <Edit2 size={13} color={colors.textPrimary} />
+            <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>Edit</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={styles.closeBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Close modal"
+          >
+            <X size={20} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
@@ -217,103 +249,110 @@ export default function TransactionDetailModal() {
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Amount & Type Banner Card */}
-        <Card style={styles.amountCard}>
-          <View style={[styles.typeIconBox, { backgroundColor: `${amountColor}15` }]}>
-            {isIncome ? (
-              <ArrowDownLeft size={28} color={colors.income} />
-            ) : isExpense ? (
-              <ArrowUpRight size={28} color={colors.expense} />
-            ) : (
-              <Repeat size={28} color={colors.transfer} />
-            )}
+        {/* ── Unboxed Hero Amount Section ─────────────────────────────── */}
+        <View style={styles.heroSection}>
+          <View style={[styles.typeIconBox, { backgroundColor: `${amountColor}15`, borderColor: `${amountColor}30` }]}>
+            <Icon size={24} color={amountColor} />
           </View>
 
-          <Text style={[styles.amountText, { color: amountColor }]}>
-            {prefix}{format(transaction.amount || 0, resolveCurrency(transaction.currency || transaction.account?.currency))}
-          </Text>
+          <MoneyText
+            value={transaction.amount}
+            currency={resolveCurrency(transaction.currency || transaction.account?.currency)}
+            variant="hero"
+            tone={tone}
+          />
 
-          <Text style={styles.descriptionText}>
+          <Text style={[styles.descriptionText, { color: colors.textSecondary }]} numberOfLines={2}>
             {transaction.description || transaction.category?.name || 'Transaction'}
           </Text>
 
           <View style={styles.badgeRow}>
-            <View style={styles.typeBadge}>
-              <Text style={styles.typeBadgeText}>{(transaction.type ?? 'debit').toUpperCase()}</Text>
+            <View style={[styles.typeBadge, { backgroundColor: `${amountColor}15`, borderColor: `${amountColor}30` }]}>
+              <Text style={[styles.typeBadgeText, { color: amountColor }]}>
+                {isIncome ? 'Income' : isExpense ? 'Expense' : 'Transfer'}
+              </Text>
             </View>
             {transaction.category?.name && (
-              <View style={styles.categoryBadge}>
-                <Text style={styles.categoryBadgeText}>{transaction.category.name.toUpperCase()}</Text>
+              <View style={[styles.categoryBadge, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
+                <Text style={[styles.categoryBadgeText, { color: colors.textPrimary }]}>{transaction.category.name}</Text>
               </View>
             )}
           </View>
-        </Card>
+        </View>
 
-        {/* Details Grid Card */}
-        <Card style={styles.detailsCard}>
+
+
+        {/* ── Details Ledger Card ─────────────────────────────────────── */}
+        <View style={[styles.detailsCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
           <View style={styles.detailRow}>
             <View style={styles.detailLabelRow}>
-              <Calendar size={16} color={colors.textMuted} />
-              <Text style={styles.detailLabel}>Date</Text>
+              <Calendar size={15} color={colors.textMuted} />
+              <Text style={[styles.detailLabel, { color: colors.textMuted }]}>Date</Text>
             </View>
-            <Text style={styles.detailValue}>{formatDate(transaction.transaction_date || '')}</Text>
+            <Text style={[styles.detailValue, { color: colors.textPrimary }]}>
+              {formatDate(transaction.transaction_date || '')}
+            </Text>
           </View>
 
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
 
           <View style={styles.detailRow}>
             <View style={styles.detailLabelRow}>
-              <Landmark size={16} color={colors.textMuted} />
-              <Text style={styles.detailLabel}>{transaction.type === 'transfer' ? 'From Account' : 'Account'}</Text>
+              <Landmark size={15} color={colors.textMuted} />
+              <Text style={[styles.detailLabel, { color: colors.textMuted }]}>
+                {transaction.type === 'transfer' ? 'From Account' : 'Account'}
+              </Text>
             </View>
-            <Text style={styles.detailValue}>{transaction.account?.name || 'Unassigned'}</Text>
+            <Text style={[styles.detailValue, { color: colors.textPrimary }]}>
+              {transaction.account?.name || 'Unassigned'}
+            </Text>
           </View>
 
           {transaction.type === 'transfer' && transaction.to_account?.name && (
             <>
-              <View style={styles.divider} />
+              <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
               <View style={styles.detailRow}>
                 <View style={styles.detailLabelRow}>
-                  <Landmark size={16} color={colors.textMuted} />
-                  <Text style={styles.detailLabel}>To Account</Text>
+                  <Landmark size={15} color={colors.textMuted} />
+                  <Text style={[styles.detailLabel, { color: colors.textMuted }]}>To Account</Text>
                 </View>
-                <Text style={styles.detailValue}>{transaction.to_account.name}</Text>
+                <Text style={[styles.detailValue, { color: colors.textPrimary }]}>{transaction.to_account.name}</Text>
               </View>
             </>
           )}
 
           {transaction.category && (
             <>
-              <View style={styles.divider} />
+              <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
               <View style={styles.detailRow}>
                 <View style={styles.detailLabelRow}>
-                  <Tag size={16} color={colors.textMuted} />
-                  <Text style={styles.detailLabel}>Category</Text>
+                  <Tag size={15} color={colors.textMuted} />
+                  <Text style={[styles.detailLabel, { color: colors.textMuted }]}>Category</Text>
                 </View>
-                <Text style={styles.detailValue}>{transaction.category.name}</Text>
+                <Text style={[styles.detailValue, { color: colors.textPrimary }]}>{transaction.category.name}</Text>
               </View>
             </>
           )}
 
           {transaction.payee && (
             <>
-              <View style={styles.divider} />
+              <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
               <View style={styles.detailRow}>
                 <View style={styles.detailLabelRow}>
-                  <CreditCard size={16} color={colors.textMuted} />
-                  <Text style={styles.detailLabel}>Payee</Text>
+                  <CreditCard size={15} color={colors.textMuted} />
+                  <Text style={[styles.detailLabel, { color: colors.textMuted }]}>Payee</Text>
                 </View>
-                <Text style={styles.detailValue}>{transaction.payee}</Text>
+                <Text style={[styles.detailValue, { color: colors.textPrimary }]}>{transaction.payee}</Text>
               </View>
             </>
           )}
 
           {transaction.reference && (
             <>
-              <View style={styles.divider} />
+              <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
               <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>Reference</Text>
-                <Text style={styles.detailValueMono} numberOfLines={1} ellipsizeMode="middle">
+                <Text style={[styles.detailLabel, { color: colors.textMuted }]}>Reference</Text>
+                <Text style={[styles.detailValueMono, { color: colors.textSecondary }]} numberOfLines={1} ellipsizeMode="middle">
                   {transaction.reference}
                 </Text>
               </View>
@@ -322,256 +361,265 @@ export default function TransactionDetailModal() {
 
           {Array.isArray(transaction.tags) && transaction.tags.length > 0 && (
             <>
-              <View style={styles.divider} />
+              <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
               <View style={styles.detailRow}>
                 <View style={styles.detailLabelRow}>
-                  <Tag size={16} color={colors.textMuted} />
-                  <Text style={styles.detailLabel}>Tags</Text>
+                  <Tag size={15} color={colors.textMuted} />
+                  <Text style={[styles.detailLabel, { color: colors.textMuted }]}>Tags</Text>
                 </View>
                 <View style={styles.tagRow}>
                   {transaction.tags.map((t) => (
-                    <Text key={t} style={styles.tagPill}>
-                      #{String(t).toUpperCase()}
+                    <Text
+                      key={t}
+                      style={[
+                        styles.tagPill,
+                        { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceElevated, color: colors.textMuted },
+                      ]}
+                    >
+                      #{t}
                     </Text>
                   ))}
                 </View>
               </View>
             </>
           )}
-        </Card>
-
-        {/* Action Buttons Section */}
-        <View style={styles.actionsCard}>
-          <View style={styles.actionRow}>
-            <Button
-              title="EDIT RECORD"
-              onPress={handleEdit}
-              variant="secondary"
-              style={styles.flexBtn}
-            />
-            <Button
-              title="DELETE"
-              onPress={handleDeleteTransaction}
-              variant="danger"
-              loading={deleteTxMutation.isPending}
-              style={styles.flexBtn}
-            />
-          </View>
         </View>
 
-        {/* Receipt Attachment Section */}
-        <Card style={styles.receiptCard}>
+        {/* ── Receipt Attachment Section ──────────────────────────────── */}
+        <View style={[styles.receiptCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
           <View style={styles.receiptHeader}>
             <View style={styles.receiptHeaderLeft}>
-              <Paperclip size={16} color={colors.primary} />
-              <Text style={styles.receiptTitle}>RECEIPT / INVOICE</Text>
+              <Paperclip size={15} color={colors.textSecondary} />
+              <Text style={[styles.receiptTitle, { color: colors.textSecondary }]}>Receipt / Invoice</Text>
             </View>
             {transaction.receipt_url && (
               <TouchableOpacity onPress={handleDeleteReceipt} disabled={isPending}>
-                <Text style={styles.removeReceiptText}>REMOVE</Text>
+                <Text style={[styles.removeReceiptText, { color: colors.danger }]}>Remove</Text>
               </TouchableOpacity>
             )}
           </View>
 
           {receiptError ? (
-            <View style={styles.errorBanner}>
-              <AlertCircle size={16} color={colors.danger} />
-              <Text style={styles.errorBannerText}>{receiptError}</Text>
+            <View style={[styles.errorBanner, { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}40` }]}>
+              <AlertCircle size={15} color={colors.danger} />
+              <Text style={[styles.errorBannerText, { color: colors.danger }]}>{receiptError}</Text>
             </View>
           ) : null}
 
           {transaction.receipt_url ? (
             transaction.receipt_url.toLowerCase().endsWith('.pdf') ? (
               <TouchableOpacity
-                style={styles.pdfBox}
+                style={[styles.pdfBox, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}
                 onPress={() => Linking.openURL(resolveMediaUrl(transaction.receipt_url!))}
                 activeOpacity={0.8}
               >
-                <FileText size={28} color={colors.primary} />
+                <FileText size={24} color={colors.primary} />
                 <View style={styles.pdfDetails}>
-                  <Text style={styles.pdfTitle}>PDF DOCUMENT ATTACHED</Text>
-                  <Text style={styles.pdfSubtext}>Tap to view or download full PDF</Text>
+                  <Text style={[styles.pdfTitle, { color: colors.textPrimary }]}>PDF Document Attached</Text>
+                  <Text style={[styles.pdfSubtext, { color: colors.textMuted }]}>Tap to view or download full PDF</Text>
                 </View>
-                <ExternalLink size={16} color={colors.textMuted} />
+                <ExternalLink size={15} color={colors.textMuted} />
               </TouchableOpacity>
             ) : resolveMediaUrl(transaction.receipt_url) ? (
               <TouchableOpacity onPress={() => setPreviewVisible(true)} activeOpacity={0.9}>
-                <View style={styles.imageWrapper}>
+                <View style={[styles.imageWrapper, { borderColor: colors.borderSubtle }]}>
                   <Image
-                    source={{ uri: resolveMediaUrl(transaction.receipt_url), cache: 'force-cache' }}
+                    source={{ uri: resolveMediaUrl(transaction.receipt_url) }}
                     style={styles.receiptImage}
-                    resizeMode="cover"
+                    contentFit="cover"
+                    cachePolicy="disk"
                   />
                   <View style={styles.zoomBadge}>
                     <Maximize2 size={11} color={colors.white} />
-                    <Text style={styles.zoomBadgeText}>TAP TO ENLARGE</Text>
+                    <Text style={styles.zoomBadgeText}>Tap to Enlarge</Text>
                   </View>
                 </View>
               </TouchableOpacity>
             ) : (
-              <View style={styles.pdfBox}>
-                <Paperclip size={24} color={colors.primary} />
+              <View style={[styles.pdfBox, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
+                <Paperclip size={20} color={colors.primary} />
                 <View style={styles.pdfDetails}>
-                  <Text style={styles.pdfTitle}>RECEIPT ATTACHED</Text>
-                  <Text style={styles.pdfSubtext}>Unable to preview image</Text>
+                  <Text style={[styles.pdfTitle, { color: colors.textPrimary }]}>Receipt Attached</Text>
+                  <Text style={[styles.pdfSubtext, { color: colors.textMuted }]}>Unable to preview image</Text>
                 </View>
               </View>
             )
           ) : (
             <TouchableOpacity
-              style={styles.uploadBox}
+              style={[styles.uploadBox, { borderColor: colors.borderSubtle }]}
               onPress={handlePickReceipt}
               disabled={uploadReceiptMutation.isPending}
+              activeOpacity={0.8}
             >
               {uploadReceiptMutation.isPending ? (
                 <ActivityIndicator size="small" color={colors.primary} />
               ) : (
                 <>
                   {!canUploadReceipt ? (
-                    <View style={styles.proBadge}>
+                    <View style={[styles.proBadge, { borderColor: colors.warning }]}>
                       <Lock size={12} color={colors.warning} />
-                      <Text style={styles.proBadgeText}>PRO FEATURE</Text>
+                      <Text style={[styles.proBadgeText, { color: colors.warning }]}>Pro Feature</Text>
                     </View>
                   ) : (
-                    <Camera size={22} color={colors.textMuted} />
+                    <Camera size={20} color={colors.textMuted} />
                   )}
-                  <Text style={styles.uploadText}>
+                  <Text style={[styles.uploadText, { color: colors.textPrimary }]}>
                     {!canUploadReceipt ? 'Upgrade to Pro to Attach Receipts' : 'Attach Photo / Receipt'}
                   </Text>
-                  <Text style={styles.uploadSubtext}>
+                  <Text style={[styles.uploadSubtext, { color: colors.textMuted }]}>
                     {!canUploadReceipt ? 'Receipt uploads are available on Pro plan' : 'JPG, PNG up to 10MB'}
                   </Text>
                 </>
               )}
             </TouchableOpacity>
           )}
-        </Card>
+        </View>
+
+        {/* ── Destructive Action ────────────────────────────────────── */}
+        <TouchableOpacity
+          style={[styles.deleteBtn, { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` }]}
+          onPress={handleDeleteTransaction}
+          disabled={isPending}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Delete transaction"
+        >
+          <Trash2 size={15} color={colors.danger} />
+          <Text style={[styles.deleteBtnText, { color: colors.danger }]}>Delete Transaction</Text>
+        </TouchableOpacity>
       </ScrollView>
 
-      {/* Full-Screen Receipt Image Modal */}
-      {transaction?.receipt_url && !transaction.receipt_url.toLowerCase().endsWith('.pdf') && (
-        <Modal
-          visible={previewVisible}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setPreviewVisible(false)}
-        >
-          <View style={styles.previewModalOverlay}>
-            <SafeAreaView style={styles.previewModalSafeArea}>
-              <View style={styles.previewModalHeader}>
-                <Text style={styles.previewModalTitle}>ATTACHED RECEIPT</Text>
-                <TouchableOpacity
-                  onPress={() => setPreviewVisible(false)}
-                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                >
-                  <X size={22} color={colors.white} />
-                </TouchableOpacity>
-              </View>
-              <View style={styles.previewImageContainer}>
-                {resolveMediaUrl(transaction.receipt_url) ? (
-                  <Image
-                    source={{ uri: resolveMediaUrl(transaction.receipt_url), cache: 'force-cache' }}
-                    style={styles.fullScreenImage}
-                    resizeMode="contain"
-                  />
-                ) : null}
-              </View>
-            </SafeAreaView>
-          </View>
-        </Modal>
-      )}
+      {/* ── Image Preview Modal ───────────────────────────────────────── */}
+      <Modal visible={previewVisible} transparent animationType="fade" onRequestClose={() => setPreviewVisible(false)}>
+        <SafeAreaView style={styles.previewBackdrop}>
+          <TouchableOpacity
+            style={styles.previewClose}
+            onPress={() => setPreviewVisible(false)}
+            accessibilityRole="button"
+            accessibilityLabel="Close receipt preview"
+          >
+            <X size={24} color="#FFFFFF" />
+          </TouchableOpacity>
+          {transaction.receipt_url && (
+            <Image
+              source={{ uri: resolveMediaUrl(transaction.receipt_url) }}
+              style={styles.fullImage}
+              contentFit="contain"
+              cachePolicy="disk"
+            />
+          )}
+        </SafeAreaView>
+      </Modal>
     </ModalSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
+  container: { flex: 1 },
   header: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1.5,
-    borderBottomColor: colors.borderStrong,
-  },
-  headerTitle: { ...typography.heading.card, color: colors.textPrimary, fontSize: 18 },
-  headerSubtitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.primary,
-    marginBottom: 2,
-  },
-
-  scrollContent: { padding: 16, paddingBottom: 60 },
-
-  // Amount & Type Banner Card
-  amountCard: {
-    padding: 20,
     alignItems: 'center',
-    marginBottom: 16,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
   },
-  typeIconBox: {
-    width: 54,
-    height: 54,
-    borderRadius: radii.circle,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
-  amountText: {
-    ...typography.display.lg,
-    fontSize: 26,
+  headerTitle: {
+    ...typography.heading.md,
     fontWeight: '700',
-    marginBottom: 4,
   },
-  descriptionText: {
-    ...typography.heading.card,
-    fontSize: 16,
-    color: colors.textPrimary,
-    textAlign: 'center',
-    marginBottom: 10,
+  closeBtn: {
+    padding: 4,
   },
-  badgeRow: {
+  headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
+  editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  editBtnText: {
+    ...typography.body.sm,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 13,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginTop: 16,
+  },
+  deleteBtnText: {
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  scrollContent: {
+    padding: 16,
+  },
+  heroSection: {
+    alignItems: 'center',
+    paddingVertical: 20,
+    gap: 8,
+  },
+  typeIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  descriptionText: {
+    ...typography.body.md,
+    fontSize: 14,
+    textAlign: 'center',
+    maxWidth: '85%',
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 4,
+  },
   typeBadge: {
     paddingHorizontal: 8,
-    paddingVertical: 2,
-    backgroundColor: colors.background,
+    paddingVertical: 3,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: 2,
   },
   typeBadgeText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textSecondary,
-    fontSize: 10,
-    fontWeight: '700',
+    ...typography.body.xs,
+    fontWeight: '600',
   },
   categoryBadge: {
     paddingHorizontal: 8,
-    paddingVertical: 2,
-    backgroundColor: colors.surface,
+    paddingVertical: 3,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: 2,
   },
   categoryBadgeText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
-    fontSize: 10,
+    ...typography.body.xs,
+    fontWeight: '600',
   },
 
-  // Details Grid Card
   detailsCard: {
+    borderWidth: 1,
+    borderRadius: 8,
     padding: 16,
-    marginBottom: 16,
+    marginBottom: 14,
   },
   detailRow: {
     flexDirection: 'row',
@@ -586,22 +634,17 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     ...typography.body.sm,
-    color: colors.textMuted,
   },
   detailValue: {
-    ...typography.monoPrimary.sm,
-    color: colors.textPrimary,
+    ...typography.body.md,
     fontWeight: '600',
   },
   detailValueMono: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textSecondary,
-    fontSize: 11,
+    ...typography.tabular.sm,
     maxWidth: '60%',
   },
   divider: {
     height: 1,
-    backgroundColor: colors.borderStrong,
     marginVertical: 10,
   },
   tagRow: {
@@ -612,33 +655,16 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   tagPill: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9,
-    color: colors.textMuted,
+    ...typography.body.xs,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 2,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
   },
-
-  // Action Buttons Section
-  actionsCard: {
-    marginBottom: 16,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  flexBtn: {
-    flex: 1,
-  },
-
-  // Receipt Card
   receiptCard: {
+    borderWidth: 1,
+    borderRadius: 8,
     padding: 16,
-    marginBottom: 16,
   },
   receiptHeader: {
     flexDirection: 'row',
@@ -652,23 +678,80 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   receiptTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 10,
-    color: colors.textPrimary,
+    ...typography.body.md,
+    fontWeight: '600',
   },
   removeReceiptText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.danger,
-    fontWeight: '700',
-    fontSize: 10,
+    ...typography.body.sm,
+    fontWeight: '500',
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    padding: 8,
+    borderRadius: 6,
+    marginBottom: 10,
+  },
+  errorBannerText: {
+    ...typography.body.sm,
+  },
+  uploadBox: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderRadius: 8,
+    padding: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  uploadText: {
+    ...typography.body.md,
+    fontWeight: '500',
+  },
+  uploadSubtext: {
+    ...typography.body.xs,
+  },
+  proBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(245, 158, 11, 0.1)',
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  proBadgeText: {
+    ...typography.body.xs,
+    fontWeight: '600',
+  },
+  pdfBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  pdfDetails: {
+    flex: 1,
+    gap: 2,
+  },
+  pdfTitle: {
+    ...typography.body.md,
+    fontWeight: '600',
+  },
+  pdfSubtext: {
+    ...typography.body.xs,
   },
   imageWrapper: {
     width: '100%',
     height: 200,
-    borderRadius: 2,
+    borderRadius: 8,
     overflow: 'hidden',
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+    borderWidth: 1,
     position: 'relative',
   },
   receiptImage: {
@@ -685,125 +768,28 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.75)',
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 2,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderRadius: 4,
   },
   zoomBadgeText: {
-    ...typography.monoPrimary.tiny,
-    fontSize: 9,
-    color: colors.white,
-    fontWeight: '700',
+    ...typography.body.xs,
+    color: '#FFFFFF',
+    fontWeight: '600',
   },
-  pdfBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    backgroundColor: `${colors.primary}10`,
-    borderWidth: 1.5,
-    borderColor: `${colors.primary}40`,
-    borderRadius: 2,
-  },
-  pdfDetails: {
+  previewBackdrop: {
     flex: 1,
-  },
-  pdfTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.primary,
-  },
-  pdfSubtext: {
-    ...typography.body.sm,
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  uploadBox: {
-    paddingVertical: 24,
-    alignItems: 'center',
-    borderRadius: 2,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.background,
-  },
-  uploadText: {
-    ...typography.heading.sm,
-    fontSize: 13,
-    color: colors.textPrimary,
-    marginTop: 8,
-  },
-  uploadSubtext: {
-    ...typography.body.sm,
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  proBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    backgroundColor: 'rgba(245, 158, 11, 0.15)',
-    borderWidth: 1,
-    borderColor: colors.warning,
-    borderRadius: 2,
-    marginBottom: 4,
-  },
-  proBadgeText: {
-    ...typography.monoPrimary.tiny,
-    color: colors.warning,
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: `${colors.danger}15`,
-    borderWidth: 1,
-    borderColor: `${colors.danger}40`,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 2,
-    marginTop: 10,
-    marginBottom: 4,
-  },
-  errorBannerText: {
-    flex: 1,
-    ...typography.body.sm,
-    color: colors.danger,
-  },
-  previewModalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.92)',
-  },
-  previewModalSafeArea: {
-    flex: 1,
-  },
-  previewModalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.15)',
-  },
-  previewModalTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 12,
-    color: colors.white,
-  },
-  previewImageContainer: {
-    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.95)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 12,
   },
-  fullScreenImage: {
+  previewClose: {
+    position: 'absolute',
+    top: 40,
+    right: 20,
+    zIndex: 10,
+    padding: 8,
+  },
+  fullImage: {
     width: '100%',
-    height: '100%',
+    height: '80%',
   },
 });

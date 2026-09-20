@@ -19,9 +19,11 @@ class DebtResource extends BaseApiResource
 
         return [
             'id' => $this->id,
+            'linked_account_id' => $this->linked_account_id,
             'name' => $this->name,
             'type' => $this->type,
             'lender' => $this->lender_name,
+            'lender_name' => $this->lender_name,
             'total_amount' => $this->formatAmount($total),
             'original_balance' => $this->formatAmount($total),
             'current_balance' => $this->formatAmount($current),

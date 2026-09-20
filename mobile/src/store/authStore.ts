@@ -3,7 +3,12 @@ import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
 import { api, setAuthTokenProvider, setUnauthorizedHandler } from '../api/client';
 import type { components } from '../api/schema';
-import { useSecurityStore } from './securityStore';
+import { useSecurityStore, setForcedLogoutHandler } from './securityStore';
+import { clearQueryCache } from '../utils/queryPersister';
+import { wipeDatabase } from '../db/client';
+import { clearAllReceipts } from '../services/receiptStore';
+import { runSessionResetters } from './sessionReset';
+import { extractUser } from '../utils/extractUser';
 
 export type User = components['schemas']['UserResource'] & {
   email_verified_at?: string | null;
@@ -122,8 +127,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   refreshProfile: async () => {
     try {
       const response = await api.getProfile();
-      if (response && response.data) {
-        get().updateUser(response.data as User);
+      const user = extractUser(response?.data);
+      if (user && (user.name || user.email)) {
+        get().updateUser(user);
       }
     } catch (e) {
       console.warn('Failed to refresh user profile from API:', e);
@@ -131,6 +137,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    // Order matters: stop queued work first, then wipe persisted + in-memory
+    // user state so a subsequent login can never observe it.
+    try {
+      await wipeDatabase();
+    } catch (e) {
+      console.warn('Failed to wipe local DB on logout:', e);
+    }
+    try {
+      await clearAllReceipts();
+    } catch (e) {
+      console.warn('Failed to clear receipts on logout:', e);
+    }
+    try {
+      await clearQueryCache();
+    } catch (e) {
+      console.warn('Failed to clear query cache on logout:', e);
+    }
+
     await storage.deleteItem(TOKEN_KEY);
     await storage.deleteItem(USER_KEY);
 
@@ -149,6 +173,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isAuthenticated: false,
       isLoading: false,
     });
+
+    // Clear in-memory server state (React Query caches registered via
+    // registerSessionResetter in app/_layout.tsx).
+    try {
+      await runSessionResetters();
+    } catch (e) {
+      console.warn('Failed to run session resetters on logout:', e);
+    }
   },
 
   initializeAuth: async () => {
@@ -187,4 +219,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 setAuthTokenProvider(() => useAuthStore.getState().token);
 setUnauthorizedHandler(() => {
   useAuthStore.getState().logout();
+});
+// Too many failed PIN attempts ends the session outright — the user must sign
+// in again with their password rather than the lock simply being removed.
+setForcedLogoutHandler(async () => {
+  await useAuthStore.getState().logout();
 });

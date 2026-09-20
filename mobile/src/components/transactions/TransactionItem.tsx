@@ -6,7 +6,7 @@ import type { Transaction } from '../../api/client';
 import { useDeleteTransaction } from '../../api/hooks/useTransactions';
 import { useToastStore } from '../../store/toastStore';
 import { getErrorMessage } from '../../utils/errorMessage';
-import { colors } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { formatCurrency } from '../../utils/currency';
 import { formatDate } from '../../utils/dates';
@@ -34,12 +34,13 @@ export function TransactionItem({
   onPress,
   onEdit,
   onDelete,
-  showActions = true,
+  showActions = false,
   currency,
 }: TransactionItemProps) {
   const router = useRouter();
   const deleteMutation = useDeleteTransaction();
   const kind = getTransactionKind(transaction.type);
+  const { colors } = useTheme();
 
   const amountColor =
     kind === 'income' ? colors.income :
@@ -47,16 +48,6 @@ export function TransactionItem({
     colors.transfer;
 
   const prefix = kind === 'income' ? '+' : kind === 'expense' ? '-' : '';
-
-  const pillStyle =
-    kind === 'income' ? styles.pillIncome :
-    kind === 'expense' ? styles.pillExpense :
-    styles.pillTransfer;
-
-  const pillTextStyle =
-    kind === 'income' ? styles.pillTextIncome :
-    kind === 'expense' ? styles.pillTextExpense :
-    styles.pillTextTransfer;
 
   const handleEditPress = () => {
     if (onEdit) {
@@ -116,7 +107,7 @@ export function TransactionItem({
   const rowLabel = `${kind} ${transaction.description || transaction.category?.name || 'transaction'} ${formatCurrency(transaction.amount || 0, itemCurrency)}`;
 
   return (
-    <View style={[styles.row, isLast && { borderBottomWidth: 0 }]}>
+    <View style={[styles.row, { borderBottomColor: colors.borderSubtle }, isLast && { borderBottomWidth: 0 }]}>
       <TouchableOpacity
         style={styles.mainPressable}
         onPress={handlePress}
@@ -131,7 +122,7 @@ export function TransactionItem({
 
         <View style={styles.details}>
           <View style={styles.titleRow}>
-            <Text style={styles.description} numberOfLines={1}>
+            <Text style={[styles.description, { color: colors.textPrimary }]} numberOfLines={1}>
               {transaction.description || transaction.category?.name || 'Transaction'}
             </Text>
             {(transaction.has_receipt || !!transaction.receipt_url) && (
@@ -141,19 +132,27 @@ export function TransactionItem({
             )}
           </View>
           <View style={styles.metaRow}>
-            <View style={[styles.typePill, pillStyle]}>
-              <Text style={[styles.typePillText, pillTextStyle]}>{kind}</Text>
-            </View>
-            {transaction.category?.name && (
-              <Text style={styles.category} numberOfLines={1}>{transaction.category.name}</Text>
-            )}
-            <Text style={styles.date}>{formatDate(transaction.transaction_date || '')}</Text>
+            <Text style={[styles.category, { color: colors.textSecondary }]} numberOfLines={1}>
+              {transaction.category?.name || (kind === 'income' ? 'Income' : kind === 'expense' ? 'Expense' : 'Transfer')}
+            </Text>
+            <Text style={[styles.metaDot, { color: colors.textMuted }]}>·</Text>
+            <Text style={[styles.date, { color: colors.textMuted }]}>{formatDate(transaction.transaction_date || '')}</Text>
           </View>
           {Array.isArray(transaction.tags) && transaction.tags.length > 0 ? (
             <View style={styles.tagRow}>
               {transaction.tags.map((t) => (
-                <Text key={t} style={styles.tagPill}>
-                  #{String(t).toUpperCase()}
+                <Text
+                  key={t}
+                  style={[
+                    styles.tagPill,
+                    {
+                      color: colors.textMuted,
+                      borderColor: colors.borderSubtle,
+                      backgroundColor: colors.surfaceElevated,
+                    },
+                  ]}
+                >
+                  #{String(t)}
                 </Text>
               ))}
             </View>
@@ -165,7 +164,7 @@ export function TransactionItem({
             {prefix}{formatCurrency(transaction.amount || 0, itemCurrency)}
           </Text>
           {transaction.account?.name && (
-            <Text style={styles.account} numberOfLines={1}>{transaction.account.name}</Text>
+            <Text style={[styles.account, { color: colors.textMuted }]} numberOfLines={1}>{transaction.account.name}</Text>
           )}
         </View>
       </TouchableOpacity>
@@ -173,7 +172,7 @@ export function TransactionItem({
       {showActions && (
         <View style={styles.actions}>
           <TouchableOpacity
-            style={styles.actionBtn}
+            style={[styles.actionBtn, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceElevated }]}
             onPress={handleEditPress}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             accessibilityRole="button"
@@ -182,7 +181,7 @@ export function TransactionItem({
             <Edit2 size={16} color={colors.textMuted} />
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.actionBtn, deleteMutation.isPending && { opacity: 0.5 }]}
+            style={[styles.actionBtn, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceElevated }, deleteMutation.isPending && { opacity: 0.5 }]}
             onPress={handleDeletePress}
             disabled={deleteMutation.isPending}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -202,26 +201,23 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: colors.borderStrong,
-    gap: 8,
+    gap: 10,
   },
   mainPressable: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
     minWidth: 0,
   },
   iconMark: {
-    width: 32,
-    height: 32,
-    borderRadius: 2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
   },
   details: {
     flex: 1,
@@ -236,38 +232,27 @@ const styles = StyleSheet.create({
   description: {
     flex: 1,
     ...typography.heading.card,
-    color: colors.textPrimary,
+    fontSize: 14,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    flexWrap: 'wrap',
   },
-  typePill: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderWidth: 1,
-    borderRadius: 2,
-  },
-  typePillText: {
-    ...typography.monoPrimary.tiny,
-  },
-  pillIncome:      { borderColor: colors.income,    backgroundColor: 'rgba(16,185,129,0.12)' },
-  pillExpense:     { borderColor: colors.expense,   backgroundColor: 'rgba(244,63,94,0.12)' },
-  pillTransfer:    { borderColor: colors.secondary, backgroundColor: 'rgba(56,189,248,0.12)' },
-  pillTextIncome:  { color: colors.income },
-  pillTextExpense: { color: colors.expense },
-  pillTextTransfer:{ color: colors.secondary },
-
   category: {
-    ...typography.body.sm,
-    color: colors.textMuted,
-    fontSize: 10,
+    fontFamily: typography.sans,
+    fontSize: 11,
+    fontWeight: '500',
+    maxWidth: 140,
+  },
+  metaDot: {
+    fontFamily: typography.sans,
+    fontSize: 11,
   },
   date: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
+    fontFamily: typography.sans,
+    fontSize: 11,
+    fontVariant: ['tabular-nums'],
   },
   tagRow: {
     flexDirection: 'row',
@@ -276,15 +261,12 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   tagPill: {
-    ...typography.monoPrimary.tiny,
+    ...typography.monoScale.tag,
     fontSize: 9,
-    color: colors.textMuted,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
     paddingHorizontal: 5,
     paddingVertical: 1,
-    borderRadius: 2,
+    borderRadius: 3,
   },
   rightGroup: {
     flexDirection: 'row',
@@ -296,24 +278,24 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   amount: {
-    ...typography.monoPrimary.sm,
+    ...typography.tabular.sm,
+    fontSize: 14,
+    fontWeight: '700',
   },
   account: {
-    ...typography.monoPrimary.tiny,
-    color: colors.textMuted,
+    ...typography.body.sm,
+    fontSize: 10,
   },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   actionBtn: {
     width: 28,
     height: 28,
-    borderRadius: 2,
+    borderRadius: 4,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },

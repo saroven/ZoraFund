@@ -1,49 +1,61 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  View, Text, ScrollView, StyleSheet,
-  TouchableOpacity, Alert, KeyboardAvoidingView, Platform, Switch,
+  View, Text, StyleSheet,
+  TouchableOpacity, Switch,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { X, Trash2, Bell } from "lucide-react-native";
+import { useNetworkStore } from "../../src/store/networkStore";
+import { OfflineEditNotice } from "../../src/components/common/OfflineEditNotice";
+import { Trash2, Bell, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ChevronDown, ChevronUp, Wallet } from "lucide-react-native";
 import { useCreateRecurring, useUpdateRecurring, useDeleteRecurring, useRecurring } from "../../src/api/hooks/useRecurring";
 import { useAccounts } from "../../src/api/hooks/useAccounts";
 import { useCategories } from "../../src/api/hooks/useTransactions";
 import { Account, Category, type Schemas } from "../../src/api/client";
+import type { TransactionKind } from "../../src/utils/transactionPayload";
 import { getErrorMessage } from "../../src/utils/errorMessage";
+import { validateAmountText, validateDateOrder, parseValidatedAmount } from "../../src/utils/moneyValidation";
 import { formatCurrency } from "../../src/utils/currency";
 import { Input } from "../../src/components/ui/Input";
-import { HeaderTag } from "../../src/components/ui/HeaderTag";
-import { Dropdown } from "../../src/components/ui/Dropdown";
+import { AmountInput } from "../../src/components/ui/AmountInput";
 import { DatePicker } from "../../src/components/ui/DatePicker";
 import { Button } from "../../src/components/ui/Button";
-import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { FormModalShell } from "../../src/components/ui/FormModalShell";
+import { TransactionPickerModal } from "../../src/components/transactions/TransactionPickerModal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors } from "../../src/theme/colors";
+import { useTheme } from "../../src/theme/useTheme";
 import { typography } from "../../src/theme/typography";
-import { formatDate } from "../../src/utils/dates";
+import { formatDate, todayYMD } from "../../src/utils/dates";
 import { useToastStore } from "../../src/store/toastStore";
 
 const FREQUENCIES = ["daily", "weekly", "biweekly", "monthly", "quarterly", "yearly"] as const;
 
+const TYPE_TABS = [
+  { key: "expense" as const, label: "Expense", Icon: ArrowUpRight },
+  { key: "income" as const, label: "Income", Icon: ArrowDownLeft },
+  { key: "transfer" as const, label: "Transfer", Icon: ArrowLeftRight },
+];
+
 // Delivery channels, mirroring notification-rules SEND VIA mapping.
 const CHANNEL_OPTIONS = [
-  { id: "database", label: "IN-APP" },
-  { id: "mail", label: "EMAIL" },
-  { id: "fcm", label: "PUSH" },
+  { id: "database", label: "In-App" },
+  { id: "mail", label: "Email" },
+  { id: "fcm", label: "Push" },
 ] as const;
 const DEFAULT_CHANNELS = ["database", "mail", "fcm"];
 
 export default function RecurringFormModal() {
   const router = useRouter();
+  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEdit = id != null && id !== "";
 
-  const { data: items = [] } = useRecurring();
+  const { data: items = [], isLoading: recurringLoading } = useRecurring();
   const existing = items.find((r) => r.id === id);
 
   const { data: accountsData } = useAccounts();
-  const { data: categories } = useCategories();
+  const { data: categories, isLoading: isCategoriesLoading } = useCategories();
 
   const accounts: Account[] = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
   const categoriesList: Category[] = Array.isArray(categories) ? categories : [];
@@ -54,7 +66,7 @@ export default function RecurringFormModal() {
   const [amount, setAmount] = useState(String(existing?.amount ?? ""));
   const [frequency, setFrequency] = useState<string>(existing?.frequency ?? "monthly");
   const [nextDueDate, setNextDueDate] = useState(
-    existing?.next_due_date ? existing.next_due_date.split('T')[0] : new Date().toISOString().split('T')[0]
+    existing?.next_due_date ? existing.next_due_date.split('T')[0] : todayYMD()
   );
   const [endDate, setEndDate] = useState(
     existing?.end_date ? existing.end_date.split('T')[0] : ""
@@ -66,6 +78,8 @@ export default function RecurringFormModal() {
   const [accountId, setAccountId] = useState(existing?.account_id ?? existing?.account?.id ?? accounts[0]?.id ?? "");
   const [toAccountId, setToAccountId] = useState(existing?.to_account_id ?? "");
   const [categoryId, setCategoryId] = useState(existing?.category_id ?? existing?.category?.id ?? "");
+  const [activePicker, setActivePicker] = useState<'account' | 'toAccount' | 'category' | null>(null);
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
   // NULL channels = inherit the global bill_due rule. Tapping a chip
   // materializes the current effective set into a per-bill override.
   const [useGlobalChannels, setUseGlobalChannels] = useState(
@@ -88,7 +102,7 @@ export default function RecurringFormModal() {
     setDescription(existing.description ?? "");
     setAmount(String(existing.amount ?? ""));
     setFrequency((existing.frequency === 'fortnightly' ? 'biweekly' : existing.frequency) ?? "monthly");
-    setNextDueDate(existing.next_due_date ? existing.next_due_date.split('T')[0] : new Date().toISOString().split('T')[0]);
+    setNextDueDate(existing.next_due_date ? existing.next_due_date.split('T')[0] : todayYMD());
     setEndDate(existing.end_date ? existing.end_date.split('T')[0] : "");
     setReminderDays(String(existing?.reminder_days ?? "3"));
     setBillingDay(String(existing?.billing_day ?? ""));
@@ -142,49 +156,55 @@ export default function RecurringFormModal() {
       : provider;
   };
 
-  const accountOptions = accounts.map((acc) => ({
-    id: acc.id || '',
-    title: acc.name || 'Unnamed Account',
-    subtitle: accountSubtext(acc),
-  }));
+  const selectedAccountId = accountId || accounts[0]?.id || '';
+  const selectedAccount = accounts.find((a) => a.id === selectedAccountId);
+  const selectedToAccount = accounts.find((a) => a.id === toAccountId);
+  const selectedCategory = filteredCategories.find((c) => c.id === categoryId) || filteredCategories[0];
+  const currency = selectedAccount?.currency || accounts[0]?.currency || 'BDT';
 
-  const categoryOptions = filteredCategories.map((cat) => ({
-    id: cat.id || '',
-    title: cat.name || 'Unnamed Category',
-    subtitle: (cat.type || type).toUpperCase(),
-  }));
+  const showValidationError = (message: string) =>
+    useToastStore.getState().showToast({ type: 'warning', title: 'Validation', message });
 
   const handleSubmit = () => {
     if (isPending) return;
-    if (!name.trim()) return Alert.alert("Validation", "Rule name is required.");
-    if (!amount || isNaN(Number(amount))) return Alert.alert("Validation", "Enter a valid amount.");
-    if (!nextDueDate) return Alert.alert("Validation", "Next due date is required.");
+    if (!name.trim()) return showValidationError("Rule name is required.");
+    // Backend StoreRecurringTransactionRequest: amount min:0.01 — "0" must fail.
+    const amountErr = validateAmountText(amount, { label: 'Amount' });
+    if (amountErr) return showValidationError(amountErr);
+    if (!nextDueDate) return showValidationError("Next due date is required.");
+    if (type === 'transfer' && !toAccountId) {
+      return showValidationError("Choose a destination account for transfers.");
+    }
+    if (type === 'transfer' && toAccountId && toAccountId === selectedAccountId) {
+      return showValidationError("Destination account must differ from the source account.");
+    }
+    const endErr = validateDateOrder(nextDueDate, endDate.trim(), 'End date');
+    if (endErr) return showValidationError(`${endErr} (must be on or after the next due date).`);
 
     // Mirror backend limits (Store/UpdateRecurringTransactionRequest) so users
     // get a clear message instead of a raw 422.
     if (reminderDays.trim() !== "") {
       const n = Number(reminderDays);
       if (!Number.isInteger(n) || n < 0 || n > 30) {
-        return Alert.alert("Validation", "Reminder days must be a whole number between 0 and 30.");
+        return showValidationError("Reminder days must be a whole number between 0 and 30.");
       }
     }
     if (billingDay.trim() !== "") {
       const n = Number(billingDay);
       if (!Number.isInteger(n) || n < 1 || n > 31) {
-        return Alert.alert("Validation", "Billing day must be a whole number between 1 and 31.");
+        return showValidationError("Billing day must be a whole number between 1 and 31.");
       }
     }
     if (totalCycles.trim() !== "") {
       const n = Number(totalCycles);
       if (!Number.isInteger(n) || n < 1) {
-        return Alert.alert("Validation", "Total cycles must be a whole number of 1 or more.");
+        return showValidationError("Total cycles must be a whole number of 1 or more.");
       }
     }
     if (!useGlobalChannels && channels.length === 0) {
-      return Alert.alert("Validation", "Pick at least one notify channel or follow the global rule.");
+      return showValidationError("Pick at least one notify channel or follow the global rule.");
     }
 
-    const selectedAccId = accountId || accounts[0]?.id;
     const selectedCatId = type !== 'transfer' ? (categoryId || filteredCategories[0]?.id) : undefined;
 
     const payload: Schemas['StoreRecurringRequest'] & {
@@ -197,7 +217,7 @@ export default function RecurringFormModal() {
       title: name.trim(),
       description: description.trim() || undefined,
       type: type as Schemas['StoreRecurringRequest']['type'],
-      amount: Number(amount),
+      amount: parseValidatedAmount(amount),
       frequency: (frequency === 'biweekly' ? 'fortnightly' : frequency) as Schemas['StoreRecurringRequest']['frequency'],
       billing_day: billingDay ? Number(billingDay) : undefined,
       next_due_date: nextDueDate,
@@ -208,7 +228,7 @@ export default function RecurringFormModal() {
       // by JSON serialization and would leave the old value in place).
       channels: useGlobalChannels ? null : channels,
       auto_record: autoRecord,
-      account_id: selectedAccId || '',
+      account_id: selectedAccountId || '',
       to_account_id: type === 'transfer' ? (toAccountId || undefined) : undefined,
       category_id: selectedCatId || undefined,
     };
@@ -218,13 +238,23 @@ export default function RecurringFormModal() {
         { id, payload },
         {
           onSuccess: () => router.back(),
-          onError: (e: unknown) => Alert.alert("Error", getErrorMessage(e, "Failed to update recurring rule.")),
+          onError: (e: unknown) =>
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Error',
+              message: getErrorMessage(e, "Failed to update recurring rule."),
+            }),
         }
       );
     } else {
       createMutation.mutate(payload, {
         onSuccess: () => router.back(),
-        onError: (e: unknown) => Alert.alert("Error", getErrorMessage(e, "Failed to create recurring rule.")),
+        onError: (e: unknown) =>
+          useToastStore.getState().showToast({
+            type: 'error',
+            title: 'Error',
+            message: getErrorMessage(e, "Failed to create recurring rule."),
+          }),
       });
     }
   };
@@ -258,28 +288,38 @@ export default function RecurringFormModal() {
   };
 
   return (
-    <ModalSheet style={styles.container}>
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0}
-      >
-      <View style={styles.header}>
-        <View>
-          <HeaderTag label={isEdit ? "EDIT COMMITMENT" : "RECURRING COMMITMENT"} />
-          <Text style={styles.headerTitle}>{isEdit ? "Update Recurring Rule" : "Create Recurring Rule"}</Text>
-        </View>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <X size={22} color={colors.textMuted} />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={[
-          styles.form,
-          { paddingBottom: Math.max(insets.bottom + 20, 32) },
-        ]}
-        keyboardShouldPersistTaps="handled"
+    <>
+      <FormModalShell
+        title={isEdit ? "Edit Recurring Rule" : "New Recurring Rule"}
+        subtitle="Automated schedule & subscription cadence"
+        onClose={() => router.back()}
+        isLoading={isEdit && recurringLoading && !existing}
+        loadingText="Loading recurring rule..."
+        insetsBottom={insets.bottom}
+        footer={
+          <>
+            <Button
+              title={isEdit ? "Save Changes" : "Create Recurring Rule"}
+              onPress={handleSubmit}
+              loading={isPending}
+              disabled={isPending || isOffline}
+            />
+            {isEdit && (
+              <TouchableOpacity
+                style={[
+                  styles.deleteBtn,
+                  { borderColor: `${colors.danger}40`, backgroundColor: `${colors.danger}15` },
+                  (isPending || isOffline) && { opacity: 0.5 },
+                ]}
+                onPress={handleDelete}
+                disabled={isPending || isOffline}
+              >
+                <Trash2 size={14} color={colors.danger} />
+                <Text style={[styles.deleteBtnText, { color: colors.danger }]}>Delete Recurring Rule</Text>
+              </TouchableOpacity>
+            )}
+          </>
+        }
       >
         <Input
           label="Rule / Subcription Name"
@@ -289,224 +329,397 @@ export default function RecurringFormModal() {
           autoFocus={!isEdit}
         />
 
-        <Text style={styles.label}>Transaction Type</Text>
-        <View style={styles.chipRow}>
-          {["expense", "income", "transfer"].map((t) => (
-            <TouchableOpacity
-              key={t}
-              style={[styles.chip, type === t && styles.chipActive]}
-              onPress={() => setType(t)}
-            >
-              <Text style={[styles.chipText, type === t && styles.chipTextActive]}>
-                {t.toUpperCase()}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <Input
-          label="Description / Note (optional)"
-          placeholder="Add memo or payment details..."
-          value={description}
-          onChangeText={setDescription}
-          multiline
-          numberOfLines={2}
-        />
-
-        <Input
-          label="Amount"
-          placeholder="1200"
-          value={amount}
-          onChangeText={setAmount}
-          keyboardType="decimal-pad"
-        />
-
-        <Text style={styles.label}>Frequency</Text>
-        <View style={styles.chipRow}>
-          {FREQUENCIES.map((f) => (
-            <TouchableOpacity
-              key={f}
-              style={[styles.chip, frequency === f && styles.chipActive]}
-              onPress={() => setFrequency(f)}
-            >
-              <Text style={[styles.chipText, frequency === f && styles.chipTextActive]}>
-                {f.toUpperCase()}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Account Dropdown */}
-        <Dropdown
-          label={type === 'transfer' ? 'From Account' : 'Account'}
-          placeholder="Select Account"
-          modalTitle={type === 'transfer' ? 'SELECT SOURCE ACCOUNT' : 'SELECT ACCOUNT'}
-          options={accountOptions}
-          value={accountId || accounts[0]?.id || ''}
-          onSelect={(id) => {
-            setAccountId(id);
-            if (id === toAccountId) {
-              const other = accounts.find((a) => a.id !== id);
-              setToAccountId(other?.id || '');
-            }
-          }}
-          emptyText="No accounts found. Create one first."
-        />
-
-        {/* Destination Account Dropdown for Transfer */}
-        {type === 'transfer' && (
-          <Dropdown
-            label="To Account (Destination)"
-            placeholder="Select Destination Account"
-            modalTitle="SELECT DESTINATION ACCOUNT"
-            options={accountOptions.filter((o) => o.id !== (accountId || accounts[0]?.id))}
-            value={toAccountId}
-            onSelect={setToAccountId}
-            accentColor={colors.secondary}
-            emptyText="No other accounts available."
-          />
-        )}
-
-        {/* Category Dropdown (only for expense/income) */}
-        {type !== 'transfer' && (
-          <Dropdown
-            label="Category"
-            placeholder="Select Category"
-            modalTitle="SELECT CATEGORY"
-            options={categoryOptions}
-            value={categoryId || filteredCategories[0]?.id || ''}
-            onSelect={setCategoryId}
-            emptyText="No categories found."
-          />
-        )}
-
-        <DatePicker
-          label="Next Due Date"
-          value={nextDueDate}
-          onChange={setNextDueDate}
-          showPresets
-        />
-
-        <DatePicker
-          label="End Date (optional)"
-          value={endDate}
-          onChange={setEndDate}
-          allowClear
-        />
-
-        <Input
-          label="Reminder Days in Advance"
-          placeholder="3"
-          value={reminderDays}
-          onChangeText={setReminderDays}
-          keyboardType="number-pad"
-        />
-        {notifyPreview && (
-          <View style={styles.notifyPreview}>
-            <Bell size={13} color={colors.primary} />
-            <Text style={styles.notifyPreviewText}>
-              Notifies {notifyPreview.label}
-              {notifyPreview.days === 0 ? " (on the due date)" : ` (${notifyPreview.days}d before due)`}
-            </Text>
-          </View>
-        )}
-
-        <View style={styles.channelHeaderRow}>
-          <Text style={styles.label}>Notify Via</Text>
-          {!useGlobalChannels && (
-            <TouchableOpacity
-              onPress={() => setUseGlobalChannels(true)}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <Text style={styles.channelReset}>FOLLOW GLOBAL RULE</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-        <View style={styles.chipRow}>
-          {CHANNEL_OPTIONS.map((ch) => {
-            const active = useGlobalChannels || channels.includes(ch.id);
+        <View style={styles.typeSelector}>
+          {TYPE_TABS.map(({ key, label, Icon }) => {
+            const active = type === key;
+            const tone = key === 'expense' ? colors.expense : key === 'income' ? colors.income : colors.transfer;
             return (
               <TouchableOpacity
-                key={ch.id}
-                style={[styles.chip, active && styles.chipActive]}
-                onPress={() => toggleChannel(ch.id)}
+                key={key}
+                style={[
+                  styles.typeButton,
+                  {
+                    backgroundColor: active ? `${tone}15` : colors.surface,
+                    borderColor: active ? tone : colors.borderSubtle,
+                  },
+                ]}
+                onPress={() => setType(key)}
+                activeOpacity={0.8}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={label}
               >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                  {ch.label}
+                <Icon size={14} color={active ? tone : colors.textMuted} />
+                <Text style={[styles.typeText, { color: active ? tone : colors.textMuted }]}>{label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <View style={[styles.amountCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+          <AmountInput
+            label={`Amount (${currency})`}
+            currency={currency}
+            value={amount}
+            onChangeAmount={setAmount}
+            placeholder="0.00"
+          />
+        </View>
+
+        <View style={styles.sectionLabelRow}>
+          <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginBottom: 0 }]}>
+            {type === 'transfer' ? 'From Account' : 'Account'}
+          </Text>
+          <TouchableOpacity
+            onPress={() => router.push('/modal/account-quick-add')}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Quick add account"
+          >
+            <Text style={[styles.quickAddToggle, { color: colors.primary }]}>+ New</Text>
+          </TouchableOpacity>
+        </View>
+        <TouchableOpacity
+          style={[styles.accountRow, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+          onPress={() => setActivePicker('account')}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Select account"
+        >
+          <View style={[styles.accountIconBox, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}30` }]}>
+            <Wallet size={16} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.accountName, { color: colors.textPrimary }]} numberOfLines={1}>
+              {selectedAccount?.name || 'Select Account'}
+            </Text>
+            <Text style={[styles.accountSubtext, { color: colors.textMuted }]} numberOfLines={1}>
+              {selectedAccount ? accountSubtext(selectedAccount) : 'Tap to select account'}
+            </Text>
+          </View>
+          <ChevronDown size={16} color={colors.textMuted} />
+        </TouchableOpacity>
+
+        {type === 'transfer' && (
+          <>
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>To Account (Destination)</Text>
+            <TouchableOpacity
+              style={[styles.accountRow, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+              onPress={() => setActivePicker('toAccount')}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Select destination account"
+            >
+              <View style={[styles.accountIconBox, { backgroundColor: `${colors.transfer}15`, borderColor: `${colors.transfer}30` }]}>
+                <Wallet size={16} color={colors.transfer} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.accountName, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {selectedToAccount?.name || 'Select Destination Account'}
+                </Text>
+                <Text style={[styles.accountSubtext, { color: colors.textMuted }]} numberOfLines={1}>
+                  {selectedToAccount ? accountSubtext(selectedToAccount) : 'Tap to select destination'}
+                </Text>
+              </View>
+              <ChevronDown size={16} color={colors.textMuted} />
+            </TouchableOpacity>
+          </>
+        )}
+
+        {type !== 'transfer' && (
+          <>
+            <View style={styles.sectionLabelRow}>
+              <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginBottom: 0 }]}>Category</Text>
+              <TouchableOpacity
+                onPress={() => router.push({ pathname: '/modal/category-quick-add', params: { type } })}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel="Quick add category"
+              >
+                <Text style={[styles.quickAddToggle, { color: colors.primary }]}>+ New</Text>
+              </TouchableOpacity>
+            </View>
+            <TouchableOpacity
+              style={[styles.accountRow, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+              onPress={() => setActivePicker('category')}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Select category"
+            >
+              <View style={[styles.accountIconBox, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}30` }]}>
+                <Wallet size={16} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.accountName, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {selectedCategory?.name || (isCategoriesLoading ? 'Loading categories...' : 'Select Category')}
+                </Text>
+                <Text style={[styles.accountSubtext, { color: colors.textMuted }]} numberOfLines={1}>
+                  {type === 'expense' ? 'Expense' : 'Income'} • Tap to change
+                </Text>
+              </View>
+              <ChevronDown size={16} color={colors.textMuted} />
+            </TouchableOpacity>
+          </>
+        )}
+
+        <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Frequency</Text>
+        <View style={styles.chipRow}>
+          {FREQUENCIES.map((f) => {
+            const label = f.charAt(0).toUpperCase() + f.slice(1);
+            const active = frequency === f;
+            return (
+              <TouchableOpacity
+                key={f}
+                style={[
+                  styles.chip,
+                  { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+                  active && { backgroundColor: `${colors.primary}15`, borderColor: colors.primary },
+                ]}
+                onPress={() => setFrequency(f)}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: colors.textMuted },
+                    active && { color: colors.primary, fontWeight: "600" },
+                  ]}
+                >
+                  {label}
                 </Text>
               </TouchableOpacity>
             );
           })}
         </View>
-        <Text style={styles.channelHint}>
-          {useGlobalChannels
-            ? "Following the global bill reminder rule."
-            : "Per-bill override — the global rule is ignored for this bill."}
-        </Text>
 
-        <Input
-          label="Billing Day (1-31, optional)"
-          placeholder="15"
-          value={billingDay}
-          onChangeText={setBillingDay}
-          keyboardType="number-pad"
+        <DatePicker
+          label="Next Due Date"
+          value={nextDueDate}
+          onChange={setNextDueDate}
         />
 
-        <Input
-          label="Total Cycles (optional)"
-          placeholder="Leave blank for ongoing"
-          value={totalCycles}
-          onChangeText={setTotalCycles}
-          keyboardType="number-pad"
-        />
+        <TouchableOpacity
+          style={[styles.moreDetailsToggle, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+          onPress={() => setShowMoreDetails(!showMoreDetails)}
+          activeOpacity={0.7}
+        >
+          {showMoreDetails ? <ChevronUp size={14} color={colors.primary} /> : <ChevronDown size={14} color={colors.primary} />}
+          <Text style={[styles.moreDetailsText, { color: colors.primary }]}>
+            {showMoreDetails ? 'Hide optional details' : '+ More details (end date, reminders, cycles)'}
+          </Text>
+        </TouchableOpacity>
 
-        {/* Auto Record Switch */}
-        <View style={styles.switchRow}>
-          <View style={styles.switchInfo}>
-            <Text style={styles.switchTitle}>Auto-Record Transaction</Text>
-            <Text style={styles.switchSubtitle}>Automatically log entry when due date is reached</Text>
+        {showMoreDetails && (
+          <View style={styles.moreDetailsContainer}>
+            <Input
+              label="Description / Note (optional)"
+              placeholder="Add memo or payment details..."
+              value={description}
+              onChangeText={setDescription}
+              multiline
+              numberOfLines={2}
+            />
+
+            <DatePicker
+              label="End Date (optional)"
+              value={endDate}
+              onChange={setEndDate}
+              allowClear
+            />
+
+            <Input
+              label="Reminder Days in Advance"
+              placeholder="3"
+              value={reminderDays}
+              onChangeText={setReminderDays}
+              keyboardType="number-pad"
+            />
+            {notifyPreview && (
+              <View
+                style={[
+                  styles.notifyPreview,
+                  { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}40` },
+                ]}
+              >
+                <Bell size={13} color={colors.primary} />
+                <Text style={[styles.notifyPreviewText, { color: colors.primary }]}>
+                  Notifies {notifyPreview.label}
+                  {notifyPreview.days === 0 ? " (on the due date)" : ` (${notifyPreview.days}d before due)`}
+                </Text>
+              </View>
+            )}
+
+            <View style={styles.channelHeaderRow}>
+              <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginBottom: 0 }]}>Notify Via</Text>
+              {!useGlobalChannels && (
+                <TouchableOpacity
+                  onPress={() => setUseGlobalChannels(true)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Text style={[styles.channelReset, { color: colors.primary }]}>Follow global rule</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+            <View style={styles.chipRow}>
+              {CHANNEL_OPTIONS.map((ch) => {
+                const active = useGlobalChannels || channels.includes(ch.id);
+                return (
+                  <TouchableOpacity
+                    key={ch.id}
+                    style={[
+                      styles.chip,
+                      { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+                      active && { backgroundColor: `${colors.primary}15`, borderColor: colors.primary },
+                    ]}
+                    onPress={() => toggleChannel(ch.id)}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: colors.textMuted },
+                        active && { color: colors.primary, fontWeight: "600" },
+                      ]}
+                    >
+                      {ch.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <Text style={[styles.channelHint, { color: colors.textMuted }]}>
+              {useGlobalChannels
+                ? "Following the global bill reminder rule."
+                : "Per-bill override — the global rule is ignored for this bill."}
+            </Text>
+
+            <Input
+              label="Billing Day (1-31, optional)"
+              placeholder="15"
+              value={billingDay}
+              onChangeText={setBillingDay}
+              keyboardType="number-pad"
+            />
+
+            <Input
+              label="Total Cycles (optional)"
+              placeholder="Leave blank for ongoing"
+              value={totalCycles}
+              onChangeText={setTotalCycles}
+              keyboardType="number-pad"
+            />
+
+            <View style={[styles.switchRow, { borderColor: colors.borderSubtle }]}>
+              <View style={styles.switchInfo}>
+                <Text style={[styles.switchTitle, { color: colors.textPrimary }]}>Auto-Record Transaction</Text>
+                <Text style={[styles.switchSubtitle, { color: colors.textMuted }]}>
+                  Automatically log entry when due date is reached
+                </Text>
+              </View>
+              <Switch
+                value={autoRecord}
+                onValueChange={setAutoRecord}
+                trackColor={{ false: colors.borderStrong, true: colors.primary }}
+                thumbColor={colors.white}
+              />
+            </View>
           </View>
-          <Switch
-            value={autoRecord}
-            onValueChange={setAutoRecord}
-            trackColor={{ false: colors.border, true: colors.primary }}
-            thumbColor={colors.white}
-          />
-        </View>
+        )}
 
-        <View style={styles.buttonStack}>
-          <Button
-            title={isEdit ? "UPDATE RULE" : "CREATE RULE"}
-            onPress={handleSubmit}
-            loading={isPending}
-          />
+        <OfflineEditNotice message="Saving a recurring rule needs a connection. Your existing rules stay readable offline." />
+      </FormModalShell>
 
-          {isEdit && (
-            <TouchableOpacity
-              style={[styles.deleteBtn, isPending && { opacity: 0.5 }]}
-              onPress={handleDelete}
-              disabled={isPending}
-            >
-              <Trash2 size={16} color={colors.danger} />
-              <Text style={styles.deleteBtnText}>DELETE RECURRING RULE</Text>
-            </TouchableOpacity>
-          )}
-
-          <Button title="CANCEL" variant="outline" onPress={() => router.back()} />
-        </View>
-      </ScrollView>
-      </KeyboardAvoidingView>
-    </ModalSheet>
+      <TransactionPickerModal
+        activePicker={activePicker}
+        onClose={() => setActivePicker(null)}
+        type={type as TransactionKind}
+        filteredCategories={filteredCategories}
+        totalCategoriesCount={categoriesList.length}
+        isCategoriesLoading={isCategoriesLoading}
+        selectedCategoryId={categoryId}
+        onSelectCategory={setCategoryId}
+        accounts={accounts}
+        selectedAccountId={selectedAccountId}
+        selectedToAccountId={toAccountId}
+        onSelectAccount={(newId) => {
+          setAccountId(newId);
+          if (newId === toAccountId) {
+            const other = accounts.find((a) => a.id !== newId);
+            setToAccountId(other?.id || '');
+          }
+        }}
+        onSelectToAccount={setToAccountId}
+        accountSubtext={accountSubtext}
+      />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingBottom: 16, borderBottomWidth: 2, borderBottomColor: colors.border },
-  headerSubtitle: { ...typography.monoPrimary.label, fontSize: 10, color: colors.primary, marginBottom: 2 },
-  headerTitle: { ...typography.heading.lg, color: colors.textPrimary },
-  form: { padding: 20, paddingBottom: 60 },
-  label: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textSecondary, marginBottom: 8, marginTop: 4 },
+  sectionLabel: {
+    ...typography.body.sm,
+    fontSize: 12,
+    marginBottom: 8,
+    fontWeight: "500",
+  },
+  sectionLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  quickAddToggle: {
+    ...typography.body.sm,
+    fontWeight: '600',
+  },
+  typeSelector: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 16,
+  },
+  typeButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  typeText: {
+    ...typography.body.sm,
+    fontWeight: '600',
+  },
+  amountCard: {
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 14,
+    marginBottom: 16,
+  },
+  accountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginBottom: 16,
+  },
+  accountIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 8,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  accountName: {
+    ...typography.heading.sm,
+    fontSize: 14,
+  },
+  accountSubtext: {
+    ...typography.body.xs,
+    marginTop: 1,
+  },
   notifyPreview: {
     flexDirection: "row",
     alignItems: "center",
@@ -515,15 +728,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: `${colors.primary}12`,
     borderWidth: 1,
-    borderColor: `${colors.primary}40`,
-    borderRadius: 2,
+    borderRadius: 8,
   },
   notifyPreviewText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.primary,
+    ...typography.body.xs,
+    fontSize: 12,
   },
   channelHeaderRow: {
     flexDirection: "row",
@@ -531,31 +741,51 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   channelReset: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.primary,
-    fontWeight: "700",
+    ...typography.body.xs,
+    fontSize: 12,
+    fontWeight: "600",
   },
   channelHint: {
-    ...typography.body.sm,
+    ...typography.body.xs,
     fontSize: 11,
-    color: colors.textMuted,
     marginTop: -8,
     marginBottom: 16,
   },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
-  pillRow: { flexDirection: "row", marginBottom: 16 },
-  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 2, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginRight: 8 },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { ...typography.monoPrimary.label, fontSize: 11, color: colors.textMuted },
-  chipTextActive: { color: colors.white },
-  switchRow: {
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  chipText: {
+    ...typography.body.xs,
+    fontSize: 12,
+  },
+  moreDetailsToggle: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginTop: 4,
+    marginBottom: 14,
+  },
+  moreDetailsText: {
+    ...typography.body.sm,
+    fontWeight: '600',
+  },
+  moreDetailsContainer: {
+    marginTop: 4,
+  },
+  switchRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
     marginBottom: 16,
   },
   switchInfo: {
@@ -563,30 +793,26 @@ const styles = StyleSheet.create({
     paddingRight: 12,
   },
   switchTitle: {
-    ...typography.monoPrimary.label,
-    fontSize: 12,
-    color: colors.textPrimary,
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: "600",
   },
   switchSubtitle: {
-    ...typography.body.sm,
-    color: colors.textMuted,
+    ...typography.body.xs,
+    fontSize: 11,
     marginTop: 2,
   },
-  buttonStack: { marginTop: 20, gap: 10 },
   deleteBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    borderRadius: 2,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: `${colors.danger}60`,
-    backgroundColor: `${colors.danger}15`,
   },
   deleteBtnText: {
-    ...typography.monoPrimary.label,
-    fontSize: 11,
-    color: colors.danger,
+    ...typography.body.sm,
+    fontWeight: "600",
   },
 });

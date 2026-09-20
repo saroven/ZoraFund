@@ -85,6 +85,26 @@ class GoalService
         });
     }
 
+    public function withdraw(Goal $goal, float $amount, ?string $accountId = null): Goal
+    {
+        abort_if($amount <= 0, 422, 'Withdrawal amount must be greater than zero.');
+
+        return DB::transaction(function () use ($goal, $amount) {
+            $goal = Goal::whereKey($goal->getKey())->lockForUpdate()->firstOrFail();
+            abort_if($amount > (float) $goal->current_amount, 422, 'Cannot withdraw more than the currently saved goal balance.');
+
+            $newAmount = round((float) $goal->current_amount - $amount, 2);
+            $status = $newAmount < (float) $goal->target_amount && $goal->status === 'completed' ? 'active' : $goal->status;
+
+            $goal->update([
+                'current_amount' => $newAmount,
+                'status' => $status,
+            ]);
+
+            return $goal->fresh();
+        });
+    }
+
     public function getSummary(): array
     {
         $goals = Goal::where('user_id', auth()->id())->get();
