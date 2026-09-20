@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Calendar, CheckCircle2 } from 'lucide-react-native';
 import { Card } from '../ui/Card';

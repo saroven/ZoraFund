@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowDownLeft, ArrowUpRight, Repeat, Paperclip, Edit2, Trash2 } from 'lucide-react-native';

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { View, Text, Modal, StyleSheet, Linking } from 'react-native';
 import { AlertTriangle } from 'lucide-react-native';
 import { Button } from '../ui/Button';

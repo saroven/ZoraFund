@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { getDb } from '../db/client';
 import { syncMeta } from '../db/schema';
-import { parseIsoMs, serverShouldWin } from './lwwPure';
+import { parseIsoMs } from './lwwPure';
 
 export { parseIsoMs, serverShouldWin } from './lwwPure';
 

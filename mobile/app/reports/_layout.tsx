@@ -1,4 +1,3 @@
-import React from 'react';
 import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useTheme } from '../../src/theme/useTheme';

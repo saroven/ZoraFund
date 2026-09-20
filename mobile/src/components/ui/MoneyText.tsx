@@ -1,4 +1,3 @@
-import React from 'react';
 import { Text, StyleSheet, type TextStyle, type StyleProp } from 'react-native';
 import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';

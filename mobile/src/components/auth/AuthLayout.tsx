@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import {
   View,
   Text,
@@ -132,6 +132,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     marginBottom: spacing.xl + 4,
+  },
+  brandRowCentered: {
+    justifyContent: 'center',
   },
   logoMark: {
     width: 30,

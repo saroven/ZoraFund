@@ -1,4 +1,3 @@
-import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Modal, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { X, Wallet, Check } from 'lucide-react-native';
 import { useTheme } from '../../theme/useTheme';
