@@ -267,4 +267,3 @@ class AuthApiController extends BaseApiController
         );
     }
 }
-

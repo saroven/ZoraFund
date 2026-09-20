@@ -43,4 +43,3 @@ Schedule::job(new PruneNotificationsJob)->dailyAt('03:30')
 Schedule::command('recurring:stale-audit-digest')->monthlyOn(1, '08:00')
     ->name('dispatch-stale-subscription-audit')
     ->withoutOverlapping();
-

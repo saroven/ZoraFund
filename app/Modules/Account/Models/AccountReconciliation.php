@@ -42,4 +42,3 @@ class AccountReconciliation extends Model
         return $this->belongsTo(Transaction::class);
     }
 }
-

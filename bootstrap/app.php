@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CheckMaintenanceMode;
 use App\Http\Middleware\CheckSuspended;
+use App\Http\Middleware\EnsureApiEmailIsVerified;
 use App\Http\Middleware\EnsureIdempotency;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -19,8 +20,6 @@ use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-
-use App\Http\Middleware\EnsureApiEmailIsVerified;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(

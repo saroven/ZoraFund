@@ -79,7 +79,7 @@ class FinancialReportService
         $userId = $userId ?? auth()->id();
         abort_unless($userId, 401);
 
-        $taxYear = $taxYear ?? (now()->year - 1) . '-' . now()->year;
+        $taxYear = $taxYear ?? (now()->year - 1).'-'.now()->year;
 
         if (preg_match('/^(\d{4})-(\d{4})$/', (string) $taxYear, $matches)) {
             $startYear = (int) $matches[1];
@@ -91,7 +91,7 @@ class FinancialReportService
             $startDate = Carbon::createFromDate($year, 1, 1)->startOfDay();
             $endDate = Carbon::createFromDate($year, 12, 31)->endOfDay();
         } else {
-            $taxYear = (now()->year - 1) . '-' . now()->year;
+            $taxYear = (now()->year - 1).'-'.now()->year;
             $startDate = Carbon::createFromDate(now()->year - 1, 7, 1)->startOfDay();
             $endDate = Carbon::createFromDate(now()->year, 6, 30)->endOfDay();
         }
@@ -142,7 +142,7 @@ class FinancialReportService
             ->dateRange($dateFrom, $dateTo)
             ->orderBy('transaction_date', 'desc');
 
-        $fileName = 'transactions_' . now()->format('Y_m_d') . '.csv';
+        $fileName = 'transactions_'.now()->format('Y_m_d').'.csv';
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
@@ -172,4 +172,3 @@ class FinancialReportService
         return response()->stream($callback, 200, $headers);
     }
 }
-

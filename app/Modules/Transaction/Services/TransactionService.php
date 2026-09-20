@@ -302,7 +302,7 @@ class TransactionService
                     'account_id' => $transaction->account_id,
                     'type' => 'debit',
                     'amount' => $feeAmount,
-                    'description' => 'Transfer Fee: ' . ($transaction->description ?: 'Internal Transfer'),
+                    'description' => 'Transfer Fee: '.($transaction->description ?: 'Internal Transfer'),
                     'transaction_date' => $transaction->transaction_date,
                     'metadata' => [
                         'transfer_id' => $transaction->id,

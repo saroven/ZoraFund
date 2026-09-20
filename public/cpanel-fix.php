@@ -37,6 +37,9 @@
 // ══════════════════════════════════════════════════════════════════════════════
 
 declare(strict_types=1);
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
 
 // ── CHANGE THIS to a long random string before uploading ─────────────────────
 const CPANEL_FIX_SECRET = 'c7ae0fb1c05325f55a2e9a61aa647735';
@@ -53,12 +56,12 @@ ini_set('display_errors', '0');
 
 // ── Resolve paths ────────────────────────────────────────────────────────────
 $SELF_DIR = __DIR__;
-if (file_exists($SELF_DIR . '/../vendor/autoload.php')) {
-    $BASE   = realpath($SELF_DIR . '/..');   // script lives in public/
+if (file_exists($SELF_DIR.'/../vendor/autoload.php')) {
+    $BASE = realpath($SELF_DIR.'/..');   // script lives in public/
     $PUBLIC = $SELF_DIR;
 } else {
-    $BASE   = $SELF_DIR;                     // script lives in project root
-    $PUBLIC = $SELF_DIR . '/public';
+    $BASE = $SELF_DIR;                     // script lives in project root
+    $PUBLIC = $SELF_DIR.'/public';
 }
 $DOCROOT = isset($_SERVER['DOCUMENT_ROOT']) ? realpath($_SERVER['DOCUMENT_ROOT']) : false;
 
@@ -76,7 +79,8 @@ function h(string $s): string
 function url(array $params): string
 {
     $params['secret'] = CPANEL_FIX_SECRET;
-    return '?' . http_build_query($params);
+
+    return '?'.http_build_query($params);
 }
 
 // ── Filesystem helpers ───────────────────────────────────────────────────────
@@ -85,6 +89,7 @@ function ensure_dir(string $dir): bool
     if (is_dir($dir)) {
         return true;
     }
+
     return @mkdir($dir, 0775, true);
 }
 
@@ -92,7 +97,7 @@ function ensure_dir(string $dir): bool
 function rchmod(string $root, int $dirMode, int $fileMode): array
 {
     $changed = 0;
-    $failed  = [];
+    $failed = [];
     if (! is_dir($root)) {
         return [$changed, ["missing dir: {$root}"]];
     }
@@ -116,6 +121,7 @@ function rchmod(string $root, int $dirMode, int $fileMode): array
     if (@chmod($root, $dirMode)) {
         $changed++;
     }
+
     return [$changed, $failed];
 }
 
@@ -124,11 +130,12 @@ function is_really_writable(string $dir): bool
     if (! is_dir($dir)) {
         return false;
     }
-    $f = $dir . '/.writetest_' . getmypid();
+    $f = $dir.'/.writetest_'.getmypid();
     $ok = @file_put_contents($f, '1') !== false;
     if ($ok) {
         @unlink($f);
     }
+
     return $ok;
 }
 
@@ -149,6 +156,7 @@ function ensure_writable(string $dir): string
     if (is_really_writable($dir)) {
         return 'fixed-0777-WARN';
     }
+
     return 'STILL-READONLY';
 }
 
@@ -157,7 +165,8 @@ function backup_file(string $path): ?string
     if (! is_file($path)) {
         return null;
     }
-    $bak = $path . '.backup-' . date('Ymd-His');
+    $bak = $path.'.backup-'.date('Ymd-His');
+
     return @copy($path, $bak) ? $bak : null;
 }
 
@@ -178,14 +187,16 @@ function read_env(string $path): array
         }
         $out[$m[1]] = $v;
     }
+
     return $out;
 }
 
 function env_quote(string $v): string
 {
     if ($v === '' || preg_match('/[\s#\'"`$\\\\]/', $v)) {
-        return '"' . addcslashes($v, '"\\') . '"';
+        return '"'.addcslashes($v, '"\\').'"';
     }
+
     return $v;
 }
 
@@ -193,34 +204,36 @@ function env_quote(string $v): string
 function write_env(string $path, array $updates): void
 {
     $lines = is_file($path) ? file($path, FILE_IGNORE_NEW_LINES) : [];
-    $done  = [];
+    $done = [];
     foreach ($lines as $i => $line) {
         if (preg_match('/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=/', $line, $m) && array_key_exists($m[1], $updates)) {
-            $lines[$i] = $m[1] . '=' . env_quote((string) $updates[$m[1]]);
+            $lines[$i] = $m[1].'='.env_quote((string) $updates[$m[1]]);
             $done[$m[1]] = true;
         }
     }
     foreach ($updates as $k => $v) {
         if (! isset($done[$k])) {
-            $lines[] = $k . '=' . env_quote((string) $v);
+            $lines[] = $k.'='.env_quote((string) $v);
         }
     }
-    file_put_contents($path, implode("\n", $lines) . "\n");
+    file_put_contents($path, implode("\n", $lines)."\n");
 }
 
 /** Boot Laravel (console kernel) so Artisan facades work. Returns app or null. */
 function boot_laravel(string $base)
 {
-    if (! file_exists($base . '/vendor/autoload.php') || ! file_exists($base . '/bootstrap/app.php')) {
+    if (! file_exists($base.'/vendor/autoload.php') || ! file_exists($base.'/bootstrap/app.php')) {
         return null;
     }
     try {
-        require_once $base . '/vendor/autoload.php';
-        $app = require $base . '/bootstrap/app.php';
-        $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+        require_once $base.'/vendor/autoload.php';
+        $app = require $base.'/bootstrap/app.php';
+        $app->make(Kernel::class)->bootstrap();
+
         return $app;
     } catch (Throwable $e) {
-        log_line('fail', 'Laravel boot failed: ' . $e->getMessage());
+        log_line('fail', 'Laravel boot failed: '.$e->getMessage());
+
         return null;
     }
 }
@@ -228,12 +241,14 @@ function boot_laravel(string $base)
 function artisan_run(string $cmd, array $args = []): string
 {
     try {
-        Illuminate\Support\Facades\Artisan::call($cmd, $args);
-        $out = trim(Illuminate\Support\Facades\Artisan::output());
-        log_line('ok', 'artisan ' . $cmd . ($out !== '' ? ' → ' . $out : ' → done'));
+        Artisan::call($cmd, $args);
+        $out = trim(Artisan::output());
+        log_line('ok', 'artisan '.$cmd.($out !== '' ? ' → '.$out : ' → done'));
+
         return $out;
     } catch (Throwable $e) {
-        log_line('fail', 'artisan ' . $cmd . ' FAILED: ' . $e->getMessage());
+        log_line('fail', 'artisan '.$cmd.' FAILED: '.$e->getMessage());
+
         return '';
     }
 }
@@ -243,11 +258,11 @@ function do_audit(string $base, string $public, $docroot): void
 {
     log_line('head', 'Server');
     $phpOk = version_compare(PHP_VERSION, '8.3.0', '>=');
-    log_line($phpOk ? 'ok' : 'fail', 'PHP ' . PHP_VERSION . ($phpOk ? ' (≥ 8.3 OK — if cPanel shows lower, change it in MultiPHP Manager)' : ' — TOO OLD, Laravel 13 needs ≥ 8.3. Change in cPanel → MultiPHP Manager'));
-    log_line('info', 'Document root: ' . ($docroot ?: '(unknown)') . ' | project: ' . $base);
+    log_line($phpOk ? 'ok' : 'fail', 'PHP '.PHP_VERSION.($phpOk ? ' (≥ 8.3 OK — if cPanel shows lower, change it in MultiPHP Manager)' : ' — TOO OLD, Laravel 13 needs ≥ 8.3. Change in cPanel → MultiPHP Manager'));
+    log_line('info', 'Document root: '.($docroot ?: '(unknown)').' | project: '.$base);
 
     $required = ['mbstring', 'openssl', 'pdo', 'tokenizer', 'xml', 'ctype', 'json', 'fileinfo', 'curl'];
-    $missing  = [];
+    $missing = [];
     foreach ($required as $ext) {
         if (! extension_loaded($ext)) {
             $missing[] = $ext;
@@ -257,43 +272,43 @@ function do_audit(string $base, string $public, $docroot): void
     $missingOpt = [];
     foreach ($optional as $ext => $why) {
         if (! extension_loaded($ext)) {
-            $missingOpt[] = $ext . " ({$why})";
+            $missingOpt[] = $ext." ({$why})";
         }
     }
-    log_line(empty($missing) ? 'ok' : 'fail', 'Required extensions: ' . (empty($missing) ? 'all present (' . implode(', ', $required) . ')' : 'MISSING: ' . implode(', ', $missing) . ' — enable in cPanel → PHP Extensions'));
+    log_line(empty($missing) ? 'ok' : 'fail', 'Required extensions: '.(empty($missing) ? 'all present ('.implode(', ', $required).')' : 'MISSING: '.implode(', ', $missing).' — enable in cPanel → PHP Extensions'));
     if ($missingOpt) {
-        log_line('warn', 'Optional missing: ' . implode(', ', $missingOpt));
+        log_line('warn', 'Optional missing: '.implode(', ', $missingOpt));
     }
     foreach (['symlink', 'chmod', 'mkdir'] as $fn) {
-        log_line(function_exists($fn) ? 'ok' : 'fail', "function {$fn}(): " . (function_exists($fn) ? 'available' : 'DISABLED — storage:link / permission fix may need manual steps'));
+        log_line(function_exists($fn) ? 'ok' : 'fail', "function {$fn}(): ".(function_exists($fn) ? 'available' : 'DISABLED — storage:link / permission fix may need manual steps'));
     }
 
     log_line('head', 'Project files');
-    log_line(file_exists($base . '/vendor/autoload.php') ? 'ok' : 'fail', 'vendor/autoload.php ' . (file_exists($base . '/vendor/autoload.php') ? 'present' : 'MISSING — you uploaded without vendor/ (it is git-ignored). Re-upload vendor/ via FTP/File Manager; there is no other fix without SSH/composer'));
-    log_line(file_exists($base . '/bootstrap/app.php') ? 'ok' : 'fail', 'bootstrap/app.php ' . (file_exists($base . '/bootstrap/app.php') ? 'present' : 'MISSING — incomplete upload, re-upload project files'));
-    log_line(file_exists($base . '/.env') ? 'ok' : 'warn', '.env ' . (file_exists($base . '/.env') ? 'exists' : 'missing (safe — the fix creates it from .env.example)'));
-    log_line(file_exists($base . '/.env.example') ? 'ok' : 'fail', '.env.example ' . (file_exists($base . '/.env.example') ? 'exists' : 'MISSING — re-upload project files'));
+    log_line(file_exists($base.'/vendor/autoload.php') ? 'ok' : 'fail', 'vendor/autoload.php '.(file_exists($base.'/vendor/autoload.php') ? 'present' : 'MISSING — you uploaded without vendor/ (it is git-ignored). Re-upload vendor/ via FTP/File Manager; there is no other fix without SSH/composer'));
+    log_line(file_exists($base.'/bootstrap/app.php') ? 'ok' : 'fail', 'bootstrap/app.php '.(file_exists($base.'/bootstrap/app.php') ? 'present' : 'MISSING — incomplete upload, re-upload project files'));
+    log_line(file_exists($base.'/.env') ? 'ok' : 'warn', '.env '.(file_exists($base.'/.env') ? 'exists' : 'missing (safe — the fix creates it from .env.example)'));
+    log_line(file_exists($base.'/.env.example') ? 'ok' : 'fail', '.env.example '.(file_exists($base.'/.env.example') ? 'exists' : 'MISSING — re-upload project files'));
 
-    $env = read_env($base . '/.env');
+    $env = read_env($base.'/.env');
     if ($env) {
-        log_line(! empty($env['APP_KEY']) ? 'ok' : 'fail', 'APP_KEY ' . (! empty($env['APP_KEY']) ? 'is set' : 'is EMPTY — site will 500. The fix generates one'));
-        log_line('info', 'APP_ENV=' . ($env['APP_ENV'] ?? '?') . ' APP_DEBUG=' . ($env['APP_DEBUG'] ?? '?') . ' APP_URL=' . ($env['APP_URL'] ?? '?'));
-        log_line('info', 'DB_CONNECTION=' . ($env['DB_CONNECTION'] ?? '?') . (($env['DB_CONNECTION'] ?? '') === 'mysql' ? " DB_HOST=" . ($env['DB_HOST'] ?? '?') . " DB_DATABASE=" . ($env['DB_DATABASE'] ?? '?') : ''));
+        log_line(! empty($env['APP_KEY']) ? 'ok' : 'fail', 'APP_KEY '.(! empty($env['APP_KEY']) ? 'is set' : 'is EMPTY — site will 500. The fix generates one'));
+        log_line('info', 'APP_ENV='.($env['APP_ENV'] ?? '?').' APP_DEBUG='.($env['APP_DEBUG'] ?? '?').' APP_URL='.($env['APP_URL'] ?? '?'));
+        log_line('info', 'DB_CONNECTION='.($env['DB_CONNECTION'] ?? '?').(($env['DB_CONNECTION'] ?? '') === 'mysql' ? ' DB_HOST='.($env['DB_HOST'] ?? '?').' DB_DATABASE='.($env['DB_DATABASE'] ?? '?') : ''));
         if (($env['APP_DEBUG'] ?? '') === 'true' && ($env['APP_ENV'] ?? '') === 'production') {
             log_line('warn', 'APP_DEBUG=true on production exposes stack traces — run fix with &harden=1');
         }
     }
 
-    if (is_file($public . '/hot')) {
+    if (is_file($public.'/hot')) {
         log_line('fail', 'public/hot EXISTS (leftover of `npm run dev`) — Laravel will try to reach your local Vite server and assets break. The fix deletes it');
     } else {
-        $manifest = file_exists($public . '/build/manifest.json') || file_exists($public . '/build/.vite/manifest.json');
-        log_line($manifest ? 'ok' : 'warn', 'public/build ' . ($manifest ? 'manifest found (frontend compiled)' : 'has no manifest — if styles/JS are missing, run `npm run build` locally and re-upload public/build/'));
+        $manifest = file_exists($public.'/build/manifest.json') || file_exists($public.'/build/.vite/manifest.json');
+        log_line($manifest ? 'ok' : 'warn', 'public/build '.($manifest ? 'manifest found (frontend compiled)' : 'has no manifest — if styles/JS are missing, run `npm run build` locally and re-upload public/build/'));
     }
 
-    $link = $public . '/storage';
+    $link = $public.'/storage';
     if (is_link($link)) {
-        log_line('ok', 'public/storage symlink → ' . (string) @readlink($link));
+        log_line('ok', 'public/storage symlink → '.(string) @readlink($link));
     } elseif (is_dir($link)) {
         log_line('warn', 'public/storage is a real directory, not a symlink — may hold stale files; the fix replaces it with a proper link');
     } else {
@@ -302,28 +317,28 @@ function do_audit(string $base, string $public, $docroot): void
 
     log_line('head', 'Permissions (must be writable by PHP)');
     foreach (['storage', 'storage/app/public', 'storage/framework/views', 'storage/framework/sessions', 'storage/framework/cache', 'storage/logs', 'bootstrap/cache', 'database'] as $rel) {
-        $p = $base . '/' . $rel;
+        $p = $base.'/'.$rel;
         if (! file_exists($p)) {
-            log_line('warn', $rel . ': missing (the fix creates it)');
+            log_line('warn', $rel.': missing (the fix creates it)');
         } else {
-            log_line(is_really_writable($p) ? 'ok' : 'fail', $rel . ': ' . (is_really_writable($p) ? 'writable' : 'NOT WRITABLE — 500 errors / blank pages come from here'));
+            log_line(is_really_writable($p) ? 'ok' : 'fail', $rel.': '.(is_really_writable($p) ? 'writable' : 'NOT WRITABLE — 500 errors / blank pages come from here'));
         }
     }
     if (($env['DB_CONNECTION'] ?? 'sqlite') === 'sqlite') {
-        $db = $env['DB_DATABASE'] ?? ($base . '/database/database.sqlite');
+        $db = $env['DB_DATABASE'] ?? ($base.'/database/database.sqlite');
         if ($db !== ':memory:' && ! str_starts_with((string) $db, '/') && ! preg_match('/^[A-Za-z]:/', (string) $db)) {
-            $db = $base . '/' . $db;
+            $db = $base.'/'.$db;
         }
-        log_line(is_file($db ?? '') ? 'ok' : 'warn', 'sqlite file: ' . ($db ?? '?') . (is_file($db ?? '') ? ' exists' : ' missing (the fix creates an empty file, then migrate fills it)'));
+        log_line(is_file($db ?? '') ? 'ok' : 'warn', 'sqlite file: '.($db ?? '?').(is_file($db ?? '') ? ' exists' : ' missing (the fix creates an empty file, then migrate fills it)'));
     }
 
     log_line('head', 'Security');
-    if ($docroot && realpath($base) === $docroot && is_dir($base . '/public')) {
+    if ($docroot && realpath($base) === $docroot && is_dir($base.'/public')) {
         log_line('fail', 'DOCUMENT ROOT IS THE PROJECT ROOT — https://yourdomain/.env may be downloadable! Best fix: cPanel → Domains → set document root to .../public. Quick fix: run action "docroot" (rewrites into public/ + blocks .env/vendor/storage)');
     } else {
         log_line('ok', 'Document root looks separated from project root (or could not be determined — still delete this script when done)');
     }
-    $mm = $base . '/storage/framework/maintenance.php';
+    $mm = $base.'/storage/framework/maintenance.php';
     log_line(is_file($mm) ? 'warn' : 'ok', is_file($mm) ? 'App is in MAINTENANCE MODE (503). Run action "up" after fixing' : 'Not in maintenance mode');
     log_line('warn', 'This script ITSELF is reachable from the web — DELETE it via File Manager when finished');
 }
@@ -333,14 +348,14 @@ function do_fix(string $base, string $public): void
 {
     log_line('head', '1/7 Folders');
     foreach (['storage/app/public', 'storage/framework/cache', 'storage/framework/sessions', 'storage/framework/views', 'storage/logs', 'bootstrap/cache', 'database'] as $rel) {
-        $ok = ensure_dir($base . '/' . $rel);
-        log_line($ok ? 'ok' : 'fail', ($ok ? 'ensured ' : 'CANNOT CREATE ') . $rel . ($ok ? '' : ' — create it manually in File Manager'));
+        $ok = ensure_dir($base.'/'.$rel);
+        log_line($ok ? 'ok' : 'fail', ($ok ? 'ensured ' : 'CANNOT CREATE ').$rel.($ok ? '' : ' — create it manually in File Manager'));
     }
 
     log_line('head', '2/7 Dev leftovers');
-    if (is_file($public . '/hot') && @unlink($public . '/hot')) {
+    if (is_file($public.'/hot') && @unlink($public.'/hot')) {
         log_line('ok', 'deleted public/hot (Vite dev marker) — production now uses public/build/');
-    } elseif (is_file($public . '/hot')) {
+    } elseif (is_file($public.'/hot')) {
         log_line('fail', 'cannot delete public/hot — delete it manually in File Manager');
     } else {
         log_line('ok', 'no public/hot file');
@@ -348,25 +363,26 @@ function do_fix(string $base, string $public): void
 
     log_line('head', '3/7 Permissions');
     foreach (['storage', 'bootstrap/cache', 'database'] as $rel) {
-        $res = ensure_writable($base . '/' . $rel);
-        log_line($res === 'STILL-READONLY' ? 'fail' : ($res === 'fixed-0777-WARN' ? 'warn' : 'ok'), $rel . ': ' . $res . ($res === 'fixed-0777-WARN' ? ' (works, but 0777 is permissive — fine on typical shared hosting)' : ''));
+        $res = ensure_writable($base.'/'.$rel);
+        log_line($res === 'STILL-READONLY' ? 'fail' : ($res === 'fixed-0777-WARN' ? 'warn' : 'ok'), $rel.': '.$res.($res === 'fixed-0777-WARN' ? ' (works, but 0777 is permissive — fine on typical shared hosting)' : ''));
     }
 
     log_line('head', '4/7 .env + APP_KEY');
-    if (! is_file($base . '/.env')) {
-        if (is_file($base . '/.env.example') && @copy($base . '/.env.example', $base . '/.env')) {
+    if (! is_file($base.'/.env')) {
+        if (is_file($base.'/.env.example') && @copy($base.'/.env.example', $base.'/.env')) {
             log_line('ok', '.env created from .env.example');
         } else {
             log_line('fail', 'cannot create .env — copy .env.example to .env manually in File Manager');
+
             return;
         }
     }
-    $bak = backup_file($base . '/.env');
-    log_line('info', 'backed up .env → ' . ($bak ? basename((string) $bak) : 'BACKUP FAILED — continuing anyway'));
-    $env = read_env($base . '/.env');
+    $bak = backup_file($base.'/.env');
+    log_line('info', 'backed up .env → '.($bak ? basename((string) $bak) : 'BACKUP FAILED — continuing anyway'));
+    $env = read_env($base.'/.env');
     $updates = [];
     if (empty($env['APP_KEY'])) {
-        $updates['APP_KEY'] = 'base64:' . base64_encode(random_bytes(32));
+        $updates['APP_KEY'] = 'base64:'.base64_encode(random_bytes(32));
         log_line('ok', 'generated new APP_KEY');
     } else {
         log_line('ok', 'APP_KEY already set (kept)');
@@ -374,8 +390,8 @@ function do_fix(string $base, string $public): void
     $host = $_SERVER['HTTP_HOST'] ?? '';
     if ($host !== '' && (($env['APP_URL'] ?? '') === '' || str_contains($env['APP_URL'] ?? '', 'localhost'))) {
         $proto = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $updates['APP_URL'] = $proto . '://' . $host;
-        log_line('ok', 'APP_URL set to ' . $updates['APP_URL']);
+        $updates['APP_URL'] = $proto.'://'.$host;
+        log_line('ok', 'APP_URL set to '.$updates['APP_URL']);
     }
     if (! empty($_GET['harden'])) {
         $updates['APP_ENV'] = 'production';
@@ -383,25 +399,25 @@ function do_fix(string $base, string $public): void
         log_line('ok', 'hardened: APP_ENV=production, APP_DEBUG=false');
     }
     if ($updates) {
-        write_env($base . '/.env', $updates);
+        write_env($base.'/.env', $updates);
     }
-    @chmod($base . '/.env', 0600);
-    if (! is_readable($base . '/.env')) {
-        @chmod($base . '/.env', 0644);
+    @chmod($base.'/.env', 0600);
+    if (! is_readable($base.'/.env')) {
+        @chmod($base.'/.env', 0644);
     }
 
     log_line('head', '5/7 SQLite file + storage link');
-    $env = read_env($base . '/.env');
+    $env = read_env($base.'/.env');
     if (($env['DB_CONNECTION'] ?? 'sqlite') === 'sqlite') {
-        $db = $env['DB_DATABASE'] ?? ($base . '/database/database.sqlite');
+        $db = $env['DB_DATABASE'] ?? ($base.'/database/database.sqlite');
         if ($db !== ':memory:') {
             if (! str_starts_with((string) $db, '/') && ! preg_match('/^[A-Za-z]:/', (string) $db)) {
-                $db = $base . '/' . ltrim((string) $db, '/');
+                $db = $base.'/'.ltrim((string) $db, '/');
             }
             if (! is_file($db)) {
                 ensure_dir(dirname($db));
                 @touch($db);
-                log_line(is_file($db) ? 'ok' : 'fail', is_file($db) ? 'created sqlite file: ' . $db : 'CANNOT CREATE sqlite file — check database/ is writable');
+                log_line(is_file($db) ? 'ok' : 'fail', is_file($db) ? 'created sqlite file: '.$db : 'CANNOT CREATE sqlite file — check database/ is writable');
             } else {
                 log_line('ok', 'sqlite file exists');
             }
@@ -414,16 +430,16 @@ function do_fix(string $base, string $public): void
             }
         }
     } else {
-        log_line('info', 'DB_CONNECTION=' . ($env['DB_CONNECTION'] ?? '?') . ' — make sure the database + user exist in cPanel → MySQL Databases and credentials are set (action "env" can write them)');
+        log_line('info', 'DB_CONNECTION='.($env['DB_CONNECTION'] ?? '?').' — make sure the database + user exist in cPanel → MySQL Databases and credentials are set (action "env" can write them)');
     }
-    $link = $public . '/storage';
-    $target = $base . '/storage/app/public';
+    $link = $public.'/storage';
+    $target = $base.'/storage/app/public';
     ensure_dir($target);
     if (is_link($link) || is_file($link)) {
         @unlink($link);
     }
     if (is_dir($link)) { // stale real dir (git/unzip artefact) — move aside
-        @rename($link, $link . '-stale-' . date('Ymd-His'));
+        @rename($link, $link.'-stale-'.date('Ymd-His'));
     }
     if (@symlink($target, $link)) {
         log_line('ok', 'public/storage symlink created');
@@ -435,6 +451,7 @@ function do_fix(string $base, string $public): void
     $app = boot_laravel($base);
     if ($app === null) {
         log_line('fail', 'Skipping artisan steps — upload vendor/ first, then re-run fix');
+
         return;
     }
     foreach (['config:clear', 'cache:clear', 'view:clear', 'route:clear', 'event:clear'] as $cmd) {
@@ -450,17 +467,17 @@ function do_fix(string $base, string $public): void
     try {
         artisan_run('package:discover');
     } catch (Throwable $e) {
-        log_line('warn', 'package:discover: ' . $e->getMessage());
+        log_line('warn', 'package:discover: '.$e->getMessage());
     }
 
     log_line('head', '7/7 Database + optimize (opt-in)');
     if (! empty($_GET['migrate'])) {
         artisan_run('migrate', ['--force' => true]);
         try {
-            $cols = Illuminate\Support\Facades\Schema::getColumnListing('debts');
-            log_line(in_array('next_payment_date', $cols) ? 'ok' : 'fail', 'debts columns: ' . implode(', ', $cols));
+            $cols = Schema::getColumnListing('debts');
+            log_line(in_array('next_payment_date', $cols) ? 'ok' : 'fail', 'debts columns: '.implode(', ', $cols));
         } catch (Throwable $e) {
-            log_line('fail', 'debts check: ' . $e->getMessage());
+            log_line('fail', 'debts check: '.$e->getMessage());
         }
     } else {
         log_line('info', 'migrations skipped — re-run with &migrate=1 to create/update tables');
@@ -493,12 +510,12 @@ if ($action === 'env' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         unset($updates['DB_HOST'], $updates['DB_PORT'], $updates['DB_USERNAME'], $updates['DB_PASSWORD']);
     }
     if ($updates) {
-        backup_file($BASE . '/.env');
-        if (! is_file($BASE . '/.env') && is_file($BASE . '/.env.example')) {
-            @copy($BASE . '/.env.example', $BASE . '/.env');
+        backup_file($BASE.'/.env');
+        if (! is_file($BASE.'/.env') && is_file($BASE.'/.env.example')) {
+            @copy($BASE.'/.env.example', $BASE.'/.env');
         }
-        write_env($BASE . '/.env', $updates);
-        log_line('ok', 'saved to .env: ' . implode(', ', array_keys($updates)));
+        write_env($BASE.'/.env', $updates);
+        log_line('ok', 'saved to .env: '.implode(', ', array_keys($updates)));
         if (boot_laravel($BASE) !== null) {
             artisan_run('config:clear');
         }
@@ -527,7 +544,7 @@ if ($action === 'env' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         artisan_run('up');
     }
 } elseif ($action === 'docroot') {
-    $ht = $BASE . '/.htaccess';
+    $ht = $BASE.'/.htaccess';
     $bak = is_file($ht) ? backup_file($ht) : null;
     $content = <<<'HT'
 # Installed by cpanel-fix.php — DELETE cpanel-fix.php after use.
@@ -548,16 +565,16 @@ if ($action === 'env' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 </FilesMatch>
 HT;
     if (@file_put_contents($ht, $content) !== false) {
-        log_line('ok', 'installed project-root .htaccess (backup: ' . ($bak ? basename($bak) : 'none — no previous file') . ')');
+        log_line('ok', 'installed project-root .htaccess (backup: '.($bak ? basename($bak) : 'none — no previous file').')');
         log_line('warn', 'Still recommended: point the domain document root to .../public in cPanel → Domains, then remove this .htaccess');
     } else {
-        log_line('fail', 'cannot write ' . $ht . ' — create it manually in File Manager with the content shown in the script source');
+        log_line('fail', 'cannot write '.$ht.' — create it manually in File Manager with the content shown in the script source');
     }
 } else {
     do_audit($BASE, $PUBLIC, $DOCROOT);
 }
 
-$ENV_VIEW = read_env($BASE . '/.env');
+$ENV_VIEW = read_env($BASE.'/.env');
 ?>
 <!doctype html>
 <html lang="en">
@@ -592,21 +609,21 @@ code{background:#f3f4f6;padding:1px 5px;border-radius:4px}
 <a class="btn danger" href="<?= h(url(['a' => 'docroot'])) ?>">Install root → public .htaccess</a>
 </p>
 <ul>
-<?php foreach ($LOG as [$st, $msg]): ?>
-  <li class="<?= h($st) ?>"><?= $st === 'head' ? '▸ ' . h($msg) : h($msg) ?></li>
-<?php endforeach; ?>
-<?php if (! $LOG): ?><li class="info">No output.</li><?php endif; ?>
+<?php foreach ($LOG as [$st, $msg]) { ?>
+  <li class="<?= h($st) ?>"><?= $st === 'head' ? '▸ '.h($msg) : h($msg) ?></li>
+<?php } ?>
+<?php if (! $LOG) { ?><li class="info">No output.</li><?php } ?>
 </ul>
 
-<?php if ($action === 'env'): ?>
+<?php if ($action === 'env') { ?>
 <h2>.env settings</h2>
 <form method="post" action="<?= h(url(['a' => 'env'])) ?>">
   <label>APP_URL <input name="APP_URL" value="<?= h($ENV_VIEW['APP_URL'] ?? '') ?>" placeholder="https://yourdomain.com"></label>
   <label>DB_CONNECTION
     <select name="DB_CONNECTION">
-      <?php foreach (['sqlite', 'mysql'] as $o): ?>
+      <?php foreach (['sqlite', 'mysql'] as $o) { ?>
       <option value="<?= $o ?>" <?= (($ENV_VIEW['DB_CONNECTION'] ?? 'sqlite') === $o) ? 'selected' : '' ?>><?= $o ?></option>
-      <?php endforeach; ?>
+      <?php } ?>
     </select>
   </label>
   <label>DB_HOST <input name="DB_HOST" value="<?= h($ENV_VIEW['DB_HOST'] ?? '127.0.0.1') ?>"></label>
@@ -617,7 +634,7 @@ code{background:#f3f4f6;padding:1px 5px;border-radius:4px}
   <button class="btn" type="submit">Save to .env</button>
 </form>
 <p class="info">MySQL: create database + user in cPanel → MySQL® Databases, then enter them here. SQLite: choose sqlite and run Migrate.</p>
-<?php endif; ?>
+<?php } ?>
 
 <h2>Usual cPanel checklist (if errors remain)</h2>
 <ol>

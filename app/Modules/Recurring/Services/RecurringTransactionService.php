@@ -124,6 +124,7 @@ class RecurringTransactionService
             if ($i < 3 && $items->count() > 1 && $item['yearly_amount'] > 0) {
                 $item['top_spend'] = true;
             }
+
             return $item;
         });
 

@@ -55,4 +55,3 @@ class ReportApiController extends BaseApiController
         return $this->reportService->streamTransactionsCsv($dateFrom, $dateTo, $request->user()->id);
     }
 }
-

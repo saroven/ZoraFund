@@ -333,7 +333,6 @@ class AuthService
             ]
         );
 
-
         $user->notify(new VerifyEmailNotification($code));
 
         return $code;
@@ -377,8 +376,6 @@ class AuthService
 
         DB::table('email_verification_tokens')->where('email', $email)->delete();
 
-
         return $user->fresh();
     }
 }
-

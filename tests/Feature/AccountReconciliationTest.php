@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Account\Models\Account;
-use App\Modules\Account\Models\AccountReconciliation;
 use App\Modules\Account\Services\AccountService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -15,7 +14,9 @@ class AccountReconciliationTest extends TestCase
     use RefreshDatabase;
 
     private User $user;
+
     private Account $account;
+
     private AccountService $accountService;
 
     protected function setUp(): void
@@ -126,4 +127,3 @@ class AccountReconciliationTest extends TestCase
         $this->assertEquals(30000.00, (float) $this->account->balance);
     }
 }
-

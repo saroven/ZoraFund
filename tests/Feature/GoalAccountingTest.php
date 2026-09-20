@@ -16,10 +16,15 @@ class GoalAccountingTest extends TestCase
     use RefreshDatabase;
 
     private User $user;
+
     private Account $account;
+
     private Goal $goal;
+
     private GoalService $goalService;
+
     private LedgerService $ledgerService;
+
     private TransactionService $txService;
 
     protected function setUp(): void

@@ -1,4 +1,5 @@
 <?php
+
 // ONE-TIME cPanel deploy runner — DELETE THIS FILE after use.
 // Upload next to index.php (public_html), visit:
 //   https://yourdomain.com/cpanel-migrate.php?secret=CHANGE_ME_32CHARS&action=clear
@@ -33,13 +34,15 @@ if (! file_exists($base.'/vendor/autoload.php') || ! file_exists($base.'/bootstr
 
 require $base.'/vendor/autoload.php';
 
-/** @var \Illuminate\Foundation\Application $app */
+/** @var Application $app */
 $app = require_once $base.'/bootstrap/app.php';
 
 // Boot console kernel so facades + Artisan work (fixes "facade root has not been set")
-$kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
+$kernel = $app->make(Kernel::class);
 $kernel->bootstrap();
 
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
 
@@ -57,12 +60,14 @@ try {
             }
         }
         echo "\nCACHE CLEARED. DELETE THIS FILE NOW via File Manager.\n";
+
         return;
     }
 
     if ($action === 'status') {
         Artisan::call('migrate:status');
         echo Artisan::output();
+
         return;
     }
 

@@ -89,7 +89,7 @@ class GoalService
     {
         abort_if($amount <= 0, 422, 'Withdrawal amount must be greater than zero.');
 
-        return DB::transaction(function () use ($goal, $amount, $accountId) {
+        return DB::transaction(function () use ($goal, $amount) {
             $goal = Goal::whereKey($goal->getKey())->lockForUpdate()->firstOrFail();
             abort_if($amount > (float) $goal->current_amount, 422, 'Cannot withdraw more than the currently saved goal balance.');
 

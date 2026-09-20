@@ -5,6 +5,7 @@ namespace App\Modules\Budget\Services;
 use App\Modules\Budget\Models\Budget;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
+use App\Modules\Transaction\Resources\V1\TransactionResource;
 use Illuminate\Support\Carbon;
 
 class BudgetService
@@ -309,7 +310,7 @@ class BudgetService
                 'over_amount' => $overAmount,
             ],
             'history' => $history,
-            'recent_transactions' => \App\Modules\Transaction\Resources\V1\TransactionResource::collection($recentTxs),
+            'recent_transactions' => TransactionResource::collection($recentTxs),
         ];
     }
 }

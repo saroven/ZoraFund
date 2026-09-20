@@ -13,8 +13,11 @@ class TransferWithFeeTest extends TestCase
     use RefreshDatabase;
 
     private User $user;
+
     private Account $fromAccount;
+
     private Account $toAccount;
+
     private TransactionService $txService;
 
     protected function setUp(): void
@@ -103,4 +106,3 @@ class TransferWithFeeTest extends TestCase
         $this->assertDatabaseCount('transactions', 1);
     }
 }
-

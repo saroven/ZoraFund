@@ -3,9 +3,11 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Modules\User\Services\AuthService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
@@ -58,10 +60,10 @@ class EmailVerificationTest extends TestCase
 
     public function test_email_can_be_verified_via_web_otp_code(): void
     {
-        \Illuminate\Support\Facades\Mail::fake();
+        Mail::fake();
         $user = User::factory()->unverified()->create();
 
-        $authService = app(\App\Modules\User\Services\AuthService::class);
+        $authService = app(AuthService::class);
         $otp = $authService->sendEmailVerificationOtp($user);
 
         $verifiedUser = $authService->verifyEmailWithOtp($user, $otp);

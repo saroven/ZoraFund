@@ -4,6 +4,7 @@ namespace App\Modules\Debt\Services;
 
 use App\Modules\Account\Models\Account;
 use App\Modules\Debt\Models\Debt;
+use App\Modules\Notification\Services\ReminderService;
 use App\Services\LedgerService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -136,7 +137,7 @@ class DebtService
             // Dismiss matching EMI notifications. Money movement wins:
             // a notification failure degrades to a stale bell item, never a failed payment.
             try {
-                app(\App\Modules\Notification\Services\ReminderService::class)
+                app(ReminderService::class)
                     ->dismissForPayable($debt->user_id, 'debt', $debt->getKey());
             } catch (\Throwable $e) {
                 report($e);

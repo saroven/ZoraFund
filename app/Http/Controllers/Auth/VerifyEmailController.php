@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\User\Services\AuthService;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,7 +49,7 @@ class VerifyEmailController extends Controller
             'code' => ['required', 'digits:6'],
         ]);
 
-        $authService = app(\App\Modules\User\Services\AuthService::class);
+        $authService = app(AuthService::class);
         $authService->verifyEmailWithOtp($request->user(), (string) $request->input('code'));
 
         return redirect()->intended(route('dashboard', absolute: false).'?verified=1');

@@ -4,10 +4,11 @@ namespace App\Modules\Notification\Controllers\Api\V1;
 
 use App\Http\Controllers\Api\BaseApiController;
 use App\Modules\Notification\Models\ReminderRule;
+use App\Modules\Notification\Services\FcmService;
+use App\Modules\Notification\Services\ReminderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-
-use App\Modules\Notification\Services\ReminderService;
+use Illuminate\Support\Str;
 
 class NotificationApiController extends BaseApiController
 {
@@ -127,14 +128,14 @@ class NotificationApiController extends BaseApiController
     public function testPush(Request $request): JsonResponse
     {
         $user = $request->user();
-        $fcmService = app(\App\Modules\Notification\Services\FcmService::class);
+        $fcmService = app(FcmService::class);
 
         $title = 'Test Notification Alert';
         $message = 'Your device is registered! Active test notification dispatched successfully.';
 
         // 1. Create in-app database notification entry for the notification drawer
         $user->notifications()->create([
-            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'id' => (string) Str::uuid(),
             'type' => 'App\\Notifications\\TestAlertNotification',
             'data' => [
                 'title' => $title,

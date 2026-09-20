@@ -18,6 +18,7 @@ class AccountService
     ) {
         $this->ledgerService = $this->ledgerService ?? app(LedgerService::class);
     }
+
     /**
      * Get all accounts for the authenticated user.
      */
@@ -221,7 +222,7 @@ class AccountService
                 $isCredit = $delta > 0;
                 $adjAmount = abs($delta);
                 $type = $isCredit ? 'credit' : 'debit';
-                $description = 'Balance Reconciliation Adjustment: ' . ($reason ?: ($isCredit ? 'Surplus' : 'Deficit'));
+                $description = 'Balance Reconciliation Adjustment: '.($reason ?: ($isCredit ? 'Surplus' : 'Deficit'));
 
                 $tx = new Transaction([
                     'account_id' => $locked->id,

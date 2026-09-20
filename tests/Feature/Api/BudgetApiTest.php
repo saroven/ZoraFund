@@ -3,7 +3,10 @@
 namespace Tests\Feature\Api;
 
 use App\Models\User;
+use App\Modules\Account\Models\Account;
+use App\Modules\Budget\Models\Budget;
 use App\Modules\Transaction\Models\Category;
+use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -54,7 +57,7 @@ class BudgetApiTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $account = \App\Modules\Account\Models\Account::create([
+        $account = Account::create([
             'user_id' => $user->id,
             'name' => 'Main Checking',
             'type' => 'bank',
@@ -72,7 +75,7 @@ class BudgetApiTest extends TestCase
         $month = now()->format('Y-m');
 
         // Create budget
-        $budget = \App\Modules\Budget\Models\Budget::create([
+        $budget = Budget::create([
             'user_id' => $user->id,
             'category_id' => $category->id,
             'amount' => 10000,
@@ -81,7 +84,7 @@ class BudgetApiTest extends TestCase
         ]);
 
         // Create debit transactions
-        \App\Modules\Transaction\Models\Transaction::create([
+        Transaction::create([
             'user_id' => $user->id,
             'account_id' => $account->id,
             'category_id' => $category->id,
@@ -155,7 +158,7 @@ class BudgetApiTest extends TestCase
             'type' => 'expense',
         ]);
 
-        $budget = \App\Modules\Budget\Models\Budget::create([
+        $budget = Budget::create([
             'user_id' => $user1->id,
             'category_id' => $category->id,
             'amount' => 50000,

@@ -18,6 +18,7 @@ use App\Modules\Transaction\Resources\V1\TransactionResource;
 use App\Services\OpenApi\OpenApiSpecBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\MissingValue;
 use Tests\TestCase;
 
 /**
@@ -58,7 +59,7 @@ class OpenApiResourceParityTest extends TestCase
         // Strip conditional (MissingValue) entries — only assert loaded keys.
         $payload = array_filter(
             $payload,
-            fn ($v) => ! $v instanceof \Illuminate\Http\Resources\MissingValue
+            fn ($v) => ! $v instanceof MissingValue
         );
         $documented = array_keys($this->schemas()['DebtResource']['properties']);
 
@@ -104,7 +105,7 @@ class OpenApiResourceParityTest extends TestCase
     {
         $payload = array_filter(
             $payload,
-            fn ($v) => ! $v instanceof \Illuminate\Http\Resources\MissingValue
+            fn ($v) => ! $v instanceof MissingValue
         );
         $documented = array_keys($this->schemas()[$schema]['properties'] ?? []);
         $missing = array_diff(array_keys($payload), $documented);

@@ -23,6 +23,7 @@ use App\Modules\Transaction\Services\TransactionService;
 use Carbon\Carbon;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class SyncService
 {
@@ -296,10 +297,10 @@ class SyncService
     public function batchUploadTransactions(User $user, array $transactionsData): array
     {
         $mutations = array_map(fn ($tx) => [
-            'client_id' => $tx['client_tx_id'] ?? (string) \Illuminate\Support\Str::uuid(),
+            'client_id' => $tx['client_tx_id'] ?? (string) Str::uuid(),
             'entity' => 'transaction',
             'action' => 'create',
-            'entity_id' => $tx['id'] ?? (string) \Illuminate\Support\Str::uuid(),
+            'entity_id' => $tx['id'] ?? (string) Str::uuid(),
             'client_updated_at' => now()->toIso8601String(),
             'payload' => $tx,
         ], $transactionsData);

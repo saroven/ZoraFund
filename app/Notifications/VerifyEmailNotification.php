@@ -39,7 +39,6 @@ class VerifyEmailNotification extends Notification
             ]);
     }
 
-
     /**
      * Get the verification URL for the given notifiable.
      */
