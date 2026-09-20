@@ -65,6 +65,7 @@ class OpenApiSpecBuilder
             ['name' => 'Health Score', 'description' => 'Financial health diagnostic engine, score calculations, and trend history.'],
             ['name' => 'Insights', 'description' => 'Automated financial advice, rule-based notifications, and dismissals.'],
             ['name' => 'Notifications', 'description' => 'In-app alerts, push notifications, and user reminder rules.'],
+            ['name' => 'Reports', 'description' => 'Statement of financial position, tax valuation, and transaction exports.'],
             ['name' => 'Sync Engine', 'description' => 'Offline delta synchronization and batch mutation ingestion.'],
             ['name' => 'App Lifecycle', 'description' => 'Application configuration, force-update version guards, and Android App Links.'],
         ];
@@ -83,6 +84,7 @@ class OpenApiSpecBuilder
             $this->getGoalPaths(),
             $this->getRecurringPaths(),
             $this->getDashboardPaths(),
+            $this->getReportPaths(),
             $this->getHealthScorePaths(),
             $this->getInsightPaths(),
             $this->getNotificationPaths(),
@@ -331,6 +333,7 @@ class OpenApiSpecBuilder
                             'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/BaseApiResponse']]],
                         ],
                         '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '429' => ['$ref' => '#/components/responses/RateLimited'],
                     ],
                 ],
             ],
@@ -397,20 +400,52 @@ class OpenApiSpecBuilder
                     ],
                 ],
             ],
-            '/api/v1/auth/email/resend' => [
+            '/api/v1/auth/avatar' => [
                 'post' => [
                     'tags' => ['Authentication'],
-                    'summary' => 'Resend verification email',
-                    'description' => 'Dispatches a new email verification notification.',
-                    'operationId' => 'authResendVerificationEmail',
+                    'summary' => 'Upload or replace profile photo',
+                    'description' => 'Uploads a profile avatar image (JPEG, PNG, WebP up to 5MB) and returns the updated user profile with avatar_url.',
+                    'operationId' => 'authUploadAvatar',
+                    'security' => [['bearerAuth' => []]],
+                    'requestBody' => [
+                        'required' => true,
+                        'content' => [
+                            'multipart/form-data' => [
+                                'schema' => [
+                                    'type' => 'object',
+                                    'required' => ['avatar'],
+                                    'properties' => [
+                                        'avatar' => [
+                                            'type' => 'string',
+                                            'format' => 'binary',
+                                            'description' => 'Avatar image (JPEG, PNG, WebP, max 5MB)',
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Profile photo updated',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/UserProfileResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '422' => ['$ref' => '#/components/responses/ValidationError'],
+                    ],
+                ],
+                'delete' => [
+                    'tags' => ['Authentication'],
+                    'summary' => 'Remove profile photo',
+                    'description' => 'Deletes the stored avatar file and clears avatar_url on the user profile.',
+                    'operationId' => 'authRemoveAvatar',
                     'security' => [['bearerAuth' => []]],
                     'responses' => [
                         '200' => [
-                            'description' => 'Verification email dispatched',
-                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/BaseApiResponse']]],
+                            'description' => 'Profile photo removed',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/UserProfileResponse']]],
                         ],
                         '401' => ['$ref' => '#/components/responses/Unauthorized'],
-                        '429' => ['$ref' => '#/components/responses/RateLimited'],
                     ],
                 ],
             ],
@@ -550,6 +585,33 @@ class OpenApiSpecBuilder
                         ],
                         '401' => ['$ref' => '#/components/responses/Unauthorized'],
                         '404' => ['$ref' => '#/components/responses/NotFound'],
+                    ],
+                ],
+            ],
+            '/api/v1/accounts/{account}/reconcile' => [
+                'post' => [
+                    'tags' => ['Accounts'],
+                    'summary' => 'Reconcile account balance against a bank statement',
+                    'description' => 'Adjusts the account balance to the verified actual balance and records an auditable reconciliation entry with an offsetting ledger transaction.',
+                    'operationId' => 'accountsReconcile',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'account', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                        ['$ref' => '#/components/parameters/IdempotencyKey'],
+                    ],
+                    'requestBody' => [
+                        'required' => true,
+                        'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/ReconcileAccountRequest']]],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Account balance reconciled successfully',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/AccountSingleResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                        '409' => ['$ref' => '#/components/responses/Conflict'],
+                        '422' => ['$ref' => '#/components/responses/ValidationError'],
                     ],
                 ],
             ],
@@ -1432,6 +1494,68 @@ class OpenApiSpecBuilder
         ];
     }
 
+    protected function getReportPaths(): array
+    {
+        return [
+            '/api/v1/reports/financial-position' => [
+                'get' => [
+                    'tags' => ['Reports'],
+                    'summary' => 'Get statement of financial position',
+                    'description' => 'Returns net worth, total assets, total liabilities, asset breakdown by liquid/savings/credit, liability breakdown, and current monthly totals.',
+                    'operationId' => 'reportsFinancialPosition',
+                    'security' => [['bearerAuth' => []]],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Financial position snapshot',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/BaseApiResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                    ],
+                ],
+            ],
+            '/api/v1/reports/tax-valuation' => [
+                'get' => [
+                    'tags' => ['Reports'],
+                    'summary' => 'Get NBR IT-10B wealth statement data',
+                    'description' => 'Returns gross income, total expenses, net savings, assets, liabilities, and net wealth for a Bangladesh fiscal year (YYYY-YYYY) or calendar year.',
+                    'operationId' => 'reportsTaxValuation',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'tax_year', 'in' => 'query', 'description' => 'Fiscal year like 2024-2025 or calendar year like 2024', 'schema' => ['type' => 'string', 'example' => '2024-2025']],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Tax valuation payload',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/BaseApiResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                    ],
+                ],
+            ],
+            '/api/v1/reports/export-transactions' => [
+                'get' => [
+                    'tags' => ['Reports'],
+                    'summary' => 'Export transactions as CSV',
+                    'description' => 'Streams a CSV export of the user transactions filtered by date range or tax year for mobile sharing and saving.',
+                    'operationId' => 'reportsExportTransactions',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'date_from', 'in' => 'query', 'schema' => ['type' => 'string', 'format' => 'date']],
+                        ['name' => 'date_to', 'in' => 'query', 'schema' => ['type' => 'string', 'format' => 'date']],
+                        ['name' => 'tax_year', 'in' => 'query', 'description' => 'Fiscal year like 2024-2025 or calendar year like 2024', 'schema' => ['type' => 'string', 'example' => '2024-2025']],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'CSV export stream',
+                            'content' => ['text/csv' => ['schema' => ['type' => 'string', 'format' => 'binary']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                    ],
+                ],
+            ],
+        ];
+    }
+
     protected function getHealthScorePaths(): array
     {
         return [
@@ -2099,6 +2223,16 @@ class OpenApiSpecBuilder
                     'notes' => ['type' => ['string', 'null']],
                     'created_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                     'updated_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                    'deleted_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                ],
+            ],
+            'ReconcileAccountRequest' => [
+                'type' => 'object',
+                'required' => ['actual_balance'],
+                'properties' => [
+                    'actual_balance' => ['type' => 'number', 'format' => 'double', 'example' => 50000.00],
+                    'reason' => ['type' => 'string', 'nullable' => true, 'example' => 'Bank statement verification'],
+                    'reconciliation_date' => ['type' => 'string', 'format' => 'date', 'nullable' => true, 'example' => '2026-09-20'],
                 ],
             ],
             'AccountListResponse' => [
@@ -2138,6 +2272,7 @@ class OpenApiSpecBuilder
                     'is_system' => ['type' => 'boolean', 'example' => true],
                     'created_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                     'updated_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                    'deleted_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                 ],
             ],
             'StoreCategoryRequest' => [
@@ -2173,6 +2308,10 @@ class OpenApiSpecBuilder
                 'type' => 'object',
                 'properties' => [
                     'id' => ['type' => 'string', 'format' => 'uuid'],
+                    'account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
+                    'to_account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
+                    'category_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
+                    'debt_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
                     'type' => ['type' => 'string', 'enum' => ['credit', 'debit', 'transfer'], 'example' => 'debit'],
                     'amount' => ['type' => 'number', 'format' => 'double', 'example' => 1250.00],
                     'transaction_date' => ['type' => 'string', 'format' => 'date', 'example' => '2026-09-09'],
@@ -2182,6 +2321,7 @@ class OpenApiSpecBuilder
                     'reference' => ['type' => ['string', 'null']],
                     'is_recurring' => ['type' => 'boolean', 'example' => false],
                     'tags' => ['type' => 'array', 'items' => ['type' => 'string'], 'example' => ['food', 'home']],
+                    'metadata' => ['type' => 'object', 'nullable' => true, 'additionalProperties' => true],
                     'receipt_url' => ['type' => ['string', 'null'], 'format' => 'uri'],
                     'has_receipt' => ['type' => 'boolean', 'example' => true],
                     'account' => [
@@ -2211,6 +2351,7 @@ class OpenApiSpecBuilder
                     ],
                     'created_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                     'updated_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                    'deleted_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                 ],
             ],
             'StoreTransactionRequest' => [
@@ -2365,9 +2506,11 @@ class OpenApiSpecBuilder
                 'type' => 'object',
                 'properties' => [
                     'id' => ['type' => 'string', 'format' => 'uuid'],
+                    'linked_account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
                     'name' => ['type' => 'string', 'example' => 'City Bank Credit Card'],
                     'type' => ['type' => 'string', 'nullable' => true, 'example' => 'credit_card'],
                     'lender' => ['type' => 'string', 'nullable' => true, 'example' => 'City Bank'],
+                    'lender_name' => ['type' => 'string', 'nullable' => true, 'example' => 'City Bank'],
                     'total_amount' => ['type' => 'number', 'format' => 'double', 'example' => 50000.00],
                     'original_balance' => ['type' => 'number', 'format' => 'double', 'example' => 50000.00],
                     'current_balance' => ['type' => 'number', 'format' => 'double', 'example' => 35000.00],
@@ -2386,6 +2529,7 @@ class OpenApiSpecBuilder
                     'payments' => ['type' => 'array', 'items' => ['type' => 'object']],
                     'created_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                     'updated_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                    'deleted_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                 ],
             ],
             'StoreDebtRequest' => [
@@ -2484,6 +2628,7 @@ class OpenApiSpecBuilder
                     'notes' => ['type' => 'string', 'nullable' => true],
                     'created_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                     'updated_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                    'deleted_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                 ],
             ],
 
@@ -2536,6 +2681,9 @@ class OpenApiSpecBuilder
                 'type' => 'object',
                 'properties' => [
                     'id' => ['type' => 'string', 'format' => 'uuid'],
+                    'account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
+                    'to_account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
+                    'category_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
                     'name' => ['type' => 'string', 'example' => 'Fiber Internet'],
                     'description' => ['type' => ['string', 'null']],
                     'type' => ['type' => 'string', 'enum' => ['expense', 'income', 'transfer'], 'example' => 'expense'],
@@ -2571,6 +2719,7 @@ class OpenApiSpecBuilder
                     ],
                     'created_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                     'updated_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                    'deleted_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
                 ],
             ],
             'StoreRecurringRequest' => [
@@ -2910,11 +3059,13 @@ class OpenApiSpecBuilder
                         'description' => 'Array of client offline actions queued in the outbox table.',
                         'items' => [
                             'type' => 'object',
-                            'required' => ['client_id', 'entity', 'action', 'payload'],
+                            'required' => ['client_id', 'entity', 'action', 'entity_id', 'client_updated_at', 'payload'],
                             'properties' => [
                                 'client_id' => ['type' => 'string', 'format' => 'uuid', 'description' => 'Unique client-generated mutation UUID to prevent re-processing.'],
-                                'entity' => ['type' => 'string', 'enum' => ['transaction', 'account', 'category', 'budget', 'goal']],
+                                'entity' => ['type' => 'string', 'enum' => ['account', 'transaction', 'category', 'budget', 'goal', 'debt', 'recurring', 'insight']],
                                 'action' => ['type' => 'string', 'enum' => ['create', 'update', 'delete']],
+                                'entity_id' => ['type' => 'string', 'format' => 'uuid', 'description' => 'Client-authoritative UUID for the entity.'],
+                                'client_updated_at' => ['type' => 'string', 'format' => 'date-time', 'description' => 'Client timestamp for LWW conflict resolution.'],
                                 'payload' => ['type' => 'object', 'description' => 'Mutation data payload'],
                             ],
                         ],

@@ -62,7 +62,7 @@ class GoalApiTest extends TestCase
                 ],
             ]);
 
-        // Account balance should be deducted by 20,000
-        $this->assertEquals(80000, $account->fresh()->balance);
+        // Virtual envelope allocation: physical account balance is untouched.
+        $this->assertEquals(100000, (float) $account->fresh()->balance);
     }
 }

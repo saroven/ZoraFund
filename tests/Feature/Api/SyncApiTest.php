@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Account\Models\Account;
 use App\Modules\Transaction\Models\Category;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class SyncApiTest extends TestCase
@@ -65,24 +66,40 @@ class SyncApiTest extends TestCase
             'type' => 'expense',
         ]);
 
+        $now = now()->toIso8601String();
+
         $response = $this->actingAs($user, 'sanctum')
             ->postJson('/api/v1/sync/batch', [
-                'transactions' => [
+                'mutations' => [
                     [
-                        'account_id' => $account->id,
-                        'category_id' => $category->id,
-                        'type' => 'debit',
-                        'amount' => 120,
-                        'transaction_date' => now()->toDateString(),
-                        'description' => 'Bus fare',
+                        'client_id' => (string) Str::uuid(),
+                        'entity' => 'transaction',
+                        'action' => 'create',
+                        'entity_id' => (string) Str::uuid(),
+                        'client_updated_at' => $now,
+                        'payload' => [
+                            'account_id' => $account->id,
+                            'category_id' => $category->id,
+                            'type' => 'debit',
+                            'amount' => 120,
+                            'transaction_date' => now()->toDateString(),
+                            'description' => 'Bus fare',
+                        ],
                     ],
                     [
-                        'account_id' => $account->id,
-                        'category_id' => $category->id,
-                        'type' => 'debit',
-                        'amount' => 80,
-                        'transaction_date' => now()->toDateString(),
-                        'description' => 'Rickshaw fare',
+                        'client_id' => (string) Str::uuid(),
+                        'entity' => 'transaction',
+                        'action' => 'create',
+                        'entity_id' => (string) Str::uuid(),
+                        'client_updated_at' => $now,
+                        'payload' => [
+                            'account_id' => $account->id,
+                            'category_id' => $category->id,
+                            'type' => 'debit',
+                            'amount' => 80,
+                            'transaction_date' => now()->toDateString(),
+                            'description' => 'Rickshaw fare',
+                        ],
                     ],
                 ],
             ]);
@@ -90,12 +107,11 @@ class SyncApiTest extends TestCase
         $response->assertStatus(200)
             ->assertJson([
                 'success' => true,
-                'data' => [
-                    'processed_count' => 2,
-                ],
             ]);
 
+        $this->assertCount(2, $response->json('data.results'));
+
         // Account balance should be deducted (5000 - 120 - 80 = 4800)
-        $this->assertEquals(4800, $account->fresh()->balance);
+        $this->assertEquals(4800, (float) $account->fresh()->balance);
     }
 }
