@@ -2,6 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
+<<<<<<< HEAD
       "name": "zorafund-web",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "mobile", "run", "web"],
