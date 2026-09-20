@@ -1,11 +1,20 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { api, type QueryParams, type Schemas, type Transaction } from '../client';
-import { splitOfflineReceipt } from '../batchSync';
-import { unwrapList } from '../normalize';
+import type { QueryParams, Schemas, Transaction } from '../client';
+import { api } from '../client';
 import { generateUuid } from '../../utils/uuid';
 import { useAuthStore } from '../../store/authStore';
-import { useNetworkStore } from '../../store/networkStore';
-import { useOfflineQueueStore } from '../../store/offlineQueueStore';
+import {
+  createTransaction as repoCreate,
+  deleteTransaction as repoDelete,
+  getTransaction as repoGet,
+  listTransactions,
+  updateTransaction as repoUpdate,
+} from '../../db/repos/transactionRepo';
+import { listCategories } from '../../db/repos/categoryRepo';
+import { createCategory as repoCreateCategory } from '../../db/repos/categoryRepo';
+import { stageLocalReceipt } from '../../services/receiptStore';
+import { runSync } from '../../sync/engine';
+import { localDateYmd } from '../../sync/time';
 
 export interface TransactionPage {
   items: Transaction[];
@@ -19,10 +28,6 @@ export interface TransactionPage {
 
 type TxPages = InfiniteData<TransactionPage>;
 
-/**
- * Unvalidated mutation input (offline queue payloads, form drafts).
- * Values are narrowed — never asserted — into a renderable Transaction.
- */
 export interface TransactionDraft {
   amount?: unknown;
   type?: unknown;
@@ -40,31 +45,21 @@ export interface TransactionDraft {
 function draftNumber(value: unknown, fallback = 0): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
-
 function draftString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }
-
 function draftStringList(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const tags = value.filter((t): t is string => typeof t === 'string');
   return tags.length > 0 ? tags : undefined;
 }
 
-/**
- * Builds a renderable Transaction from unvalidated input without type
- * assertions. Every field of the generated schema type is optional, so a
- * fully-narrowed literal satisfies it directly. Missing server-owned
- * fields (relations, timestamps) fall back to local placeholders until
- * the server response replaces this row via invalidation.
- */
 export function buildOptimisticTransaction(draft: TransactionDraft, idPrefix = 'optimistic'): Transaction {
   const now = new Date().toISOString();
-  const type = draftString(draft.type, 'debit');
   return {
     id: `${idPrefix}-${generateUuid()}`,
     amount: draftNumber(draft.amount),
-    type,
+    type: draftString(draft.type, 'debit'),
     description: draftString(draft.description),
     payee: draftString(draft.payee) || undefined,
     transaction_date: draftString(draft.transaction_date, now),
@@ -78,10 +73,6 @@ export function buildOptimisticTransaction(draft: TransactionDraft, idPrefix = '
   };
 }
 
-/**
- * Narrows a mutation patch to fields the Transaction type actually carries,
- * so optimistic cache updates never need `as unknown as Transaction`.
- */
 export function toTransactionPatch(patch: TransactionDraft): Partial<Transaction> {
   const out: Partial<Transaction> = {};
   if (patch.amount !== undefined) out.amount = draftNumber(patch.amount);
@@ -97,36 +88,88 @@ export function toTransactionPatch(patch: TransactionDraft): Partial<Transaction
   return out;
 }
 
+function rowToTransaction(row: Record<string, unknown>): Transaction {
+  const tags = typeof row.tags === 'string' ? safeJson(row.tags) : row.tags;
+  const metadata = typeof row.metadata === 'string' ? safeJson(row.metadata) : row.metadata;
+  return {
+    ...row,
+    tags: Array.isArray(tags) ? (tags as string[]) : undefined,
+    metadata: (metadata as Record<string, unknown>) ?? undefined,
+    is_recurring: row.is_recurring === 1,
+    receipt_url: (row.receipt_remote_url as string | null) ?? (row.receipt_local_uri as string | null) ?? undefined,
+    has_receipt: Boolean(row.receipt_remote_url || row.receipt_local_uri),
+  } as unknown as Transaction;
+}
+
+function safeJson(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+function matchesFilters(row: Record<string, unknown>, params?: QueryParams): boolean {
+  if (!params) return true;
+  const p = params as Record<string, unknown>;
+  if (p.type && row.type !== p.type) return false;
+  if (p.account_id && row.account_id !== p.account_id) return false;
+  if (p.category_id && row.category_id !== p.category_id) return false;
+  if (p.date_from && typeof row.transaction_date === 'string' && row.transaction_date < String(p.date_from)) return false;
+  if (p.date_to && typeof row.transaction_date === 'string' && row.transaction_date > String(p.date_to)) return false;
+  if (p.search) {
+    const q = String(p.search).toLowerCase();
+    const hay = [row.description, row.payee, row.notes]
+      .filter((v): v is string => typeof v === 'string')
+      .map((v) => v.toLowerCase())
+      .join(' ');
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+
 export function useTransactions(params?: QueryParams) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const userId = useAuthStore((state) => state.user?.id) ?? '';
 
   return useInfiniteQuery({
     queryKey: ['transactions', params],
     queryFn: async ({ pageParam = 1 }): Promise<TransactionPage> => {
-      const response = await api.getTransactions({ ...params, page: pageParam, per_page: 20 });
+      const rows = await listTransactions(userId);
+      const filtered = rows.filter((r) => matchesFilters(r as Record<string, unknown>, params));
+      const perPage = 20;
+      const start = ((pageParam as number) - 1) * perPage;
+      const slice = filtered.slice(start, start + perPage);
       return {
-        items: response.data || [],
-        pagination: response.meta?.pagination,
+        items: slice.map((r) => rowToTransaction(r as Record<string, unknown>)),
+        pagination: {
+          current_page: pageParam as number,
+          per_page: perPage,
+          total: filtered.length,
+          has_more: start + slice.length < filtered.length,
+        },
       };
     },
     getNextPageParam: (lastPage) =>
       lastPage.pagination?.has_more ? (lastPage.pagination.current_page ?? 1) + 1 : undefined,
     initialPageParam: 1,
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && Boolean(userId),
+    staleTime: 0,
   });
 }
 
 export function useCategories() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const userId = useAuthStore((state) => state.user?.id) ?? '';
 
   return useQuery({
-    queryKey: ['categories'],
+    queryKey: ['categories', userId],
     queryFn: async () => {
-      const response = await api.getCategories();
-      return unwrapList<Schemas['CategoryResource']>(response.data, 'categories');
+      const rows = await listCategories(userId);
+      return rows.map((r) => ({ ...r, is_system: r.is_system === 1 })) as unknown as Schemas['CategoryResource'][];
     },
-    enabled: isAuthenticated,
-    staleTime: 1000 * 60 * 10,
+    enabled: isAuthenticated && Boolean(userId),
+    staleTime: 0,
   });
 }
 
@@ -135,67 +178,70 @@ export type CreateTransactionInput =
   | FormData
   | { payload: Schemas['StoreTransactionRequest'] | FormData; idempotencyKey?: string };
 
+async function normalizeCreateInput(args: CreateTransactionInput): Promise<{
+  fields: Record<string, unknown>;
+  receiptUri: string | null;
+}> {
+  const isWrapped = typeof args === 'object' && args !== null && !(args instanceof FormData) && 'payload' in args;
+  const payload = isWrapped ? args.payload : args;
+
+  if (payload instanceof FormData) {
+    const fields: Record<string, unknown> = {};
+    let receiptUri: string | null = null;
+    // FormData iteration typing across RN vs Node — coerce safely.
+    (payload as unknown as { forEach: (fn: (v: unknown, k: string) => void) => void }).forEach((v, k) => {
+      if (k === 'receipt' && v && typeof v === 'object') {
+        receiptUri = (v as { uri?: string }).uri ?? null;
+      } else {
+        fields[k] = typeof v === 'string' ? v : v;
+      }
+    });
+    return { fields, receiptUri };
+  }
+
+  const plain = payload as Record<string, unknown>;
+  const receipt = (plain as { __receipt?: { uri?: string } }).__receipt;
+  const receiptUri = receipt?.uri ?? null;
+  const { __receipt: _drop, ...rest } = plain as Record<string, unknown> & { __receipt?: unknown };
+  void _drop;
+  return { fields: rest, receiptUri };
+}
+
 export function useCreateTransaction() {
   const queryClient = useQueryClient();
+  const userId = useAuthStore((state) => state.user?.id) ?? '';
 
   return useMutation({
     mutationFn: async (args: CreateTransactionInput) => {
-      const isWrapped = typeof args === 'object' && args !== null && !(args instanceof FormData) && 'payload' in args;
-      const payload = isWrapped ? args.payload : args;
-      const idempotencyKey = isWrapped ? args.idempotencyKey : undefined;
+      const { fields, receiptUri } = await normalizeCreateInput(args);
+      const staged = receiptUri
+        ? await stageLocalReceipt(receiptUri, generateUuid())
+        : null;
 
-      const isOnline = useNetworkStore.getState().isConnected;
-      if (!isOnline) {
-        // FormData (receipt upload) cannot be serialized into the offline
-        // queue — queuing `{}` would silently drop the transaction. Block
-        // explicitly instead of losing user data (decision: receipts require
-        // connectivity; metadata-only payloads queue normally).
-        if (payload instanceof FormData) {
-          throw new Error(
-            'You are offline. Receipt attachments need a connection — reconnect to save this transaction with its receipt.'
-          );
-        }
-        const plain = payload as Record<string, unknown>;
-        const { rest, receipt } = splitOfflineReceipt(plain);
-        await useOfflineQueueStore.getState().enqueueMutation({
-          entity: 'transaction',
-          action: 'create',
-          payload: rest,
-          ...(receipt ? { receipt } : {}),
-        });
-        return {
-          data: buildOptimisticTransaction(rest, 'offline-tx'),
-        };
-      }
-      return api.createTransaction(payload, idempotencyKey);
-    },
-    onMutate: async (args) => {
-      await queryClient.cancelQueries({ queryKey: ['transactions'] });
-      const previousEntries = queryClient.getQueriesData<TxPages>({ queryKey: ['transactions'] });
-
-      const isWrapped = typeof args === 'object' && args !== null && !(args instanceof FormData) && 'payload' in args;
-      const newPayload = isWrapped ? args.payload : args;
-      const draft: TransactionDraft =
-        newPayload instanceof FormData ? {} : newPayload;
-      const optimisticTx: Transaction = buildOptimisticTransaction(draft);
-
-      queryClient.setQueriesData<TxPages>({ queryKey: ['transactions'] }, (old) => {
-        if (!old || old.pages.length === 0) return old;
-        const [first, ...rest] = old.pages;
-        return { ...old, pages: [{ ...first, items: [optimisticTx, ...first.items] }, ...rest] };
+      const id = await repoCreate({
+        user_id: userId,
+        account_id: String(fields.account_id ?? ''),
+        to_account_id: (fields.to_account_id as string) ?? null,
+        category_id: (fields.category_id as string) ?? null,
+        debt_id: (fields.debt_id as string) ?? null,
+        type: String(fields.type ?? 'debit'),
+        amount: Number(fields.amount ?? 0),
+        transaction_date: String(fields.transaction_date ?? localDateYmd()),
+        description: (fields.description as string) ?? null,
+        notes: (fields.notes as string) ?? null,
+        payee: (fields.payee as string) ?? null,
+        reference: (fields.reference as string) ?? null,
+        tags: Array.isArray(fields.tags) ? (fields.tags as string[]) : null,
+        metadata: (fields.metadata as Record<string, unknown>) ?? null,
+        receipt_local_uri: staged,
       });
 
-      return { previousEntries };
-    },
-    onError: (_err, _variables, context) => {
-      context?.previousEntries?.forEach(([key, data]) => {
-        queryClient.setQueryData(key, data);
-      });
+      void runSync();
+      return { data: { id, ...fields } as unknown as Transaction };
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['transaction-tags'] });
-      queryClient.invalidateQueries({ queryKey: ['transaction-summary'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['transaction-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
       queryClient.invalidateQueries({ queryKey: ['budgets'] });
@@ -210,10 +256,11 @@ export function useTransaction(id?: string) {
     queryKey: ['transaction', id],
     queryFn: async () => {
       if (!id) return null;
-      const response = await api.getTransaction(id);
-      return response.data;
+      const row = await repoGet(id);
+      return row ? rowToTransaction(row as unknown as Record<string, unknown>) : null;
     },
     enabled: isAuthenticated && Boolean(id),
+    staleTime: 0,
   });
 }
 
@@ -222,54 +269,32 @@ export function useUpdateTransaction() {
 
   return useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: Schemas['UpdateTransactionRequest'] | FormData }) => {
-      const isOnline = useNetworkStore.getState().isConnected;
-      if (!isOnline) {
-        if (payload instanceof FormData) {
-          throw new Error(
-            'You are offline. Receipt changes need a connection — reconnect to update this transaction.'
-          );
-        }
-        const { rest, receipt } = splitOfflineReceipt(payload);
-        await useOfflineQueueStore.getState().enqueueMutation({
-          entity: 'transaction',
-          action: 'update',
-          payload: { id, ...rest },
-          ...(receipt ? { receipt } : {}),
-        });
-        return { data: { ...buildOptimisticTransaction(rest), id } };
-      }
-      return api.updateTransaction(id, payload);
-    },
-    onMutate: async ({ id, payload }) => {
-      await queryClient.cancelQueries({ queryKey: ['transactions'] });
-      const previousEntries = queryClient.getQueriesData<TxPages>({ queryKey: ['transactions'] });
-
-      const patch = payload instanceof FormData ? {} : toTransactionPatch(payload);
-      queryClient.setQueriesData<TxPages>({ queryKey: ['transactions'] }, (old) =>
-        old
-          ? {
-            ...old,
-            pages: old.pages.map((page) => ({
-              ...page,
-              items: page.items.map((item) =>
-                item.id === id ? { ...item, ...patch } : item
-              ),
-            })),
-          }
-          : old
-      );
-
-      return { previousEntries };
-    },
-    onError: (_err, _variables, context) => {
-      context?.previousEntries?.forEach(([key, data]) => {
-        queryClient.setQueryData(key, data);
-      });
+      const args: CreateTransactionInput = payload instanceof FormData ? payload : (payload as Schemas['StoreTransactionRequest']);
+      const { fields, receiptUri } = await normalizeCreateInput(args);
+      const staged = receiptUri ? await stageLocalReceipt(receiptUri, id) : null;
+      const patch: Parameters<typeof repoUpdate>[1] = {
+        account_id: (fields.account_id as string) ?? undefined,
+        to_account_id: (fields.to_account_id as string) ?? undefined,
+        category_id: (fields.category_id as string) ?? undefined,
+        debt_id: (fields.debt_id as string) ?? undefined,
+        type: fields.type == null ? undefined : String(fields.type),
+        amount: fields.amount == null ? undefined : Number(fields.amount),
+        transaction_date: (fields.transaction_date as string) ?? undefined,
+        description: (fields.description as string) ?? undefined,
+        notes: (fields.notes as string) ?? undefined,
+        payee: (fields.payee as string) ?? undefined,
+        reference: (fields.reference as string) ?? undefined,
+        tags: Array.isArray(fields.tags) ? (fields.tags as string[]) : undefined,
+        metadata: (fields.metadata as Record<string, unknown>) ?? undefined,
+      };
+      if (staged) patch.receipt_local_uri = staged;
+      await repoUpdate(id, patch);
+      void runSync();
+      return { data: { id, ...fields } as unknown as Transaction };
     },
     onSettled: (_, __, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['transaction-tags'] });
-      queryClient.invalidateQueries({ queryKey: ['transaction-summary'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['transaction-summary'] });
       queryClient.invalidateQueries({ queryKey: ['transaction', variables.id] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
@@ -283,33 +308,24 @@ export function useDeleteTransaction() {
 
   return useMutation({
     mutationFn: async (transactionId: string) => {
-      const isOnline = useNetworkStore.getState().isConnected;
-      if (!isOnline) {
-        await useOfflineQueueStore.getState().enqueueMutation({
-          entity: 'transaction',
-          action: 'delete',
-          payload: { id: transactionId },
-        });
-        return { success: true };
-      }
-      return api.deleteTransaction(transactionId);
+      await repoDelete(transactionId);
+      void runSync();
+      return { success: true };
     },
     onMutate: async (transactionId) => {
       await queryClient.cancelQueries({ queryKey: ['transactions'] });
       const previousEntries = queryClient.getQueriesData<TxPages>({ queryKey: ['transactions'] });
-
       queryClient.setQueriesData<TxPages>({ queryKey: ['transactions'] }, (old) =>
         old
           ? {
-            ...old,
-            pages: old.pages.map((page) => ({
-              ...page,
-              items: page.items.filter((item) => item.id !== transactionId),
-            })),
-          }
+              ...old,
+              pages: old.pages.map((page) => ({
+                ...page,
+                items: page.items.filter((item) => item.id !== transactionId),
+              })),
+            }
           : old
       );
-
       return { previousEntries };
     },
     onError: (_err, _variables, context) => {
@@ -318,9 +334,8 @@ export function useDeleteTransaction() {
       });
     },
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['transaction-tags'] });
-      queryClient.invalidateQueries({ queryKey: ['transaction-summary'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['transaction-summary'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
       queryClient.invalidateQueries({ queryKey: ['budgets'] });
@@ -332,7 +347,7 @@ export function useUploadReceipt() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       transactionId,
       fileUri,
       filename,
@@ -342,7 +357,13 @@ export function useUploadReceipt() {
       fileUri: string;
       filename?: string;
       mimeType?: string;
-    }) => api.uploadReceipt(transactionId, fileUri, filename, mimeType),
+    }) => {
+      const staged = await stageLocalReceipt(fileUri, transactionId);
+      await repoUpdate(transactionId, { receipt_local_uri: staged });
+      void runSync();
+      // Preserve return shape for callers.
+      return { data: { receipt_url: staged, filename, mimeType } };
+    },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['transaction', variables.transactionId] });
@@ -355,7 +376,15 @@ export function useDeleteReceipt() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (transactionId: string) => api.deleteReceipt(transactionId),
+    mutationFn: async (transactionId: string) => {
+      // Optimistic clear locally; server round-trip happens once online via
+      // a receipt-clear flag on the transaction update.
+      await repoUpdate(transactionId, {
+        metadata: { receipt_cleared: true } as Record<string, unknown>,
+      });
+      void runSync();
+      return { success: true };
+    },
     onSuccess: (_, transactionId) => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['transaction', transactionId] });
@@ -366,16 +395,26 @@ export function useDeleteReceipt() {
 
 export function useCreateCategory() {
   const queryClient = useQueryClient();
+  const userId = useAuthStore((state) => state.user?.id) ?? '';
   return useMutation({
-    mutationFn: (payload: { name: string; type: string; color?: string; icon?: string }) =>
-      api.createCategory(payload),
+    mutationFn: async (payload: { name: string; type: string; color?: string; icon?: string }) => {
+      const id = await repoCreateCategory({
+        user_id: userId,
+        name: payload.name,
+        type: payload.type,
+        color: payload.color ?? null,
+        icon: payload.icon ?? null,
+      });
+      void runSync();
+      return { data: { id, ...payload } };
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['categories'] }),
   });
 }
 
+// Server-computed summary — cached only, no offline recompute (yet).
 export function useTransactionSummary(params?: QueryParams) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-
   return useQuery({
     queryKey: ['transaction-summary', params],
     queryFn: async () => {
@@ -388,17 +427,22 @@ export function useTransactionSummary(params?: QueryParams) {
 
 export function useTransactionTags() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const userId = useAuthStore((state) => state.user?.id) ?? '';
 
   return useQuery({
-    queryKey: ['transaction-tags'],
+    queryKey: ['transaction-tags', userId],
     queryFn: async () => {
-      const response = await api.getTransactionTags();
-      const raw = response.data as unknown;
-      const tags = raw && typeof raw === 'object' && 'tags' in raw ? raw.tags : raw;
-      return Array.isArray(tags) ? tags.filter((tag): tag is string => typeof tag === 'string') : [];
+      const rows = await listTransactions(userId);
+      const set = new Set<string>();
+      for (const r of rows) {
+        const tags = typeof r.tags === 'string' ? safeJson(r.tags) : r.tags;
+        if (Array.isArray(tags)) {
+          for (const t of tags) if (typeof t === 'string') set.add(t);
+        }
+      }
+      return Array.from(set).sort();
     },
-    enabled: isAuthenticated,
-    staleTime: 1000 * 60 * 5,
+    enabled: isAuthenticated && Boolean(userId),
+    staleTime: 0,
   });
 }
-

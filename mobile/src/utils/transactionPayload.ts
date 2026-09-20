@@ -1,6 +1,10 @@
 import { validateTransferAccounts } from './moneyValidation';
-import { OFFLINE_RECEIPT_KEY } from '../api/batchSync';
 import type { Schemas } from '../api/client';
+
+/** Sentinel key on the create/update payload that carries a picker-staged
+ *  receipt through to the mutation layer. The mutation layer strips this key
+ *  before writing to Drizzle / sending to the server. */
+export const OFFLINE_RECEIPT_KEY = '__receipt' as const;
 
 export type TransactionKind = 'expense' | 'income' | 'transfer';
 

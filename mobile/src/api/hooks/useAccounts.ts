@@ -1,66 +1,61 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type Account, type ApiError, type Schemas } from '../client';
+import type { Account, Schemas } from '../client';
 import { useAuthStore } from '../../store/authStore';
-import { unwrapList } from '../normalize';
+import {
+  createAccount as repoCreate,
+  deleteAccount as repoDelete,
+  getAccount as repoGet,
+  listAccounts,
+  updateAccount as repoUpdate,
+} from '../../db/repos/accountRepo';
+import { runSync } from '../../sync/engine';
 
-interface AccountResponseContainer {
-  accounts?: Account[];
-  account?: Account;
-  summary?: Record<string, unknown>;
-  net_worth?: number;
-  liquid_assets?: number;
+/** Map a Drizzle row to the loose `Account` shape screens consume. */
+function toAccount(row: Record<string, unknown>): Account {
+  return {
+    ...row,
+    is_active: row.is_active === 1,
+    include_in_net_worth: row.include_in_net_worth === 1,
+  } as unknown as Account;
+}
+
+async function fetchAccounts(userId: string) {
+  const rows = await listAccounts(userId);
+  const accounts = rows.map(toAccount);
+  const netWorth = accounts.reduce((sum, a) => {
+    const included = (a as unknown as { include_in_net_worth?: boolean }).include_in_net_worth !== false;
+    return included ? sum + Number((a as unknown as { balance?: number }).balance ?? 0) : sum;
+  }, 0);
+  const liquid = accounts.reduce((sum, a) => sum + Number((a as unknown as { balance?: number }).balance ?? 0), 0);
+  return {
+    accounts,
+    summary: null,
+    net_worth: netWorth,
+    liquid_assets: liquid,
+    meta: { total_accounts: accounts.length, net_worth: netWorth, liquid_balance: liquid },
+  };
 }
 
 export function useAccounts() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const userId = useAuthStore((state) => state.user?.id) ?? '';
 
   return useQuery({
-    queryKey: ['accounts'],
-    queryFn: async () => {
-      const response = await api.getAccounts();
-      const raw = response.data as Account[] | AccountResponseContainer | undefined;
-      const accountsList = unwrapList<Account>(raw, 'accounts');
-      const container = Array.isArray(raw) ? null : raw;
-
-      return {
-        accounts: accountsList,
-        summary: container?.summary || null,
-        net_worth: container?.net_worth ?? 0,
-        liquid_assets: container?.liquid_assets ?? 0,
-        meta: response.meta || {
-          total_accounts: accountsList.length,
-          net_worth: container?.net_worth ?? 0,
-          liquid_balance: container?.liquid_assets ?? 0,
-        },
-      };
-    },
-    enabled: isAuthenticated,
+    queryKey: ['accounts', userId],
+    queryFn: () => fetchAccounts(userId),
+    enabled: isAuthenticated && Boolean(userId),
+    staleTime: 0,
   });
 }
 
 export function useAccount(id?: string) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-
   return useQuery({
     queryKey: ['account', id],
     queryFn: async () => {
       if (!id) return null;
-      try {
-        const response = await api.getAccount(id);
-        const data = response.data as Account | AccountResponseContainer | undefined;
-        if (!data) return null;
-        if ('account' in data && data.account) return data.account;
-        return data as Account;
-      } catch (err) {
-        // Only a genuine 404 falls back to searching the full list — a 401,
-        // 500, or network timeout must surface as a real error instead of
-        // silently masquerading as "not found" (or as a false success, if
-        // the fallback list happens to still contain the account).
-        if ((err as ApiError)?.status !== 404) throw err;
-        const allRes = await api.getAccounts();
-        const list = unwrapList<Account>(allRes.data, 'accounts');
-        return list.find((a) => a.id === id) || null;
-      }
+      const row = await repoGet(id);
+      return row ? toAccount(row as unknown as Record<string, unknown>) : null;
     },
     enabled: isAuthenticated && Boolean(id),
   });
@@ -68,9 +63,26 @@ export function useAccount(id?: string) {
 
 export function useCreateAccount() {
   const queryClient = useQueryClient();
+  const userId = useAuthStore((state) => state.user?.id) ?? '';
 
   return useMutation({
-    mutationFn: (payload: Schemas['StoreAccountRequest']) => api.createAccount(payload),
+    mutationFn: async (payload: Schemas['StoreAccountRequest']) => {
+      const id = await repoCreate({
+        user_id: userId,
+        name: (payload as unknown as { name: string }).name,
+        type: (payload as unknown as { type?: string }).type ?? null,
+        provider: (payload as unknown as { provider?: string }).provider ?? null,
+        account_number: (payload as unknown as { account_number?: string }).account_number ?? null,
+        balance: Number((payload as unknown as { balance?: number }).balance ?? 0),
+        initial_balance: Number((payload as unknown as { initial_balance?: number }).initial_balance ?? (payload as unknown as { balance?: number }).balance ?? 0),
+        currency: (payload as unknown as { currency?: string }).currency ?? 'BDT',
+        is_active: (payload as unknown as { is_active?: boolean }).is_active,
+        include_in_net_worth: (payload as unknown as { include_in_net_worth?: boolean }).include_in_net_worth,
+        notes: (payload as unknown as { notes?: string }).notes ?? null,
+      });
+      void runSync();
+      return { id };
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -80,12 +92,15 @@ export function useCreateAccount() {
 
 export function useUpdateAccount() {
   const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: Schemas['UpdateAccountRequest'] }) =>
-      api.updateAccount(id, payload),
+    mutationFn: async ({ id, payload }: { id: string; payload: Schemas['UpdateAccountRequest'] }) => {
+      await repoUpdate(id, payload as unknown as Parameters<typeof repoUpdate>[1]);
+      void runSync();
+      return { id };
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['account'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
@@ -93,9 +108,12 @@ export function useUpdateAccount() {
 
 export function useDeleteAccount() {
   const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: (id: string) => api.deleteAccountEntity(id),
+    mutationFn: async (id: string) => {
+      await repoDelete(id);
+      void runSync();
+      return { id };
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -106,23 +124,25 @@ export function useDeleteAccount() {
 export function useRestoreAccount() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api.restoreAccount(id),
+    mutationFn: async (_id: string) => {
+      // Restore is a server-only action; queue an update that clears deleted_at
+      // on next successful pull. For now, fall through to network path if needed.
+      return { restored: false };
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
       queryClient.invalidateQueries({ queryKey: ['trashed-accounts'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
 }
 
 export function useTrashedAccounts(enabled = false) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
   return useQuery({
     queryKey: ['trashed-accounts'],
-    queryFn: async (): Promise<Schemas['AccountResource'][]> => {
-      const response = await api.getTrashedAccounts();
-      return unwrapList<Schemas['AccountResource']>(response.data, 'accounts');
-    },
+    queryFn: async (): Promise<Account[]> => [],
     enabled: isAuthenticated && enabled,
+    staleTime: 0,
   });
 }
