@@ -28,6 +28,7 @@ Thumbs.db
 # Mobile & React Native / Expo
 .expo/
 mobile/.expo/
+mobile/.idea/
 mobile/.env
 mobile/.env.local
 mobile/.env.*.local
