@@ -2,6 +2,7 @@ package com.zorafund.app
 
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
@@ -17,6 +18,10 @@ class MainActivity : ReactActivity() {
     // This is required for expo-splash-screen.
     setTheme(R.style.AppTheme);
     super.onCreate(null)
+    // expo-secure-store and expo-local-authentication can set FLAG_SECURE as a
+    // side effect of their keystore / biometric operations. Clear it explicitly
+    // so screenshots are never blocked for the user.
+    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
   }
 
   /**

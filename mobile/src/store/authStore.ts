@@ -45,6 +45,12 @@ interface AuthState {
 const TOKEN_KEY = 'zorafund_auth_token';
 const USER_KEY = 'zorafund_auth_user';
 
+// Suppresses the global unauthorized handler during the silent background
+// refreshProfile() inside initializeAuth. A 401 there means the server
+// session expired while the app was closed — we keep the local session alive
+// and let the user continue with cached data rather than kicking them out.
+let suppressUnauthorizedDuringHydration = false;
+
 const storage = {
   async getItem(key: string): Promise<string | null> {
     if (Platform.OS === 'web') {
@@ -197,8 +203,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           isLoading: false,
         });
 
-        // Silently refresh permissions & feature flags from API in background
-        get().refreshProfile().catch(() => {});
+        // Silently refresh permissions & feature flags from API in background.
+        // Suppress the global 401→logout handler for this call only: if the
+        // server session has expired, we keep the local cached session alive
+        // rather than immediately booting the user to the login screen.
+        suppressUnauthorizedDuringHydration = true;
+        get()
+          .refreshProfile()
+          // refreshProfile is fully guarded internally (try/catch + console.warn);
+          // this catch is a safety net in case it ever throws unexpectedly so the
+          // finally always runs and the flag is never left stuck as true.
+          .catch(() => {})
+          .finally(() => {
+            suppressUnauthorizedDuringHydration = false;
+          });
         return;
       }
     } catch (e) {
@@ -218,6 +236,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 // the store through these registered accessors instead of importing it.
 setAuthTokenProvider(() => useAuthStore.getState().token);
 setUnauthorizedHandler(() => {
+  // Don't log out during the silent background hydration refresh — a 401
+  // there just means the server session expired while the app was closed.
+  if (suppressUnauthorizedDuringHydration) return;
   useAuthStore.getState().logout();
 });
 // Too many failed PIN attempts ends the session outright — the user must sign
