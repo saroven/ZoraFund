@@ -27,7 +27,7 @@ class FinancialReportService
         $userId = $userId ?? auth()->id();
         abort_unless($userId, 401);
 
-        $accounts = Account::withoutGlobalScopes()
+        $accounts = Account::withoutGlobalScope('user')
             ->where('user_id', $userId)
             ->active()
             ->get();

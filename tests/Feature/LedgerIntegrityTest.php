@@ -287,7 +287,7 @@ class LedgerIntegrityTest extends TestCase
 
     public function test_net_worth_may_be_negative_and_snapshot_agrees(): void
     {
-        Debt::create([
+        $debt = Debt::create([
             'user_id' => $this->user->id,
             'name' => 'Big Loan',
             'type' => 'personal_loan',
@@ -301,6 +301,10 @@ class LedgerIntegrityTest extends TestCase
 
         $snapshot = app(SnapshotService::class)->generateDaily($this->user->id);
         $this->assertEquals($worth, (float) $snapshot->total_net_worth);
+
+        // Deleting debt must restore Net Worth
+        $debt->delete();
+        $this->assertEquals(100000, app(AccountService::class)->getNetWorthFor($this->user->id));
     }
 
     public function test_transaction_csv_export_streams_rows(): void

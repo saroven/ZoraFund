@@ -22,7 +22,7 @@ class DebtDueAdapter implements Remindable
 
     public static function dueBetween(string $userId, Carbon $from, Carbon $to): Collection
     {
-        $rows = Debt::withoutGlobalScopes()
+        $rows = Debt::withoutGlobalScope('user')
             ->where('user_id', $userId)
             ->where('status', 'active')
             ->whereNotNull('next_payment_date')

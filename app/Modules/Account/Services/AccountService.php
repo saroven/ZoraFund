@@ -122,13 +122,13 @@ class AccountService
     {
         abort_unless($userId, 401);
 
-        $assets = (float) Account::withoutGlobalScopes()
+        $assets = (float) Account::withoutGlobalScope('user')
             ->where('user_id', $userId)
             ->active()
             ->includedInNetWorth()
             ->sum('balance');
 
-        $liabilities = (float) Debt::withoutGlobalScopes()
+        $liabilities = (float) Debt::withoutGlobalScope('user')
             ->where('user_id', $userId)
             ->active()
             ->sum('current_balance');

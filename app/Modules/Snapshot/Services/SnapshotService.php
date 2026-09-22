@@ -19,7 +19,7 @@ class SnapshotService
         $today = now()->toDateString();
 
         // Calculate totals
-        $accounts = Account::withoutGlobalScopes()
+        $accounts = Account::withoutGlobalScope('user')
             ->where('user_id', $userId)
             ->where('is_active', true)
             ->get();
