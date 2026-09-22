@@ -46,7 +46,8 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow ZoraFund to access your camera to photograph receipts and documents."
+          "cameraPermission": "Allow ZoraFund to access your camera to photograph receipts and documents.",
+          "microphonePermission": false
         }
       ]
     ],
