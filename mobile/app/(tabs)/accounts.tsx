@@ -244,7 +244,7 @@ export default function AccountsScreen() {
                       currency={currency}
                       variant="lg"
                       tone={totalBalance < 0 ? 'expense' : 'neutral'}
-                      style={{ flexShrink: 0 }}
+                      numberOfLines={0}
                     />
                   </View>
 
@@ -405,16 +405,13 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   summaryTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: 'column',
+    gap: 4,
   },
   summaryTitleGroup: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginRight: 8,
   },
   summaryTitle: {
     ...typography.body.md,

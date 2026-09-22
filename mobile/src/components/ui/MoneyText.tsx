@@ -40,7 +40,7 @@ export function MoneyText({
   sensitive = true,
   fallback = '—',
   style,
-  numberOfLines = 1,
+  numberOfLines = 0,
 }: MoneyTextProps) {
   const { colors } = useTheme();
   const isGlobalMasked = useSecurityStore((state) => state.isMasked);

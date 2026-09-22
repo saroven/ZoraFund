@@ -129,21 +129,21 @@ export default function TaxValuationReport() {
             <Card style={styles.summaryShelf}>
               <View style={styles.shelfStat}>
                 <Text style={[styles.shelfLabel, { color: colors.textMuted }]}>Gross Income</Text>
-                <MoneyText value={data?.gross_income ?? 0} variant="lg" tone="income" />
+                <MoneyText value={data?.gross_income ?? 0} variant="sm" tone="income" />
               </View>
 
               <View style={[styles.shelfDivider, { backgroundColor: colors.borderSubtle }]} />
 
               <View style={styles.shelfStat}>
                 <Text style={[styles.shelfLabel, { color: colors.textMuted }]}>Annual Expenses</Text>
-                <MoneyText value={data?.total_expenses ?? 0} variant="lg" tone="expense" />
+                <MoneyText value={data?.total_expenses ?? 0} variant="sm" tone="expense" />
               </View>
 
               <View style={[styles.shelfDivider, { backgroundColor: colors.borderSubtle }]} />
 
               <View style={styles.shelfStat}>
                 <Text style={[styles.shelfLabel, { color: colors.textMuted }]}>Net Inflow</Text>
-                <MoneyText value={data?.net_savings ?? 0} variant="lg" tone="neutral" />
+                <MoneyText value={data?.net_savings ?? 0} variant="sm" tone="neutral" />
               </View>
             </Card>
 
@@ -153,12 +153,14 @@ export default function TaxValuationReport() {
               <MoneyText value={data?.net_wealth ?? 0} variant="hero" tone="neutral" />
 
               <View style={styles.wealthBreakdownRow}>
-                <Text style={[styles.wealthSubText, { color: colors.textSecondary }]}>
-                  Assets: <MoneyText value={data?.total_assets ?? 0} currency="BDT" variant="sm" tone="neutral" />
-                </Text>
-                <Text style={[styles.wealthSubText, { color: colors.textSecondary }]}>
-                  Liabilities: <MoneyText value={data?.total_liabilities ?? 0} currency="BDT" variant="sm" tone="neutral" />
-                </Text>
+                <View style={styles.wealthBreakdownItem}>
+                  <Text style={[styles.wealthSubLabel, { color: colors.textSecondary }]}>Assets: </Text>
+                  <MoneyText value={data?.total_assets ?? 0} currency="BDT" variant="sm" tone="neutral" />
+                </View>
+                <View style={styles.wealthBreakdownItem}>
+                  <Text style={[styles.wealthSubLabel, { color: colors.textSecondary }]}>Liabilities: </Text>
+                  <MoneyText value={data?.total_liabilities ?? 0} currency="BDT" variant="sm" tone="neutral" />
+                </View>
               </View>
             </View>
 
@@ -318,7 +320,11 @@ const styles = StyleSheet.create({
     gap: 16,
     marginTop: 4,
   },
-  wealthSubText: {
+  wealthBreakdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  wealthSubLabel: {
     fontFamily: typography.sans,
     fontSize: 12,
   },

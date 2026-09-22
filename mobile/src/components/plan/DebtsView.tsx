@@ -130,9 +130,8 @@ export function DebtsView({ hideHeader = true }: { hideHeader?: boolean } = {}) 
                     <MoneyText
                       value={totalBalance}
                       currency={currency}
-                      variant="md"
+                      variant="lg"
                       tone="expense"
-                      style={{ flexShrink: 0 }}
                     />
                   </View>
 
@@ -283,17 +282,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   summaryTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: 'column',
+    gap: 4,
     marginBottom: 12,
   },
   summaryTitleGroup: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginRight: 8,
   },
   summaryTitle: {
     ...typography.heading.sm,

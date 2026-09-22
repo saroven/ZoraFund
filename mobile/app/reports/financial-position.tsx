@@ -136,7 +136,7 @@ export default function FinancialPositionReport() {
                     <Text style={[styles.itemName, { color: colors.textPrimary }]}>{acc.name}</Text>
                     <Text style={[styles.itemType, { color: colors.textMuted }]}>{acc.type.toUpperCase()}</Text>
                   </View>
-                  <MoneyText value={acc.balance} variant="sm" tone="neutral" />
+                  <MoneyText value={acc.balance} variant="sm" tone="neutral" style={{ flexShrink: 0 }} />
                 </View>
               ))}
             </Card>
@@ -160,7 +160,7 @@ export default function FinancialPositionReport() {
                       <Text style={[styles.itemName, { color: colors.textPrimary }]}>{acc.name}</Text>
                       <Text style={[styles.itemType, { color: colors.textMuted }]}>{acc.type.toUpperCase()}</Text>
                     </View>
-                    <MoneyText value={acc.balance} variant="sm" tone="neutral" />
+                    <MoneyText value={acc.balance} variant="sm" tone="neutral" style={{ flexShrink: 0 }} />
                   </View>
                 ))}
               </Card>
@@ -193,7 +193,7 @@ export default function FinancialPositionReport() {
                         {debt.lender_name} • {debt.interest_rate ?? 0}% APR
                       </Text>
                     </View>
-                    <MoneyText value={debt.current_balance} variant="sm" tone="expense" />
+                    <MoneyText value={debt.current_balance} variant="sm" tone="expense" style={{ flexShrink: 0 }} />
                   </View>
                 ))
               )}
