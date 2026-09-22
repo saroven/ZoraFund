@@ -18,6 +18,7 @@ vi.mock('expo-file-system', () => ({
   writeAsStringAsync: vi.fn().mockResolvedValue(undefined),
   EncodingType: { UTF8: 'utf8' },
   StorageAccessFramework: {
+    getUriForDirectoryInRoot: vi.fn().mockReturnValue('content://tree/primary:Download'),
     requestDirectoryPermissionsAsync: vi.fn().mockResolvedValue({ granted: false }),
     createFileAsync: vi.fn().mockResolvedValue('content://test'),
   },
@@ -43,11 +44,9 @@ describe('downloadTransactionsExport', () => {
 
     const mockAnchor = {
       href: '',
-      download: '',
-      click: vi.fn(),
       setAttribute: vi.fn(),
+      click: vi.fn(),
     };
-
     const originalDocument = (globalThis as any).document;
     const originalWindow = (globalThis as any).window;
 
@@ -58,7 +57,6 @@ describe('downloadTransactionsExport', () => {
         removeChild: vi.fn(),
       },
     };
-
     (globalThis as any).window = {
       URL: {
         createObjectURL: vi.fn().mockReturnValue('blob:mock-url'),
@@ -81,29 +79,8 @@ describe('downloadTransactionsExport', () => {
     (globalThis as any).window = originalWindow;
   });
 
-  it('shares real file stream on native platform using expo-sharing', async () => {
+  it('directly saves file to selected folder on Android via SAF without opening share sheet', async () => {
     (Platform as any).OS = 'android';
-    vi.mocked(api.exportTransactionsCsv).mockResolvedValueOnce('ID,Date,Amount\n1,2025-01-01,100');
-
-    await downloadTransactionsExport({ filename: 'test-export.csv' });
-
-    expect(FileSystem.writeAsStringAsync).toHaveBeenCalledWith(
-      'file:///documents/test-export.csv',
-      'ID,Date,Amount\n1,2025-01-01,100',
-      { encoding: 'utf8' }
-    );
-    expect(Sharing.shareAsync).toHaveBeenCalledWith(
-      'file:///documents/test-export.csv',
-      expect.objectContaining({
-        mimeType: 'text/csv',
-        dialogTitle: 'test-export.csv',
-      })
-    );
-  });
-
-  it('falls back to StorageAccessFramework if sharing is unavailable on Android', async () => {
-    (Platform as any).OS = 'android';
-    vi.mocked(Sharing.isAvailableAsync).mockResolvedValueOnce(false);
     vi.mocked(FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync).mockResolvedValueOnce({
       granted: true,
       directoryUri: 'content://tree/primary:Download',
@@ -121,10 +98,56 @@ describe('downloadTransactionsExport', () => {
       'test',
       'text/csv'
     );
+    expect(FileSystem.writeAsStringAsync).toHaveBeenCalledWith(
+      'content://tree/primary:Download/test.csv',
+      'ID,Date,Amount\n1,2025-01-01,100',
+      { encoding: 'utf8' }
+    );
+    // Crucial: Android does NOT open the social share sheet when SAF succeeds
+    expect(Sharing.shareAsync).not.toHaveBeenCalled();
     expect(toastSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'success',
-        title: 'Export Ready',
+        title: 'Download Complete',
+      })
+    );
+  });
+
+  it('handles folder selection cancellation gracefully on Android', async () => {
+    (Platform as any).OS = 'android';
+    vi.mocked(FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync).mockResolvedValueOnce({
+      granted: false,
+    });
+    vi.mocked(api.exportTransactionsCsv).mockResolvedValueOnce('ID,Date,Amount\n1,2025-01-01,100');
+    const toastSpy = vi.spyOn(useToastStore.getState(), 'showToast');
+
+    await downloadTransactionsExport({ filename: 'test.csv' });
+
+    expect(FileSystem.StorageAccessFramework.createFileAsync).not.toHaveBeenCalled();
+    expect(toastSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'info',
+        title: 'Download Cancelled',
+      })
+    );
+  });
+
+  it('shares real file stream on iOS using expo-sharing', async () => {
+    (Platform as any).OS = 'ios';
+    vi.mocked(api.exportTransactionsCsv).mockResolvedValueOnce('ID,Date,Amount\n1,2025-01-01,100');
+
+    await downloadTransactionsExport({ filename: 'test-export.csv' });
+
+    expect(FileSystem.writeAsStringAsync).toHaveBeenCalledWith(
+      'file:///documents/test-export.csv',
+      'ID,Date,Amount\n1,2025-01-01,100',
+      { encoding: 'utf8' }
+    );
+    expect(Sharing.shareAsync).toHaveBeenCalledWith(
+      'file:///documents/test-export.csv',
+      expect.objectContaining({
+        mimeType: 'text/csv',
+        dialogTitle: 'test-export.csv',
       })
     );
   });

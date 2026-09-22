@@ -44,53 +44,82 @@ export async function downloadTransactionsExport(options: ExportReportOptions = 
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-    } else {
-      const baseDir = FileSystem.documentDirectory || FileSystem.cacheDirectory;
-      const fileUri = `${baseDir}${filename}`;
-      await FileSystem.writeAsStringAsync(fileUri, csvContent, {
-        encoding: FileSystem.EncodingType.UTF8,
+
+      useToastStore.getState().showToast({
+        type: 'success',
+        title: 'Export Downloaded',
+        message: `${filename} downloaded successfully.`,
       });
+      return;
+    }
 
-      const isSharingAvailable = await Sharing.isAvailableAsync().catch(() => false);
-      let exported = true;
-      if (isSharingAvailable) {
-        // Native file stream share (sends real .csv file, not plain text)
-        await Sharing.shareAsync(fileUri, {
-          mimeType: 'text/csv',
-          dialogTitle: filename,
-          UTI: 'public.comma-separated-values-text',
-        });
-      } else if (Platform.OS === 'android' && FileSystem.StorageAccessFramework) {
-        // Fallback for Android if native sharing module is not linked:
-        // Allows user to pick Downloads/Documents folder and saves real .csv file directly
-        const permissions = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
-        if (permissions.granted) {
-          const baseName = filename.replace(/\.csv$/i, '');
-          const createdUri = await FileSystem.StorageAccessFramework.createFileAsync(
-            permissions.directoryUri,
-            baseName,
-            'text/csv'
-          );
-          await FileSystem.writeAsStringAsync(createdUri, csvContent, {
-            encoding: FileSystem.EncodingType.UTF8,
-          });
-        } else {
-          exported = false;
+    // On Android, prioritize direct save to user's chosen folder (e.g. Downloads) via Storage Access Framework
+    if (Platform.OS === 'android' && FileSystem.StorageAccessFramework) {
+      try {
+        let initialUri: string | null = null;
+        try {
+          initialUri = FileSystem.StorageAccessFramework.getUriForDirectoryInRoot('Download');
+        } catch {
+          // getUriForDirectoryInRoot can fail on older Android versions; gracefully ignore
         }
-      } else {
-        exported = false;
-      }
 
-      if (!exported) {
+        const permissions = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync(initialUri);
+        if (!permissions.granted) {
+          useToastStore.getState().showToast({
+            type: 'info',
+            title: 'Download Cancelled',
+            message: 'Folder selection was cancelled.',
+          });
+          return;
+        }
+
+        const baseName = filename.replace(/\.csv$/i, '');
+        const createdUri = await FileSystem.StorageAccessFramework.createFileAsync(
+          permissions.directoryUri,
+          baseName,
+          'text/csv'
+        );
+        await FileSystem.writeAsStringAsync(createdUri, csvContent, {
+          encoding: FileSystem.EncodingType.UTF8,
+        });
+
+        useToastStore.getState().showToast({
+          type: 'success',
+          title: 'Download Complete',
+          message: `${filename} saved directly to device.`,
+        });
         return;
+      } catch {
+        // Fallback to expo-sharing if SAF throws an unexpected OS error
       }
     }
 
-    useToastStore.getState().showToast({
-      type: 'success',
-      title: 'Export Ready',
-      message: `${filename} downloaded successfully.`,
+    // iOS and fallback: Write to app documents directory and open system share/save sheet
+    const baseDir = FileSystem.documentDirectory || FileSystem.cacheDirectory;
+    const fileUri = `${baseDir}${filename}`;
+    await FileSystem.writeAsStringAsync(fileUri, csvContent, {
+      encoding: FileSystem.EncodingType.UTF8,
     });
+
+    const isSharingAvailable = await Sharing.isAvailableAsync().catch(() => false);
+    if (isSharingAvailable) {
+      await Sharing.shareAsync(fileUri, {
+        mimeType: 'text/csv',
+        dialogTitle: filename,
+        UTI: 'public.comma-separated-values-text',
+      });
+      useToastStore.getState().showToast({
+        type: 'success',
+        title: 'Export Ready',
+        message: `${filename} ready to save.`,
+      });
+    } else {
+      useToastStore.getState().showToast({
+        type: 'info',
+        title: 'File Saved',
+        message: `Saved to ${fileUri}`,
+      });
+    }
   } catch (error: unknown) {
     useToastStore.getState().showToast({
       type: 'error',
