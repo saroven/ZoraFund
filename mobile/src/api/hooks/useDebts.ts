@@ -68,7 +68,11 @@ export function useCreateDebt() {
       void runSync();
       return { id };
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: DEBTS_KEY }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: DEBTS_KEY });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
+      qc.invalidateQueries({ queryKey: ['reports'] });
+    },
   });
 }
 
@@ -80,7 +84,11 @@ export function useUpdateDebt() {
       void runSync();
       return { id };
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: DEBTS_KEY }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: DEBTS_KEY });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
+      qc.invalidateQueries({ queryKey: ['reports'] });
+    },
   });
 }
 
@@ -92,7 +100,11 @@ export function useDeleteDebt() {
       void runSync();
       return { id };
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: DEBTS_KEY }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: DEBTS_KEY });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
+      qc.invalidateQueries({ queryKey: ['reports'] });
+    },
   });
 }
 

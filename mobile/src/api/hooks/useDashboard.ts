@@ -26,9 +26,15 @@ async function computeDashboard(userId: string): Promise<DashboardData | null> {
   const now = new Date();
   const monthPrefix = today.slice(0, 7);
 
-  const netWorth = accounts.reduce((sum, a) => {
+  const assets = accounts.reduce((sum, a) => {
     return a.include_in_net_worth === 1 ? sum + Number(a.balance) : sum;
   }, 0);
+
+  const liabilities = debts.reduce((sum, d) => {
+    return d.status === 'active' ? sum + Number(d.current_balance ?? 0) : sum;
+  }, 0);
+
+  const netWorth = assets - liabilities;
 
   const monthTx = txRows.filter((t) => typeof t.transaction_date === 'string' && t.transaction_date.startsWith(monthPrefix));
   const income = monthTx.filter((t) => t.type === 'credit').reduce((s, t) => s + Number(t.amount), 0);
