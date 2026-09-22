@@ -15,6 +15,11 @@ vi.mock('../../store/securityStore', () => ({
     selector ? selector({ isMasked: false }) : { isMasked: false },
 }));
 
+vi.mock('../../store/currencyStore', () => ({
+  useCurrencyStore: (selector: (state: { currency: string }) => unknown) =>
+    selector ? selector({ currency: 'BDT' }) : { currency: 'BDT' },
+}));
+
 import { MoneyText } from './MoneyText';
 
 describe('MoneyText (financial precision and non-zero fallback)', () => {
@@ -118,5 +123,12 @@ describe('MoneyText (financial precision and non-zero fallback)', () => {
 
     const zeroIncome = MoneyText({ value: 0, currency: 'USD', tone: 'income', showSign: true });
     expect(zeroIncome.props.children).toBe('$0.00');
+  });
+
+  it('uses dynamic user currency or falls back to BDT when not provided', () => {
+    // When no currency is provided, falls back to BDT
+    const defaultElem = MoneyText({ value: 1000 });
+    expect(defaultElem.props.children).toContain('৳');
+    expect(defaultElem.props.children).toContain('1,000');
   });
 });

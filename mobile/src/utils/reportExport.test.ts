@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { downloadTransactionsExport } from './reportExport';
 import { api } from '../api/client';
 import { useToastStore } from '../store/toastStore';
+import * as Sharing from 'expo-sharing';
+import * as FileSystem from 'expo-file-system';
+import { Platform } from 'react-native';
 
 vi.mock('../api/client', () => ({
   api: {
@@ -11,15 +14,22 @@ vi.mock('../api/client', () => ({
 
 vi.mock('expo-file-system', () => ({
   cacheDirectory: 'file:///cache/',
+  documentDirectory: 'file:///documents/',
   writeAsStringAsync: vi.fn().mockResolvedValue(undefined),
   EncodingType: { UTF8: 'utf8' },
+  StorageAccessFramework: {
+    requestDirectoryPermissionsAsync: vi.fn().mockResolvedValue({ granted: false }),
+    createFileAsync: vi.fn().mockResolvedValue('content://test'),
+  },
+}));
+
+vi.mock('expo-sharing', () => ({
+  isAvailableAsync: vi.fn().mockResolvedValue(true),
+  shareAsync: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('react-native', () => ({
   Platform: { OS: 'web' },
-  Share: {
-    share: vi.fn().mockResolvedValue({ action: 'sharedAction' }),
-  },
 }));
 
 describe('downloadTransactionsExport', () => {
@@ -28,6 +38,7 @@ describe('downloadTransactionsExport', () => {
   });
 
   it('triggers web download successfully when csv is returned', async () => {
+    (Platform as any).OS = 'web';
     vi.mocked(api.exportTransactionsCsv).mockResolvedValueOnce('ID,Date,Amount\n1,2025-01-01,100');
 
     const mockAnchor = {
@@ -70,7 +81,56 @@ describe('downloadTransactionsExport', () => {
     (globalThis as any).window = originalWindow;
   });
 
+  it('shares real file stream on native platform using expo-sharing', async () => {
+    (Platform as any).OS = 'android';
+    vi.mocked(api.exportTransactionsCsv).mockResolvedValueOnce('ID,Date,Amount\n1,2025-01-01,100');
+
+    await downloadTransactionsExport({ filename: 'test-export.csv' });
+
+    expect(FileSystem.writeAsStringAsync).toHaveBeenCalledWith(
+      'file:///documents/test-export.csv',
+      'ID,Date,Amount\n1,2025-01-01,100',
+      { encoding: 'utf8' }
+    );
+    expect(Sharing.shareAsync).toHaveBeenCalledWith(
+      'file:///documents/test-export.csv',
+      expect.objectContaining({
+        mimeType: 'text/csv',
+        dialogTitle: 'test-export.csv',
+      })
+    );
+  });
+
+  it('falls back to StorageAccessFramework if sharing is unavailable on Android', async () => {
+    (Platform as any).OS = 'android';
+    vi.mocked(Sharing.isAvailableAsync).mockResolvedValueOnce(false);
+    vi.mocked(FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync).mockResolvedValueOnce({
+      granted: true,
+      directoryUri: 'content://tree/primary:Download',
+    });
+    vi.mocked(FileSystem.StorageAccessFramework.createFileAsync).mockResolvedValueOnce(
+      'content://tree/primary:Download/test.csv'
+    );
+    vi.mocked(api.exportTransactionsCsv).mockResolvedValueOnce('ID,Date,Amount\n1,2025-01-01,100');
+    const toastSpy = vi.spyOn(useToastStore.getState(), 'showToast');
+
+    await downloadTransactionsExport({ filename: 'test.csv' });
+
+    expect(FileSystem.StorageAccessFramework.createFileAsync).toHaveBeenCalledWith(
+      'content://tree/primary:Download',
+      'test',
+      'text/csv'
+    );
+    expect(toastSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'success',
+        title: 'Export Ready',
+      })
+    );
+  });
+
   it('shows error toast when export fails', async () => {
+    (Platform as any).OS = 'web';
     vi.mocked(api.exportTransactionsCsv).mockRejectedValueOnce(new Error('Network error'));
     const toastSpy = vi.spyOn(useToastStore.getState(), 'showToast');
 
@@ -84,4 +144,3 @@ describe('downloadTransactionsExport', () => {
     );
   });
 });
-

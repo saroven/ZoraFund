@@ -9,6 +9,7 @@ import { wipeDatabase } from '../db/client';
 import { clearAllReceipts } from '../services/receiptStore';
 import { runSessionResetters } from './sessionReset';
 import { extractUser } from '../utils/extractUser';
+import { useCurrencyStore } from './currencyStore';
 
 export type User = components['schemas']['UserResource'] & {
   email_verified_at?: string | null;
@@ -116,6 +117,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isAuthenticated: true,
       isLoading: false,
     });
+    useCurrencyStore.getState().setCurrency(user?.currency);
 
     // 2. Persist to storage
     await storage.setItem(TOKEN_KEY, token);
@@ -127,6 +129,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!currentUser) return;
     const newUser = { ...currentUser, ...updatedFields };
     set({ user: newUser });
+    if (updatedFields.currency !== undefined) {
+      useCurrencyStore.getState().setCurrency(updatedFields.currency);
+    }
     storage.setItem(USER_KEY, JSON.stringify(newUser)).catch(() => {});
   },
 
@@ -163,6 +168,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     await storage.deleteItem(TOKEN_KEY);
     await storage.deleteItem(USER_KEY);
+    useCurrencyStore.getState().setCurrency(null);
 
     // Wipe app-lock state: PIN + biometric flag are stored under
     // device-global keys, otherwise the old account's lock password
@@ -196,6 +202,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       if (token && userJson) {
         const user = JSON.parse(userJson) as User;
+        useCurrencyStore.getState().setCurrency(user?.currency);
         set({
           token,
           user,

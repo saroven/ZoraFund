@@ -1,5 +1,6 @@
-import { Platform, Share } from 'react-native';
+import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { api } from '../api/client';
 import { useToastStore } from '../store/toastStore';
 import { getErrorMessage } from './errorMessage';
@@ -13,7 +14,7 @@ export interface ExportReportOptions {
 
 /**
  * Downloads transactions CSV using authenticated request and handles platform-specific saving/sharing.
- * Works seamlessly across Web (browser download trigger) and Native (FileSystem + Share).
+ * Works seamlessly across Web (browser download trigger) and Native (FileSystem + Expo Sharing file stream).
  */
 export async function downloadTransactionsExport(options: ExportReportOptions = {}): Promise<void> {
   const filename =
@@ -44,16 +45,45 @@ export async function downloadTransactionsExport(options: ExportReportOptions = 
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } else {
-      const fileUri = `${FileSystem.cacheDirectory}${filename}`;
+      const baseDir = FileSystem.documentDirectory || FileSystem.cacheDirectory;
+      const fileUri = `${baseDir}${filename}`;
       await FileSystem.writeAsStringAsync(fileUri, csvContent, {
         encoding: FileSystem.EncodingType.UTF8,
       });
 
-      await Share.share({
-        title: filename,
-        url: fileUri,
-        message: 'ZoraFund Transactions Ledger Export',
-      });
+      const isSharingAvailable = await Sharing.isAvailableAsync().catch(() => false);
+      let exported = true;
+      if (isSharingAvailable) {
+        // Native file stream share (sends real .csv file, not plain text)
+        await Sharing.shareAsync(fileUri, {
+          mimeType: 'text/csv',
+          dialogTitle: filename,
+          UTI: 'public.comma-separated-values-text',
+        });
+      } else if (Platform.OS === 'android' && FileSystem.StorageAccessFramework) {
+        // Fallback for Android if native sharing module is not linked:
+        // Allows user to pick Downloads/Documents folder and saves real .csv file directly
+        const permissions = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
+        if (permissions.granted) {
+          const baseName = filename.replace(/\.csv$/i, '');
+          const createdUri = await FileSystem.StorageAccessFramework.createFileAsync(
+            permissions.directoryUri,
+            baseName,
+            'text/csv'
+          );
+          await FileSystem.writeAsStringAsync(createdUri, csvContent, {
+            encoding: FileSystem.EncodingType.UTF8,
+          });
+        } else {
+          exported = false;
+        }
+      } else {
+        exported = false;
+      }
+
+      if (!exported) {
+        return;
+      }
     }
 
     useToastStore.getState().showToast({
@@ -69,4 +99,3 @@ export async function downloadTransactionsExport(options: ExportReportOptions = 
     });
   }
 }
-

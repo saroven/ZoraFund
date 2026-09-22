@@ -6,6 +6,7 @@ import { ArrowLeft, Download, Calendar } from 'lucide-react-native';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { useTaxValuation } from '../../src/api/hooks/useReports';
+import { useCurrency } from '../../src/hooks/useCurrency';
 import { MoneyText } from '../../src/components/ui/MoneyText';
 import { Card } from '../../src/components/ui/Card';
 import { Skeleton } from '../../src/components/ui/Skeleton';
@@ -19,6 +20,7 @@ export default function TaxValuationReport() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { currency } = useCurrency();
   const [selectedYear, setSelectedYear] = useState<string>('2024-2025');
 
   const { data, isLoading, isError, error, refetch, isRefetching } = useTaxValuation(selectedYear);
@@ -129,54 +131,54 @@ export default function TaxValuationReport() {
             <Card style={styles.summaryShelf}>
               <View style={styles.shelfStat}>
                 <Text style={[styles.shelfLabel, { color: colors.textMuted }]}>Gross Income</Text>
-                <MoneyText value={data?.gross_income ?? 0} variant="sm" tone="income" />
+                <MoneyText value={data?.gross_income ?? 0} currency={currency} variant="sm" tone="income" />
               </View>
 
               <View style={[styles.shelfDivider, { backgroundColor: colors.borderSubtle }]} />
 
               <View style={styles.shelfStat}>
                 <Text style={[styles.shelfLabel, { color: colors.textMuted }]}>Annual Expenses</Text>
-                <MoneyText value={data?.total_expenses ?? 0} variant="sm" tone="expense" />
+                <MoneyText value={data?.total_expenses ?? 0} currency={currency} variant="sm" tone="expense" />
               </View>
 
               <View style={[styles.shelfDivider, { backgroundColor: colors.borderSubtle }]} />
 
               <View style={styles.shelfStat}>
                 <Text style={[styles.shelfLabel, { color: colors.textMuted }]}>Net Inflow</Text>
-                <MoneyText value={data?.net_savings ?? 0} variant="sm" tone="neutral" />
+                <MoneyText value={data?.net_savings ?? 0} currency={currency} variant="sm" tone="neutral" />
               </View>
             </Card>
 
             {/* Net Wealth Position */}
             <View style={[styles.wealthCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
-              <Text style={[styles.wealthLabel, { color: colors.textMuted }]}>TOTAL NET WEALTH AT PERIOD CLOSE</Text>
-              <MoneyText value={data?.net_wealth ?? 0} variant="hero" tone="neutral" />
+              <Text style={[styles.wealthLabel, { color: colors.textMuted }]}>Total Net Wealth at Period Close</Text>
+              <MoneyText value={data?.net_wealth ?? 0} currency={currency} variant="hero" tone="neutral" />
 
               <View style={styles.wealthBreakdownRow}>
                 <View style={styles.wealthBreakdownItem}>
                   <Text style={[styles.wealthSubLabel, { color: colors.textSecondary }]}>Assets: </Text>
-                  <MoneyText value={data?.total_assets ?? 0} currency="BDT" variant="sm" tone="neutral" />
+                  <MoneyText value={data?.total_assets ?? 0} currency={currency} variant="sm" tone="neutral" />
                 </View>
                 <View style={styles.wealthBreakdownItem}>
                   <Text style={[styles.wealthSubLabel, { color: colors.textSecondary }]}>Liabilities: </Text>
-                  <MoneyText value={data?.total_liabilities ?? 0} currency="BDT" variant="sm" tone="neutral" />
+                  <MoneyText value={data?.total_liabilities ?? 0} currency={currency} variant="sm" tone="neutral" />
                 </View>
               </View>
             </View>
 
             {/* Bank Balances Schedule */}
-            <Text style={[styles.sectionHeading, { color: colors.textMuted }]}>SCHEDULE: BANK DEPOSITS & WALLETS</Text>
+            <Text style={[styles.sectionHeading, { color: colors.textMuted }]}>Schedule: Bank Deposits & Wallets</Text>
             <Card style={styles.scheduleCard}>
               {(data?.liquid_accounts ?? []).map((acc) => (
                 <View key={acc.id} style={[styles.scheduleRow, { borderBottomColor: colors.borderSubtle }]}>
                   <Text style={[styles.scheduleName, { color: colors.textPrimary }]} numberOfLines={1}>{acc.name}</Text>
-                  <MoneyText value={acc.balance} variant="sm" tone="neutral" style={{ flexShrink: 0 }} />
+                  <MoneyText value={acc.balance} currency={acc.currency || currency} variant="sm" tone="neutral" style={{ flexShrink: 0 }} />
                 </View>
               ))}
             </Card>
 
             {/* Liabilities Schedule */}
-            <Text style={[styles.sectionHeading, { color: colors.textMuted }]}>SCHEDULE: OUTSTANDING LIABILITIES</Text>
+            <Text style={[styles.sectionHeading, { color: colors.textMuted }]}>Schedule: Outstanding Liabilities</Text>
             <Card style={styles.scheduleCard}>
               {(data?.liabilities ?? []).length === 0 ? (
                 <Text style={[styles.emptySchedule, { color: colors.textMuted }]}>
@@ -186,7 +188,7 @@ export default function TaxValuationReport() {
                 (data?.liabilities ?? []).map((l) => (
                 <View key={l.id} style={[styles.scheduleRow, { borderBottomColor: colors.borderSubtle }]}>
                   <Text style={[styles.scheduleName, { color: colors.textPrimary }]} numberOfLines={1}>{l.name}</Text>
-                  <MoneyText value={l.current_balance} variant="sm" tone="expense" style={{ flexShrink: 0 }} />
+                  <MoneyText value={l.current_balance} currency={l.currency || currency} variant="sm" tone="expense" style={{ flexShrink: 0 }} />
                 </View>
                 ))
               )}

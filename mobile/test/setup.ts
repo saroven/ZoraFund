@@ -36,3 +36,16 @@ vi.mock('expo-router', () => ({
   Tabs: { Screen: 'Screen' },
 }));
 
+vi.mock('expo-image-picker', () => ({
+  requestMediaLibraryPermissionsAsync: () => Promise.resolve({ granted: false }),
+  requestCameraPermissionsAsync: () => Promise.resolve({ granted: false }),
+  launchImageLibraryAsync: () => Promise.resolve({ canceled: true, assets: [] }),
+  launchCameraAsync: () => Promise.resolve({ canceled: true, assets: [] }),
+  MediaTypeOptions: { Images: 'Images' },
+}));
+
+vi.mock('expo-sharing', () => ({
+  isAvailableAsync: () => Promise.resolve(true),
+  shareAsync: () => Promise.resolve(),
+}));
+

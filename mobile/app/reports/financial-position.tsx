@@ -5,6 +5,7 @@ import { ArrowLeft, Download, ShieldCheck, Scale } from 'lucide-react-native';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
 import { useFinancialPosition } from '../../src/api/hooks/useReports';
+import { useCurrency } from '../../src/hooks/useCurrency';
 import { MoneyText } from '../../src/components/ui/MoneyText';
 import { Card } from '../../src/components/ui/Card';
 import { Skeleton } from '../../src/components/ui/Skeleton';
@@ -16,6 +17,7 @@ export default function FinancialPositionReport() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { currency } = useCurrency();
   const { data, isLoading, isError, error, refetch, isRefetching } = useFinancialPosition();
 
   const handleExportCsv = () => {
@@ -84,15 +86,16 @@ export default function FinancialPositionReport() {
             {/* Net Position Hero */}
             <View style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
               <View style={styles.heroTopRow}>
-                <Text style={[styles.heroLabel, { color: colors.textMuted }]}>EQUITY / NET POSITION</Text>
+                <Text style={[styles.heroLabel, { color: colors.textMuted }]}>Net Worth & Equity Position</Text>
                 <View style={styles.heroBadge}>
                   <ShieldCheck size={12} color={colors.primary} />
-                  <Text style={[styles.heroBadgeText, { color: colors.primary }]}>VERIFIED</Text>
+                  <Text style={[styles.heroBadgeText, { color: colors.primary }]}>Verified</Text>
                 </View>
               </View>
 
               <MoneyText
                 value={data?.net_worth ?? 0}
+                currency={currency}
                 variant="hero"
                 tone="neutral"
                 style={styles.heroAmount}
@@ -103,20 +106,20 @@ export default function FinancialPositionReport() {
               <View style={styles.heroStatsRow}>
                 <View style={styles.heroStatCol}>
                   <Text style={[styles.heroStatLabel, { color: colors.textMuted }]}>Total Assets</Text>
-                  <MoneyText value={data?.total_assets ?? 0} variant="md" tone="income" />
+                  <MoneyText value={data?.total_assets ?? 0} currency={currency} variant="md" tone="income" />
                 </View>
 
                 <View style={[styles.verticalDivider, { backgroundColor: colors.borderSubtle }]} />
 
                 <View style={styles.heroStatCol}>
                   <Text style={[styles.heroStatLabel, { color: colors.textMuted }]}>Total Liabilities</Text>
-                  <MoneyText value={data?.total_liabilities ?? 0} variant="md" tone="expense" />
+                  <MoneyText value={data?.total_liabilities ?? 0} currency={currency} variant="md" tone="expense" />
                 </View>
               </View>
             </View>
 
             {/* Assets Section */}
-            <Text style={[styles.sectionHeading, { color: colors.textMuted }]}>ASSETS BREAKDOWN</Text>
+            <Text style={[styles.sectionHeading, { color: colors.textMuted }]}>Assets Breakdown</Text>
 
             {/* Liquid Assets Shelf */}
             <Card style={styles.groupCard}>
@@ -124,6 +127,7 @@ export default function FinancialPositionReport() {
                 <Text style={[styles.groupTitle, { color: colors.textPrimary }]} numberOfLines={1}>Liquid & Cash Assets</Text>
                 <MoneyText
                   value={data?.asset_breakdown?.liquid?.total ?? 0}
+                  currency={currency}
                   variant="md"
                   tone="income"
                   style={{ flexShrink: 0 }}
@@ -136,7 +140,7 @@ export default function FinancialPositionReport() {
                     <Text style={[styles.itemName, { color: colors.textPrimary }]}>{acc.name}</Text>
                     <Text style={[styles.itemType, { color: colors.textMuted }]}>{acc.type.toUpperCase()}</Text>
                   </View>
-                  <MoneyText value={acc.balance} variant="sm" tone="neutral" style={{ flexShrink: 0 }} />
+                  <MoneyText value={acc.balance} currency={acc.currency || currency} variant="sm" tone="neutral" style={{ flexShrink: 0 }} />
                 </View>
               ))}
             </Card>
@@ -148,6 +152,7 @@ export default function FinancialPositionReport() {
                 <Text style={[styles.groupTitle, { color: colors.textPrimary }]} numberOfLines={1}>Savings, DPS & Investments</Text>
                 <MoneyText
                   value={data?.asset_breakdown?.savings_investments?.total ?? 0}
+                  currency={currency}
                   variant="md"
                   tone="income"
                   style={{ flexShrink: 0 }}
@@ -160,20 +165,21 @@ export default function FinancialPositionReport() {
                       <Text style={[styles.itemName, { color: colors.textPrimary }]}>{acc.name}</Text>
                       <Text style={[styles.itemType, { color: colors.textMuted }]}>{acc.type.toUpperCase()}</Text>
                     </View>
-                    <MoneyText value={acc.balance} variant="sm" tone="neutral" style={{ flexShrink: 0 }} />
+                    <MoneyText value={acc.balance} currency={acc.currency || currency} variant="sm" tone="neutral" style={{ flexShrink: 0 }} />
                   </View>
                 ))}
               </Card>
             )}
 
             {/* Liabilities Section */}
-            <Text style={[styles.sectionHeading, { color: colors.textMuted }]}>LIABILITIES & DEBTS</Text>
+            <Text style={[styles.sectionHeading, { color: colors.textMuted }]}>Liabilities & Debts</Text>
 
             <Card style={styles.groupCard}>
               <View style={styles.groupHeaderRow}>
                 <Text style={[styles.groupTitle, { color: colors.textPrimary }]} numberOfLines={1}>Outstanding Obligations</Text>
                 <MoneyText
                   value={data?.total_liabilities ?? 0}
+                  currency={currency}
                   variant="md"
                   tone="expense"
                   style={{ flexShrink: 0 }}
@@ -193,7 +199,7 @@ export default function FinancialPositionReport() {
                         {debt.lender_name} • {debt.interest_rate ?? 0}% APR
                       </Text>
                     </View>
-                    <MoneyText value={debt.current_balance} variant="sm" tone="expense" style={{ flexShrink: 0 }} />
+                    <MoneyText value={debt.current_balance} currency={debt.currency || currency} variant="sm" tone="expense" style={{ flexShrink: 0 }} />
                   </View>
                 ))
               )}

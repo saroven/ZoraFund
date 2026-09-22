@@ -3,6 +3,7 @@ import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { formatCurrency, parseCurrencyString, getCurrencySymbol } from '../../utils/currency';
 import { useSecurityStore } from '../../store/securityStore';
+import { useCurrencyStore } from '../../store/currencyStore';
 
 export type MoneyTone = 'auto' | 'income' | 'expense' | 'transfer' | 'neutral' | 'muted';
 export type MoneyVariant = 'hero' | 'xl' | 'lg' | 'md' | 'sm' | 'tiny';
@@ -32,7 +33,7 @@ export interface MoneyTextProps {
  */
 export function MoneyText({
   value,
-  currency = 'BDT',
+  currency,
   variant = 'md',
   tone = 'neutral',
   showSign = false,
@@ -40,18 +41,21 @@ export function MoneyText({
   sensitive = true,
   fallback = '—',
   style,
-  numberOfLines = 0,
+  numberOfLines,
 }: MoneyTextProps) {
   const { colors } = useTheme();
+  const storeCurrency = useCurrencyStore((state) => state.currency);
+  const activeCurrency = currency || storeCurrency || 'BDT';
   const isGlobalMasked = useSecurityStore((state) => state.isMasked);
   const shouldMask = privacy || (sensitive && isGlobalMasked);
+  const resolvedLines = numberOfLines && numberOfLines > 0 ? numberOfLines : undefined;
 
   // Validate financial value safely
   if (value === null || value === undefined || value === '') {
     return (
       <Text
         style={[styles.tabular, getVariantStyle(variant), { color: colors.textMuted }, style]}
-        numberOfLines={numberOfLines}
+        numberOfLines={resolvedLines}
         accessibilityRole="text"
       >
         {fallback}
@@ -77,11 +81,11 @@ export function MoneyText({
   }
 
   if (shouldMask) {
-    const symbol = getCurrencySymbol(currency);
+    const symbol = getCurrencySymbol(activeCurrency);
     return (
       <Text
         style={[styles.tabular, getVariantStyle(variant), { color: colors.textPrimary }, style]}
-        numberOfLines={numberOfLines}
+        numberOfLines={resolvedLines}
         accessibilityRole="text"
         accessibilityLabel="Balance hidden"
       >
@@ -127,7 +131,7 @@ export function MoneyText({
   }
 
   // Format magnitude so formatCurrency never produces its own minus sign that could double with signPrefix
-  const formattedMagnitude = formatCurrency(magnitude, currency);
+  const formattedMagnitude = formatCurrency(magnitude, activeCurrency);
   const displayText = signPrefix ? `${signPrefix}${formattedMagnitude}` : formattedMagnitude;
 
   return (
@@ -138,7 +142,7 @@ export function MoneyText({
         { color: resolvedColor },
         style,
       ]}
-      numberOfLines={numberOfLines}
+      numberOfLines={resolvedLines}
       accessibilityRole="text"
       accessibilityLabel={displayText}
     >

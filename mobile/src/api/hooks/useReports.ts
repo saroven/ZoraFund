@@ -26,7 +26,7 @@ export interface FinancialPositionData {
       active_count: number;
       monthly_payment_total: number;
     };
-    debts: Array<{ id: string; name: string; current_balance: number; interest_rate: number; lender_name: string }>;
+    debts: Array<{ id: string; name: string; current_balance: number; interest_rate: number; lender_name: string; currency?: string }>;
   };
   monthly_totals: {
     income: number;
@@ -45,8 +45,8 @@ export interface TaxValuationData {
   total_assets: number;
   total_liabilities: number;
   net_wealth: number;
-  liquid_accounts: Array<{ id: string; name: string; type: string; balance: number }>;
-  liabilities: Array<{ id: string; name: string; current_balance: number; lender_name: string }>;
+  liquid_accounts: Array<{ id: string; name: string; type: string; balance: number; currency?: string }>;
+  liabilities: Array<{ id: string; name: string; current_balance: number; lender_name: string; currency?: string }>;
 }
 
 export function useFinancialPosition() {
