@@ -52,6 +52,10 @@ try {
     if ($action === 'diag') {
         echo "PHP Version: ".PHP_VERSION."\n";
         echo "Loaded Extensions: ".implode(', ', get_loaded_extensions())."\n";
+        echo "APP_ENV: ".env('APP_ENV')."\n";
+        echo "APP_KEY set: ".(empty(config('app.key')) ? 'NO (MISSING!)' : 'YES ('.substr(config('app.key'), 0, 10).'...)')."\n";
+        echo "Vite manifest exists: ".(file_exists($base.'/public/build/manifest.json') ? 'YES' : 'NO (MISSING!)')."\n";
+        echo "Storage writable: ".(is_writable($base.'/storage') ? 'YES' : 'NO')."\n";
         try {
             echo "DB Connection: ".\Illuminate\Support\Facades\DB::connection()->getDatabaseName()."\n";
         } catch (\Throwable $e) {
@@ -63,7 +67,13 @@ try {
             $req = \Illuminate\Http\Request::create('/', 'GET');
             $res = $app->handle($req);
             echo "Status Code: ".$res->getStatusCode()."\n";
-            echo "Response:\n".substr($res->getContent(), 0, 1000)."\n";
+            if (isset($res->exception) && $res->exception) {
+                echo "CAUGHT EXCEPTION: ".get_class($res->exception).': '.$res->exception->getMessage()."\n";
+                echo "File: ".$res->exception->getFile().':'.$res->exception->getLine()."\n";
+                echo "Trace:\n".$res->exception->getTraceAsString()."\n";
+            } else {
+                echo "Response:\n".substr($res->getContent(), 0, 1000)."\n";
+            }
         } catch (\Throwable $e) {
             echo "EXCEPTION OCCURRED:\n";
             echo get_class($e).': '.$e->getMessage()."\n";
