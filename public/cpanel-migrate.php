@@ -49,6 +49,31 @@ $kernel = $app->make(Kernel::class);
 $kernel->bootstrap();
 
 try {
+    if ($action === 'diag') {
+        echo "PHP Version: ".PHP_VERSION."\n";
+        echo "Loaded Extensions: ".implode(', ', get_loaded_extensions())."\n";
+        try {
+            echo "DB Connection: ".\Illuminate\Support\Facades\DB::connection()->getDatabaseName()."\n";
+        } catch (\Throwable $e) {
+            echo "DB Error: ".$e->getMessage()."\n";
+        }
+
+        try {
+            echo "Testing GET / ...\n";
+            $req = \Illuminate\Http\Request::create('/', 'GET');
+            $res = $app->handle($req);
+            echo "Status Code: ".$res->getStatusCode()."\n";
+            echo "Response:\n".substr($res->getContent(), 0, 1000)."\n";
+        } catch (\Throwable $e) {
+            echo "EXCEPTION OCCURRED:\n";
+            echo get_class($e).': '.$e->getMessage()."\n";
+            echo 'At '.$e->getFile().':'.$e->getLine()."\n\n";
+            echo "Stack trace:\n".$e->getTraceAsString()."\n";
+        }
+
+        return;
+    }
+
     if ($action === 'clear') {
         foreach (['optimize:clear', 'view:clear', 'config:clear', 'route:clear'] as $cmd) {
             try {
