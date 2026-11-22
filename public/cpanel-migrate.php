@@ -37,16 +37,16 @@ require $base.'/vendor/autoload.php';
 /** @var Application $app */
 $app = require_once $base.'/bootstrap/app.php';
 
-// Boot console kernel so facades + Artisan work (fixes "facade root has not been set")
-$kernel = $app->make(Kernel::class);
-$kernel->bootstrap();
-
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
 
 header('Content-Type: text/plain; charset=utf-8');
+
+// Boot console kernel so facades + Artisan work (fixes "facade root has not been set")
+$kernel = $app->make(Kernel::class);
+$kernel->bootstrap();
 
 try {
     if ($action === 'clear') {
