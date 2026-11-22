@@ -53,7 +53,19 @@ try {
         echo "PHP Version: ".PHP_VERSION."\n";
         echo "Loaded Extensions: ".implode(', ', get_loaded_extensions())."\n";
         echo "APP_ENV: ".env('APP_ENV')."\n";
-        echo "APP_KEY set: ".(empty(config('app.key')) ? 'NO (MISSING!)' : 'YES ('.substr(config('app.key'), 0, 10).'...)')."\n";
+        $rawKey = (string) config('app.key');
+        if (empty($rawKey)) {
+            echo "APP_KEY: MISSING!\n";
+        } elseif (! str_starts_with($rawKey, 'base64:')) {
+            echo "APP_KEY: INVALID! Missing 'base64:' prefix. Current value starts with: ".substr($rawKey, 0, 10)."...\n";
+        } else {
+            $decoded = base64_decode(substr($rawKey, 7), true);
+            if ($decoded === false || strlen($decoded) !== 32) {
+                echo "APP_KEY: INVALID LENGTH! Expected 32 decoded bytes, got ".(is_string($decoded) ? strlen($decoded) : 'invalid base64')."\n";
+            } else {
+                echo "APP_KEY: VALID (32 bytes AES-256)\n";
+            }
+        }
         echo "Vite manifest exists: ".(file_exists($base.'/public/build/manifest.json') ? 'YES' : 'NO (MISSING!)')."\n";
         echo "Storage writable: ".(is_writable($base.'/storage') ? 'YES' : 'NO')."\n";
         try {
