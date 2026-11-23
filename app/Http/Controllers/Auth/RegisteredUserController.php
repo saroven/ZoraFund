@@ -38,10 +38,13 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
+        $requiresOtp = config('auth.otp_verification_required', true);
+
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'email_verified_at' => $requiresOtp ? null : now(),
         ]);
 
         $subscriptionService->assignDefaultPlan($user);
@@ -49,6 +52,10 @@ class RegisteredUserController extends Controller
         event(new Registered($user));
 
         Auth::login($user);
+
+        if (! $requiresOtp) {
+            return redirect()->intended(route('dashboard', absolute: false));
+        }
 
         return redirect(route('verification.notice', absolute: false));
     }

@@ -13,13 +13,16 @@ class UserResource extends BaseApiResource
     public function toArray(Request $request): array
     {
         $plan = method_exists($this->resource, 'currentPlan') ? $this->resource->currentPlan() : null;
+        $isVerified = $this->hasVerifiedEmail();
 
         return [
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
-            'email_verified_at' => $this->email_verified_at?->toIso8601String(),
-            'is_email_verified' => ! is_null($this->email_verified_at),
+            'email_verified_at' => $isVerified
+                ? ($this->email_verified_at?->toIso8601String() ?? now()->toIso8601String())
+                : null,
+            'is_email_verified' => $isVerified,
             'currency' => $this->currency ?? 'BDT',
             'timezone' => $this->timezone ?? 'Asia/Dhaka',
             'locale' => $this->locale ?? 'en',

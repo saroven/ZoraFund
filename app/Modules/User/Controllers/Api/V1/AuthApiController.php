@@ -238,6 +238,10 @@ class AuthApiController extends BaseApiController
      */
     public function resendVerificationEmail(Request $request): JsonResponse
     {
+        if (! config('auth.otp_verification_required', true)) {
+            return $this->respondSuccess(null, 'OTP verification is not required.');
+        }
+
         if ($request->user()->hasVerifiedEmail()) {
             return $this->respondSuccess(null, 'Email is already verified.');
         }

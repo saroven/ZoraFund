@@ -164,7 +164,7 @@ function RootNavigation() {
     if (!appReady || isLoading) return;
 
     const inAuthGroup = rootSegment === '(auth)';
-    const isVerified = Boolean(user?.email_verified_at);
+    const isVerified = Boolean(user?.email_verified_at || user?.is_email_verified);
 
     if (!isAuthenticated && !inAuthGroup) {
       router.replace('/(auth)/login');
@@ -178,7 +178,7 @@ function RootNavigation() {
     } else if (isAuthenticated && isVerified && inAuthGroup) {
       router.replace('/(tabs)');
     }
-  }, [isAuthenticated, user?.email_verified_at, isLoading, appReady, rootSegment, segKey, router]);
+  }, [isAuthenticated, user?.email_verified_at, user?.is_email_verified, isLoading, appReady, rootSegment, segKey, router]);
 
   const { colors, isDark } = useTheme();
 

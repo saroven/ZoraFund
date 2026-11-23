@@ -109,4 +109,82 @@ class ApiEmailVerificationTest extends TestCase
 
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
     }
+
+    public function test_when_otp_verification_disabled_unverified_user_can_access_protected_api_routes(): void
+    {
+        config(['auth.otp_verification_required' => false]);
+
+        $user = User::factory()->unverified()->create();
+        Sanctum::actingAs($user);
+
+        $response = $this->getJson('/api/v1/accounts');
+
+        $response->assertStatus(200)
+            ->assertJson(['success' => true]);
+    }
+
+    public function test_when_otp_verification_disabled_registration_auto_verifies_user(): void
+    {
+        config(['auth.otp_verification_required' => false]);
+
+        $response = $this->postJson('/api/v1/auth/register', [
+            'name' => 'Auto Verified User',
+            'email' => 'autoverified@example.com',
+            'password' => 'Password123!',
+            'currency' => 'USD',
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'user' => [
+                        'email' => 'autoverified@example.com',
+                        'is_email_verified' => true,
+                    ],
+                ],
+            ]);
+
+        $user = User::where('email', 'autoverified@example.com')->firstOrFail();
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertTrue($user->hasVerifiedEmail());
+    }
+
+    public function test_when_otp_verification_disabled_resend_email_returns_not_required(): void
+    {
+        config(['auth.otp_verification_required' => false]);
+
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $response = $this->postJson('/api/v1/auth/email/resend');
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'message' => 'OTP verification is not required.',
+            ]);
+    }
+
+    public function test_when_otp_verification_disabled_verify_endpoint_returns_success(): void
+    {
+        config(['auth.otp_verification_required' => false]);
+
+        $user = User::factory()->unverified()->create();
+        Sanctum::actingAs($user);
+
+        $response = $this->postJson('/api/v1/auth/email/verify', [
+            'code' => '123456',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+                'data' => [
+                    'is_email_verified' => true,
+                ],
+            ]);
+
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+    }
 }

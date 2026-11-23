@@ -21,6 +21,8 @@ class AuthService
      */
     public function register(array $data, ?string $deviceName = 'Android Device'): array
     {
+        $requiresOtp = config('auth.otp_verification_required', true);
+
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
@@ -28,16 +30,17 @@ class AuthService
             'currency' => $data['currency'] ?? 'BDT',
             'timezone' => $data['timezone'] ?? 'Asia/Dhaka',
             'locale' => $data['locale'] ?? 'en',
+            'email_verified_at' => $requiresOtp ? null : now(),
         ]);
 
         $token = $user->createToken($deviceName ?? 'Android Device')->plainTextToken;
 
-        $otp = $this->sendEmailVerificationOtp($user);
+        $otp = $requiresOtp ? $this->sendEmailVerificationOtp($user) : null;
 
         return [
             'user' => $user,
             'token' => $token,
-            'dev_otp' => app()->environment('local', 'testing') ? $otp : null,
+            'dev_otp' => ($requiresOtp && app()->environment('local', 'testing')) ? $otp : null,
         ];
     }
 
@@ -321,8 +324,12 @@ class AuthService
     /**
      * Generate and dispatch a 6-digit email verification OTP for mobile clients.
      */
-    public function sendEmailVerificationOtp(User $user): string
+    public function sendEmailVerificationOtp(User $user): ?string
     {
+        if (! config('auth.otp_verification_required', true)) {
+            return null;
+        }
+
         $code = (string) random_int(100000, 999999);
 
         DB::table('email_verification_tokens')->updateOrInsert(
@@ -343,8 +350,16 @@ class AuthService
      */
     public function verifyEmailWithOtp(User $user, string $code): User
     {
-        if ($user->hasVerifiedEmail()) {
+        if ($user->hasVerifiedEmail() && ! is_null($user->email_verified_at)) {
             return $user;
+        }
+
+        if (! config('auth.otp_verification_required', true)) {
+            if (! $user->email_verified_at) {
+                $user->markEmailAsVerified();
+            }
+
+            return $user->fresh();
         }
 
         $email = $user->getEmailForVerification();

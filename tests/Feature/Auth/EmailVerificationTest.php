@@ -71,4 +71,32 @@ class EmailVerificationTest extends TestCase
         $this->assertTrue($verifiedUser->hasVerifiedEmail());
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
     }
+
+    public function test_when_otp_verification_disabled_web_registration_auto_verifies_and_redirects_to_dashboard(): void
+    {
+        config(['auth.otp_verification_required' => false]);
+
+        $response = $this->post('/register', [
+            'name' => 'Web Auto Verified',
+            'email' => 'webauto@example.com',
+            'password' => 'Password123!',
+            'password_confirmation' => 'Password123!',
+        ]);
+
+        $user = User::where('email', 'webauto@example.com')->firstOrFail();
+        $this->assertNotNull($user->email_verified_at);
+        $this->assertTrue($user->hasVerifiedEmail());
+        $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
+    public function test_when_otp_verification_disabled_prompt_redirects_to_dashboard(): void
+    {
+        config(['auth.otp_verification_required' => false]);
+
+        $user = User::factory()->unverified()->create();
+
+        $response = $this->actingAs($user)->get('/verify-email');
+
+        $response->assertRedirect(route('dashboard', absolute: false));
+    }
 }

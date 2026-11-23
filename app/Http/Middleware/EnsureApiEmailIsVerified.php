@@ -14,6 +14,10 @@ class EnsureApiEmailIsVerified
      */
     public function handle(Request $request, Closure $next, ?string $redirectToRoute = null): Response
     {
+        if (! config('auth.otp_verification_required', true)) {
+            return $next($request);
+        }
+
         $user = $request->user();
 
         if (! $user || ($user instanceof MustVerifyEmail && ! $user->hasVerifiedEmail())) {

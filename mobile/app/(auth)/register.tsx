@@ -93,12 +93,17 @@ export default function RegisterScreen() {
     registerMutation.mutate(
       payload,
       {
-        onSuccess: () => {
+        onSuccess: (res: any) => {
           setGeneralError(null);
-          router.replace({
-            pathname: '/(auth)/verify-email',
-            params: { email: email.trim() },
-          });
+          const isVerified = Boolean(res?.data?.user?.email_verified_at || res?.data?.user?.is_email_verified);
+          if (isVerified) {
+            router.replace('/(tabs)');
+          } else {
+            router.replace({
+              pathname: '/(auth)/verify-email',
+              params: { email: email.trim() },
+            });
+          }
         },
         onError: (error: unknown) => {
           const fieldErrors = getFieldErrors(error);

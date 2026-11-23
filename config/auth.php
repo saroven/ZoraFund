@@ -22,6 +22,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | OTP / Email Verification Requirement
+    |--------------------------------------------------------------------------
+    |
+    | When enabled (default: true), newly registered users must verify their
+    | email address via a 6-digit OTP code before accessing protected
+    | resources. Setting this to false via OTP_VERIFICATION_REQUIRED (or
+    | REQUIRE_OTP_VERIFICATION) in .env turns off OTP verification,
+    | automatically marking new users as verified and bypassing checks.
+    |
+    */
+
+    'otp_verification_required' => (bool) env('OTP_VERIFICATION_REQUIRED', env('REQUIRE_OTP_VERIFICATION', true)),
+
+    /*
+    |--------------------------------------------------------------------------
     | Authentication Guards
     |--------------------------------------------------------------------------
     |

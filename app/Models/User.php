@@ -50,10 +50,26 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Determine if the user has verified their email address.
+     */
+    public function hasVerifiedEmail(): bool
+    {
+        if (! config('auth.otp_verification_required', true)) {
+            return true;
+        }
+
+        return ! is_null($this->email_verified_at);
+    }
+
+    /**
      * Send the email verification notification containing 6-digit OTP code.
      */
     public function sendEmailVerificationNotification(): void
     {
+        if (! config('auth.otp_verification_required', true)) {
+            return;
+        }
+
         $code = (string) random_int(100000, 999999);
 
         if (Schema::hasTable('email_verification_tokens')) {

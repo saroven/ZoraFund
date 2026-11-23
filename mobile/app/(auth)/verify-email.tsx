@@ -31,10 +31,10 @@ export default function VerifyEmailScreen() {
 
   // Check if user is already verified
   useEffect(() => {
-    if (storeUser?.email_verified_at) {
+    if (storeUser?.email_verified_at || storeUser?.is_email_verified) {
       router.replace('/(tabs)');
     }
-  }, [storeUser?.email_verified_at]);
+  }, [storeUser?.email_verified_at, storeUser?.is_email_verified]);
 
   // Cooldown countdown timer effect
   useEffect(() => {
@@ -100,7 +100,7 @@ export default function VerifyEmailScreen() {
     try {
       await refreshProfile();
       const currentUser = useAuthStore.getState().user;
-      if (currentUser?.email_verified_at) {
+      if (currentUser?.email_verified_at || currentUser?.is_email_verified) {
         setSuccessMessage('Email is verified. Redirecting...');
         setTimeout(() => router.replace('/(tabs)'), 500);
       } else {
