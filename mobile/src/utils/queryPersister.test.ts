@@ -68,23 +68,23 @@ describe('queryPersister', () => {
 
   it('persists a whitelisted query and restores it into a fresh client', async () => {
     const client = newClient();
-    const data = { accounts: [{ id: 'a1', balance: 500 }] };
-    await persistAndTeardown(client, ['accounts'], data);
+    const data = { score: 85 };
+    await persistAndTeardown(client, ['health-score'], data);
 
     expect(mocks.storage.size).toBe(1);
     const [raw] = Array.from(mocks.storage.values());
     const entry = JSON.parse(raw);
     expect(entry.encryptedData).toBe(JSON.stringify(data));
-    expect(entry.queryKey).toEqual(['accounts']);
+    expect(entry.queryKey).toEqual(['health-score']);
 
     const fresh = newClient();
     await restoreQueryCache(fresh);
-    expect(fresh.getQueryData(['accounts'])).toEqual(data);
+    expect(fresh.getQueryData(['health-score'])).toEqual(data);
   });
 
   it('restores the original fetch time, not the restore time, so staleTime still triggers a refetch', async () => {
     const client = newClient();
-    await persistAndTeardown(client, ['transactions', undefined], { pages: [] });
+    await persistAndTeardown(client, ['health-diagnostics', undefined], { diagnostics: [] });
     const [raw] = Array.from(mocks.storage.values());
     const persistedAt = JSON.parse(raw).timestamp;
 
@@ -93,7 +93,7 @@ describe('queryPersister', () => {
     const fresh = newClient();
     await restoreQueryCache(fresh);
 
-    expect(fresh.getQueryState(['transactions', undefined])?.dataUpdatedAt).toBe(persistedAt);
+    expect(fresh.getQueryState(['health-diagnostics', undefined])?.dataUpdatedAt).toBe(persistedAt);
   });
 
   it('does not persist a query key outside the whitelist', async () => {
@@ -104,32 +104,32 @@ describe('queryPersister', () => {
 
   it('evicts an entry that fails to decrypt (corruption, tampering, or wrong key)', async () => {
     const client = newClient();
-    await persistAndTeardown(client, ['budgets'], { budgets: [] });
+    await persistAndTeardown(client, ['notification-rules'], { rules: [] });
     expect(mocks.storage.size).toBe(1);
 
     mocks.decryptOverride = async () => null;
     const fresh = newClient();
     await restoreQueryCache(fresh);
 
-    expect(fresh.getQueryData(['budgets'])).toBeUndefined();
+    expect(fresh.getQueryData(['notification-rules'])).toBeUndefined();
     expect(mocks.storage.size).toBe(0);
   });
 
   it('does not restore an entry scoped to a different owner', async () => {
     setQueryCacheOwner('user-a');
     const client = newClient();
-    await persistAndTeardown(client, ['debts'], { debts: [] });
+    await persistAndTeardown(client, ['health-score'], { score: 90 });
 
     setQueryCacheOwner('user-b');
     const fresh = newClient();
     await restoreQueryCache(fresh);
 
-    expect(fresh.getQueryData(['debts'])).toBeUndefined();
+    expect(fresh.getQueryData(['health-score'])).toBeUndefined();
   });
 
   it('clearQueryCache removes every persisted entry', async () => {
     const client = newClient();
-    await persistAndTeardown(client, ['goals'], { goals: [] });
+    await persistAndTeardown(client, ['health-score'], { score: 80 });
     expect(mocks.storage.size).toBe(1);
 
     await clearQueryCache();

@@ -38,3 +38,4 @@ mobile/web-build/
 *.p12
 *.keystore
 *.mobileprovision
+*.apk

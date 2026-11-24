@@ -93,9 +93,10 @@ export default function RegisterScreen() {
     registerMutation.mutate(
       payload,
       {
-        onSuccess: (res: any) => {
+        onSuccess: (res) => {
           setGeneralError(null);
-          const isVerified = Boolean(res?.data?.user?.email_verified_at || res?.data?.user?.is_email_verified);
+          const user = res?.data?.user as { email_verified_at?: string | null; is_email_verified?: boolean } | undefined;
+          const isVerified = Boolean(user?.email_verified_at || user?.is_email_verified);
           if (isVerified) {
             router.replace('/(tabs)');
           } else {
