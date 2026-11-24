@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "prebuild:android": "expo prebuild -p android --no-install",
+    "build:apk": "cd android && ./gradlew assembleRelease --no-daemon",
+    "build:apk:debug": "cd android && ./gradlew assembleDebug --no-daemon"
   },
   "dependencies": {
     "@expo/metro-runtime": "~4.0.1",
