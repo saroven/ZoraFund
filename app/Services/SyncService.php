@@ -21,6 +21,7 @@ use App\Modules\Transaction\Resources\V1\CategoryResource;
 use App\Modules\Transaction\Resources\V1\TransactionResource;
 use App\Modules\Transaction\Services\TransactionService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -188,11 +189,13 @@ class SyncService
                     return $this->result($clientId, 'validation_error', ['error' => "Unknown entity: {$entity}"]);
                 }
 
+                $payload = $this->sanitizePayload($payload);
+
                 if ($action === 'create') {
                     return $this->applyCreate($user, $modelClass, $entity, $clientId, $entityId, $payload);
                 }
 
-                $record = $modelClass::withTrashed()
+                $record = $this->newQueryFor($modelClass)
                     ->where('user_id', $user->id)
                     ->find($entityId);
 
@@ -246,12 +249,16 @@ class SyncService
 
     private function applyCreate(User $user, string $modelClass, string $entity, ?string $clientId, ?string $entityId, array $payload): array
     {
-        $existing = $modelClass::withTrashed()->find($entityId);
+        $existing = $this->newQueryFor($modelClass)->find($entityId);
         if ($existing !== null) {
             return $this->result($clientId, 'success', [
                 'entity_snapshot' => $this->snapshot($entity, $existing),
                 'idempotent' => true,
             ]);
+        }
+
+        if ($entity === 'transaction' && array_key_exists('tags', $payload)) {
+            $payload['tags'] = TransactionService::normalizeTags($payload['tags']);
         }
 
         $record = new $modelClass;
@@ -267,6 +274,24 @@ class SyncService
         return $this->result($clientId, 'success', [
             'entity_snapshot' => $this->snapshot($entity, $record->fresh()),
         ]);
+    }
+
+    private function newQueryFor(string $modelClass)
+    {
+        return in_array(SoftDeletes::class, class_uses_recursive($modelClass), true)
+            ? $modelClass::withTrashed()
+            : $modelClass::query();
+    }
+
+    private function sanitizePayload(array $payload): array
+    {
+        foreach (['account_id', 'to_account_id', 'category_id', 'debt_id', 'linked_account_id'] as $fk) {
+            if (array_key_exists($fk, $payload) && $payload[$fk] === '') {
+                $payload[$fk] = null;
+            }
+        }
+
+        return $payload;
     }
 
     private function result(?string $clientId, string $status, array $extra = []): array

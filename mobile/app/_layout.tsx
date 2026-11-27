@@ -22,7 +22,7 @@ import { initDrizzle } from '../src/db/client';
 import { bootstrapSync } from '../src/sync/bootstrap';
 import { repairOrphanedUserIds } from '../src/sync/apply';
 import { isBootstrapComplete } from '../src/sync/meta';
-import { startSyncEngine, onSyncComplete } from '../src/sync/engine';
+import { startSyncEngine, onSyncComplete, runSync } from '../src/sync/engine';
 import { BootstrapScreen } from '../src/components/common/BootstrapScreen';
 
 setupAlertPolyfill();
@@ -148,10 +148,12 @@ function RootNavigation() {
         await repairOrphanedUserIds(userId);
         if (await isBootstrapComplete()) {
           void queryClient.invalidateQueries();
+          void runSync();
           if (!cancelled) setBootstrapDone(true);
           return;
         }
         await bootstrapSync(userId);
+        void runSync();
         void queryClient.invalidateQueries();
         if (!cancelled) setBootstrapDone(true);
       } catch (e) {

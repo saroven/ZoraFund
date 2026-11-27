@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Account, Schemas } from '../client';
+import { api, type Account, type Schemas } from '../client';
+import { isOnline, shouldFallbackToOutbox } from '../networkFallback';
 import { useAuthStore } from '../../store/authStore';
 import {
   createAccount as repoCreate,
@@ -8,6 +9,7 @@ import {
   listAccounts,
   updateAccount as repoUpdate,
 } from '../../db/repos/accountRepo';
+import { applyDeletes, applyUpserts } from '../../sync/apply';
 import { runSync } from '../../sync/engine';
 
 /** Map a Drizzle row to the loose `Account` shape screens consume. */
@@ -67,6 +69,22 @@ export function useCreateAccount() {
 
   return useMutation({
     mutationFn: async (payload: Schemas['StoreAccountRequest']) => {
+      if (isOnline()) {
+        try {
+          const res = await api.createAccount(payload);
+          const serverAccount = (res as { data?: Record<string, unknown> })?.data;
+          if (serverAccount?.id) {
+            await applyUpserts('account', [serverAccount], userId);
+            void runSync();
+            return { id: String(serverAccount.id), data: serverAccount };
+          }
+        } catch (err) {
+          if (!shouldFallbackToOutbox(err)) {
+            throw err;
+          }
+        }
+      }
+
       const id = await repoCreate({
         user_id: userId,
         name: (payload as unknown as { name: string }).name,
@@ -81,7 +99,7 @@ export function useCreateAccount() {
         notes: (payload as unknown as { notes?: string }).notes ?? null,
       });
       void runSync();
-      return { id };
+      return { id, data: { id } };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
@@ -92,8 +110,25 @@ export function useCreateAccount() {
 
 export function useUpdateAccount() {
   const queryClient = useQueryClient();
+  const userId = useAuthStore((state) => state.user?.id) ?? '';
   return useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: Schemas['UpdateAccountRequest'] }) => {
+      if (isOnline()) {
+        try {
+          const res = await api.updateAccount(id, payload);
+          const serverAccount = (res as { data?: Record<string, unknown> })?.data;
+          if (serverAccount?.id) {
+            await applyUpserts('account', [serverAccount], userId);
+            void runSync();
+            return { id, data: serverAccount };
+          }
+        } catch (err) {
+          if (!shouldFallbackToOutbox(err)) {
+            throw err;
+          }
+        }
+      }
+
       await repoUpdate(id, payload as unknown as Parameters<typeof repoUpdate>[1]);
       void runSync();
       return { id };
@@ -110,6 +145,19 @@ export function useDeleteAccount() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: string) => {
+      if (isOnline()) {
+        try {
+          await api.deleteAccountEntity(id);
+          await applyDeletes('account', [id]);
+          void runSync();
+          return { id };
+        } catch (err) {
+          if (!shouldFallbackToOutbox(err)) {
+            throw err;
+          }
+        }
+      }
+
       await repoDelete(id);
       void runSync();
       return { id };

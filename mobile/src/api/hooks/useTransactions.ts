@@ -1,8 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import type { QueryParams, Schemas, Transaction } from '../client';
+import { api, type QueryParams, type Schemas, type Transaction } from '../client';
+import { isOnline, shouldFallbackToOutbox } from '../networkFallback';
 import { generateUuid } from '../../utils/uuid';
 import { useAuthStore } from '../../store/authStore';
 import {
+  applyTransactionBalanceImpact,
   createTransaction as repoCreate,
   deleteTransaction as repoDelete,
   getTransaction as repoGet,
@@ -13,6 +15,7 @@ import { listAccounts } from '../../db/repos/accountRepo';
 import { listCategories } from '../../db/repos/categoryRepo';
 import { createCategory as repoCreateCategory } from '../../db/repos/categoryRepo';
 import { stageLocalReceipt } from '../../services/receiptStore';
+import { applyDeletes, applyUpserts } from '../../sync/apply';
 import { runSync } from '../../sync/engine';
 import { localDateYmd } from '../../sync/time';
 
@@ -229,6 +232,51 @@ export function useCreateTransaction() {
 
   return useMutation({
     mutationFn: async (args: CreateTransactionInput) => {
+      const isWrapped =
+        typeof args === 'object' && args !== null && !(args instanceof FormData) && 'payload' in args;
+      const rawPayload = isWrapped ? args.payload : args;
+      const idempotencyKey = isWrapped ? args.idempotencyKey : undefined;
+
+      // Online-first: persist directly to the remote API so the web & other
+      // devices see the transaction immediately and server validation errors
+      // surface right in the form. Fall back to the offline outbox only on
+      // connectivity / 5xx transport failures.
+      if (isOnline()) {
+        try {
+          let apiPayload: Schemas['StoreTransactionRequest'] | FormData;
+          if (rawPayload instanceof FormData) {
+            apiPayload = rawPayload;
+          } else {
+            const { __receipt: _drop, ...clean } = rawPayload as Record<string, unknown> & {
+              __receipt?: unknown;
+            };
+            void _drop;
+            apiPayload = clean as Schemas['StoreTransactionRequest'];
+          }
+
+          const res = await api.createTransaction(apiPayload, idempotencyKey);
+          const serverTx = (res as { data?: Record<string, unknown> })?.data;
+          if (serverTx?.id) {
+            await applyUpserts('transaction', [serverTx], userId);
+            await applyTransactionBalanceImpact(
+              {
+                account_id: (serverTx.account_id as string) ?? null,
+                to_account_id: (serverTx.to_account_id as string) ?? null,
+                type: (serverTx.type as string) ?? null,
+                amount: serverTx.amount as number | string | null,
+              },
+              1
+            );
+            void runSync();
+            return { data: serverTx as unknown as Transaction };
+          }
+        } catch (err) {
+          if (!shouldFallbackToOutbox(err)) {
+            throw err;
+          }
+        }
+      }
+
       const { fields, receiptUri } = await normalizeCreateInput(args);
       const staged = receiptUri
         ? await stageLocalReceipt(receiptUri, generateUuid())
@@ -295,9 +343,49 @@ export function useTransaction(id?: string) {
 
 export function useUpdateTransaction() {
   const queryClient = useQueryClient();
+  const userId = useAuthStore((state) => state.user?.id) ?? '';
 
   return useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: Schemas['UpdateTransactionRequest'] | FormData }) => {
+      if (isOnline()) {
+        try {
+          const existing = await repoGet(id);
+          let apiPayload: Schemas['UpdateTransactionRequest'] | FormData;
+          if (payload instanceof FormData) {
+            apiPayload = payload;
+          } else {
+            const { __receipt: _drop, ...clean } = payload as Record<string, unknown> & {
+              __receipt?: unknown;
+            };
+            void _drop;
+            apiPayload = clean as Schemas['UpdateTransactionRequest'];
+          }
+          const res = await api.updateTransaction(id, apiPayload);
+          const serverTx = (res as { data?: Record<string, unknown> })?.data;
+          if (serverTx?.id) {
+            if (existing) {
+              await applyTransactionBalanceImpact(existing, -1);
+            }
+            await applyUpserts('transaction', [serverTx], userId);
+            await applyTransactionBalanceImpact(
+              {
+                account_id: (serverTx.account_id as string) ?? null,
+                to_account_id: (serverTx.to_account_id as string) ?? null,
+                type: (serverTx.type as string) ?? null,
+                amount: serverTx.amount as number | string | null,
+              },
+              1
+            );
+            void runSync();
+            return { data: serverTx as unknown as Transaction };
+          }
+        } catch (err) {
+          if (!shouldFallbackToOutbox(err)) {
+            throw err;
+          }
+        }
+      }
+
       const args: CreateTransactionInput = payload instanceof FormData ? payload : (payload as Schemas['StoreTransactionRequest']);
       const { fields, receiptUri } = await normalizeCreateInput(args);
       const staged = receiptUri ? await stageLocalReceipt(receiptUri, id) : null;
@@ -337,6 +425,22 @@ export function useDeleteTransaction() {
 
   return useMutation({
     mutationFn: async (transactionId: string) => {
+      if (isOnline()) {
+        try {
+          const existing = await repoGet(transactionId);
+          await api.deleteTransaction(transactionId);
+          if (existing) {
+            await applyTransactionBalanceImpact(existing, -1);
+          }
+          await applyDeletes('transaction', [transactionId]);
+          void runSync();
+          return { success: true };
+        } catch (err) {
+          if (!shouldFallbackToOutbox(err)) {
+            throw err;
+          }
+        }
+      }
       await repoDelete(transactionId);
       void runSync();
       return { success: true };
@@ -427,6 +531,21 @@ export function useCreateCategory() {
   const userId = useAuthStore((state) => state.user?.id) ?? '';
   return useMutation({
     mutationFn: async (payload: { name: string; type: string; color?: string; icon?: string }) => {
+      if (isOnline()) {
+        try {
+          const res = await api.createCategory(payload);
+          const serverCat = (res as { data?: Record<string, unknown> })?.data;
+          if (serverCat?.id) {
+            await applyUpserts('category', [serverCat], userId);
+            return { data: serverCat };
+          }
+        } catch (err) {
+          if (!shouldFallbackToOutbox(err)) {
+            throw err;
+          }
+        }
+      }
+
       const id = await repoCreateCategory({
         user_id: userId,
         name: payload.name,

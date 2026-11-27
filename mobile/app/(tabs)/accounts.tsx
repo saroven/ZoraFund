@@ -22,6 +22,7 @@ import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 import { useCurrency } from '../../src/hooks/useCurrency';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { runSync } from '../../src/sync/engine';
 
 type AccountFilter = 'all' | 'bank' | 'wallet' | 'cash' | 'credit_card' | 'trashed';
 
@@ -33,6 +34,17 @@ export default function AccountsScreen() {
   const [selectedFilter, setSelectedFilter] = useState<AccountFilter>('all');
 
   const { data, isLoading, isError, error, refetch, isRefetching } = useAccounts();
+  const [isSyncRefreshing, setIsSyncRefreshing] = useState(false);
+
+  const handleRefresh = useCallback(async () => {
+    setIsSyncRefreshing(true);
+    try {
+      await runSync();
+      await refetch();
+    } finally {
+      setIsSyncRefreshing(false);
+    }
+  }, [refetch]);
 
   useFocusEffect(
     useCallback(() => {
@@ -213,8 +225,8 @@ export default function AccountsScreen() {
           windowSize={5}
           refreshControl={
             <RefreshControl
-              refreshing={isTrashedView ? isTrashedLoading : isRefetching}
-              onRefresh={isTrashedView ? refetchTrashed : refetch}
+              refreshing={isSyncRefreshing || (isTrashedView ? isTrashedLoading : isRefetching)}
+              onRefresh={isTrashedView ? refetchTrashed : handleRefresh}
               tintColor={colors.primary}
               colors={[colors.primary]}
             />
@@ -250,6 +262,7 @@ export default function AccountsScreen() {
                       currency={currency}
                       variant="lg"
                       tone={totalBalance < 0 ? 'expense' : 'neutral'}
+                      adjustsFontSizeToFit={true}
                       style={{ flexShrink: 0 }}
                     />
                   </View>
@@ -414,6 +427,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   summaryTitleGroup: {
     flexDirection: 'row',

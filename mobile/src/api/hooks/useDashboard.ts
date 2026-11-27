@@ -27,7 +27,7 @@ async function computeDashboard(userId: string): Promise<DashboardData | null> {
   const monthPrefix = today.slice(0, 7);
 
   const netWorth = accounts.reduce((sum, a) => {
-    return a.include_in_net_worth === 1 ? sum + Number(a.balance) : sum;
+    return a.include_in_net_worth === 1 && a.is_active !== 0 ? sum + Number(a.balance) : sum;
   }, 0);
 
   const monthTx = txRows.filter((t) => typeof t.transaction_date === 'string' && t.transaction_date.startsWith(monthPrefix));
@@ -87,7 +87,13 @@ async function computeDashboard(userId: string): Promise<DashboardData | null> {
     .filter(
       (a) =>
         a.include_in_net_worth === 1 &&
-        (a.type === 'checking' || a.type === 'cash' || a.type === 'savings' || a.type === 'wallet' || !a.type)
+        a.is_active !== 0 &&
+        (a.type === 'bank' ||
+          a.type === 'checking' ||
+          a.type === 'cash' ||
+          a.type === 'savings' ||
+          a.type === 'wallet' ||
+          !a.type)
     )
     .reduce((sum, a) => sum + Number(a.balance || 0), 0);
 

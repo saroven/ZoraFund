@@ -75,6 +75,7 @@ export function HeroBalanceCard({
           value={netWorth}
           currency={currency}
           variant="hero"
+          adjustsFontSizeToFit={true}
           style={styles.heroMoneyText}
         />
 
@@ -115,6 +116,7 @@ export function HeroBalanceCard({
             variant="sm"
             tone="income"
             showSign={true}
+            adjustsFontSizeToFit={true}
           />
         </View>
 
@@ -130,6 +132,7 @@ export function HeroBalanceCard({
             variant="sm"
             tone="expense"
             showSign={true}
+            adjustsFontSizeToFit={true}
           />
         </View>
 
@@ -144,6 +147,7 @@ export function HeroBalanceCard({
             currency={currency}
             variant="sm"
             tone="neutral"
+            adjustsFontSizeToFit={true}
           />
         </View>
       </View>

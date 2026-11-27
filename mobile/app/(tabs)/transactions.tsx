@@ -28,6 +28,7 @@ import { useCurrency } from '../../src/hooks/useCurrency';
 import { DatePicker } from '../../src/components/ui/DatePicker';
 import { ErrorState, EmptyState } from '../../src/components/ui/QueryState';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { runSync } from '../../src/sync/engine';
 import type { Transaction } from '../../src/api/client';
 
 type DatePreset = 'all' | 'this_month' | 'last_month' | 'last_30_days' | 'custom';
@@ -129,6 +130,8 @@ export default function TransactionsScreen() {
   } = useTransactions(queryParams);
   const { data: summaryData, refetch: refetchSummary } = useTransactionSummary(queryParams);
 
+  const [isSyncRefreshing, setIsSyncRefreshing] = useState(false);
+
   useFocusEffect(
     useCallback(() => {
       refetch();
@@ -136,9 +139,14 @@ export default function TransactionsScreen() {
     }, [refetch, refetchSummary])
   );
 
-  const handleRefresh = useCallback(() => {
-    refetch();
-    refetchSummary();
+  const handleRefresh = useCallback(async () => {
+    setIsSyncRefreshing(true);
+    try {
+      await runSync();
+      await Promise.all([refetch(), refetchSummary()]);
+    } finally {
+      setIsSyncRefreshing(false);
+    }
   }, [refetch, refetchSummary]);
 
   const items = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data]);
@@ -404,7 +412,7 @@ export default function TransactionsScreen() {
           windowSize={5}
           refreshControl={
             <RefreshControl
-              refreshing={isRefetching}
+              refreshing={isSyncRefreshing || isRefetching}
               onRefresh={handleRefresh}
               tintColor={colors.primary}
               colors={[colors.primary]}

@@ -116,6 +116,7 @@ export function TransactionRowBase({
           tone={kind}
           showSign={kind !== 'transfer'}
           variant="md"
+          adjustsFontSizeToFit={true}
         />
       </View>
     </TouchableOpacity>

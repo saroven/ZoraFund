@@ -2,12 +2,15 @@ import NetInfo from '@react-native-community/netinfo';
 import { AppState, type AppStateStatus } from 'react-native';
 import { useNetworkStore } from '../store/networkStore';
 import { useSyncProgressStore } from '../store/syncProgressStore';
+import { useAuthStore } from '../store/authStore';
+import { bootstrapSync } from './bootstrap';
 import { pullDelta } from './delta';
 import { flushOutbox } from './outbox';
-import { isBootstrapComplete } from './meta';
+import { getMeta, isBootstrapComplete } from './meta';
 import { loadClockOffset } from './lww';
 
-let running = false;
+let inFlightSync: Promise<void> | null = null;
+let resyncRequested = false;
 let intervalHandle: ReturnType<typeof setInterval> | null = null;
 let netInfoUnsub: (() => void) | null = null;
 let appStateSub: { remove: () => void } | null = null;
@@ -34,31 +37,57 @@ export function notifySyncComplete(): void {
 
 const INTERVAL_MS = 5 * 60 * 1000;
 
+async function executeSyncCycle(): Promise<void> {
+  const bootstrapped = await isBootstrapComplete();
+  const userId = (await getMeta('user_id')) || useAuthStore.getState().user?.id || '';
+
+  // Always push pending outbox mutations first so server sees client writes
+  // before we pull deltas (even if bootstrap previously got interrupted).
+  await flushOutbox();
+
+  if (!bootstrapped) {
+    if (userId) {
+      await bootstrapSync(userId);
+    }
+  } else {
+    await pullDelta();
+  }
+
+  useSyncProgressStore.getState().setError(null);
+  notifySyncComplete();
+}
+
 /**
- * Orchestrate one full sync cycle: pull delta → push outbox. Idempotent under
- * concurrency thanks to the `running` mutex.
+ * Orchestrate one full sync cycle: push outbox → pull delta (or bootstrap).
+ * Concurrent callers share the in-flight run and schedule one trailing cycle
+ * so newly queued mutations are never dropped.
  */
 export async function runSync(): Promise<void> {
-  if (running) return;
   if (!useNetworkStore.getState().isConnected) return;
-  if (!(await isBootstrapComplete())) return;
 
-  running = true;
+  if (inFlightSync) {
+    resyncRequested = true;
+    return inFlightSync;
+  }
+
+  inFlightSync = (async () => {
+    do {
+      resyncRequested = false;
+      try {
+        await executeSyncCycle();
+      } catch (e: unknown) {
+        const msg = e instanceof Error ? e.message : String(e);
+        useSyncProgressStore.getState().setError(msg);
+      } finally {
+        useSyncProgressStore.getState().setPhase('idle');
+      }
+    } while (resyncRequested && useNetworkStore.getState().isConnected);
+  })();
+
   try {
-    await pullDelta();
-    const flush = await flushOutbox();
-    if (flush.pushed > 0) {
-      // A successful push may have triggered server-side cascading updates
-      // (balance recalculations, etc.) — chain one more delta pull.
-      await pullDelta();
-    }
-    notifySyncComplete();
-  } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
-    useSyncProgressStore.getState().setError(msg);
+    await inFlightSync;
   } finally {
-    running = false;
-    useSyncProgressStore.getState().setPhase('idle');
+    inFlightSync = null;
   }
 }
 

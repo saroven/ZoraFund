@@ -108,6 +108,7 @@ export function AccountRowBase({
           currency={currency || account.currency || 'BDT'}
           variant="md"
           tone={balanceNum < 0 || (account.type === 'credit_card' && balanceNum > 0) ? 'expense' : 'neutral'}
+          adjustsFontSizeToFit={true}
         />
       </View>
     </TouchableOpacity>

@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Bell, ChevronRight } from 'lucide-react-native';
 import { useDashboard } from '../../src/api/hooks/useDashboard';
+import { runSync } from '../../src/sync/engine';
 import { useAuthStore } from '../../src/store/authStore';
 import { useCurrency } from '../../src/hooks/useCurrency';
 import { useTheme } from '../../src/theme/useTheme';
@@ -43,6 +44,17 @@ export default function DashboardScreen() {
   const user = useAuthStore((state) => state.user);
   const { currency } = useCurrency();
   const { data: dashboard, isLoading, isError, error, refetch, isRefetching, dataUpdatedAt } = useDashboard();
+  const [isSyncRefreshing, setIsSyncRefreshing] = React.useState(false);
+
+  const handleRefresh = React.useCallback(async () => {
+    setIsSyncRefreshing(true);
+    try {
+      await runSync();
+      await refetch();
+    } finally {
+      setIsSyncRefreshing(false);
+    }
+  }, [refetch]);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -89,8 +101,8 @@ export default function DashboardScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 14 }]}
         refreshControl={
           <RefreshControl
-            refreshing={isRefetching}
-            onRefresh={refetch}
+            refreshing={isSyncRefreshing || isRefetching}
+            onRefresh={handleRefresh}
             tintColor={colors.primary}
             colors={[colors.primary]}
           />
