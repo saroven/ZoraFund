@@ -67,13 +67,6 @@ export function HeroBalanceCard({
             )}
           </TouchableOpacity>
         </View>
-
-        {userName ? (
-          <Text style={[styles.greetingText, { color: colors.textMuted }]}>
-            Portfolio •{' '}
-            <Text style={{ color: colors.textSecondary, fontWeight: '600' }}>{userName}</Text>
-          </Text>
-        ) : null}
       </View>
 
       {/* Hero Net Worth Balance */}
@@ -83,6 +76,8 @@ export function HeroBalanceCard({
           currency={currency}
           variant="hero"
           style={styles.heroMoneyText}
+          numberOfLines={1}
+          adjustsFontSizeToFit={true}
         />
 
         {/* Health Score — quiet inline text link, not a neon game badge */}
@@ -224,10 +219,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     marginTop: 2,
     gap: 8,
+    width: '100%',
   },
   heroMoneyText: {
-    fontSize: 34,
+    fontSize: 32,
     fontWeight: '700',
+    maxWidth: '100%',
   },
   healthChip: {
     flexDirection: 'row',

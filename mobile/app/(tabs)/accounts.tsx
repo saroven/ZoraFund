@@ -251,6 +251,8 @@ export default function AccountsScreen() {
                       variant="lg"
                       tone={totalBalance < 0 ? 'expense' : 'neutral'}
                       style={{ flexShrink: 0 }}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit={true}
                     />
                   </View>
 
@@ -416,11 +418,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   summaryTitleGroup: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginRight: 8,
+    marginRight: 12,
+    flexShrink: 1,
   },
   summaryTitle: {
     ...typography.body.md,

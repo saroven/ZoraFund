@@ -18,6 +18,7 @@ export interface MoneyTextProps {
   fallback?: string;
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
+  adjustsFontSizeToFit?: boolean;
 }
 
 /**
@@ -41,6 +42,7 @@ export function MoneyText({
   fallback = '—',
   style,
   numberOfLines = 1,
+  adjustsFontSizeToFit = false,
 }: MoneyTextProps) {
   const { colors } = useTheme();
   const isGlobalMasked = useSecurityStore((state) => state.isMasked);
@@ -52,6 +54,8 @@ export function MoneyText({
       <Text
         style={[styles.tabular, getVariantStyle(variant), { color: colors.textMuted }, style]}
         numberOfLines={numberOfLines}
+        adjustsFontSizeToFit={adjustsFontSizeToFit}
+        minimumFontScale={0.7}
         accessibilityRole="text"
       >
         {fallback}
@@ -69,6 +73,8 @@ export function MoneyText({
       <Text
         style={[styles.tabular, getVariantStyle(variant), { color: colors.textMuted }, style]}
         numberOfLines={numberOfLines}
+        adjustsFontSizeToFit={adjustsFontSizeToFit}
+        minimumFontScale={0.7}
         accessibilityRole="text"
       >
         {fallback}
@@ -82,6 +88,8 @@ export function MoneyText({
       <Text
         style={[styles.tabular, getVariantStyle(variant), { color: colors.textPrimary }, style]}
         numberOfLines={numberOfLines}
+        adjustsFontSizeToFit={adjustsFontSizeToFit}
+        minimumFontScale={0.7}
         accessibilityRole="text"
         accessibilityLabel="Balance hidden"
       >
@@ -139,6 +147,8 @@ export function MoneyText({
         style,
       ]}
       numberOfLines={numberOfLines}
+      adjustsFontSizeToFit={adjustsFontSizeToFit}
+      minimumFontScale={0.7}
       accessibilityRole="text"
       accessibilityLabel={displayText}
     >
