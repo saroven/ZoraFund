@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import {
   Plus,
   Repeat,
@@ -68,8 +68,15 @@ export default function PlanScreen() {
   // Pinned quick-access cards stay one tap away regardless of category —
   // Budgets and Debts are the two things people check most often.
   const now = new Date();
-  const { data: budgetOverview } = useBudgets(now.getMonth() + 1, now.getFullYear());
-  const { data: debts = [] } = useDebts();
+  const { data: budgetOverview, refetch: refetchBudgets } = useBudgets(now.getMonth() + 1, now.getFullYear());
+  const { data: debts = [], refetch: refetchDebts } = useDebts();
+
+  useFocusEffect(
+    useCallback(() => {
+      refetchBudgets();
+      refetchDebts();
+    }, [refetchBudgets, refetchDebts])
+  );
 
   const budgetCategories = budgetOverview?.categories ?? [];
   const budgetSpent = useMemo(

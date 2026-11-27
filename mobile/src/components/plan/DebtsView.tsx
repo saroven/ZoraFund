@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,7 +9,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Plus, AlertTriangle, TrendingDown, Calculator } from 'lucide-react-native';
 import { useDebts } from '../../api/hooks/useDebts';
 import { DebtCard } from '../debts/DebtCard';
@@ -29,6 +30,12 @@ export function DebtsView({ hideHeader = true }: { hideHeader?: boolean } = {}) 
   const { colors } = useTheme();
   const { currency } = useCurrency();
   const { data: debts = [], isLoading, isError, error, refetch, isRefetching } = useDebts();
+
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
 
   const totalBalance = debts.reduce((s, d) => s + Number(d.current_balance ?? 0), 0);
   const highInterestCount = debts.filter((d) => Number(d.interest_rate ?? 0) >= 15).length;

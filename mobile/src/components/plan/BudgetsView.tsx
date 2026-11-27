@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Plus, AlertCircle, CheckCircle2, Wallet, ChevronRight } from 'lucide-react-native';
 import { useBudgets } from '../../api/hooks/useBudgets';
 import { Card } from '../ui/Card';
@@ -35,6 +35,12 @@ export function BudgetsView({ hideHeader = true }: { hideHeader?: boolean } = {}
   const currentYear = now.getFullYear();
 
   const { data: overview, isLoading, isError, error, refetch, isRefetching } = useBudgets(currentMonth, currentYear);
+
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
   const categories: BudgetCategoryItem[] = overview?.categories ?? [];
 
   const monthNames = [

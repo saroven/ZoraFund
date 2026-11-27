@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,7 +9,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Plus, Target } from 'lucide-react-native';
 import { useGoals } from '../../api/hooks/useGoals';
 import { GoalCard } from '../goals/GoalCard';
@@ -30,6 +31,12 @@ export function GoalsView({ hideHeader = true }: { hideHeader?: boolean } = {}) 
   const { colors } = useTheme();
   const { currency } = useCurrency();
   const { data: goals = [], isLoading, isError, error, refetch, isRefetching } = useGoals();
+
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
 
   const totalTarget = goals.reduce((s, g) => s + Number(g.target_amount ?? 0), 0);
   const totalSaved = goals.reduce((s, g) => s + Number(g.current_amount ?? 0), 0);

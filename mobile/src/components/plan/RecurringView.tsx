@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Plus, Clock, Flame, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react-native';
 import {
   useRecurringData,
@@ -51,6 +51,12 @@ export function RecurringView({ hideHeader = true }: { hideHeader?: boolean } = 
   const [selectedFilter, setSelectedFilter] = React.useState<string>('all');
   const { data: recurringData, isLoading, isError, error, refetch, isRefetching } = useRecurringData();
   const { data: audit, refetch: refetchAudit, isRefetching: isRefetchingAudit } = useRecurringAudit();
+
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
   const [isAuditExpanded, setIsAuditExpanded] = React.useState(false);
   const items = recurringData?.recurring || [];
   const summary = recurringData?.summary;

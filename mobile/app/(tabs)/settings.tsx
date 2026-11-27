@@ -29,7 +29,7 @@ import { useSecurityStore } from '../../src/store/securityStore';
 import { type ThemeMode } from '../../src/store/themeStore';
 import { useTheme } from '../../src/theme/useTheme';
 import { useLogout } from '../../src/api/hooks/useAuth';
-import { api } from '../../src/api/client';
+import { runSync } from '../../src/sync/engine';
 import { useQueryClient } from '@tanstack/react-query';
 import { Card } from '../../src/components/ui/Card';
 import { SegmentedControl } from '../../src/components/ui/SegmentedControl';
@@ -78,7 +78,7 @@ export default function SettingsScreen() {
     if (isSyncing) return;
     setIsSyncing(true);
     try {
-      await api.syncDelta();
+      await runSync();
       await queryClient.invalidateQueries();
       setLastSyncTime(new Date().toISOString());
       useToastStore.getState().showToast({
