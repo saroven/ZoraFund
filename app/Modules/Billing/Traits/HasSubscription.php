@@ -21,28 +21,40 @@ trait HasSubscription
 
     public function currentPlan(): ?SubscriptionPlan
     {
-        return $this->activeSubscription?->plan;
+        try {
+            return $this->activeSubscription?->plan;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     public function canUseFeature(string $featureKey): bool
     {
-        $plan = $this->currentPlan();
+        try {
+            $plan = $this->currentPlan();
 
-        if (! $plan || ! $plan->entitlements) {
+            if (! $plan || ! $plan->entitlements) {
+                return false;
+            }
+
+            return (bool) ($plan->entitlements[$featureKey] ?? false);
+        } catch (\Throwable $e) {
             return false;
         }
-
-        return (bool) ($plan->entitlements[$featureKey] ?? false);
     }
 
     public function getEntitlementLimit(string $featureKey, int $default = -1): int
     {
-        $plan = $this->currentPlan();
+        try {
+            $plan = $this->currentPlan();
 
-        if (! $plan || ! $plan->entitlements) {
+            if (! $plan || ! $plan->entitlements) {
+                return $default;
+            }
+
+            return (int) ($plan->entitlements[$featureKey] ?? $default);
+        } catch (\Throwable $e) {
             return $default;
         }
-
-        return (int) ($plan->entitlements[$featureKey] ?? $default);
     }
 }

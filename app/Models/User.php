@@ -39,14 +39,18 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function getAvatarUrlAttribute(): ?string
     {
-        if (empty($this->avatar_path)) {
+        try {
+            if (empty($this->avatar_path)) {
+                return null;
+            }
+            if (str_starts_with($this->avatar_path, 'http')) {
+                return $this->avatar_path;
+            }
+
+            return Storage::disk('public')->url($this->avatar_path);
+        } catch (\Throwable) {
             return null;
         }
-        if (str_starts_with($this->avatar_path, 'http')) {
-            return $this->avatar_path;
-        }
-
-        return Storage::disk('public')->url($this->avatar_path);
     }
 
     /**

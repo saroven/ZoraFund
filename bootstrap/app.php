@@ -125,4 +125,36 @@ return Application::configure(basePath: dirname(__DIR__))
                 ], 404);
             }
         });
+
+        $exceptions->render(function (\Throwable $e, Request $request) {
+            if ($request->is('api/v1/*') || $request->is('api/*') || $request->expectsJson()) {
+                if (
+                    $e instanceof ValidationException ||
+                    $e instanceof AuthenticationException ||
+                    $e instanceof AuthorizationException ||
+                    $e instanceof AccessDeniedHttpException ||
+                    $e instanceof ThrottleRequestsException ||
+                    $e instanceof ModelNotFoundException ||
+                    $e instanceof NotFoundHttpException
+                ) {
+                    return null;
+                }
+
+                \Illuminate\Support\Facades\Log::error('API Error: '.$e->getMessage(), [
+                    'exception' => $e,
+                    'url' => $request->fullUrl(),
+                ]);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => config('app.debug') ? $e->getMessage() : 'An internal server error occurred.',
+                    'data' => null,
+                    'meta' => [
+                        'timestamp' => now()->toIso8601String(),
+                        'version' => 'v1',
+                    ],
+                    'errors' => config('app.debug') ? ['details' => $e->getMessage()] : null,
+                ], 500);
+            }
+        });
     })->create();

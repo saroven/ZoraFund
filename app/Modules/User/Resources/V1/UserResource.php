@@ -12,8 +12,23 @@ class UserResource extends BaseApiResource
      */
     public function toArray(Request $request): array
     {
-        $plan = method_exists($this->resource, 'currentPlan') ? $this->resource->currentPlan() : null;
-        $isVerified = $this->hasVerifiedEmail();
+        try {
+            $plan = method_exists($this->resource, 'currentPlan') ? $this->resource->currentPlan() : null;
+        } catch (\Throwable) {
+            $plan = null;
+        }
+
+        try {
+            $isVerified = $this->hasVerifiedEmail();
+        } catch (\Throwable) {
+            $isVerified = false;
+        }
+
+        try {
+            $avatarUrl = $this->avatar_url;
+        } catch (\Throwable) {
+            $avatarUrl = null;
+        }
 
         return [
             'id' => $this->id,
@@ -26,28 +41,28 @@ class UserResource extends BaseApiResource
             'currency' => $this->currency ?? 'BDT',
             'timezone' => $this->timezone ?? 'Asia/Dhaka',
             'locale' => $this->locale ?? 'en',
-            'avatar_url' => $this->avatar_url,
+            'avatar_url' => $avatarUrl,
             'is_suspended' => (bool) $this->is_suspended,
             'subscription' => [
                 'plan' => $plan?->name ?? 'Free',
                 'slug' => $plan?->slug ?? 'free',
                 'max_accounts' => method_exists($this->resource, 'getEntitlementLimit')
-                    ? $this->resource->getEntitlementLimit('max_accounts', 3)
+                    ? (rescue(fn () => $this->resource->getEntitlementLimit('max_accounts', 3), 3))
                     : 3,
                 'health_diagnostics_enabled' => method_exists($this->resource, 'canUseFeature')
-                    ? $this->resource->canUseFeature('health_diagnostics_enabled')
+                    ? (rescue(fn () => $this->resource->canUseFeature('health_diagnostics_enabled'), false))
                     : false,
                 'receipt_uploads_enabled' => method_exists($this->resource, 'canUseFeature')
-                    ? $this->resource->canUseFeature('receipt_uploads_enabled')
+                    ? (rescue(fn () => $this->resource->canUseFeature('receipt_uploads_enabled'), false))
                     : false,
                 'ai_insights_enabled' => method_exists($this->resource, 'canUseFeature')
-                    ? $this->resource->canUseFeature('ai_insights_enabled')
+                    ? (rescue(fn () => $this->resource->canUseFeature('ai_insights_enabled'), false))
                     : false,
                 'report_exports_enabled' => method_exists($this->resource, 'canUseFeature')
-                    ? $this->resource->canUseFeature('report_exports_enabled')
+                    ? (rescue(fn () => $this->resource->canUseFeature('report_exports_enabled'), false))
                     : false,
                 'recurring_rules_enabled' => method_exists($this->resource, 'canUseFeature')
-                    ? ($this->resource->getEntitlementLimit('max_recurring', 5) !== 0)
+                    ? (rescue(fn () => $this->resource->getEntitlementLimit('max_recurring', 5) !== 0, true))
                     : true,
             ],
             ...$this->timestamps(),
