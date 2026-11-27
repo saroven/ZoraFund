@@ -10,7 +10,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Bell, ChevronRight } from 'lucide-react-native';
 import { useDashboard } from '../../src/api/hooks/useDashboard';
 import { useAuthStore } from '../../src/store/authStore';
@@ -43,6 +43,12 @@ export default function DashboardScreen() {
   const user = useAuthStore((state) => state.user);
   const { currency } = useCurrency();
   const { data: dashboard, isLoading, isError, error, refetch, isRefetching, dataUpdatedAt } = useDashboard();
+
+  useFocusEffect(
+    React.useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
 
   const periodLabel = React.useMemo(
     () => new Date().toLocaleString('en-US', { month: 'short', year: 'numeric' }),

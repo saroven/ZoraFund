@@ -14,7 +14,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Plus, Search, X, Calendar, ChevronDown, Check } from 'lucide-react-native';
 import { useTransactions, useTransactionSummary, useTransactionTags } from '../../src/api/hooks/useTransactions';
 import { TransactionRow } from '../../src/components/ui/TransactionRow';
@@ -128,6 +128,12 @@ export default function TransactionsScreen() {
     isFetchingNextPage,
   } = useTransactions(queryParams);
   const { data: summaryData } = useTransactionSummary(queryParams);
+
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
 
   const items = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data]);
   const searching = debouncedSearchQuery.trim().length > 0;

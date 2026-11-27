@@ -3,6 +3,7 @@ import { getDb } from '../client';
 import { transactions } from '../schema';
 import { generateUuid } from '../../utils/uuid';
 import { enqueueMutation, enqueueReceiptUpload } from './base';
+import { adjustAccountBalance } from './accountRepo';
 
 type TxRow = typeof transactions.$inferSelect;
 type TxInsert = typeof transactions.$inferInsert;
@@ -77,6 +78,19 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
     await enqueueReceiptUpload(id, receiptUri);
   }
 
+  if (input.account_id) {
+    if (input.type === 'credit') {
+      await adjustAccountBalance(input.account_id, Number(input.amount));
+    } else if (input.type === 'debit') {
+      await adjustAccountBalance(input.account_id, -Number(input.amount));
+    } else if (input.type === 'transfer') {
+      await adjustAccountBalance(input.account_id, -Number(input.amount));
+      if (input.to_account_id) {
+        await adjustAccountBalance(input.to_account_id, Number(input.amount));
+      }
+    }
+  }
+
   return id;
 }
 
@@ -84,6 +98,37 @@ export async function updateTransaction(
   id: string,
   patch: Partial<CreateTransactionInput>
 ): Promise<void> {
+  const existing = await getTransaction(id);
+  if (existing && existing.account_id) {
+    if (existing.type === 'credit') {
+      await adjustAccountBalance(existing.account_id, -Number(existing.amount));
+    } else if (existing.type === 'debit') {
+      await adjustAccountBalance(existing.account_id, Number(existing.amount));
+    } else if (existing.type === 'transfer') {
+      await adjustAccountBalance(existing.account_id, Number(existing.amount));
+      if (existing.to_account_id) {
+        await adjustAccountBalance(existing.to_account_id, -Number(existing.amount));
+      }
+    }
+  }
+
+  const targetAcc = patch.account_id ?? existing?.account_id;
+  const targetToAcc = patch.to_account_id ?? existing?.to_account_id;
+  const targetType = patch.type ?? existing?.type;
+  const targetAmount = patch.amount !== undefined ? Number(patch.amount) : Number(existing?.amount ?? 0);
+  if (targetAcc) {
+    if (targetType === 'credit') {
+      await adjustAccountBalance(targetAcc, targetAmount);
+    } else if (targetType === 'debit') {
+      await adjustAccountBalance(targetAcc, -targetAmount);
+    } else if (targetType === 'transfer') {
+      await adjustAccountBalance(targetAcc, -targetAmount);
+      if (targetToAcc) {
+        await adjustAccountBalance(targetToAcc, targetAmount);
+      }
+    }
+  }
+
   const cleanPatch: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(patch)) {
     if (v === undefined) continue;
@@ -104,6 +149,20 @@ export async function updateTransaction(
 }
 
 export async function deleteTransaction(id: string): Promise<void> {
+  const existing = await getTransaction(id);
+  if (existing && existing.account_id) {
+    if (existing.type === 'credit') {
+      await adjustAccountBalance(existing.account_id, -Number(existing.amount));
+    } else if (existing.type === 'debit') {
+      await adjustAccountBalance(existing.account_id, Number(existing.amount));
+    } else if (existing.type === 'transfer') {
+      await adjustAccountBalance(existing.account_id, Number(existing.amount));
+      if (existing.to_account_id) {
+        await adjustAccountBalance(existing.to_account_id, -Number(existing.amount));
+      }
+    }
+  }
+
   await enqueueMutation({
     entity: 'transaction',
     action: 'delete',

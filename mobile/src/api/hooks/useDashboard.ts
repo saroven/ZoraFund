@@ -81,12 +81,40 @@ async function computeDashboard(userId: string): Promise<DashboardData | null> {
     .sort((a, b) => (a.next_payment_date ?? '').localeCompare(b.next_payment_date ?? ''))
     .slice(0, 5);
 
+  const accById = new Map(accounts.map((a) => [a.id, a]));
+
+  const liquidAssets = accounts
+    .filter(
+      (a) =>
+        a.include_in_net_worth === 1 &&
+        (a.type === 'checking' || a.type === 'cash' || a.type === 'savings' || a.type === 'wallet' || !a.type)
+    )
+    .reduce((sum, a) => sum + Number(a.balance || 0), 0);
+
   const recent_transactions = [...txRows]
     .sort((a, b) => (b.transaction_date ?? '').localeCompare(a.transaction_date ?? ''))
-    .slice(0, 10);
+    .slice(0, 10)
+    .map((r) => {
+      const cat = r.category_id ? catById.get(r.category_id) : undefined;
+      const acc = r.account_id ? accById.get(r.account_id) : undefined;
+      return {
+        ...r,
+        category: cat ? { id: cat.id, name: cat.name, color: cat.color } : undefined,
+        account: acc ? { id: acc.id, name: acc.name, type: acc.type, currency: acc.currency } : undefined,
+        is_recurring: r.is_recurring === 1,
+        receipt_url: (r.receipt_remote_url as string | null) ?? (r.receipt_local_uri as string | null) ?? undefined,
+        has_receipt: Boolean(r.receipt_remote_url || r.receipt_local_uri),
+      };
+    });
 
   return {
     net_worth: netWorth,
+    liquid_assets: liquidAssets,
+    monthly_totals: {
+      income,
+      expense,
+      net: income - expense,
+    },
     monthly_income: income,
     monthly_expense: expense,
     monthly_savings: income - expense,

@@ -8,7 +8,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Plus, ArrowLeftRight, Wallet } from 'lucide-react-native';
 import { useAccounts, useTrashedAccounts } from '../../src/api/hooks/useAccounts';
 import type { Account } from '../../src/api/client';
@@ -33,6 +33,12 @@ export default function AccountsScreen() {
   const [selectedFilter, setSelectedFilter] = useState<AccountFilter>('all');
 
   const { data, isLoading, isError, error, refetch, isRefetching } = useAccounts();
+
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
   const isTrashedView = selectedFilter === 'trashed';
   const {
     data: trashedAccounts = [],

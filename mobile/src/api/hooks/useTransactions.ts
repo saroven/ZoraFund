@@ -1,6 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import type { QueryParams, Schemas, Transaction } from '../client';
-import { api } from '../client';
 import { generateUuid } from '../../utils/uuid';
 import { useAuthStore } from '../../store/authStore';
 import {
@@ -412,16 +411,31 @@ export function useCreateCategory() {
   });
 }
 
-// Server-computed summary — cached only, no offline recompute (yet).
+// Fully client-computed transaction summary from local SQLite.
 export function useTransactionSummary(params?: QueryParams) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const userId = useAuthStore((state) => state.user?.id) ?? '';
+
   return useQuery({
-    queryKey: ['transaction-summary', params],
+    queryKey: ['transaction-summary', userId, params],
     queryFn: async () => {
-      const response = await api.getTransactionSummary(params);
-      return response.data || null;
+      const rows = await listTransactions(userId);
+      const filtered = rows.filter((r) => matchesFilters(r as Record<string, unknown>, params));
+      const inflow = filtered
+        .filter((r) => r.type === 'credit')
+        .reduce((sum, r) => sum + Number(r.amount || 0), 0);
+      const outflow = filtered
+        .filter((r) => r.type === 'debit')
+        .reduce((sum, r) => sum + Number(r.amount || 0), 0);
+      return {
+        inflow,
+        outflow,
+        net: inflow - outflow,
+        total_count: filtered.length,
+      };
     },
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && Boolean(userId),
+    staleTime: 0,
   });
 }
 

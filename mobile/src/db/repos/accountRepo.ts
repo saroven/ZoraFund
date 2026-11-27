@@ -90,6 +90,24 @@ export async function deleteAccount(id: string): Promise<void> {
   });
 }
 
+/**
+ * Adjust account balance locally in SQLite when transactions are recorded,
+ * updated, or deleted offline. Does NOT enqueue an outbox mutation because
+ * server ledger handles balance recalculation upon receiving the transaction.
+ */
+export async function adjustAccountBalance(accountId: string, delta: number): Promise<void> {
+  if (!accountId || !delta) return;
+  const db = getDb();
+  const acc = await getAccount(accountId);
+  if (!acc) return;
+  const newBalance = Number(acc.balance || 0) + delta;
+  await db
+    .update(accounts)
+    .set({ balance: newBalance })
+    .where(eq(accounts.id, accountId))
+    .run();
+}
+
 function cleanPayload(input: Partial<CreateAccountInput>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(input)) {
