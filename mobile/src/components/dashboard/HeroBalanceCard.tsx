@@ -76,8 +76,6 @@ export function HeroBalanceCard({
           currency={currency}
           variant="hero"
           style={styles.heroMoneyText}
-          numberOfLines={1}
-          adjustsFontSizeToFit={true}
         />
 
         {/* Health Score — quiet inline text link, not a neon game badge */}

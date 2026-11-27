@@ -251,8 +251,6 @@ export default function AccountsScreen() {
                       variant="lg"
                       tone={totalBalance < 0 ? 'expense' : 'neutral'}
                       style={{ flexShrink: 0 }}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit={true}
                     />
                   </View>
 
