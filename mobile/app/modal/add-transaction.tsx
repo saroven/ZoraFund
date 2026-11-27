@@ -639,6 +639,7 @@ export default function AddTransactionModal() {
                 label="Date"
                 value={transactionDate}
                 onChange={setTransactionDate}
+                maximumDate={new Date()}
               />
 
               <Input

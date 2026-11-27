@@ -30,11 +30,13 @@ class StoreTransactionRequest extends FormRequest
                 }),
             ],
             'type' => ['required', 'in:credit,debit,transfer'],
-            'debt_id' => ['prohibited'],
+            'debt_id' => ['nullable', 'uuid'],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999999.99'],
             'description' => ['nullable', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'transaction_date' => ['required', 'date', 'before_or_equal:'.$today],
+            // Allow up to 1 day in the future to handle timezone mismatches between
+            // mobile device timezone and server UTC. Mobile UI enforces today via maximumDate.
+            'transaction_date' => ['required', 'date', 'before_or_equal:'.Carbon::now($tz)->addDay()->toDateString()],
             'reference' => ['nullable', 'string', 'max:255'],
             'payee' => ['nullable', 'string', 'max:255'],
             'is_recurring' => ['boolean'],

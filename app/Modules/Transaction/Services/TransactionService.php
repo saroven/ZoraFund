@@ -224,7 +224,8 @@ class TransactionService
         $outflow = (float) ($typeTotals['debit'] ?? 0);
         $net = $inflow - $outflow;
 
-        // Base query for tab counts
+        // Base query for tab counts — must match baseQuery's date scope so the
+        // INCOME/EXPENSES/TRANSFERS counts align with the inflow/outflow totals.
         $countQuery = Transaction::query()
             ->when($userId !== null, fn ($q) => $q->where('transactions.user_id', $userId));
         if (isset($filters['account_id']) && ! empty($filters['account_id'])) {
@@ -235,6 +236,12 @@ class TransactionService
         }
         $this->applyTransactionDateFilters($countQuery, $filters);
         $this->applyTagFilters($countQuery, $filters);
+        if (! $hasCustomDate) {
+            // Mirror the same current-month scope used in $baseQuery so tab counts
+            // match the inflow/outflow totals shown above them.
+            $countQuery->whereYear('transaction_date', now()->year)
+                ->whereMonth('transaction_date', now()->month);
+        }
 
         $countsByType = (clone $countQuery)
             ->selectRaw('type, COUNT(*) as count')
