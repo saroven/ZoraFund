@@ -127,13 +127,19 @@ export default function TransactionsScreen() {
     hasNextPage,
     isFetchingNextPage,
   } = useTransactions(queryParams);
-  const { data: summaryData } = useTransactionSummary(queryParams);
+  const { data: summaryData, refetch: refetchSummary } = useTransactionSummary(queryParams);
 
   useFocusEffect(
     useCallback(() => {
       refetch();
-    }, [refetch])
+      refetchSummary();
+    }, [refetch, refetchSummary])
   );
+
+  const handleRefresh = useCallback(() => {
+    refetch();
+    refetchSummary();
+  }, [refetch, refetchSummary]);
 
   const items = useMemo(() => data?.pages.flatMap((p) => p.items) ?? [], [data]);
   const searching = debouncedSearchQuery.trim().length > 0;
@@ -399,7 +405,7 @@ export default function TransactionsScreen() {
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}
-              onRefresh={refetch}
+              onRefresh={handleRefresh}
               tintColor={colors.primary}
               colors={[colors.primary]}
             />

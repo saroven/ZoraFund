@@ -22,7 +22,7 @@ import { initDrizzle } from '../src/db/client';
 import { bootstrapSync } from '../src/sync/bootstrap';
 import { repairOrphanedUserIds } from '../src/sync/apply';
 import { isBootstrapComplete } from '../src/sync/meta';
-import { startSyncEngine } from '../src/sync/engine';
+import { startSyncEngine, onSyncComplete } from '../src/sync/engine';
 import { BootstrapScreen } from '../src/components/common/BootstrapScreen';
 
 setupAlertPolyfill();
@@ -147,10 +147,12 @@ function RootNavigation() {
       try {
         await repairOrphanedUserIds(userId);
         if (await isBootstrapComplete()) {
+          void queryClient.invalidateQueries();
           if (!cancelled) setBootstrapDone(true);
           return;
         }
         await bootstrapSync(userId);
+        void queryClient.invalidateQueries();
         if (!cancelled) setBootstrapDone(true);
       } catch (e) {
         console.warn('Bootstrap failed:', e);
@@ -239,10 +241,14 @@ export default function RootLayout() {
     });
     const unsubPersist = setupQueryCachePersister(queryClient);
     const unsubSync = startSyncEngine();
+    const unsubNotify = onSyncComplete(() => {
+      void queryClient.invalidateQueries();
+    });
     return () => {
       unregisterResetter();
       unsubPersist();
       unsubSync();
+      unsubNotify();
     };
   }, [queryClient]);
 

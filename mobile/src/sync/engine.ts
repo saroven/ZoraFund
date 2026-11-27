@@ -12,6 +12,26 @@ let intervalHandle: ReturnType<typeof setInterval> | null = null;
 let netInfoUnsub: (() => void) | null = null;
 let appStateSub: { remove: () => void } | null = null;
 
+type SyncListener = () => void;
+const syncListeners = new Set<SyncListener>();
+
+export function onSyncComplete(listener: SyncListener): () => void {
+  syncListeners.add(listener);
+  return () => {
+    syncListeners.delete(listener);
+  };
+}
+
+export function notifySyncComplete(): void {
+  syncListeners.forEach((listener) => {
+    try {
+      listener();
+    } catch (e) {
+      console.warn('Sync listener error:', e);
+    }
+  });
+}
+
 const INTERVAL_MS = 5 * 60 * 1000;
 
 /**
@@ -32,6 +52,7 @@ export async function runSync(): Promise<void> {
       // (balance recalculations, etc.) — chain one more delta pull.
       await pullDelta();
     }
+    notifySyncComplete();
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     useSyncProgressStore.getState().setError(msg);

@@ -9,6 +9,7 @@ import {
   listTransactions,
   updateTransaction as repoUpdate,
 } from '../../db/repos/transactionRepo';
+import { listAccounts } from '../../db/repos/accountRepo';
 import { listCategories } from '../../db/repos/categoryRepo';
 import { createCategory as repoCreateCategory } from '../../db/repos/categoryRepo';
 import { stageLocalReceipt } from '../../services/receiptStore';
@@ -132,15 +133,31 @@ export function useTransactions(params?: QueryParams) {
   const userId = useAuthStore((state) => state.user?.id) ?? '';
 
   return useInfiniteQuery({
-    queryKey: ['transactions', params],
+    queryKey: ['transactions', userId, params],
     queryFn: async ({ pageParam = 1 }): Promise<TransactionPage> => {
-      const rows = await listTransactions(userId);
+      const [rows, accountsList, categoriesList] = await Promise.all([
+        listTransactions(userId),
+        listAccounts(userId),
+        listCategories(userId),
+      ]);
+      const accById = new Map(accountsList.map((a) => [a.id, a]));
+      const catById = new Map(categoriesList.map((c) => [c.id, c]));
+
       const filtered = rows.filter((r) => matchesFilters(r as Record<string, unknown>, params));
       const perPage = 20;
       const start = ((pageParam as number) - 1) * perPage;
       const slice = filtered.slice(start, start + perPage);
       return {
-        items: slice.map((r) => rowToTransaction(r as Record<string, unknown>)),
+        items: slice.map((r) => {
+          const tx = rowToTransaction(r as Record<string, unknown>);
+          const acc = r.account_id ? accById.get(r.account_id) : undefined;
+          const cat = r.category_id ? catById.get(r.category_id) : undefined;
+          return {
+            ...tx,
+            account: acc ? { id: acc.id, name: acc.name, type: acc.type, currency: acc.currency } : undefined,
+            category: cat ? { id: cat.id, name: cat.name, color: cat.color } : undefined,
+          } as Transaction;
+        }),
         pagination: {
           current_page: pageParam as number,
           per_page: perPage,
@@ -250,13 +267,26 @@ export function useCreateTransaction() {
 
 export function useTransaction(id?: string) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const userId = useAuthStore((state) => state.user?.id) ?? '';
 
   return useQuery({
     queryKey: ['transaction', id],
     queryFn: async () => {
       if (!id) return null;
       const row = await repoGet(id);
-      return row ? rowToTransaction(row as unknown as Record<string, unknown>) : null;
+      if (!row) return null;
+      const [accountsList, categoriesList] = await Promise.all([
+        listAccounts(userId),
+        listCategories(userId),
+      ]);
+      const acc = row.account_id ? accountsList.find((a) => a.id === row.account_id) : undefined;
+      const cat = row.category_id ? categoriesList.find((c) => c.id === row.category_id) : undefined;
+      const tx = rowToTransaction(row as unknown as Record<string, unknown>);
+      return {
+        ...tx,
+        account: acc ? { id: acc.id, name: acc.name, type: acc.type, currency: acc.currency } : undefined,
+        category: cat ? { id: cat.id, name: cat.name, color: cat.color } : undefined,
+      } as Transaction;
     },
     enabled: isAuthenticated && Boolean(id),
     staleTime: 0,
