@@ -15,6 +15,8 @@ import {
   type EntityKind,
 } from '../db/schema';
 import { parseIsoMs, serverShouldWin } from './lww';
+import { getMeta } from './meta';
+import { useAuthStore } from '../store/authStore';
 
 type ServerRow = Record<string, unknown> & {
   id?: string;
@@ -25,7 +27,7 @@ type ServerRow = Record<string, unknown> & {
 interface Mapping {
   table: SQLiteTable;
   idColumn: unknown;
-  map: (row: ServerRow) => Record<string, unknown>;
+  map: (row: ServerRow, fallbackUserId?: string) => Record<string, unknown>;
 }
 
 const bool = (v: unknown, fallback = 0): number => (v === true || v === 1 || v === '1' ? 1 : v === false || v === 0 || v === '0' ? 0 : fallback);
@@ -36,9 +38,9 @@ const mappings: Record<EntityKind, Mapping> = {
   account: {
     table: accounts,
     idColumn: accounts.id,
-    map: (r) => ({
+    map: (r, fallbackUserId) => ({
       id: r.id as string,
-      user_id: (r.user_id as string) ?? (r as { user?: { id?: string } }).user?.id ?? '',
+      user_id: (r.user_id as string) || (r as { user?: { id?: string } }).user?.id || fallbackUserId || '',
       name: r.name as string,
       type: (r.type as string) ?? null,
       provider: (r.provider as string) ?? null,
@@ -54,9 +56,9 @@ const mappings: Record<EntityKind, Mapping> = {
   transaction: {
     table: transactions,
     idColumn: transactions.id,
-    map: (r) => ({
+    map: (r, fallbackUserId) => ({
       id: r.id as string,
-      user_id: (r.user_id as string) ?? '',
+      user_id: (r.user_id as string) || (r as { user?: { id?: string } }).user?.id || fallbackUserId || '',
       account_id: (r.account_id as string) ?? null,
       to_account_id: (r.to_account_id as string) ?? null,
       category_id: (r.category_id as string) ?? null,
@@ -78,9 +80,9 @@ const mappings: Record<EntityKind, Mapping> = {
   category: {
     table: categories,
     idColumn: categories.id,
-    map: (r) => ({
+    map: (r, fallbackUserId) => ({
       id: r.id as string,
-      user_id: (r.user_id as string) ?? null,
+      user_id: (r.user_id as string) || (bool(r.is_system, 0) ? null : fallbackUserId) || null,
       name: r.name as string,
       type: (r.type as string) ?? null,
       color: (r.color as string) ?? null,
@@ -92,9 +94,9 @@ const mappings: Record<EntityKind, Mapping> = {
   budget: {
     table: budgets,
     idColumn: budgets.id,
-    map: (r) => ({
+    map: (r, fallbackUserId) => ({
       id: r.id as string,
-      user_id: (r.user_id as string) ?? '',
+      user_id: (r.user_id as string) || fallbackUserId || '',
       category_id: (r.category_id as string) ?? null,
       amount: Number(r.amount ?? 0),
       month: (r.month as string) ?? '',
@@ -104,9 +106,9 @@ const mappings: Record<EntityKind, Mapping> = {
   goal: {
     table: goals,
     idColumn: goals.id,
-    map: (r) => ({
+    map: (r, fallbackUserId) => ({
       id: r.id as string,
-      user_id: (r.user_id as string) ?? '',
+      user_id: (r.user_id as string) || fallbackUserId || '',
       name: r.name as string,
       description: (r.description as string) ?? null,
       target_amount: Number(r.target_amount ?? 0),
@@ -122,9 +124,9 @@ const mappings: Record<EntityKind, Mapping> = {
   debt: {
     table: debts,
     idColumn: debts.id,
-    map: (r) => ({
+    map: (r, fallbackUserId) => ({
       id: r.id as string,
-      user_id: (r.user_id as string) ?? '',
+      user_id: (r.user_id as string) || fallbackUserId || '',
       linked_account_id: (r.linked_account_id as string) ?? null,
       name: r.name as string,
       type: (r.type as string) ?? null,
@@ -144,9 +146,9 @@ const mappings: Record<EntityKind, Mapping> = {
   recurring: {
     table: recurring,
     idColumn: recurring.id,
-    map: (r) => ({
+    map: (r, fallbackUserId) => ({
       id: r.id as string,
-      user_id: (r.user_id as string) ?? '',
+      user_id: (r.user_id as string) || fallbackUserId || '',
       account_id: (r.account_id as string) ?? null,
       to_account_id: (r.to_account_id as string) ?? null,
       category_id: (r.category_id as string) ?? null,
@@ -183,9 +185,9 @@ const mappings: Record<EntityKind, Mapping> = {
   insight: {
     table: insights,
     idColumn: insights.id,
-    map: (r) => ({
+    map: (r, fallbackUserId) => ({
       id: r.id as string,
-      user_id: (r.user_id as string) ?? '',
+      user_id: (r.user_id as string) || fallbackUserId || '',
       type: (r.type as string) ?? null,
       title: (r.title as string) ?? null,
       description: (r.description as string) ?? null,
@@ -200,18 +202,42 @@ const mappings: Record<EntityKind, Mapping> = {
 };
 
 /**
+ * Repair any SQLite rows whose `user_id` was left empty or NULL due to older API
+ * serializers omitting `user_id`. Associates them with the active authenticated user.
+ */
+export async function repairOrphanedUserIds(userId: string): Promise<void> {
+  if (!userId) return;
+  const db = getDb();
+  await db.run(sql`UPDATE accounts SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);
+  await db.run(sql`UPDATE transactions SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);
+  await db.run(sql`UPDATE budgets SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);
+  await db.run(sql`UPDATE debts SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);
+  await db.run(sql`UPDATE goals SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);
+  await db.run(sql`UPDATE recurring SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);
+  await db.run(sql`UPDATE insights SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);
+  await db.run(sql`UPDATE categories SET user_id = ${userId} WHERE (user_id = '' OR user_id IS NULL) AND is_system = 0;`);
+}
+
+/**
  * Apply a bag of server rows to local, honoring LWW: dirty local rows newer
  * than the server payload are preserved.
  */
 export async function applyUpserts(
   entity: EntityKind,
-  rows: ServerRow[]
+  rows: ServerRow[],
+  fallbackUserId?: string
 ): Promise<{ applied: number; skippedByLww: number }> {
   if (rows.length === 0) return { applied: 0, skippedByLww: 0 };
   const mapping = mappings[entity];
   const db = getDb();
   let applied = 0;
   let skipped = 0;
+
+  const resolvedUserId =
+    fallbackUserId ||
+    (await getMeta('user_id')) ||
+    useAuthStore.getState().user?.id ||
+    '';
 
   await db.transaction(async (tx) => {
     for (const raw of rows) {
@@ -240,7 +266,7 @@ export async function applyUpserts(
         continue;
       }
 
-      const mapped = mapping.map(raw);
+      const mapped = mapping.map(raw, resolvedUserId);
       const values = {
         ...mapped,
         server_updated_at: serverMs,

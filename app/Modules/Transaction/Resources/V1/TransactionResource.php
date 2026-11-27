@@ -14,6 +14,7 @@ class TransactionResource extends BaseApiResource
     {
         return [
             'id' => $this->id,
+            'user_id' => $this->user_id,
             'account_id' => $this->account_id,
             'to_account_id' => $this->to_account_id,
             'category_id' => $this->category_id,

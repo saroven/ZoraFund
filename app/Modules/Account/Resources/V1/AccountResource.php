@@ -14,6 +14,7 @@ class AccountResource extends BaseApiResource
     {
         return [
             'id' => $this->id,
+            'user_id' => $this->user_id,
             'name' => $this->name,
             'type' => $this->type,
             'provider' => $this->provider,

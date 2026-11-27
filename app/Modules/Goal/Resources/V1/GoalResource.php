@@ -19,6 +19,7 @@ class GoalResource extends BaseApiResource
 
         return [
             'id' => $this->id,
+            'user_id' => $this->user_id,
             'name' => $this->name,
             'priority' => $this->priority ?? 'medium',
             'target_amount' => $this->formatAmount($target),

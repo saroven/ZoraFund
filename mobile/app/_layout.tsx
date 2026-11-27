@@ -20,6 +20,7 @@ import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
 import { restoreQueryCache, setupQueryCachePersister, setQueryCacheOwner } from '../src/utils/queryPersister';
 import { initDrizzle } from '../src/db/client';
 import { bootstrapSync } from '../src/sync/bootstrap';
+import { repairOrphanedUserIds } from '../src/sync/apply';
 import { isBootstrapComplete } from '../src/sync/meta';
 import { startSyncEngine } from '../src/sync/engine';
 import { BootstrapScreen } from '../src/components/common/BootstrapScreen';
@@ -144,6 +145,7 @@ function RootNavigation() {
     let cancelled = false;
     (async () => {
       try {
+        await repairOrphanedUserIds(userId);
         if (await isBootstrapComplete()) {
           if (!cancelled) setBootstrapDone(true);
           return;

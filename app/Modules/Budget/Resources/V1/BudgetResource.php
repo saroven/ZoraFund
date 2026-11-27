@@ -14,6 +14,7 @@ class BudgetResource extends BaseApiResource
     {
         return [
             'id' => $this->id,
+            'user_id' => $this->user_id,
             'category_id' => $this->category_id,
             'category' => $this->whenLoaded('category', function () {
                 return $this->category ? [

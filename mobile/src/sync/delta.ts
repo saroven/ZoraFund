@@ -1,8 +1,9 @@
 import { api } from '../api/client';
-import { applyDeletes, applyUpserts } from './apply';
+import { applyDeletes, applyUpserts, repairOrphanedUserIds } from './apply';
 import { recordServerClock } from './lww';
 import { getMeta, setMeta } from './meta';
 import { useSyncProgressStore } from '../store/syncProgressStore';
+import { useAuthStore } from '../store/authStore';
 import type { DeltaResponse } from './types';
 import type { EntityKind } from '../db/schema';
 
@@ -38,6 +39,11 @@ export async function pullDelta(): Promise<{ upserts: number; deletes: number }>
   const progress = useSyncProgressStore.getState();
   progress.setPhase('delta');
 
+  const userId = (await getMeta('user_id')) || useAuthStore.getState().user?.id || '';
+  if (userId) {
+    await repairOrphanedUserIds(userId);
+  }
+
   const since = (await getMeta('last_sync_at')) ?? undefined;
   const response = await api.syncDelta(since ?? undefined);
   const delta = (response.data ?? {}) as unknown as DeltaResponse;
@@ -56,7 +62,7 @@ export async function pullDelta(): Promise<{ upserts: number; deletes: number }>
       ? ((section as { deleted_ids: string[] }).deleted_ids as string[])
       : [];
 
-    const u = await applyUpserts(entity, upserted);
+    const u = await applyUpserts(entity, upserted, userId);
     const d = await applyDeletes(entity, deletedIds);
     upserts += u.applied;
     deletes += d;

@@ -1,7 +1,7 @@
 import { api } from '../api/client';
 import { wipeDatabase } from '../db/client';
 import { useSyncProgressStore } from '../store/syncProgressStore';
-import { applyDeletes, applyUpserts } from './apply';
+import { applyDeletes, applyUpserts, repairOrphanedUserIds } from './apply';
 import { recordServerClock } from './lww';
 import { getMeta, setMeta } from './meta';
 import type { DeltaResponse } from './types';
@@ -46,6 +46,8 @@ export async function bootstrapSync(userId: string): Promise<void> {
   await setMeta('user_id', userId);
   await setMeta('bootstrap_complete', 'in_progress');
 
+  await repairOrphanedUserIds(userId);
+
   progress.reset();
   progress.setPhase('bootstrap');
 
@@ -64,7 +66,7 @@ export async function bootstrapSync(userId: string): Promise<void> {
         ? ((section as { deleted_ids: string[] }).deleted_ids as string[])
         : [];
 
-      const { applied } = await applyUpserts(entity, upserted);
+      const { applied } = await applyUpserts(entity, upserted, userId);
       await applyDeletes(entity, deletedIds);
       progress.incrementEntity(entity, applied);
     }
