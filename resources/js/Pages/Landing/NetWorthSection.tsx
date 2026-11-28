@@ -85,6 +85,7 @@ export default function NetWorthSection() {
                                     bdtAmount="৳ 24,86,500"
                                     lakhsAmount="৳ 24.86L"
                                     label="Consolidated Net Worth"
+                                    dark={true}
                                 />
                             </div>
                             <div className="text-3xl sm:text-4xl font-mono font-black tabular-nums text-emerald-300">
@@ -155,9 +156,9 @@ export default function NetWorthSection() {
 
                         {/* Quarterly Milestone Badges with formatLakhs */}
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs font-mono text-slate-300 pt-3 border-t border-slate-800">
-                            {QUARTERLY_MILESTONES.map((item, idx) => (
+                            {QUARTERLY_MILESTONES.map((item) => (
                                 <div
-                                    key={idx}
+                                    key={item.period}
                                     className={`p-2.5 rounded-xs ${
                                         item.isCurrent
                                             ? 'bg-emerald-950/60 border border-emerald-500/50'

@@ -15,7 +15,7 @@ import {
     TrendingUp,
     Zap,
 } from 'lucide-react';
-import { ComponentType, useEffect, useState } from 'react';
+import { ComponentType, useEffect, useRef, useState } from 'react';
 
 export interface ReminderRule {
     id: string;
@@ -84,9 +84,7 @@ function metaFor(type: string): TypeMeta {
     );
 }
 
-function patchRule(id: string, payload: { enabled?: boolean; days_before?: number[]; channels?: string[]; digest?: string }) {
-    router.patch(route('reminders.rules.update', id), payload as never, { preserveScroll: true });
-}
+type RulePatchPayload = { enabled?: boolean; days_before?: number[]; channels?: string[]; digest?: string };
 
 function Toggle({
     checked,
@@ -132,7 +130,7 @@ function summaryFor(rule: ReminderRule): string {
     return `${n} nudge${n > 1 ? 's' : ''} (${when}) · ${rule.digest === 'instant' ? 'email instantly' : 'email as daily digest'}.`;
 }
 
-function RuleCard({ rule }: { rule: ReminderRule }) {
+function RuleCard({ rule, onPatch }: { rule: ReminderRule; onPatch: (id: string, payload: RulePatchPayload) => void }) {
     const meta = metaFor(rule.type);
     const Icon = meta.icon;
     const days = rule.days_before ?? [];
@@ -143,11 +141,11 @@ function RuleCard({ rule }: { rule: ReminderRule }) {
     const toggleDay = (d: number) => {
         const on = days.includes(d);
         const next = on ? days.filter((x) => x !== d) : [...days, d].sort((a, b) => a - b);
-        patchRule(rule.id, { days_before: next });
+        onPatch(rule.id, { days_before: next });
     };
 
     const toggleMail = (next: boolean) => {
-        patchRule(rule.id, { channels: next ? ['database', 'mail'] : ['database'] });
+        onPatch(rule.id, { channels: next ? ['database', 'mail'] : ['database'] });
     };
 
     return (
@@ -178,7 +176,7 @@ function RuleCard({ rule }: { rule: ReminderRule }) {
                     <p className="mt-0.5 text-xs font-sans text-slate-500 leading-snug">{meta.blurb}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2.5 pt-0.5">
-                    <Toggle checked={enabled} onChange={(next) => patchRule(rule.id, { enabled: next })} label={`${meta.label} reminders enabled`} />
+                    <Toggle checked={enabled} onChange={(next) => onPatch(rule.id, { enabled: next })} label={`${meta.label} reminders enabled`} />
                 </div>
             </div>
 
@@ -282,7 +280,7 @@ function RuleCard({ rule }: { rule: ReminderRule }) {
                                         type="button"
                                         aria-pressed={active}
                                         disabled={!mailOn}
-                                        onClick={() => patchRule(rule.id, { digest: opt.value })}
+                                        onClick={() => onPatch(rule.id, { digest: opt.value })}
                                         className={`inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-sans font-semibold transition-all cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-slate-900 ${
                                             active ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
                                         }`}
@@ -311,28 +309,46 @@ export default function ReminderPreferencesForm({ rules = [] }: { rules?: Remind
     const emailCount = rules.filter((r) => (r.channels ?? []).includes('mail')).length;
     const [saving, setSaving] = useState(false);
     const [savedState, setSavedState] = useState(false);
+    const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     useEffect(() => {
-        const removeStart = router.on('start', () => {
-            setSaving(true);
-            setSavedState(false);
-        });
-
-        const removeFinish = router.on('finish', () => {
-            setSaving(false);
-            setSavedState(true);
-            const timer = setTimeout(() => setSavedState(false), 2000);
-            return () => clearTimeout(timer);
-        });
-
         return () => {
-            removeStart();
-            removeFinish();
+            if (savedTimerRef.current) {
+                clearTimeout(savedTimerRef.current);
+            }
         };
     }, []);
 
+    const triggerPatch = (url: string, payload: Record<string, unknown>) => {
+        if (savedTimerRef.current) {
+            clearTimeout(savedTimerRef.current);
+            savedTimerRef.current = null;
+        }
+        router.patch(url, payload as never, {
+            preserveScroll: true,
+            onStart: () => {
+                setSaving(true);
+                setSavedState(false);
+            },
+            onSuccess: () => {
+                setSavedState(true);
+                savedTimerRef.current = setTimeout(() => {
+                    setSavedState(false);
+                    savedTimerRef.current = null;
+                }, 2000);
+            },
+            onFinish: () => {
+                setSaving(false);
+            },
+        });
+    };
+
+    const handlePatchRule = (id: string, payload: RulePatchPayload) => {
+        triggerPatch(route('reminders.rules.update', id), payload);
+    };
+
     const setAll = (enabled: boolean) => {
-        router.patch(route('reminders.rules.bulk-update'), { enabled }, { preserveScroll: true });
+        triggerPatch(route('reminders.rules.bulk-update'), { enabled });
     };
 
     return (
@@ -412,7 +428,7 @@ export default function ReminderPreferencesForm({ rules = [] }: { rules?: Remind
                         {[...rules]
                             .sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.type.localeCompare(b.type))
                             .map((rule) => (
-                                <RuleCard key={rule.id} rule={rule} />
+                                <RuleCard key={rule.id} rule={rule} onPatch={handlePatchRule} />
                             ))}
                     </div>
                     <p className="pt-3 text-[11px] font-sans text-slate-400 leading-relaxed">

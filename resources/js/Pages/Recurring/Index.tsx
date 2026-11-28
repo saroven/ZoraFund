@@ -546,6 +546,7 @@ export default function Index({
                             onClick={() => handleToggleStatus(item)}
                             className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                             title={item.status === 'active' ? 'Pause Schedule' : 'Resume Schedule'}
+                            aria-label={item.status === 'active' ? `Pause ${item.name}` : `Resume ${item.name}`}
                         >
                             {item.status === 'active' ? (
                                 <Pause className="h-3.5 w-3.5" />
@@ -880,7 +881,7 @@ export default function Index({
                         </div>
 
                         {/* Top-line Audit Metrics */}
-                        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-slate-50/50">
+                        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 bg-slate-50/50">
                             <div className="p-4 space-y-1">
                                 <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
                                     EST. ANNUAL BURN
@@ -935,7 +936,7 @@ export default function Index({
                         {isAuditExpanded && (
                             <div className="p-4 sm:p-5 border-t border-slate-200 space-y-4">
                                 {audit.stale_count > 0 && (
-                                    <div className="p-3.5 bg-amber-50 border border-amber-300 flex items-start justify-between gap-3 text-xs font-mono">
+                                    <div className="p-3.5 bg-amber-50 border border-amber-300 flex flex-col sm:flex-row items-start justify-between gap-3 text-xs font-mono">
                                         <div className="flex items-start gap-2.5">
                                             <AlertTriangle className="h-4 w-4 text-amber-700 mt-0.5 shrink-0" />
                                             <div>
@@ -1089,6 +1090,7 @@ export default function Index({
                                                                                 onClick={() => openHistoryModal(rawItem)}
                                                                                 className="p-1 border border-slate-200 hover:border-slate-900 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
                                                                                 title="Settlement History"
+                                                                                aria-label={`Settlement history for ${rawItem.name}`}
                                                                             >
                                                                                 <Clock className="h-3 w-3" />
                                                                             </button>
@@ -1097,6 +1099,7 @@ export default function Index({
                                                                                 onClick={() => openEditModal(rawItem)}
                                                                                 className="p-1 border border-slate-200 hover:border-slate-900 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
                                                                                 title="Edit Rule"
+                                                                                aria-label={`Edit rule ${rawItem.name}`}
                                                                             >
                                                                                 <Edit2 className="h-3 w-3" />
                                                                             </button>

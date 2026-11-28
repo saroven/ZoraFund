@@ -247,6 +247,7 @@ export default function Index({ logs, stats, distinctActions = [], filters }: Lo
                     headerActions={
                         <div className="flex items-center gap-2 font-mono text-xs">
                             <select
+                                aria-label="Filter by action"
                                 className="form-select-sm"
                                 value={selectedAction}
                                 onChange={(e) => handleActionFilter(e.target.value)}

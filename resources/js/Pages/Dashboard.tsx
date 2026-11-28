@@ -87,7 +87,7 @@ export default function Dashboard({
                 {/* Page Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
                     <div>
-                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Overview</span>
+                        <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">Overview</span>
                         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Financial Overview</h2>
                     </div>
                 </div>

@@ -2,7 +2,6 @@ import { usePage, router, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { MotionDrawer } from '@/Components/Motion/MotionDrawer';
 import {
-    Bell,
     AlertTriangle,
     AlertCircle,
     Info,
@@ -110,7 +109,7 @@ export default function NotificationDrawer({ isOpen, onClose }: NotificationDraw
                 <div className="flex items-center gap-3">
                     <div className="h-9 w-9 rounded-lg bg-slate-900 text-white font-serif font-bold text-base flex items-center justify-center relative">
                         Z
-                        {unreadInsightsCount > 0 && (
+                        {totalUnread > 0 && (
                             <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white" />
                         )}
                     </div>
@@ -119,7 +118,7 @@ export default function NotificationDrawer({ isOpen, onClose }: NotificationDraw
                             Financial Alerts & Insights
                         </h2>
                                         <p className="text-xs text-slate-500">
-                                            {unreadInsightsCount} unread alerts • {(upcomingDue as DueItem[]).length} due soon
+                                            {totalUnread} unread • {(upcomingDue as DueItem[]).length} due soon
                                         </p>
                                     </div>
                                 </div>
@@ -136,7 +135,7 @@ export default function NotificationDrawer({ isOpen, onClose }: NotificationDraw
                             <div className="px-6 pt-4 flex items-center justify-between gap-2 text-xs">
                                 <div className="flex items-center gap-2">
                                     {([
-                                        { key: 'alerts', label: `Alerts (${unreadInsightsCount})` },
+                                        { key: 'alerts', label: `Alerts (${globalInsights.length})` },
                                         { key: 'due', label: `Due (${(upcomingDue as DueItem[]).length})` },
                                     ] as const).map((t) => (
                                         <button
@@ -209,9 +208,7 @@ export default function NotificationDrawer({ isOpen, onClose }: NotificationDraw
                                 )}
                             </div>
                             ) : (
-                            <>
-
-                            {/* Notifications List */}
+                            /* Notifications List */
                             <div className="flex-1 overflow-y-auto p-6 space-y-4 font-mono text-xs">
                                 {globalInsights.length === 0 ? (
                                     <div className="py-16 text-center space-y-3">
@@ -230,10 +227,10 @@ export default function NotificationDrawer({ isOpen, onClose }: NotificationDraw
                                         return (
                                             <div
                                                 key={insight.id}
-                                                className={`p-4 border-2 border-slate-900 space-y-3 ${
+                                                className={`p-4 border-2 space-y-3 ${
                                                     insight.is_read
                                                         ? 'bg-background border-slate-300 text-slate-600'
-                                                        : 'bg-white text-slate-900'
+                                                        : 'bg-white border-slate-900 text-slate-900'
                                                 }`}
                                             >
                                                 <div className="flex items-start justify-between gap-3">
@@ -287,6 +284,7 @@ export default function NotificationDrawer({ isOpen, onClose }: NotificationDraw
                                     })
                                 )}
                             </div>
+                            )}
 
                             {/* Footer */}
                             <div className="p-4 border-t border-slate-200 bg-background text-center font-mono text-xs">
@@ -309,8 +307,6 @@ export default function NotificationDrawer({ isOpen, onClose }: NotificationDraw
                                     </Link>
                                 </div>
                             </div>
-                            </>
-                            )}
         </MotionDrawer>
     );
 }

@@ -61,6 +61,21 @@ interface Props {
     history: SubscriptionHistoryItem[];
 }
 
+function formatPlanPrice(amount: number | string, currencyCode?: string): string {
+    const value = Number(amount) || 0;
+    const code = (currencyCode || 'USD').toUpperCase();
+    try {
+        return new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency: code,
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        }).format(value);
+    } catch {
+        return `${code} ${value.toFixed(2)}`;
+    }
+}
+
 export default function Billing({ activeSubscription, plans = [], history = [] }: Props) {
     const [submittingPlanId, setSubmittingPlanId] = useState<string | null>(null);
     const [isCanceling, setIsCanceling] = useState(false);
@@ -172,7 +187,9 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                                 </span>
                             </div>
                             <p className="text-xs font-mono text-slate-500">
-                                {currentPlan?.price ? `$${Number(currentPlan.price).toFixed(2)} / ${currentPlan.billing_period}` : 'Free Forever'}
+                                {currentPlan?.price
+                                    ? `${formatPlanPrice(currentPlan.price, currentPlan.currency)} / ${currentPlan.billing_period}`
+                                    : 'Free Forever'}
                                 {activeSubscription?.starts_at && (
                                     <> &bull; Member since {formatDisplayDate(activeSubscription.starts_at)}</>
                                 )}
@@ -190,7 +207,7 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                                 <span className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">Status</span>
                                 <span className="text-xs font-bold text-emerald-700 uppercase flex items-center gap-1">
                                     <ShieldCheck className="h-3 w-3" />
-                                    Active
+                                    {(activeSubscription?.status ?? 'active').replace(/_/g, ' ')}
                                 </span>
                             </div>
                         </div>
@@ -343,15 +360,22 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                                             : 'border-slate-300 bg-white'
                                     }`}
                                 >
-                                    {isPro && (
-                                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-500 text-slate-900 text-[10px] font-mono font-bold px-3 py-0.5 uppercase tracking-wider border border-amber-600">
-                                            Most Popular
-                                        </div>
-                                    )}
-
-                                    {isCurrent && (
-                                        <div className="absolute -top-3 right-4 bg-slate-900 text-white text-[10px] font-mono font-bold px-2.5 py-0.5 uppercase tracking-wider">
-                                            Current Plan
+                                    {(isPro || isCurrent) && (
+                                        <div className="absolute -top-3 inset-x-4 flex items-center justify-between gap-2 pointer-events-none">
+                                            <div>
+                                                {isPro && (
+                                                    <span className="inline-block bg-amber-500 text-slate-900 text-[10px] font-mono font-bold px-2.5 py-0.5 uppercase tracking-wider border border-amber-600">
+                                                        Most Popular
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div>
+                                                {isCurrent && (
+                                                    <span className="inline-block bg-slate-900 text-white text-[10px] font-mono font-bold px-2.5 py-0.5 uppercase tracking-wider">
+                                                        Current Plan
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
                                     )}
 
@@ -361,7 +385,7 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                                             <h4 className="font-serif text-2xl font-bold text-slate-900">{plan.name}</h4>
                                             <div className="mt-2 flex items-baseline gap-1">
                                                 <span className="font-mono text-3xl font-bold text-slate-900">
-                                                    ${priceNum.toFixed(2)}
+                                                    {formatPlanPrice(priceNum, plan.currency)}
                                                 </span>
                                                 <span className="font-mono text-xs text-slate-500">
                                                     /{plan.billing_period}
@@ -459,8 +483,8 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                                             <button
                                                 type="button"
                                                 onClick={() => handleSubscribe(plan)}
-                                                disabled={submittingPlanId === plan.id}
-                                                className={`w-full py-2.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                                                disabled={submittingPlanId !== null}
+                                                className={`w-full py-2.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                                                     isPro
                                                         ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 border border-amber-600 shadow-xs'
                                                         : 'bg-slate-900 hover:bg-slate-800 text-white'
@@ -523,7 +547,7 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                                                 {item.plan_name}
                                             </td>
                                             <td className="py-3 px-3 text-slate-600 tabular-nums">
-                                                ${Number(item.price).toFixed(2)} / {item.billing_period}
+                                                {formatPlanPrice(item.price, item.currency)} / {item.billing_period}
                                             </td>
                                             <td className="py-3 px-3 uppercase text-slate-500 text-[11px]">
                                                 {item.gateway ? item.gateway.replace('_', ' ') : 'Direct'}

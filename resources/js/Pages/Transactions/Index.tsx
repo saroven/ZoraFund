@@ -212,6 +212,22 @@ export default function Index({ transactions, accounts = [], categories = [], cu
         return true;
     };
 
+    const updateFilter = (key: string, value: string) => {
+        const nextFilters: Record<string, any> = { ...filters };
+        delete nextFilters.page;
+        if (value) {
+            nextFilters[key] = value;
+        } else {
+            delete nextFilters[key];
+        }
+        router.get(route('transactions.index'), nextFilters, { preserveState: true });
+    };
+
+    const clearAllFilters = () => {
+        setSearch('');
+        router.get(route('transactions.index'), {}, { preserveState: true });
+    };
+
     const handleSearch = (query: string) => {
         setSearch(query);
     };
@@ -322,19 +338,29 @@ export default function Index({ transactions, accounts = [], categories = [], cu
         e.preventDefault();
         if (editingTransaction) {
             if (data.receipt) {
-                router.post(route('transactions.update', editingTransaction.id), {
+                transform((formData) => ({
+                    ...formData,
                     _method: 'put',
-                    ...data,
-                    tags: parseTagInput(data.tags),
-                }, {
+                    tags: parseTagInput(formData.tags),
+                }));
+                post(route('transactions.update', editingTransaction.id), {
+                    forceFormData: true,
                     onSuccess: () => closeModal(),
                 });
             } else {
+                transform((formData) => ({
+                    ...formData,
+                    tags: parseTagInput(formData.tags),
+                }));
                 put(route('transactions.update', editingTransaction.id), {
                     onSuccess: () => closeModal(),
                 });
             }
         } else {
+            transform((formData) => ({
+                ...formData,
+                tags: parseTagInput(formData.tags),
+            }));
             post(route('transactions.store'), {
                 onSuccess: () => closeModal(),
             });
@@ -446,7 +472,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
             key: 'account',
             header: 'Account',
             render: (tx) => (
-                <span className="text-xs font-mono font-semibold text-slate-900">{tx.account.name}</span>
+                <span className="text-xs font-mono font-semibold text-slate-900">{tx.account?.name || '—'}</span>
             )
         },
         {
@@ -547,7 +573,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                     </button>
                                 )}
                             </div>
-                            <p className="text-[10px] font-mono text-slate-500 mt-0.5">{tx.account.name}</p>
+                            <p className="text-[10px] font-mono text-slate-500 mt-0.5">{tx.account?.name || '—'}</p>
                             {Array.isArray(tx.tags) && tx.tags.length > 0 && (
                                 <div className="flex flex-wrap gap-1 mt-1">
                                     {tx.tags.map((t) => (
@@ -578,7 +604,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                         {formatDisplayDate(tx.transaction_date)}
                     </span>
                     <span className={`text-sm font-bold tabular-nums ${tx.type === 'credit' ? 'text-emerald-800' : 'text-slate-900'}`}>
-                        {tx.type === 'credit' ? '+' : '-'}{format(tx.amount)}
+                        {tx.type === 'credit' ? '+' : '-'}{format(tx.amount, tx.account?.currency)}
                     </span>
                 </div>
             </div>
@@ -736,26 +762,61 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 placeholder="Search description, payee, ref..."
                                 className="h-9 w-full sm:w-64 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:bg-white focus:border-slate-900 focus:outline-none"
                             />
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
                                 <select
                                     className="form-select-sm"
                                     value={filters.account_id || ''}
-                                    onChange={(e) => router.get(route('transactions.index'), { ...filters, account_id: e.target.value }, { preserveState: true })}
+                                    onChange={(e) => updateFilter('account_id', e.target.value)}
                                 >
                                     <option value="">All Accounts</option>
                                     {accounts.map(acc => (
                                         <option key={acc.id} value={acc.id}>{acc.name}</option>
                                     ))}
                                 </select>
-                                {(filters.date_from || filters.date_to || filters.type || filters.account_id || filters.is_recurring || activeTags.length > 0) && (
-                                    <button
-                                        type="button"
-                                        onClick={() => router.get(route('transactions.index'))}
-                                        className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 cursor-pointer"
-                                    >
-                                        Clear
-                                    </button>
+                                {allTags.length > 0 && (
+                                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs no-scrollbar flex-nowrap">
+                                        {allTags.map((t) => (
+                                            <button
+                                                key={t}
+                                                type="button"
+                                                onClick={() => handleTagToggle(t)}
+                                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                                    activeTags.includes(t)
+                                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                                }`}
+                                            >
+                                                #{t}
+                                            </button>
+                                        ))}
+                                    </div>
                                 )}
+                                <div className="flex items-center gap-1.5">
+                                    <DatePicker
+                                        value={filters.date_from || ''}
+                                        onChange={(val) => updateFilter('date_from', val)}
+                                        placeholder="From Date"
+                                        align="left"
+                                        className="w-[155px] sm:w-[170px] shrink-0"
+                                    />
+                                    <span className="text-slate-400 font-mono text-xs px-0.5">–</span>
+                                    <DatePicker
+                                        value={filters.date_to || ''}
+                                        onChange={(val) => updateFilter('date_to', val)}
+                                        placeholder="To Date"
+                                        align="right"
+                                        className="w-[155px] sm:w-[170px] shrink-0"
+                                    />
+                                    {(filters.date_from || filters.date_to || filters.type || filters.account_id || filters.is_recurring || activeTags.length > 0 || search) && (
+                                        <button
+                                            type="button"
+                                            onClick={clearAllFilters}
+                                            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-sans font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 cursor-pointer"
+                                        >
+                                            Clear
+                                        </button>
+                                    )}
+                                </div>
                             </div>
                         </div>
 
@@ -773,7 +834,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                     <button
                                         type="button"
                                         disabled={transactions.current_page === 1}
-                                        onClick={() => transactions.links?.[0]?.url && router.get(transactions.links[0].url)}
+                                        onClick={() => transactions.links?.[0]?.url && router.get(transactions.links[0].url, {}, { preserveState: true })}
                                         className="px-3 py-1.5 rounded-lg border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
                                     >
                                         Previous
@@ -783,7 +844,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                         disabled={transactions.current_page === transactions.last_page}
                                         onClick={() => {
                                             const nextLink = transactions.links?.[transactions.links.length - 1];
-                                            if (nextLink?.url) router.get(nextLink.url);
+                                            if (nextLink?.url) router.get(nextLink.url, {}, { preserveState: true });
                                         }}
                                         className="px-3 py-1.5 rounded-lg border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
                                     >
@@ -819,7 +880,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                             <select
                                 className="form-select-sm"
                                 value={filters.account_id || ''}
-                                onChange={(e) => router.get(route('transactions.index'), { ...filters, account_id: e.target.value }, { preserveState: true })}
+                                onChange={(e) => updateFilter('account_id', e.target.value)}
                             >
                                 <option value="">All Accounts</option>
                                 {accounts.map(acc => (
@@ -827,7 +888,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 ))}
                             </select>
 
-                            <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
+                            <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs no-scrollbar flex-nowrap">
                                 {allTags.map((t) => (
                                     <button
                                         key={t}
@@ -847,7 +908,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                             <div className="flex items-center gap-1.5">
                                 <DatePicker
                                     value={filters.date_from || ''}
-                                    onChange={(val) => router.get(route('transactions.index'), { ...filters, date_from: val }, { preserveState: true })}
+                                    onChange={(val) => updateFilter('date_from', val)}
                                     placeholder="From Date"
                                     align="left"
                                     className="w-[155px] sm:w-[170px] shrink-0"
@@ -855,15 +916,15 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 <span className="text-slate-400 font-mono text-xs px-0.5">–</span>
                                 <DatePicker
                                     value={filters.date_to || ''}
-                                    onChange={(val) => router.get(route('transactions.index'), { ...filters, date_to: val }, { preserveState: true })}
+                                    onChange={(val) => updateFilter('date_to', val)}
                                     placeholder="To Date"
                                     align="right"
                                     className="w-[155px] sm:w-[170px] shrink-0"
                                 />
-                                {(filters.date_from || filters.date_to || filters.type || filters.account_id || filters.is_recurring || activeTags.length > 0) && (
+                                {(filters.date_from || filters.date_to || filters.type || filters.account_id || filters.is_recurring || activeTags.length > 0 || search) && (
                                     <button
                                         type="button"
-                                        onClick={() => router.get(route('transactions.index'), {}, { preserveState: true })}
+                                        onClick={clearAllFilters}
                                         className="h-9 px-2 border border-slate-300 bg-white hover:border-slate-900 text-slate-500 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
                                         title="Clear All Filters"
                                         aria-label="Clear All Filters"
@@ -1554,7 +1615,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                                         selectedTransaction.type === 'credit' ? 'text-emerald-700' : 'text-slate-900'
                                                     }`}>
                                                         {selectedTransaction.type === 'credit' ? '+' : selectedTransaction.type === 'transfer' ? '' : '-'}
-                                                        {format(selectedTransaction.amount)}
+                                                        {format(selectedTransaction.amount, selectedTransaction.account?.currency)}
                                                     </p>
                                                     <p className="text-xs text-slate-500">
                                                         {formatDisplayDate(selectedTransaction.transaction_date)}

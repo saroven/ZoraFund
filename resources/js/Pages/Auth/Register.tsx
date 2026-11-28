@@ -32,7 +32,7 @@ export default function Register() {
             <Head title="Create Account" />
 
             <div className="space-y-2 mb-6">
-                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-400 block mb-1">
+                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-600 block mb-1">
                     REGISTRATION
                 </span>
                 <h2 className="font-serif text-3xl font-normal text-slate-900 tracking-tight">Create Wealth Account</h2>
@@ -40,7 +40,7 @@ export default function Register() {
             </div>
 
             {isRegistrationDisabled && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 space-y-1">
+                <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 space-y-1">
                     <div className="font-semibold uppercase tracking-wider flex items-center gap-1.5">
                         <Lock className="h-4 w-4 text-amber-700" /> Registrations Closed
                     </div>

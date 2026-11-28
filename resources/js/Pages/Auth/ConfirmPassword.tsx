@@ -24,7 +24,7 @@ export default function ConfirmPassword() {
             <Head title="Confirm Password" />
 
             <div className="space-y-2 mb-6">
-                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-400 block mb-1">
+                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-600 block mb-1">
                     SECURITY CHECK
                 </span>
                 <h2 className="font-serif text-3xl font-normal text-slate-900 tracking-tight">Confirm Password</h2>

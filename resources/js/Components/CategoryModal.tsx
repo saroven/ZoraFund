@@ -111,7 +111,10 @@ export default function CategoryModal({
                 form.reset('name');
                 form.setData('color', '#0f172a');
                 const allCategories: Category[] =
-                    (page.props as any)?.categories || (page.props as any)?.customCategories || [];
+                    (page.props as any)?.categories ||
+                    (page.props as any)?.customCategories ||
+                    customCategories ||
+                    [];
                 const createdCat = allCategories.find(
                     (c) => c.name.toLowerCase() === createdName.trim().toLowerCase()
                 );
@@ -165,62 +168,64 @@ export default function CategoryModal({
                         <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
                             Your Custom Categories ({filteredCategories.length})
                         </span>
-                        <span className="text-[10px] text-slate-400 font-mono">
+                        <span className="text-[10px] text-slate-600 font-mono">
                             {counts.all} Total
                         </span>
                     </div>
 
                     {/* Segmented Filter Controls - 4-Column Grid (Zero Scroll) */}
-                    <div className="grid grid-cols-4 border border-slate-900 bg-white text-center text-[10px] sm:text-[11px] font-mono select-none">
-                        <button
-                            type="button"
-                            onClick={() => setTypeFilter('all')}
-                            className={`py-1.5 font-bold uppercase transition-colors cursor-pointer border-r border-slate-900 truncate px-1 ${
-                                typeFilter === 'all'
-                                    ? 'bg-slate-900 text-white'
-                                    : 'bg-white text-slate-700 hover:bg-slate-100'
-                            }`}
-                        >
-                            All ({counts.all})
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setTypeFilter('expense')}
-                            className={`py-1.5 font-bold uppercase transition-colors cursor-pointer border-r border-slate-900 truncate px-1 ${
-                                typeFilter === 'expense'
-                                    ? 'bg-slate-900 text-white'
-                                    : 'bg-white text-slate-700 hover:bg-slate-100'
-                            }`}
-                        >
-                            Expense ({counts.expense})
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setTypeFilter('income')}
-                            className={`py-1.5 font-bold uppercase transition-colors cursor-pointer border-r border-slate-900 truncate px-1 ${
-                                typeFilter === 'income'
-                                    ? 'bg-slate-900 text-white'
-                                    : 'bg-white text-slate-700 hover:bg-slate-100'
-                            }`}
-                        >
-                            Income ({counts.income})
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setTypeFilter('transfer')}
-                            className={`py-1.5 font-bold uppercase transition-colors cursor-pointer truncate px-1 ${
-                                typeFilter === 'transfer'
-                                    ? 'bg-slate-900 text-white'
-                                    : 'bg-white text-slate-700 hover:bg-slate-100'
-                            }`}
-                        >
-                            Transfer ({counts.transfer})
-                        </button>
-                    </div>
+                    {!restrictType && (
+                        <div className="grid grid-cols-4 border border-slate-900 bg-white text-center text-[10px] sm:text-[11px] font-mono select-none">
+                            <button
+                                type="button"
+                                onClick={() => setTypeFilter('all')}
+                                className={`py-1.5 font-bold uppercase transition-colors cursor-pointer border-r border-slate-900 truncate px-1 ${
+                                    typeFilter === 'all'
+                                        ? 'bg-slate-900 text-white'
+                                        : 'bg-white text-slate-700 hover:bg-slate-100'
+                                }`}
+                            >
+                                All ({counts.all})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTypeFilter('expense')}
+                                className={`py-1.5 font-bold uppercase transition-colors cursor-pointer border-r border-slate-900 truncate px-1 ${
+                                    typeFilter === 'expense'
+                                        ? 'bg-slate-900 text-white'
+                                        : 'bg-white text-slate-700 hover:bg-slate-100'
+                                }`}
+                            >
+                                Expense ({counts.expense})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTypeFilter('income')}
+                                className={`py-1.5 font-bold uppercase transition-colors cursor-pointer border-r border-slate-900 truncate px-1 ${
+                                    typeFilter === 'income'
+                                        ? 'bg-slate-900 text-white'
+                                        : 'bg-white text-slate-700 hover:bg-slate-100'
+                                }`}
+                            >
+                                Income ({counts.income})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTypeFilter('transfer')}
+                                className={`py-1.5 font-bold uppercase transition-colors cursor-pointer truncate px-1 ${
+                                    typeFilter === 'transfer'
+                                        ? 'bg-slate-900 text-white'
+                                        : 'bg-white text-slate-700 hover:bg-slate-100'
+                                }`}
+                            >
+                                Transfer ({counts.transfer})
+                            </button>
+                        </div>
+                    )}
 
                     <div className="max-h-48 overflow-y-auto space-y-1.5 border border-slate-200 p-2.5 bg-background [scrollbar-width:thin]">
                         {filteredCategories.length === 0 ? (
-                            <p className="text-slate-400 text-center py-4 font-sans text-xs">
+                            <p className="text-slate-600 text-center py-4 font-sans text-xs">
                                 {customCategories.length === 0
                                     ? 'No custom categories created yet. Create one below.'
                                     : `No ${typeFilter} categories found.`}
@@ -260,7 +265,7 @@ export default function CategoryModal({
                                         <button
                                             type="button"
                                             onClick={() => deleteCategory(cat.id, cat.name)}
-                                            className="p-1 text-slate-400 hover:text-rose-700 transition-colors cursor-pointer"
+                                            className="p-1 text-slate-600 hover:text-rose-700 transition-colors cursor-pointer"
                                             title="Delete Category"
                                             aria-label={`Delete category ${cat.name}`}
                                         >
@@ -306,13 +311,20 @@ export default function CategoryModal({
                             <InputLabel htmlFor="modal_cat_type" value="Category Type" />
                             <select
                                 id="modal_cat_type"
-                                className="form-select"
+                                className="form-select disabled:bg-slate-100 disabled:text-slate-600 disabled:cursor-not-allowed"
                                 value={form.data.type}
                                 onChange={(e) => form.setData('type', e.target.value as any)}
+                                disabled={Boolean(restrictType)}
                             >
-                                <option value="expense">Expense</option>
-                                <option value="income">Income</option>
-                                <option value="transfer">Transfer</option>
+                                {(!restrictType || restrictType === 'expense') && (
+                                    <option value="expense">Expense</option>
+                                )}
+                                {(!restrictType || restrictType === 'income') && (
+                                    <option value="income">Income</option>
+                                )}
+                                {(!restrictType || restrictType === 'transfer') && (
+                                    <option value="transfer">Transfer</option>
+                                )}
                             </select>
                         </div>
                     </div>

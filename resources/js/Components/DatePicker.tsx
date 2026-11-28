@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { parseDateParts, formatDisplayDate } from '@/lib/formatters';
@@ -30,7 +30,9 @@ export default function DatePicker({
     direction = 'auto',
 }: DatePickerProps) {
     const [isOpen, setIsOpen] = useState(false);
+    const popoverId = useId();
     const containerRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLDivElement>(null);
     const popoverRef = useRef<HTMLDivElement>(null);
     const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
 
@@ -103,6 +105,7 @@ export default function DatePicker({
             updatePosition();
             const raf = requestAnimationFrame(() => {
                 updatePosition();
+                popoverRef.current?.focus();
             });
 
             window.addEventListener('resize', updatePosition);
@@ -185,6 +188,7 @@ export default function DatePicker({
         const formatted = `${viewYear}-${m}-${d}`;
         onChange(formatted);
         setIsOpen(false);
+        triggerRef.current?.focus();
     };
 
     const handleSelectToday = () => {
@@ -196,6 +200,7 @@ export default function DatePicker({
         setViewYear(y);
         setViewMonth(now.getMonth());
         setIsOpen(false);
+        triggerRef.current?.focus();
     };
 
     const handleClear = () => {
@@ -253,10 +258,19 @@ export default function DatePicker({
         );
     };
 
+    const portalTarget =
+        typeof document !== 'undefined'
+            ? (triggerRef.current?.closest('[role="dialog"]') as HTMLElement | null) || document.body
+            : null;
+
     return (
-        <div ref={containerRef} className={`relative ${className.includes('w-full') ? 'block' : 'inline-block'} ${className}`}>
+        <div
+            ref={containerRef}
+            className={`relative ${className.includes('w-full') ? 'flex' : 'inline-flex'} items-center h-9 border border-slate-300 bg-white hover:border-slate-900 focus-within:border-slate-900 transition-colors font-mono text-xs ${className}`}
+        >
             {/* Input Trigger */}
             <div
+                ref={triggerRef}
                 role="combobox"
                 tabIndex={0}
                 onClick={handleToggle}
@@ -270,34 +284,34 @@ export default function DatePicker({
                 }}
                 aria-haspopup="dialog"
                 aria-expanded={isOpen}
+                aria-controls={popoverId}
                 aria-label={`Select date, current value: ${value ? formatDisplayDate(value) : 'none'}`}
-                className="w-full text-left h-9 border border-slate-300 bg-white px-3 flex items-center gap-2 cursor-pointer hover:border-slate-900 focus:outline-none focus:border-slate-900 transition-colors font-mono text-xs select-none"
+                className={`flex-1 min-w-0 h-full text-left px-3 ${value ? 'pr-1' : ''} flex items-center gap-2 cursor-pointer focus:outline-none select-none`}
             >
                 <CalendarIcon className="h-3.5 w-3.5 text-slate-500 shrink-0" />
-                <span className={`flex-1 truncate ${value ? 'text-slate-900 font-bold' : 'text-slate-400'}`}>
+                <span className={`flex-1 truncate ${value ? 'text-slate-900 font-bold' : 'text-slate-500'}`}>
                     {value ? formatDisplayDate(value) : placeholder}
                 </span>
-
-                {value ? (
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            handleClear();
-                        }}
-                        className="p-0.5 text-slate-400 hover:text-slate-900 transition-colors cursor-pointer"
-                        title="Clear Date"
-                        aria-label="Clear Date"
-                    >
-                        <X className="h-3.5 w-3.5" />
-                    </button>
-                ) : null}
             </div>
 
+            {value ? (
+                <button
+                    type="button"
+                    onClick={handleClear}
+                    className="pr-2.5 pl-1 h-full flex items-center text-slate-400 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
+                    title="Clear Date"
+                    aria-label="Clear Date"
+                >
+                    <X className="h-3.5 w-3.5" />
+                </button>
+            ) : null}
+
             {/* Flatpickr-Style Editorial Calendar Popover rendered via React Portal */}
-            {isOpen && typeof document !== 'undefined' && createPortal(
+            {isOpen && portalTarget && createPortal(
                 <div
+                    id={popoverId}
                     ref={popoverRef}
+                    tabIndex={-1}
                     role="dialog"
                     aria-modal="true"
                     aria-label="Date picker calendar"
@@ -309,10 +323,12 @@ export default function DatePicker({
                     }}
                     onKeyDown={(e) => {
                         if (e.key === 'Escape') {
+                            e.stopPropagation();
                             setIsOpen(false);
+                            triggerRef.current?.focus();
                         }
                     }}
-                    className="w-72 sm:w-80 max-w-[calc(100vw-1rem)] border-2 border-slate-900 bg-white p-4 sm:p-5 shadow-2xl font-mono text-xs text-slate-900 space-y-3 select-none animate-in fade-in zoom-in-95 duration-100"
+                    className="w-72 sm:w-80 max-w-[calc(100vw-1rem)] border-2 border-slate-900 bg-white p-4 sm:p-5 shadow-2xl font-mono text-xs text-slate-900 space-y-3 select-none animate-in fade-in zoom-in-95 duration-100 focus:outline-none"
                 >
                     {/* Month & Year Navigation Bar */}
                     <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
@@ -368,7 +384,7 @@ export default function DatePicker({
                     </div>
 
                     {/* Day Names Header */}
-                    <div className="grid grid-cols-7 text-center font-bold text-[10px] text-slate-400">
+                    <div className="grid grid-cols-7 text-center font-bold text-[10px] text-slate-600">
                         {DAY_NAMES.map((name) => (
                             <div key={name} className="py-1">
                                 {name}
@@ -383,7 +399,7 @@ export default function DatePicker({
                                 return (
                                     <div
                                         key={cell.key}
-                                        className="py-1 text-slate-300 select-none text-[11px]"
+                                        className="py-1 text-slate-400 select-none text-[11px]"
                                     >
                                         {cell.day}
                                     </div>
@@ -432,7 +448,7 @@ export default function DatePicker({
                         </button>
                     </div>
                 </div>,
-                document.body
+                portalTarget
             )}
         </div>
     );

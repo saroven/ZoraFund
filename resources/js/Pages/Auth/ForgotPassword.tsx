@@ -22,7 +22,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
             <Head title="Forgot Password" />
 
             <div className="space-y-2 mb-6">
-                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-400 block mb-1">
+                <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-600 block mb-1">
                     RECOVERY
                 </span>
                 <h2 className="font-serif text-3xl font-normal text-slate-900 tracking-tight">Forgot Password</h2>

@@ -30,6 +30,9 @@ interface Transaction {
     description: string | null;
     transaction_date: string;
     payee: string | null;
+    account_id?: string;
+    to_account_id?: string | null;
+    is_incoming?: boolean;
     category?: {
         name: string;
         color: string;
@@ -77,17 +80,21 @@ export default function Show({ account, transactions }: Props) {
         new Date(a.transaction_date).getTime() - new Date(b.transaction_date).getTime()
     );
 
+    const isIncomingTx = (tx: Transaction) =>
+        tx.type === 'credit' ||
+        (tx.type === 'transfer' && (tx.is_incoming === true || tx.to_account_id === account.id));
+
     // Compute balance progression from real transaction history
     let runningBalance = Number(account.balance);
     sortedTx.forEach((tx) => {
         const amt = Number(tx.amount);
-        if (tx.type === 'credit') runningBalance -= amt;
+        if (isIncomingTx(tx)) runningBalance -= amt;
         else runningBalance += amt;
     });
 
     const chartData = sortedTx.map((tx) => {
         const amt = Number(tx.amount);
-        if (tx.type === 'credit') runningBalance += amt;
+        if (isIncomingTx(tx)) runningBalance += amt;
         else runningBalance -= amt;
         return {
             name: formatDisplayDate(tx.transaction_date),
@@ -105,7 +112,7 @@ export default function Show({ account, transactions }: Props) {
 
             <div className="space-y-8">
                 {/* Back Link & Actions Header */}
-                <div className="flex items-center justify-between font-mono text-xs pb-4 border-b border-slate-200">
+                <div className="flex flex-wrap items-center justify-between gap-3 font-mono text-xs pb-4 border-b border-slate-200">
                     <Link
                         href={route('accounts.index')}
                         className="inline-flex items-center gap-2 font-bold text-slate-500 hover:text-slate-900 uppercase transition-colors"
@@ -154,7 +161,7 @@ export default function Show({ account, transactions }: Props) {
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                                             <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#475569', fontSize: 11, fontFamily: 'monospace' }} dy={10} />
                                             <YAxis axisLine={false} tickLine={false} tick={{ fill: '#475569', fontSize: 11, fontFamily: 'monospace' }} tickFormatter={(val) => formatCompact(val)} dx={-5} />
-                                            <Tooltip formatter={(value: any) => [format(Number(value) || 0), 'Balance']} />
+                                            <Tooltip formatter={(value: any) => [format(Number(value) || 0, account.currency), 'Balance']} />
                                             <Area type="linear" dataKey="balance" stroke="#0f172a" strokeWidth={2} fill="#0f172a" fillOpacity={0.08} dot={{ r: 4, fill: '#0f172a' }} />
                                         </AreaChart>
                                     </ResponsiveContainer>
@@ -171,23 +178,26 @@ export default function Show({ account, transactions }: Props) {
 
                             <div className="divide-y divide-slate-200">
                                 {recentTransactions && recentTransactions.length > 0 ? (
-                                    recentTransactions.map((tx) => (
-                                        <div key={tx.id} className="py-4 flex items-center justify-between">
-                                             <div className="flex items-center gap-3">
-                                                 <div className="h-8 w-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center shrink-0">
-                                                     {tx.type === 'credit' ? <ArrowDownLeft className="h-4 w-4 text-emerald-800" /> :
-                                                      tx.type === 'transfer' ? <RefreshCw className="h-4 w-4 text-slate-900" /> : <ArrowUpRight className="h-4 w-4 text-slate-900" />}
-                                                 </div>
-                                                 <div>
-                                                     <p className="text-xs font-bold text-slate-900">{tx.description || tx.payee || 'Transaction'}</p>
-                                                     <p className="text-[10px] font-mono text-slate-500 mt-0.5">{formatDisplayDate(tx.transaction_date)}</p>
-                                                 </div>
-                                             </div>
-                                            <span className={`text-xs font-mono font-bold tabular-nums ${tx.type === 'credit' ? 'text-emerald-800' : 'text-slate-900'}`}>
-                                                {tx.type === 'credit' ? '+' : '-'}{format(tx.amount)}
-                                            </span>
-                                        </div>
-                                    ))
+                                    recentTransactions.map((tx) => {
+                                        const isIncoming = isIncomingTx(tx);
+                                        return (
+                                            <div key={tx.id} className="py-4 flex items-center justify-between">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="h-8 w-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center shrink-0">
+                                                        {isIncoming ? <ArrowDownLeft className="h-4 w-4 text-emerald-800" /> :
+                                                         tx.type === 'transfer' ? <RefreshCw className="h-4 w-4 text-slate-900" /> : <ArrowUpRight className="h-4 w-4 text-slate-900" />}
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-xs font-bold text-slate-900">{tx.description || tx.payee || 'Transaction'}</p>
+                                                        <p className="text-[10px] font-mono text-slate-500 mt-0.5">{formatDisplayDate(tx.transaction_date)}</p>
+                                                    </div>
+                                                </div>
+                                                <span className={`text-xs font-mono font-bold tabular-nums ${isIncoming ? 'text-emerald-800' : 'text-slate-900'}`}>
+                                                    {isIncoming ? '+' : '-'}{format(tx.amount, account.currency)}
+                                                </span>
+                                            </div>
+                                        );
+                                    })
                                 ) : (
                                     <p className="text-xs font-mono text-slate-500 py-6 text-center">No recent transactions recorded for this account.</p>
                                 )}

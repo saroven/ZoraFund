@@ -1,5 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     Plus,
     Edit2,
@@ -108,7 +108,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingLending, setEditingLending] = useState<Lending | null>(null);
 
-    const { data, setData, post, delete: destroy, processing, errors, reset, clearErrors } = useForm({
+    const { data, setData, post, put, transform, delete: destroy, processing, errors, reset, clearErrors } = useForm({
         contact_id: '',
         borrower_name: '',
         borrower_contact: '',
@@ -192,11 +192,12 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (editingLending) {
-            const { principal_amount: _pa, account_id: _aid, ...editPayload } = data as any;
-            router.put(route('lendings.update', editingLending.id), editPayload, {
+            transform(({ principal_amount: _pa, account_id: _aid, ...editPayload }) => editPayload);
+            put(route('lendings.update', editingLending.id), {
                 onSuccess: () => closeModal(),
             });
         } else {
+            transform((d) => d);
             post(route('lendings.store'), {
                 onSuccess: () => closeModal(),
             });
@@ -464,6 +465,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                         onClick={() => openHistoryModal(lending)}
                         className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                         title="Money History"
+                        aria-label={`Money history for ${lending.borrower_name}`}
                     >
                         <Clock className="h-3.5 w-3.5" />
                     </button>
@@ -471,6 +473,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                         onClick={() => openEditModal(lending)}
                         className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                         title="Edit Details"
+                        aria-label={`Edit ${lending.borrower_name}`}
                     >
                         <Edit2 className="h-3.5 w-3.5" />
                     </button>
@@ -479,6 +482,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                             onClick={() => openWriteOffModal(lending)}
                             className="p-1.5 text-slate-500 hover:text-amber-700 border border-slate-200 hover:border-amber-700 transition-colors cursor-pointer"
                             title="Mark as Lost"
+                            aria-label={`Mark ${lending.borrower_name} as lost`}
                         >
                             <Ban className="h-3.5 w-3.5" />
                         </button>
@@ -487,6 +491,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                         onClick={() => handleDelete(lending)}
                         className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
                         title="Delete"
+                        aria-label={`Delete ${lending.borrower_name}`}
                     >
                         <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -520,6 +525,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                                 onClick={() => openHistoryModal(lending)}
                                 className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                                 title="Money History"
+                                aria-label={`Money history for ${lending.borrower_name}`}
                             >
                                 <Clock className="h-3.5 w-3.5" />
                             </button>
@@ -527,6 +533,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                                 onClick={() => openEditModal(lending)}
                                 className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                                 title="Edit Details"
+                                aria-label={`Edit ${lending.borrower_name}`}
                             >
                                 <Edit2 className="h-3.5 w-3.5" />
                             </button>
@@ -534,6 +541,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                                 onClick={() => handleDelete(lending)}
                                 className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
                                 title="Delete"
+                                aria-label={`Delete ${lending.borrower_name}`}
                             >
                                 <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -678,7 +686,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                                     {editingLending ? 'Edit Loan Details' : 'Lend Money to Someone'}
                                 </h2>
                             </div>
-                            <button type="button" onClick={closeModal} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
+                            <button type="button" onClick={closeModal} aria-label="Close modal" className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -851,6 +859,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                                     onChange={(e) => setData('notes', e.target.value)}
                                     placeholder="Any extra note to remember..."
                                 />
+                                <InputError message={errors.notes} className="mt-1" />
                             </div>
                         </div>
 
@@ -871,7 +880,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-500 block">MONEY RETURNED</span>
                                 <h3 className="font-serif text-xl font-bold text-slate-900">Got Paid Back</h3>
                             </div>
-                            <button type="button" onClick={closeRepaymentModal} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
+                            <button type="button" onClick={closeRepaymentModal} aria-label="Close repayment modal" className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -934,6 +943,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                                 onChange={(val) => repaymentForm.setData('date', val)}
                                 className="w-full mt-1"
                             />
+                            <InputError message={repaymentForm.errors.date} className="mt-1" />
                         </div>
 
                         <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
@@ -953,7 +963,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-500 block">ADD TO EXISTING LOAN</span>
                                 <h3 className="font-serif text-xl font-bold text-slate-900">Give More Money</h3>
                             </div>
-                            <button type="button" onClick={closeTopUpModal} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
+                            <button type="button" onClick={closeTopUpModal} aria-label="Close top-up modal" className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -1012,6 +1022,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                                 onChange={(val) => topUpForm.setData('date', val)}
                                 className="w-full mt-1"
                             />
+                            <InputError message={topUpForm.errors.date} className="mt-1" />
                         </div>
 
                         <div>
@@ -1024,6 +1035,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                                 onChange={(e) => topUpForm.setData('notes', e.target.value)}
                                 placeholder="Why they needed more..."
                             />
+                            <InputError message={topUpForm.errors.notes} className="mt-1" />
                         </div>
 
                         <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
@@ -1043,7 +1055,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                                 <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-700 block">CAN'T GET BACK</span>
                                 <h3 className="font-serif text-xl font-bold text-slate-900">Mark as Lost</h3>
                             </div>
-                            <button type="button" onClick={closeWriteOffModal} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
+                            <button type="button" onClick={closeWriteOffModal} aria-label="Close mark as lost modal" className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -1068,6 +1080,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                                 onChange={(e) => writeOffForm.setData('reason', e.target.value)}
                                 placeholder="e.g. Forgiven, Lost contact"
                             />
+                            <InputError message={writeOffForm.errors.reason} className="mt-1" />
                         </div>
 
                         <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
@@ -1089,7 +1102,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                                     {historyLending?.borrower_name} — Money History
                                 </h3>
                             </div>
-                            <button type="button" onClick={() => setIsHistoryModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
+                            <button type="button" onClick={() => setIsHistoryModalOpen(false)} aria-label="Close history modal" className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>

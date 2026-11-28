@@ -158,7 +158,7 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
     };
 
     const statusCounts = useMemo(() => {
-        const counts = { all: goals.length, active: 0, completed: 0, paused: 0 };
+        const counts = { all: goals.length, active: 0, completed: 0, paused: 0, cancelled: 0 };
         goals.forEach(g => {
             if (counts[g.status as keyof typeof counts] !== undefined) {
                 counts[g.status as keyof typeof counts]++;
@@ -347,7 +347,13 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                 <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500">
                     <span className="flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5 text-slate-500" />
-                        <span>{goal.days_remaining !== null ? `${goal.days_remaining} DAYS LEFT` : 'NO DEADLINE'}</span>
+                        <span>
+                            {goal.days_remaining !== null
+                                ? goal.days_remaining < 0
+                                    ? `${Math.abs(goal.days_remaining)} DAYS OVERDUE`
+                                    : `${goal.days_remaining} DAYS LEFT`
+                                : 'NO DEADLINE'}
+                        </span>
                     </span>
 
                     {goal.status === 'active' ? (
@@ -360,7 +366,10 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                         </button>
                     ) : (
                         <StatusPill
-                            variant={goal.status === 'completed' ? 'success' : 'warning'}
+                            variant={
+                                goal.status === 'completed' ? 'success' :
+                                goal.status === 'paused' ? 'warning' : 'neutral'
+                            }
                         >
                             {goal.status}
                         </StatusPill>
@@ -445,6 +454,7 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
                             { key: 'active', label: `Active (${statusCounts.active})` },
                             { key: 'completed', label: `Completed (${statusCounts.completed})` },
                             { key: 'paused', label: `Paused (${statusCounts.paused})` },
+                            { key: 'cancelled', label: `Cancelled (${statusCounts.cancelled})` },
                         ]}
                     />
                 </div>

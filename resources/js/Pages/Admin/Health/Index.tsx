@@ -62,7 +62,13 @@ export default function Index({ telemetry }: TelemetryProps) {
 
                 {/* 4-KPI Metric Summary Bar */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <AdminKpi label="DATABASE STATUS" value={database.status.toUpperCase()} sub={`Driver: ${database.driver} (${database.dbSize})`} icon={Database} valueTone="text-emerald-800" />
+                    <AdminKpi
+                        label="DATABASE STATUS"
+                        value={database.status.toUpperCase()}
+                        sub={`Driver: ${database.driver} (${database.dbSize})`}
+                        icon={Database}
+                        valueTone={database.status === 'connected' ? 'text-emerald-800' : 'text-rose-800'}
+                    />
                     <AdminKpi label="FAILED QUEUE JOBS" value={queue.failedJobs} sub={`Pending: ${queue.pendingJobs} Jobs`} icon={AlertTriangle} valueTone={queue.failedJobs > 0 ? 'text-rose-800' : 'text-slate-900'} />
                     <AdminKpi label="RUNTIME ENGINE" value={`PHP ${runtime.phpVersion.split('-')[0]}`} sub={`Laravel v${runtime.laravelVersion} (${runtime.environment})`} icon={Cpu} />
                     <AdminKpi label="DISK STORAGE USAGE" value={`${storage.usedPercentage}%`} sub={`Free: ${storage.freeSpaceFormatted}`} icon={HardDrive} />
@@ -131,6 +137,7 @@ export default function Index({ telemetry }: TelemetryProps) {
                                 label="Storage Usage"
                                 value={`${storage.usedPercentage}% Used`}
                                 bar={{ pct: storage.usedPercentage, colorStyle: '#0f172a' }}
+                                barLabel="Disk storage usage"
                             />
                             <WidgetRow icon={HardDrive} label="Free Disk Space" value={storage.freeSpaceFormatted} valueTone="text-emerald-800" />
                             <WidgetRow icon={HardDrive} label="Total Disk Capacity" value={storage.totalSpaceFormatted} />

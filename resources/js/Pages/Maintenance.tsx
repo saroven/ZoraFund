@@ -1,7 +1,7 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import ApplicationLogo from '@/Components/ApplicationLogo';
-import { ShieldCheck, Wrench, ArrowRight, Lock, Activity, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
+import { ShieldCheck, Wrench, ArrowRight, CheckCircle2, RefreshCw } from 'lucide-react';
 
 interface Props {
     message?: string;
@@ -17,7 +17,7 @@ export default function Maintenance({ message, status }: Props) {
             <div className="lg:hidden bg-slate-900 text-white p-6 flex items-center justify-between border-b border-slate-800">
                 <ApplicationLogo theme="light" size="md" showSubtitle={true} />
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-mono font-bold">
-                    <Wrench className="h-3 w-3 animate-spin" />
+                    <Wrench className="h-3 w-3 animate-spin motion-reduce:animate-none" />
                     <span>MAINTENANCE MODE</span>
                 </div>
             </div>
@@ -90,7 +90,7 @@ export default function Maintenance({ message, status }: Props) {
                     {/* Header Icon + Title */}
                     <div className="space-y-4 text-center sm:text-left">
                         <div className="inline-flex items-center justify-center h-14 w-14 bg-amber-50 border-2 border-slate-900 text-amber-800">
-                            <Wrench className="h-7 w-7 animate-bounce" />
+                            <Wrench className="h-7 w-7 animate-bounce motion-reduce:animate-none" />
                         </div>
 
                         <div>

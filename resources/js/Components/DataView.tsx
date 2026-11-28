@@ -1,4 +1,4 @@
-import { useState, ReactNode } from 'react';
+import { useState, useEffect, ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { router } from '@inertiajs/react';
 import DataViewToolbar from './DataViewToolbar';
@@ -53,12 +53,68 @@ export default function DataView<T>({
     onRowClick,
 }: DataViewProps<T>) {
     // Default to 'card' view on mobile screens (< 768px), otherwise 'list'
+    const [userToggled, setUserToggled] = useState(false);
     const [viewMode, setViewMode] = useState<'list' | 'card'>(() => {
         if (typeof window !== 'undefined' && window.innerWidth < 768) {
             return 'card';
         }
         return defaultView;
     });
+
+    useEffect(() => {
+        if (userToggled) return;
+        const syncViewMode = () => {
+            setViewMode(window.innerWidth < 768 ? 'card' : defaultView);
+        };
+        syncViewMode();
+        window.addEventListener('resize', syncViewMode);
+        return () => window.removeEventListener('resize', syncViewMode);
+    }, [defaultView, userToggled]);
+
+    const handleViewModeChange = (mode: 'list' | 'card') => {
+        setUserToggled(true);
+        setViewMode(mode);
+    };
+
+    const prevUrl = pagination?.links?.[0]?.url as string | null | undefined;
+    const nextUrl =
+        pagination?.links && pagination.links.length > 0
+            ? (pagination.links[pagination.links.length - 1]?.url as string | null | undefined)
+            : undefined;
+
+    const renderPaginationControls = () => {
+        if (!pagination || pagination.last_page <= 1) return null;
+        return (
+            <>
+                <p className="text-slate-500 text-[10px] sm:text-xs">
+                    PAGE <strong className="text-slate-900">{pagination.current_page}</strong> OF{' '}
+                    <strong className="text-slate-900">{pagination.last_page}</strong>
+                </p>
+                {pagination.links && pagination.links.length > 0 && (
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            aria-label="Previous page"
+                            disabled={pagination.current_page === 1 || !prevUrl}
+                            onClick={() => prevUrl && router.get(prevUrl)}
+                            className="p-1.5 sm:p-2 rounded-lg border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-slate-900"
+                        >
+                            <ChevronLeft className="h-4 w-4" />
+                        </button>
+                        <button
+                            type="button"
+                            aria-label="Next page"
+                            disabled={pagination.current_page === pagination.last_page || !nextUrl}
+                            onClick={() => nextUrl && router.get(nextUrl)}
+                            className="p-1.5 sm:p-2 rounded-lg border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-slate-900"
+                        >
+                            <ChevronRight className="h-4 w-4" />
+                        </button>
+                    </div>
+                )}
+            </>
+        );
+    };
 
     return (
         <div className="space-y-4 font-sans">
@@ -71,7 +127,7 @@ export default function DataView<T>({
                 onSearchChange={onSearchChange}
                 searchPlaceholder={searchPlaceholder}
                 viewMode={viewMode}
-                onViewModeChange={setViewMode}
+                onViewModeChange={handleViewModeChange}
                 actions={headerActions}
             />
 
@@ -114,7 +170,22 @@ export default function DataView<T>({
                                     <tr
                                         key={keyExtractor(item)}
                                         onClick={onRowClick ? () => onRowClick(item) : undefined}
-                                        className={`hover:bg-slate-50/80 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
+                                        tabIndex={onRowClick ? 0 : undefined}
+                                        onKeyDown={
+                                            onRowClick
+                                                ? (e) => {
+                                                      if (e.key === 'Enter' || e.key === ' ') {
+                                                          e.preventDefault();
+                                                          onRowClick(item);
+                                                      }
+                                                  }
+                                                : undefined
+                                        }
+                                        className={`hover:bg-slate-50/80 transition-colors ${
+                                            onRowClick
+                                                ? 'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-slate-900'
+                                                : ''
+                                        }`}
                                     >
                                         {columns.map((col) => (
                                             <td
@@ -139,42 +210,7 @@ export default function DataView<T>({
                     {/* Pagination Bar */}
                     {pagination && pagination.last_page > 1 && (
                         <div className="px-4 sm:px-6 py-3 sm:py-4 bg-background border-t border-slate-200 flex items-center justify-between font-mono text-xs">
-                            <p className="text-slate-500 text-[10px] sm:text-xs">
-                                PAGE <strong className="text-slate-900">{pagination.current_page}</strong> OF{' '}
-                                <strong className="text-slate-900">{pagination.last_page}</strong>
-                            </p>
-                            {pagination.links && pagination.links.length > 0 && (
-                                <div className="flex gap-2">
-                                    <button
-                                        type="button"
-                                        aria-label="Previous page"
-                                        disabled={pagination.current_page === 1}
-                                        onClick={() =>
-                                            pagination.links &&
-                                            router.get(pagination.links[0].url)
-                                        }
-                                        className="p-1.5 sm:p-2 border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-slate-900"
-                                    >
-                                        <ChevronLeft className="h-4 w-4" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        aria-label="Next page"
-                                        disabled={pagination.current_page === pagination.last_page}
-                                        onClick={() =>
-                                            pagination.links &&
-                                            router.get(
-                                                pagination.links[
-                                                    pagination.links.length - 1
-                                                ].url
-                                            )
-                                        }
-                                        className="p-1.5 sm:p-2 border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-slate-900"
-                                    >
-                                        <ChevronRight className="h-4 w-4" />
-                                    </button>
-                                </div>
-                            )}
+                            {renderPaginationControls()}
                         </div>
                     )}
                 </div>
@@ -191,43 +227,8 @@ export default function DataView<T>({
 
                     {/* Pagination Bar for Card View */}
                     {pagination && pagination.last_page > 1 && (
-                        <div className="px-4 sm:px-6 py-3 sm:py-4 border-2 border-slate-900 bg-white flex items-center justify-between font-mono text-xs">
-                            <p className="text-slate-500 text-[10px] sm:text-xs">
-                                PAGE <strong className="text-slate-900">{pagination.current_page}</strong> OF{' '}
-                                <strong className="text-slate-900">{pagination.last_page}</strong>
-                            </p>
-                            {pagination.links && pagination.links.length > 0 && (
-                                <div className="flex gap-2">
-                                    <button
-                                        type="button"
-                                        aria-label="Previous page"
-                                        disabled={pagination.current_page === 1}
-                                        onClick={() =>
-                                            pagination.links &&
-                                            router.get(pagination.links[0].url)
-                                        }
-                                        className="p-1.5 sm:p-2 border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-slate-900"
-                                    >
-                                        <ChevronLeft className="h-4 w-4" />
-                                    </button>
-                                    <button
-                                        type="button"
-                                        aria-label="Next page"
-                                        disabled={pagination.current_page === pagination.last_page}
-                                        onClick={() =>
-                                            pagination.links &&
-                                            router.get(
-                                                pagination.links[
-                                                    pagination.links.length - 1
-                                                ].url
-                                            )
-                                        }
-                                        className="p-1.5 sm:p-2 border border-slate-300 bg-white hover:border-slate-900 disabled:opacity-30 cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-slate-900"
-                                    >
-                                        <ChevronRight className="h-4 w-4" />
-                                    </button>
-                                </div>
-                            )}
+                        <div className="px-4 sm:px-6 py-3 sm:py-4 rounded-xl border border-slate-200 bg-white flex items-center justify-between font-mono text-xs shadow-xs">
+                            {renderPaginationControls()}
                         </div>
                     )}
                 </div>

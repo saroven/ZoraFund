@@ -107,16 +107,16 @@ export default function DataViewToolbar({
 
                     {/* View Switcher Toggle (Always visible on right) */}
                     {!title && !subtitle && (
-                        <div className="flex items-center border border-slate-900 font-mono text-xs shrink-0">
+                        <div className="flex items-center rounded-xl border border-slate-200 bg-white p-0.5 font-sans text-xs shrink-0">
                             <button
                                 type="button"
                                 onClick={() => onViewModeChange('list')}
                                 aria-pressed={viewMode === 'list'}
                                 aria-label="Switch to list view"
-                                className={`px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1 font-bold uppercase transition-colors cursor-pointer ${
+                                className={`px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg flex items-center gap-1 font-semibold transition-all cursor-pointer ${
                                     viewMode === 'list'
-                                        ? 'bg-slate-900 text-white'
-                                        : 'bg-white text-slate-900 hover:bg-slate-50'
+                                        ? 'bg-slate-900 text-white shadow-xs'
+                                        : 'text-slate-600 hover:text-slate-900'
                                 }`}
                                 title="Switch to List View"
                             >
@@ -128,10 +128,10 @@ export default function DataViewToolbar({
                                 onClick={() => onViewModeChange('card')}
                                 aria-pressed={viewMode === 'card'}
                                 aria-label="Switch to card view"
-                                className={`px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1 font-bold uppercase transition-colors cursor-pointer ${
+                                className={`px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg flex items-center gap-1 font-semibold transition-all cursor-pointer ${
                                     viewMode === 'card'
-                                        ? 'bg-slate-900 text-white'
-                                        : 'bg-white text-slate-900 hover:bg-slate-50'
+                                        ? 'bg-slate-900 text-white shadow-xs'
+                                        : 'text-slate-600 hover:text-slate-900'
                                 }`}
                                 title="Switch to Card View"
                             >

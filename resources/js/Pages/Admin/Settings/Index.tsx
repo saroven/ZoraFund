@@ -68,6 +68,8 @@ export default function SettingsIndex({ groupedSettings }: Props) {
     const [historyModalTarget, setHistoryModalTarget] = useState<SettingItem | null>(null);
     const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
     const [loadingHistory, setLoadingHistory] = useState<boolean>(false);
+    const [jsonDrafts, setJsonDrafts] = useState<Record<string, string>>({});
+    const [jsonErrors, setJsonErrors] = useState<Record<string, string | null>>({});
 
     // Flatten server values for Inertia form state. Memoized so we can
     // detect when a save/reset returns fresh props.
@@ -223,6 +225,7 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                         <input
                             type="text"
+                            aria-label="Filter settings"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Filter settings..."
@@ -251,15 +254,18 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                 </div>
 
                 {/* Tabs Navigation */}
-                <div className="border-b border-slate-200 flex overflow-x-auto gap-2 pb-0 scrollbar-none">
+                <div role="tablist" className="border-b border-slate-200 flex overflow-x-auto gap-2 pb-0 no-scrollbar">
                     {tabConfig.map((tab) => {
                         const Icon = tab.icon;
                         const isActive = activeTab === tab.id;
                         return (
                             <button
                                 key={tab.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={isActive}
                                 onClick={() => setActiveTab(tab.id)}
-                                className={`flex items-center gap-2 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer border-b-2 ${
+                                className={`flex items-center gap-2 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer border-b-2 whitespace-nowrap shrink-0 ${
                                     isActive
                                         ? 'border-slate-900 text-slate-900 bg-slate-100'
                                         : 'border-transparent text-slate-500 hover:text-slate-900 hover:bg-slate-50'
@@ -285,7 +291,7 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                         eyebrow="SETTINGS SECTION"
                         title={`${tabConfig.find((t) => t.id === activeTab)?.label} Configuration`}
                     >
-                        <div className="divide-y divide-slate-200 space-y-6">
+                        <div className="divide-y divide-slate-200">
                             {filteredSettings(activeTab).length === 0 ? (
                                 <div className="py-12 text-center text-slate-500 font-mono text-xs">
                                     <Info className="mx-auto h-8 w-8 text-slate-400 mb-2" />
@@ -298,10 +304,12 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                                     const isModified = currentValue !== setting.value;
 
                                     return (
-                                        <div key={setting.key} className="pt-6 first:pt-0 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between font-sans">
+                                        <div key={setting.key} className="py-6 first:pt-0 last:pb-0 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between font-sans">
                                             <div className="max-w-xl space-y-1">
                                                 <div className="flex items-center gap-2 flex-wrap">
-                                                    <span className="font-bold text-sm text-slate-900">{setting.label}</span>
+                                                    <label htmlFor={`setting-${setting.key}`} className="font-bold text-sm text-slate-900">
+                                                        {setting.label}
+                                                    </label>
                                                     <span className="font-mono text-[10px] uppercase font-bold bg-slate-100 text-slate-600 px-2 py-0.5 border border-slate-200">
                                                         {setting.key}
                                                     </span>
@@ -335,7 +343,11 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                                                             {data[setting.key] ? 'ENABLED' : 'DISABLED'}
                                                         </span>
                                                         <button
+                                                            id={`setting-${setting.key}`}
                                                             type="button"
+                                                            role="switch"
+                                                            aria-checked={!!data[setting.key]}
+                                                            aria-label={setting.label}
                                                             onClick={() => setData(setting.key, !data[setting.key])}
                                                             className={`relative inline-flex h-6 w-12 items-center border border-slate-400 transition-colors focus:outline-none cursor-pointer ${
                                                                 data[setting.key] ? 'bg-emerald-600' : 'bg-slate-200'
@@ -352,6 +364,8 @@ export default function SettingsIndex({ groupedSettings }: Props) {
 
                                                 {setting.type === 'select' && setting.options && (
                                                     <select
+                                                        id={`setting-${setting.key}`}
+                                                        aria-label={setting.label}
                                                         value={data[setting.key] || ''}
                                                         onChange={(e) => setData(setting.key, e.target.value)}
                                                         className="w-full border border-slate-300 px-3 py-2 text-xs font-mono font-medium text-slate-900 focus:outline-none focus:border-slate-900 bg-white"
@@ -366,20 +380,67 @@ export default function SettingsIndex({ groupedSettings }: Props) {
 
                                                 {setting.type === 'integer' && (
                                                     <input
+                                                        id={`setting-${setting.key}`}
+                                                        aria-label={setting.label}
                                                         type="number"
                                                         value={data[setting.key] ?? ''}
-                                                        onChange={(e) => setData(setting.key, parseInt(e.target.value) || 0)}
+                                                        onChange={(e) => {
+                                                            const raw = e.target.value;
+                                                            if (raw === '') {
+                                                                setData(setting.key, '');
+                                                                return;
+                                                            }
+                                                            const parsed = parseInt(raw, 10);
+                                                            if (!Number.isNaN(parsed)) {
+                                                                setData(setting.key, parsed);
+                                                            }
+                                                        }}
                                                         className="w-full border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-slate-900 bg-white"
                                                     />
                                                 )}
 
                                                 {setting.type === 'string' && (
                                                     <input
+                                                        id={`setting-${setting.key}`}
+                                                        aria-label={setting.label}
                                                         type="text"
                                                         value={data[setting.key] ?? ''}
                                                         onChange={(e) => setData(setting.key, e.target.value)}
                                                         className="w-full border border-slate-300 px-3 py-2 text-xs font-sans text-slate-900 focus:outline-none focus:border-slate-900 bg-white"
                                                     />
+                                                )}
+
+                                                {setting.type === 'json' && (
+                                                    <div className="w-full space-y-1">
+                                                        <textarea
+                                                            id={`setting-${setting.key}`}
+                                                            aria-label={setting.label}
+                                                            rows={4}
+                                                            value={
+                                                                jsonDrafts[setting.key] ??
+                                                                (typeof data[setting.key] === 'string'
+                                                                    ? data[setting.key]
+                                                                    : JSON.stringify(data[setting.key] ?? {}, null, 2))
+                                                            }
+                                                            onChange={(e) => {
+                                                                const raw = e.target.value;
+                                                                setJsonDrafts((prev) => ({ ...prev, [setting.key]: raw }));
+                                                                try {
+                                                                    const parsed = JSON.parse(raw);
+                                                                    setJsonErrors((prev) => ({ ...prev, [setting.key]: null }));
+                                                                    setData(setting.key, typeof setting.value === 'string' ? raw : parsed);
+                                                                } catch {
+                                                                    setJsonErrors((prev) => ({ ...prev, [setting.key]: 'Invalid JSON syntax' }));
+                                                                }
+                                                            }}
+                                                            className="w-full border border-slate-300 px-3 py-2 text-xs font-mono text-slate-900 focus:outline-none focus:border-slate-900 bg-white"
+                                                        />
+                                                        {jsonErrors[setting.key] && (
+                                                            <p className="text-xs font-mono font-bold text-rose-700">
+                                                                {jsonErrors[setting.key]}
+                                                            </p>
+                                                        )}
+                                                    </div>
                                                 )}
 
                                                 {hasError && (
@@ -443,7 +504,7 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                     )}
 
                     {/* Sticky Action Toolbar */}
-                    <div className="sticky bottom-6 z-20 border-2 border-slate-900 bg-white p-4 flex items-center justify-between">
+                    <div className="sticky bottom-6 z-20 border-2 border-slate-900 bg-white p-4 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                             {isDirty ? (
                                 <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-amber-900 bg-amber-50 px-3 py-1 border border-amber-300">
@@ -460,7 +521,11 @@ export default function SettingsIndex({ groupedSettings }: Props) {
                             {isDirty && (
                                 <button
                                     type="button"
-                                    onClick={() => reset()}
+                                    onClick={() => {
+                                        reset();
+                                        setJsonDrafts({});
+                                        setJsonErrors({});
+                                    }}
                                     className="px-3 py-1.5 font-mono text-xs font-bold uppercase border border-slate-300 text-slate-900 bg-white hover:bg-slate-900 hover:text-white transition-colors cursor-pointer"
                                 >
                                     Discard

@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import Modal from '@/Components/Modal';
-import { MotionTabPill } from '@/Components/Motion/MotionPrimitives';
 import { 
     ArrowUpRight, 
     ArrowDownLeft, 
@@ -27,7 +26,10 @@ interface Props {
 
 export default function QuickActionModal({ isOpen, onClose, initialTab = 'expense' }: Props) {
     const { currency, symbol } = useCurrency();
-    const { accounts = [], categories = [] } = usePage().props as any;
+    const pageProps = usePage().props as any;
+    const accounts = Array.isArray(pageProps.accounts) ? pageProps.accounts : [];
+    const categories = Array.isArray(pageProps.categories) ? pageProps.categories : [];
+    const defaultAccountId = accounts.length > 0 ? accounts[0].id : '';
 
     const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
         account_id: '',
@@ -66,11 +68,11 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
             setData((prev) => ({
                 ...prev,
                 type: defaultType,
-                account_id: accounts.length > 0 ? accounts[0].id : '',
+                account_id: defaultAccountId,
             }));
             setActiveTab(normalizedTab);
         }
-    }, [isOpen, initialTab, accounts]);
+    }, [isOpen, initialTab, defaultAccountId]);
 
     const handleTabChange = (tab: QuickActionType) => {
         setActiveTab(tab);
@@ -93,7 +95,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
             <form onSubmit={handleSubmit} className="p-8 space-y-6 bg-white font-sans">
                 <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                     <div>
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Express Entry</span>
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 block">Express Entry</span>
                         <h3 className="font-serif text-2xl font-bold text-slate-900">Quick Entry</h3>
                     </div>
                     <button
@@ -199,7 +201,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                                 required
                             >
                                 <option value="">Select Destination Account</option>
-                                {Array.isArray(accounts) && accounts.filter((acc: any) => acc.id !== data.account_id).map((acc: any) => (
+                                {Array.isArray(accounts) && accounts.filter((acc: any) => String(acc.id) !== String(data.account_id)).map((acc: any) => (
                                     <option key={acc.id} value={acc.id}>{acc.name} ({acc.type})</option>
                                 ))}
                             </select>

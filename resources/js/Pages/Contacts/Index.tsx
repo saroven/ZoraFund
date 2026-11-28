@@ -1,5 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import {
     Plus,
     Edit2,
@@ -80,7 +80,7 @@ export default function Index({ contacts = [], summary }: Props) {
     const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
     const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
 
-    const { data, setData, post, delete: destroy, processing, errors, reset, clearErrors } = useForm({
+    const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors } = useForm({
         name: '',
         phone: '',
         email: '',
@@ -117,7 +117,7 @@ export default function Index({ contacts = [], summary }: Props) {
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (editingContact) {
-            router.put(route('contacts.update', editingContact.id), data, {
+            put(route('contacts.update', editingContact.id), {
                 onSuccess: () => closeModal(),
             });
         } else {
@@ -241,6 +241,7 @@ export default function Index({ contacts = [], summary }: Props) {
                         onClick={() => openEditModal(contact)}
                         className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
                         title="Edit Contact"
+                        aria-label={`Edit ${contact.name}`}
                     >
                         <Edit2 className="h-3.5 w-3.5" />
                     </button>
@@ -248,6 +249,7 @@ export default function Index({ contacts = [], summary }: Props) {
                         onClick={() => handleDelete(contact)}
                         className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
                         title="Delete Contact"
+                        aria-label={`Delete ${contact.name}`}
                     >
                         <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -282,12 +284,16 @@ export default function Index({ contacts = [], summary }: Props) {
                         <button
                             onClick={() => openEditModal(contact)}
                             className="p-1.5 text-slate-500 hover:text-slate-900 border border-slate-200 hover:border-slate-900 transition-colors cursor-pointer"
+                            title="Edit Contact"
+                            aria-label={`Edit ${contact.name}`}
                         >
                             <Edit2 className="h-3.5 w-3.5" />
                         </button>
                         <button
                             onClick={() => handleDelete(contact)}
                             className="p-1.5 text-slate-500 hover:text-rose-700 border border-slate-200 hover:border-rose-700 transition-colors cursor-pointer"
+                            title="Delete Contact"
+                            aria-label={`Delete ${contact.name}`}
                         >
                             <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -407,7 +413,7 @@ export default function Index({ contacts = [], summary }: Props) {
                                     {editingContact ? 'Edit Person / Lender' : 'Add Person / Lender'}
                                 </h3>
                             </div>
-                            <button type="button" onClick={closeModal} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
+                            <button type="button" onClick={closeModal} aria-label="Close modal" className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>
@@ -498,7 +504,7 @@ export default function Index({ contacts = [], summary }: Props) {
                                     {selectedContact?.name} — All Loans
                                 </h3>
                             </div>
-                            <button type="button" onClick={() => setIsHistoryModalOpen(false)} className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
+                            <button type="button" onClick={() => setIsHistoryModalOpen(false)} aria-label="Close history modal" className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer">
                                 <X className="h-5 w-5" />
                             </button>
                         </div>

@@ -532,7 +532,7 @@ export default function QuickSearch() {
                                                     className={`text-[10px] uppercase font-mono ${
                                                         item.status === 'paused'
                                                             ? 'text-amber-700 font-bold'
-                                                            : 'text-slate-400'
+                                                            : 'text-slate-600'
                                                     }`}
                                                 >
                                                     {item.status}
@@ -665,7 +665,7 @@ export default function QuickSearch() {
                                                 <span className="text-xs font-mono font-bold text-rose-700 block">
                                                     {format(debt.current_balance)}
                                                 </span>
-                                                <span className="text-[10px] uppercase font-mono text-slate-400">
+                                                <span className="text-[10px] uppercase font-mono text-slate-600">
                                                     {debt.status}
                                                 </span>
                                             </div>
@@ -758,23 +758,23 @@ export default function QuickSearch() {
             <div className="px-3 py-1.5 bg-slate-100/80 border-t border-slate-200 flex items-center justify-between text-[10px] font-mono text-slate-500 select-none">
                 <div className="flex items-center gap-2">
                     <span className="flex items-center gap-1">
-                        <kbd className="px-1 py-0.2 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">
+                        <kbd className="px-1 py-0.5 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">
                             ↑
                         </kbd>
-                        <kbd className="px-1 py-0.2 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">
+                        <kbd className="px-1 py-0.5 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">
                             ↓
                         </kbd>
                         <span className="ml-0.5">navigate</span>
                     </span>
                     <span className="flex items-center gap-1">
-                        <kbd className="px-1 py-0.2 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">
+                        <kbd className="px-1 py-0.5 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">
                             ↵
                         </kbd>
                         <span className="ml-0.5">select</span>
                     </span>
                 </div>
                 <div className="flex items-center gap-1">
-                    <kbd className="px-1 py-0.2 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">
+                    <kbd className="px-1 py-0.5 border border-slate-300 bg-white text-[9px] font-bold text-slate-700">
                         ESC
                     </kbd>
                     <span className="ml-0.5">close</span>
@@ -850,7 +850,7 @@ export default function QuickSearch() {
 
             {/* Mobile Full-Width Search Header & Dropdown */}
             {isMobileSearchOpen && (
-                <div className="sm:hidden fixed inset-x-0 top-0 z-50 bg-white">
+                <div className="sm:hidden fixed inset-x-0 top-0 z-[60] bg-white">
                     <div className="h-16 px-3 border-b border-slate-200 bg-white flex items-center gap-2">
                         <Search className="h-4 w-4 text-slate-400 shrink-0" />
                         <input
@@ -886,7 +886,7 @@ export default function QuickSearch() {
 
                     {/* Mobile Dropdown Results List */}
                     {isOpen && (
-                        <div className="border-b-2 border-slate-900 bg-white shadow-2xl max-h-[75vh] overflow-y-auto font-sans divide-y divide-slate-100">
+                        <div className="border-b-2 border-slate-900 bg-white shadow-2xl max-h-[calc(100vh-8rem)] overflow-y-auto font-sans divide-y divide-slate-100">
                             {renderResultsContent()}
                         </div>
                     )}

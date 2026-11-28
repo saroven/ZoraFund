@@ -1,5 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { Plus, CreditCard, Edit2, Trash2, X, DollarSign, AlertCircle, Percent, Clock, Calendar, Landmark, Calculator } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import Modal from '@/Components/Modal';
@@ -123,7 +123,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
         other: 'Other Liability',
     };
 
-    const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors } = useForm({
+    const { data, setData, post, put, transform, delete: destroy, processing, errors, reset, clearErrors } = useForm({
         name: '',
         type: 'credit_card',
         contact_id: '',
@@ -155,7 +155,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
             contact_id: (debt as any).contact_id || '',
             lender_name: debt.lender_name || '',
             total_amount: debt.total_amount.toString(),
-            current_balance: debt.current_balance ? debt.current_balance.toString() : debt.total_amount.toString(),
+            current_balance: debt.current_balance !== null && debt.current_balance !== undefined ? debt.current_balance.toString() : debt.total_amount.toString(),
             interest_rate: debt.interest_rate !== null ? debt.interest_rate.toString() : '',
             minimum_payment: debt.minimum_payment !== null ? debt.minimum_payment.toString() : '',
             next_payment_date: debt.next_payment_date ? debt.next_payment_date.split('T')[0] : '',
@@ -231,11 +231,12 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
         e.preventDefault();
         if (editingDebt) {
             // current_balance + account_id are create-only / ledger-owned: never send on update
-            const { current_balance: _cb, account_id: _aid, ...editPayload } = data as any;
-            router.put(route('debts.update', editingDebt.id), editPayload, {
+            transform(({ current_balance: _cb, account_id: _aid, ...editPayload }) => editPayload);
+            put(route('debts.update', editingDebt.id), {
                 onSuccess: () => closeModal(),
             });
         } else {
+            transform((d) => d);
             post(route('debts.store'), {
                 onSuccess: () => closeModal(),
             });
@@ -523,9 +524,12 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
                                 You have used {activeDebtsCount} of {maxDebts} allowed active loans on your current {subscription?.plan_name || 'Free'} plan.
                             </span>
                         </div>
-                        <span className="text-slate-600 text-[11px]">
+                        <Link
+                            href={route('settings.billing')}
+                            className="text-slate-700 hover:text-slate-900 underline font-medium text-[11px]"
+                        >
                             Upgrade to Pro for unlimited loans.
-                        </span>
+                        </Link>
                     </div>
                 )}
 
@@ -693,7 +697,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
 
                 {/* Create / Edit Liability Modal */}
                 <Modal show={isModalOpen} onClose={closeModal} maxWidth="3xl">
-                    <form onSubmit={handleSubmit} className="p-8 space-y-6 bg-white font-sans">
+                    <form onSubmit={handleSubmit} className="p-5 sm:p-8 space-y-6 bg-white font-sans">
                         <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                             <div>
                                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">LIABILITY SPECIFICATION</span>
@@ -748,6 +752,8 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
                                 <InputLabel htmlFor="lender_name" value="Lender / Person Name" />
                                 {contacts.length > 0 && (
                                     <select
+                                        id="contact_id"
+                                        aria-label="Pick lender from contacts"
                                         className="form-select mt-1 mb-2"
                                         value={data.contact_id}
                                         onChange={(e) => {
@@ -925,7 +931,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
                                 <InputError message={errors.tenure_months} className="mt-1.5" />
                             </div>
 
-                            <div className="col-span-2">
+                            <div className="md:col-span-2">
                                 <InputLabel htmlFor="notes" value="Notes / Terms (Optional)" />
                                 <TextInput
                                     id="notes"
@@ -940,7 +946,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
 
                             {/* Credit Loan To Account — only when creating */}
                             {!editingDebt && (
-                            <div className="col-span-2">
+                            <div className="md:col-span-2">
                                 <InputLabel htmlFor="account_id" value="Deposit Loan Amount To Account" />
                                 <select
                                     id="account_id"

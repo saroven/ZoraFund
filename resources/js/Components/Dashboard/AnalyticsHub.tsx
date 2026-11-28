@@ -47,14 +47,15 @@ function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
         }
     }, []);
 
-    const periodCount = Math.max(slicedMonthlyTrend.length, slicedGrowthTrend.length, 1);
+    const periodCount = activeTab === 'cashflow' ? slicedMonthlyTrend.length : slicedGrowthTrend.length;
+    const isEmpty = activeTab === 'cashflow' ? slicedMonthlyTrend.length === 0 : slicedGrowthTrend.length === 0;
 
     return (
         <section className="border border-slate-200 rounded-xl bg-white p-5 sm:p-8 space-y-4 sm:space-y-6 shadow-xs min-w-0">
             {/* Header controls & timeframe dropdown */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                 <div>
-                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Trends</span>
+                    <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">Trends</span>
                     <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-900">Cashflow & Wealth Trajectory</h3>
                 </div>
 
@@ -117,6 +118,20 @@ function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
                 aria-label={activeTab === 'cashflow' ? 'Monthly cashflow bar chart comparing income and expenses' : 'Net worth trajectory area chart'}
                 className="h-[260px] sm:h-[350px] w-full min-w-0 pt-2 sm:pt-4"
             >
+                {isEmpty ? (
+                    <div className="h-full w-full flex flex-col items-center justify-center text-center px-4 rounded-lg border border-dashed border-slate-200 bg-slate-50/50">
+                        <p className="text-sm font-semibold text-slate-700">
+                            {activeTab === 'cashflow'
+                                ? 'No cashflow data available for this period.'
+                                : 'No net worth trajectory data available for this period.'}
+                        </p>
+                        <p className="text-xs text-slate-500 mt-1">
+                            {activeTab === 'cashflow'
+                                ? 'Record income or expenses to see your monthly cashflow trends.'
+                                : 'Net worth snapshots will appear here as your balance history grows.'}
+                        </p>
+                    </div>
+                ) : (
                 <ResponsiveContainer width="100%" height="100%">
                     {activeTab === 'cashflow' ? (
                         <BarChart data={slicedMonthlyTrend} margin={{ top: 15, right: 15, left: 10, bottom: 10 }}>
@@ -177,7 +192,7 @@ function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
                                     backgroundColor: '#0f172a',
                                     border: 'none',
                                     color: '#ffffff',
-                                    borderRadius: '0px',
+                                    borderRadius: '10px',
                                     padding: '12px',
                                 }}
                                 itemStyle={{ color: '#ffffff', fontSize: '12px', fontFamily: 'monospace' }}
@@ -198,22 +213,34 @@ function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
                         </AreaChart>
                     )}
                 </ResponsiveContainer>
+                )}
             </motion.div>
             </AnimatePresence>
 
             {/* Legend Footer */}
-            <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between text-xs font-mono text-slate-500 gap-4">
-                <div className="flex items-center gap-6">
-                    <div className="flex items-center gap-2">
-                        <span className="h-3 w-3 bg-slate-900 inline-block" />
-                        <span className="font-bold text-slate-900">INFLOW / INCOME</span>
+            <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between text-xs font-mono text-slate-600 gap-4">
+                {activeTab === 'cashflow' ? (
+                    <div className="flex items-center gap-6">
+                        <div className="flex items-center gap-2">
+                            <span className="h-3 w-3 bg-slate-900 inline-block" />
+                            <span className="font-bold text-slate-900">INFLOW / INCOME</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <span className="h-3 w-3 bg-slate-400 inline-block" />
+                            <span className="font-bold text-slate-700">OUTFLOW / EXPENSE</span>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <span className="h-3 w-3 bg-slate-400 inline-block" />
-                        <span className="font-bold text-slate-700">OUTFLOW / EXPENSE</span>
+                ) : (
+                    <div className="flex items-center gap-6">
+                        <div className="flex items-center gap-2">
+                            <span className="h-3 w-3 bg-slate-900 inline-block" />
+                            <span className="font-bold text-slate-900">TOTAL NET WORTH</span>
+                        </div>
                     </div>
-                </div>
-                <span className="uppercase">Audited Dataset · Last {periodCount} Periods</span>
+                )}
+                <span className="uppercase">
+                    Audited Dataset · Last {periodCount} {periodCount === 1 ? 'Period' : 'Periods'}
+                </span>
             </div>
         </section>
     );

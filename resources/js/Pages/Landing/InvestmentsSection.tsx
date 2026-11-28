@@ -48,8 +48,8 @@ export default function InvestmentsSection() {
 
                     {/* Table Ledger Rows */}
                     <div className="divide-y divide-slate-200">
-                        {ASSET_ITEMS.map((item, idx) => (
-                            <div key={idx} className="py-4 space-y-2">
+                        {ASSET_ITEMS.map((item) => (
+                            <div key={item.name} className="py-4 space-y-2">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-sm">
                                     <span className="font-medium text-slate-900">{item.name}</span>
                                     <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 font-mono text-xs w-full sm:w-auto">

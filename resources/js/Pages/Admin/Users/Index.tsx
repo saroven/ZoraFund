@@ -208,6 +208,7 @@ export default function Index({ users, filters, summary, userPermissions }: User
                                     : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-900 hover:text-white'
                             }`}
                             title={user.is_suspended ? 'Unsuspend User' : 'Suspend User'}
+                            aria-label={user.is_suspended ? `Unsuspend ${user.name}` : `Suspend ${user.name}`}
                         >
                             {user.is_suspended ? <UserCheck className="h-3 w-3" /> : <UserX className="h-3 w-3" />}
                         </button>
@@ -219,6 +220,7 @@ export default function Index({ users, filters, summary, userPermissions }: User
                             onClick={() => handleSoftDelete(user)}
                             className="px-2 py-1 text-[11px] font-bold uppercase border border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-800 hover:text-white transition-colors inline-flex items-center gap-1 cursor-pointer"
                             title="Soft Delete User"
+                            aria-label={`Soft Delete ${user.name}`}
                         >
                             <Trash2 className="h-3 w-3" />
                         </button>
@@ -265,7 +267,7 @@ export default function Index({ users, filters, summary, userPermissions }: User
                     value={user.roles.length === 0 ? 'User' : user.roles.map((r) => r.name).join(', ')}
                 />
 
-                <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2 font-mono">
+                <div className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2 font-mono">
                     <Link
                         href={route('admin.users.show', user.id)}
                         className="px-3 py-1 text-xs font-bold uppercase border border-slate-300 text-slate-900 hover:bg-slate-900 hover:text-white transition-colors"
@@ -337,7 +339,7 @@ export default function Index({ users, filters, summary, userPermissions }: User
 
                 {/* Status Filter Tabs */}
                 <div className="border-b border-slate-200 pb-3">
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
+                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs no-scrollbar flex-nowrap">
                         {statusTabs.map((tab) => (
                             <button
                                 key={tab.key}

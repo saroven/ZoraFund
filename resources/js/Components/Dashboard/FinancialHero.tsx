@@ -1,16 +1,17 @@
 import { memo } from 'react';
 import { usePage } from '@inertiajs/react';
-import { Plus, Send, ArrowDownLeft, Clock, ArrowUpRight } from 'lucide-react';
+import { Plus, Send, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
 import { useCurrency } from '@/hooks/useCurrency';
 import { MotionFadeIn } from '@/Components/Motion/MotionPrimitives';
 import { MotionNumberTicker } from '@/Components/Motion/MotionNumberTicker';
-import type { MonthlyTotals, NetWorthBreakdownItem } from '@/types/dashboard';
+import type { GrowthTrendPoint, MonthlyTotals, NetWorthBreakdownItem } from '@/types/dashboard';
 
 interface Props {
     netWorth?: number;
     monthlyTotals?: MonthlyTotals;
     breakdown?: NetWorthBreakdownItem[];
+    growthTrend?: GrowthTrendPoint[];
     onQuickAction: (type: QuickActionType) => void;
 }
 
@@ -32,12 +33,48 @@ const TYPE_COLORS: Record<string, string> = {
     other: '#cbd5e1',
 };
 
-function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, net: 0 }, breakdown = [], onQuickAction }: Props) {
+function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, net: 0 }, breakdown = [], growthTrend = [], onQuickAction }: Props) {
     const user = usePage().props.auth.user as any;
     const { format } = useCurrency();
-    const absNetWorth = Math.abs(netWorth ?? 0);
-    const hasBreakdown = breakdown.length > 0 && absNetWorth > 0;
     const totals = monthlyTotals ?? { income: 0, expense: 0, net: 0 };
+
+    const positiveAssets = breakdown.filter((item) => item.total_balance > 0);
+    const liabilities = breakdown.filter((item) => item.total_balance < 0);
+    const totalPositiveAssets = positiveAssets.reduce((sum, item) => sum + item.total_balance, 0);
+    const totalLiabilities = liabilities.reduce((sum, item) => sum + Math.abs(item.total_balance), 0);
+    const hasAssets = positiveAssets.length > 0 && totalPositiveAssets > 0;
+    const hasLiabilities = liabilities.length > 0 && totalLiabilities > 0;
+    const hasBreakdown = hasAssets || hasLiabilities;
+
+    // Build real trajectory coordinates and YoY/period delta only when historical points exist
+    const hasTrend = growthTrend.length >= 2;
+    let trajectoryPath = '';
+    let lastPoint = { x: 500, y: 20 };
+    let trendDeltaPct: number | null = null;
+
+    if (hasTrend) {
+        const values = growthTrend.map((p) => Number(p.total_net_worth) || 0);
+        const minVal = Math.min(...values);
+        const maxVal = Math.max(...values);
+        const range = maxVal - minVal;
+
+        const coords = values.map((val, idx) => {
+            const x = (idx / (values.length - 1)) * 500;
+            const y = range === 0 ? 20 : 36 - ((val - minVal) / range) * 32;
+            return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+        });
+
+        trajectoryPath = coords
+            .map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${pt.x} ${pt.y}`)
+            .join(' ');
+        lastPoint = coords[coords.length - 1];
+
+        const firstVal = values[0];
+        const finalVal = values[values.length - 1];
+        if (firstVal !== 0) {
+            trendDeltaPct = ((finalVal - firstVal) / Math.abs(firstVal)) * 100;
+        }
+    }
 
     return (
         <MotionFadeIn>
@@ -47,7 +84,7 @@ function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, 
 
                     {/* Left: Net Worth Master Metric */}
                     <div className="lg:col-span-7 space-y-3 sm:space-y-4 min-w-0">
-                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+                        <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">
                             Net Worth
                         </span>
                         <div className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-slate-900 tabular-nums break-words sm:break-normal">
@@ -60,61 +97,102 @@ function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, 
                         {/* Asset Allocation Bar */}
                         {hasBreakdown && (
                             <div className="pt-4 space-y-3">
-                                <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest block">
-                                    ASSET ALLOCATION
-                                </span>
-                                <div className="flex h-2 w-full border border-slate-200" role="img" aria-label="Asset allocation breakdown">
-                                    {breakdown.map((item) => {
-                                        const pct = (item.total_balance / absNetWorth) * 100;
-                                        const color = TYPE_COLORS[item.type] || TYPE_COLORS.other;
-                                        return (
-                                            <div
+                                {hasAssets && (
+                                    <>
+                                        <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest block">
+                                            ASSET ALLOCATION
+                                        </span>
+                                        <div className="flex h-2 w-full border border-slate-200 rounded-xs overflow-hidden" role="img" aria-label="Asset allocation breakdown">
+                                            {positiveAssets.map((item) => {
+                                                const pct = (item.total_balance / totalPositiveAssets) * 100;
+                                                const color = TYPE_COLORS[item.type] || TYPE_COLORS.other;
+                                                return (
+                                                    <div
+                                                        key={item.type}
+                                                        className="h-full transition-all duration-500"
+                                                        style={{ width: `${Math.max(0, Math.min(100, pct))}%`, backgroundColor: color }}
+                                                        title={`${TYPE_LABELS[item.type] || item.type}: ${pct.toFixed(1)}%`}
+                                                    />
+                                                );
+                                            })}
+                                        </div>
+                                        <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                                            {positiveAssets.map((item) => {
+                                                const pct = (item.total_balance / totalPositiveAssets) * 100;
+                                                const color = TYPE_COLORS[item.type] || TYPE_COLORS.other;
+                                                return (
+                                                    <div key={item.type} className="flex items-center gap-1.5">
+                                                        <span className="h-2 w-2 shrink-0 border border-slate-900/20" style={{ backgroundColor: color }} />
+                                                        <span className="text-[10px] font-mono font-bold text-slate-700">{TYPE_LABELS[item.type] || item.type}</span>
+                                                        <span className="text-[10px] font-mono text-slate-600 tabular-nums">{format(item.total_balance)}</span>
+                                                        <span className="text-[10px] font-mono text-slate-600 tabular-nums">{pct.toFixed(0)}%</span>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </>
+                                )}
+
+                                {hasLiabilities && (
+                                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                                        <span className="text-[10px] font-mono font-bold text-rose-700 uppercase tracking-wider">
+                                            Liabilities:
+                                        </span>
+                                        {liabilities.map((item) => (
+                                            <span
                                                 key={item.type}
-                                                className="h-full transition-all duration-500"
-                                                style={{ width: `${Math.min(100, pct)}%`, backgroundColor: color }}
-                                                title={`${TYPE_LABELS[item.type] || item.type}: ${pct.toFixed(1)}%`}
-                                            />
-                                        );
-                                    })}
-                                </div>
-                                <div className="flex flex-wrap gap-x-4 gap-y-1.5">
-                                    {breakdown.map((item) => {
-                                        const pct = (item.total_balance / absNetWorth) * 100;
-                                        const color = TYPE_COLORS[item.type] || TYPE_COLORS.other;
-                                        return (
-                                            <div key={item.type} className="flex items-center gap-1.5">
-                                                <span className="h-2 w-2 shrink-0 border border-slate-900/20" style={{ backgroundColor: color }} />
-                                                <span className="text-[10px] font-mono font-bold text-slate-700">{TYPE_LABELS[item.type] || item.type}</span>
-                                                <span className="text-[10px] font-mono text-slate-500 tabular-nums">{format(item.total_balance)}</span>
-                                                <span className="text-[10px] font-mono text-slate-400 tabular-nums">{pct.toFixed(0)}%</span>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
+                                                className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-mono text-rose-800 tabular-nums"
+                                            >
+                                                <span className="font-bold">{TYPE_LABELS[item.type] || item.type}</span>
+                                                <span>-{format(Math.abs(item.total_balance))}</span>
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         )}
 
-                        {/* Trajectory Graph Line */}
-                        <div className="pt-3 space-y-2">
-                            <div className="w-full aspect-[500/40]">
-                                <svg role="img" aria-label="12-month net worth trajectory graph" className="w-full h-full overflow-visible" viewBox="0 0 500 40" preserveAspectRatio="xMidYMid meet">
-                                    <line x1="0" y1="20" x2="500" y2="20" stroke="#f1f5f9" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-                                    <path
-                                        d="M0 35 L70 30 L140 28 L210 20 L280 22 L350 14 L420 16 L500 4"
-                                        fill="none"
-                                        stroke="#0f172a"
-                                        strokeWidth="3"
-                                        strokeLinecap="round"
-                                        vectorEffect="non-scaling-stroke"
-                                    />
-                                    <circle cx="500" cy="4" r="4" fill="#0f172a" />
-                                </svg>
+                        {/* Trajectory Graph or Balance Sheet Position */}
+                        {hasTrend ? (
+                            <div className="pt-3 space-y-2">
+                                <div className="w-full aspect-[500/40]">
+                                    <svg role="img" aria-label="Net worth trajectory graph" className="w-full h-full overflow-visible" viewBox="0 0 500 40" preserveAspectRatio="xMidYMid meet">
+                                        <line x1="0" y1="20" x2="500" y2="20" stroke="#f1f5f9" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+                                        <path
+                                            d={trajectoryPath}
+                                            fill="none"
+                                            stroke="#0f172a"
+                                            strokeWidth="3"
+                                            strokeLinecap="round"
+                                            vectorEffect="non-scaling-stroke"
+                                        />
+                                        <circle cx={lastPoint.x} cy={lastPoint.y} r="4" fill="#0f172a" />
+                                    </svg>
+                                </div>
+                                <div className="flex justify-between text-xs font-mono text-slate-600 border-t border-slate-100 pt-1.5">
+                                    <span>NET WORTH TRAJECTORY ({growthTrend.length} SNAPSHOTS)</span>
+                                    {trendDeltaPct !== null ? (
+                                        <span className={`font-bold tabular-nums ${trendDeltaPct >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
+                                            {trendDeltaPct >= 0 ? '+' : ''}{trendDeltaPct.toFixed(1)}%
+                                        </span>
+                                    ) : (
+                                        <span className="text-slate-600 font-bold">—</span>
+                                    )}
+                                </div>
                             </div>
-                            <div className="flex justify-between text-xs font-mono text-slate-500 border-t border-slate-100 pt-1.5">
-                                <span>12-MONTH TRAJECTORY</span>
-                                <span className="text-emerald-800 font-bold">+15.9% YoY</span>
+                        ) : (
+                            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4 text-xs font-mono text-slate-600">
+                                <div className="flex items-center gap-4">
+                                    <span>
+                                        GROSS ASSETS <strong className="text-slate-900 tabular-nums">{format(totalPositiveAssets)}</strong>
+                                    </span>
+                                    <span>
+                                        LIABILITIES <strong className="text-rose-700 tabular-nums">{format(totalLiabilities)}</strong>
+                                    </span>
+                                </div>
+                                <span className="text-[11px] text-slate-500">Current balance sheet snapshot</span>
                             </div>
-                        </div>
+                        )}
                     </div>
 
                     {/* Right: Income / Expense / Cashflow Breakdown */}

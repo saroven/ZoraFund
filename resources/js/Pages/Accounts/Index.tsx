@@ -10,6 +10,7 @@ import {
     Edit2,
     Trash2,
     RotateCcw,
+    Search,
     X
 } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
@@ -105,7 +106,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
         }
     };
 
-    const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors } = useForm({
+    const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors, transform } = useForm({
         name: '',
         type: 'bank',
         provider: '',
@@ -151,11 +152,15 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
         e.preventDefault();
         if (editingAccount) {
             // initial_balance is create-only: never send on update (server strips it too)
-            const { initial_balance: _ib, ...editPayload } = data as any;
-            router.put(route('accounts.update', editingAccount.id), editPayload, {
+            transform((formData) => {
+                const { initial_balance: _ib, ...editPayload } = formData as any;
+                return editPayload;
+            });
+            put(route('accounts.update', editingAccount.id), {
                 onSuccess: () => closeModal(),
             });
         } else {
+            transform((formData) => formData);
             post(route('accounts.store'), {
                 onSuccess: () => closeModal(),
             });
@@ -358,11 +363,11 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
         const styleInfo = getAccountBadge(account.type);
         const isTrashed = selectedType === 'trashed' || !!account.deleted_at;
         return (
-            <div className={`border-2 ${isTrashed ? 'border-slate-300 bg-slate-50 opacity-90' : 'border-slate-900 bg-white'} p-6 space-y-6 flex flex-col justify-between h-full`}>
+            <div className={`rounded-xl border ${isTrashed ? 'border-slate-200 bg-slate-50 opacity-90' : 'border-slate-200 bg-white shadow-xs'} p-6 space-y-6 flex flex-col justify-between h-full`}>
                 <div>
                     <div className="flex items-start justify-between border-b border-slate-200 pb-4">
                         <div className="flex items-center gap-3">
-                            <div className="h-10 w-10 border border-slate-300 bg-background flex items-center justify-center">
+                            <div className="h-10 w-10 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center">
                                 {styleInfo.icon}
                             </div>
                             <div>
@@ -417,7 +422,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                             {isTrashed ? 'Archived Balance' : 'Current Balance'}
                         </span>
                         <div className="text-3xl font-mono font-bold text-slate-900 tabular-nums">
-                            {format(account.balance)}
+                            {format(account.balance, account.currency)}
                         </div>
                     </div>
                 </div>
@@ -548,13 +553,44 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                 </div>
 
                 {layoutView === 'cards' ? (
-                    <AccountCardGrid
-                        accounts={filteredAccounts}
-                        isTrashed={selectedType === 'trashed'}
-                        onEdit={openEditModal}
-                        onDelete={handleDeleteAccount}
-                        onRestore={handleRestoreAccount}
-                    />
+                    <div className="space-y-4">
+                        <div className="flex items-center gap-2">
+                            <div className="relative flex-1 max-w-sm">
+                                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Search account name, provider..."
+                                    aria-label="Search accounts"
+                                    className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                                />
+                                {searchQuery && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSearchQuery('');
+                                            if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('search')) {
+                                                router.get(route('accounts.index'), {}, { preserveState: true, replace: true });
+                                            }
+                                        }}
+                                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-900 cursor-pointer"
+                                        aria-label="Clear search"
+                                        title="Clear search"
+                                    >
+                                        <X className="h-3.5 w-3.5" />
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                        <AccountCardGrid
+                            accounts={filteredAccounts}
+                            isTrashed={selectedType === 'trashed'}
+                            onEdit={openEditModal}
+                            onDelete={handleDeleteAccount}
+                            onRestore={handleRestoreAccount}
+                        />
+                    </div>
                 ) : (
                     <DataView<AccountItem>
                         data={filteredAccounts}

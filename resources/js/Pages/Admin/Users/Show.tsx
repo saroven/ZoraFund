@@ -51,8 +51,12 @@ export default function Show({ user }: UserDetailProps) {
                             meta={`UUID: ${user.id}`}
                             value={user.roles.length === 0 ? 'Standard User' : user.roles.map((r) => r.name).join(', ')}
                         />
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
-                            <WidgetShell eyebrow="ACCESS CONTROL" title="Security Roles">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-slate-100">
+                            <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+                                <div>
+                                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-500 block">ACCESS CONTROL</span>
+                                    <h4 className="font-serif text-base font-bold text-slate-900">Security Roles</h4>
+                                </div>
                                 <div className="flex flex-wrap gap-1.5">
                                     {user.roles.length === 0 ? (
                                         <StatusBadge>Standard User</StatusBadge>
@@ -64,9 +68,13 @@ export default function Show({ user }: UserDetailProps) {
                                         ))
                                     )}
                                 </div>
-                            </WidgetShell>
+                            </div>
 
-                            <WidgetShell eyebrow="AUDIT TRAIL" title="Metadata">
+                            <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+                                <div>
+                                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-500 block">AUDIT TRAIL</span>
+                                    <h4 className="font-serif text-base font-bold text-slate-900">Metadata</h4>
+                                </div>
                                 <div className="space-y-3">
                                     <WidgetRow
                                         icon={Calendar}
@@ -79,9 +87,13 @@ export default function Show({ user }: UserDetailProps) {
                                         value={formatDisplayDate(user.updated_at)}
                                     />
                                 </div>
-                            </WidgetShell>
+                            </div>
 
-                            <WidgetShell eyebrow="LEDGER FOOTPRINT" title="Activity Summary">
+                            <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
+                                <div>
+                                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-500 block">LEDGER FOOTPRINT</span>
+                                    <h4 className="font-serif text-base font-bold text-slate-900">Activity Summary</h4>
+                                </div>
                                 <div className="space-y-3">
                                     <WidgetRow
                                         icon={CreditCard}
@@ -99,7 +111,7 @@ export default function Show({ user }: UserDetailProps) {
                                         value={String(user.goals_count)}
                                     />
                                 </div>
-                            </WidgetShell>
+                            </div>
                         </div>
                     </div>
                 </WidgetShell>

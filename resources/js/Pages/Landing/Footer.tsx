@@ -13,7 +13,7 @@ export default function Footer({ onOpenSecurityModal }: FooterProps) {
                 {/* Left: Brand & Copyright */}
                 <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-center sm:text-left">
                     <div className="flex items-center gap-2">
-                        <div className="h-6 w-6 bg-slate-900 text-white font-serif font-bold text-xs flex items-center justify-center rounded-2xs">
+                        <div className="h-6 w-6 bg-slate-900 text-white font-serif font-bold text-xs flex items-center justify-center rounded-xs">
                             Z
                         </div>
                         <span className="font-bold text-slate-900 font-sans">ZoraFund</span>

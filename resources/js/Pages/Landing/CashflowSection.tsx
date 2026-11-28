@@ -32,7 +32,7 @@ export default function CashflowSection() {
                                 <span className="text-xs font-mono font-bold text-slate-700">01. Inflow</span>
                                 <ArrowDownRight className="h-4 w-4 text-emerald-800" />
                             </div>
-                            <h4 className="text-xl font-serif font-bold text-slate-900">Total Income</h4>
+                            <h3 className="text-xl font-serif font-bold text-slate-900">Total Income</h3>
                             <div className="text-2xl font-mono font-bold text-emerald-800 tabular-nums">৳ 1,85,000</div>
                         </div>
                         <p className="text-xs text-slate-700 pt-2 border-t border-slate-200 font-sans">
@@ -47,7 +47,7 @@ export default function CashflowSection() {
                                 <span className="text-xs font-mono font-bold text-slate-700">02. Outflow</span>
                                 <ArrowUpRight className="h-4 w-4 text-rose-700" />
                             </div>
-                            <h4 className="text-xl font-serif font-bold text-slate-900">Living Costs</h4>
+                            <h3 className="text-xl font-serif font-bold text-slate-900">Living Costs</h3>
                             <div className="text-2xl font-mono font-bold text-slate-900 tabular-nums">৳ 1,02,600</div>
                         </div>
                         <p className="text-xs text-slate-700 pt-2 border-t border-slate-200 font-sans">
@@ -62,7 +62,7 @@ export default function CashflowSection() {
                                 <span className="text-xs font-mono font-bold text-slate-700">03. Retention</span>
                                 <PiggyBank className="h-4 w-4 text-emerald-800" />
                             </div>
-                            <h4 className="text-xl font-serif font-bold text-slate-900">Cash Savings</h4>
+                            <h3 className="text-xl font-serif font-bold text-slate-900">Cash Savings</h3>
                             <div className="text-2xl font-mono font-bold text-slate-900 tabular-nums">৳ 42,400</div>
                         </div>
                         <p className="text-xs text-slate-700 pt-2 border-t border-slate-200 font-sans">
@@ -77,7 +77,7 @@ export default function CashflowSection() {
                                 <span className="text-xs font-mono font-bold text-emerald-400">04. Accumulation</span>
                                 <Sparkles className="h-4 w-4 text-emerald-400" />
                             </div>
-                            <h4 className="text-xl font-serif font-bold text-white">Investing</h4>
+                            <h3 className="text-xl font-serif font-bold text-white">Investing</h3>
                             <div className="text-2xl font-mono font-bold text-emerald-300 tabular-nums">৳ 40,000</div>
                         </div>
                         <p className="text-xs text-slate-300 pt-2 border-t border-slate-800 font-sans">

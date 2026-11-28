@@ -116,7 +116,7 @@ export default function Dashboard({ stats, recentUsers, ops }: DashboardProps) {
                                                     <span className="h-2 w-2 shrink-0 border border-slate-900/20" style={{ backgroundColor: item.color }} />
                                                     <span className="text-[10px] font-mono font-bold text-slate-700">{item.label}</span>
                                                     <span className="text-[10px] font-mono text-slate-500 tabular-nums">{item.count.toLocaleString('en-US')}</span>
-                                                    <span className="text-[10px] font-mono text-slate-400 tabular-nums">{pct.toFixed(0)}%</span>
+                                                    <span className="text-[10px] font-mono text-slate-600 tabular-nums">{pct.toFixed(0)}%</span>
                                                 </div>
                                             );
                                         })}

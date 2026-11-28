@@ -6,10 +6,9 @@ import ApplicationLogo from '@/Components/ApplicationLogo';
 
 interface NavbarProps {
     auth: PageProps['auth'];
-    onOpenSecurityModal?: () => void;
 }
 
-export default function Navbar({ auth, onOpenSecurityModal }: NavbarProps) {
+export default function Navbar({ auth }: NavbarProps) {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const menuButtonRef = useRef<HTMLButtonElement>(null);
     const drawerRef = useRef<HTMLDivElement>(null);
@@ -57,12 +56,14 @@ export default function Navbar({ auth, onOpenSecurityModal }: NavbarProps) {
             }
         };
 
+        let focusTimer: ReturnType<typeof setTimeout> | undefined;
+
         if (mobileMenuOpen) {
             document.addEventListener('keydown', handleKeyDown);
             document.body.style.overflow = 'hidden';
 
             // Set initial focus into drawer
-            setTimeout(() => {
+            focusTimer = setTimeout(() => {
                 const firstFocusable = drawerRef.current?.querySelector<HTMLElement>('a, button');
                 firstFocusable?.focus();
             }, 50);
@@ -71,6 +72,7 @@ export default function Navbar({ auth, onOpenSecurityModal }: NavbarProps) {
         }
 
         return () => {
+            if (focusTimer) clearTimeout(focusTimer);
             document.removeEventListener('keydown', handleKeyDown);
             document.body.style.overflow = 'unset';
         };
@@ -82,7 +84,8 @@ export default function Navbar({ auth, onOpenSecurityModal }: NavbarProps) {
     };
 
     return (
-        <header className="border-b border-slate-200/80 bg-background/95 sticky top-0 z-50 backdrop-blur-sm">
+        <>
+            <header className="border-b border-slate-200/80 bg-background/95 sticky top-0 z-50 backdrop-blur-sm">
             <div className="max-w-7xl mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
                 {/* Brand Logo */}
                 <ApplicationLogo 
@@ -159,23 +162,31 @@ export default function Navbar({ auth, onOpenSecurityModal }: NavbarProps) {
                 </div>
 
                 {/* Mobile Menu Button */}
-                <div className="flex md:hidden items-center gap-3">
+                <div className="flex md:hidden items-center gap-2">
                     {auth.user ? (
                         <Link
                             href={route('dashboard')}
-                            className="px-3.5 py-2 bg-slate-900 text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
+                            className="px-3 py-2 bg-slate-900 text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 whitespace-nowrap"
                         >
                             <span>Dashboard</span>
                             <ArrowRight className="h-3 w-3" />
                         </Link>
                     ) : (
-                        <Link
-                            href={route('register')}
-                            className="px-3.5 py-2 bg-slate-900 text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
-                        >
-                            <span>Start</span>
-                            <ArrowRight className="h-3 w-3" />
-                        </Link>
+                        <>
+                            <Link
+                                href={route('login')}
+                                className="px-2.5 py-2 text-xs font-semibold uppercase tracking-wider text-slate-700 hover:text-slate-900 whitespace-nowrap transition-colors"
+                            >
+                                Sign In
+                            </Link>
+                            <Link
+                                href={route('register')}
+                                className="px-3 py-2 bg-slate-900 text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 whitespace-nowrap"
+                            >
+                                <span>Start</span>
+                                <ArrowRight className="h-3 w-3" />
+                            </Link>
+                        </>
                     )}
                     <button
                         ref={menuButtonRef}
@@ -190,8 +201,9 @@ export default function Navbar({ auth, onOpenSecurityModal }: NavbarProps) {
                     </button>
                 </div>
             </div>
+            </header>
 
-            {/* Mobile Navigation Drawer & Backdrop */}
+            {/* Mobile Navigation Drawer & Backdrop (rendered outside <header> so backdrop-blur doesn't trap fixed positioning) */}
             {mobileMenuOpen && (
                 <>
                     {/* Backdrop */}
@@ -208,7 +220,7 @@ export default function Navbar({ auth, onOpenSecurityModal }: NavbarProps) {
                         role="dialog"
                         aria-modal="true"
                         aria-label="Mobile Navigation Menu"
-                        className="md:hidden fixed inset-x-0 top-20 bottom-0 bg-background z-50 flex flex-col border-t border-slate-200 p-6 overflow-y-auto overscroll-contain shadow-2xl"
+                        className="md:hidden fixed inset-0 bg-background z-50 flex flex-col p-6 overflow-y-auto overscroll-contain shadow-2xl"
                     >
                         <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                             <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500">
@@ -306,6 +318,6 @@ export default function Navbar({ auth, onOpenSecurityModal }: NavbarProps) {
                     </div>
                 </>
             )}
-        </header>
+        </>
     );
 }

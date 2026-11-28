@@ -124,7 +124,7 @@ export default function SettleRecurringModal({
                                             {item.frequency} schedule
                                         </span>
                                         {item.category && (
-                                            <span className="text-[10px] border border-slate-300 px-1.5 py-0.2 bg-white text-slate-700">
+                                            <span className="text-[10px] border border-slate-300 px-1.5 py-0.5 bg-white text-slate-700">
                                                 {item.category.name}
                                             </span>
                                         )}

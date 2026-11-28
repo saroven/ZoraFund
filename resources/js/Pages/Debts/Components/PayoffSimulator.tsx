@@ -241,7 +241,13 @@ export default function PayoffSimulator({ isOpen, onClose, debts }: Props) {
                             </div>
                         ) : (
                             data && (
-                                <>
+                                <div className={`space-y-5 transition-opacity duration-150 ${loading ? 'opacity-60' : 'opacity-100'}`}>
+                                    {loading && (
+                                        <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-500">
+                                            <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-700" />
+                                            <span>Recalculating strategies...</span>
+                                        </div>
+                                    )}
                                     {showInfeasible && (
                                         <div className="p-4 border border-amber-400 bg-amber-50 text-amber-900 font-mono text-xs leading-relaxed">
                                             Minimum payments don&apos;t cover monthly interest — raise the extra payment to make either strategy feasible.
@@ -324,7 +330,7 @@ export default function PayoffSimulator({ isOpen, onClose, debts }: Props) {
                                         ))}
                                     </div>
                                     </div>
-                                </>
+                                </div>
                             )
                         )}
                     </>

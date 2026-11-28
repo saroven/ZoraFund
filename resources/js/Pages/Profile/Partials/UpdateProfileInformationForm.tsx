@@ -38,6 +38,7 @@ export default function UpdateProfileInformation({
 
     const fileRef = useRef<HTMLInputElement>(null);
     const [uploading, setUploading] = useState(false);
+    const [removing, setRemoving] = useState(false);
 
     const uploadPhoto = (file: File | undefined) => {
         if (!file) return;
@@ -54,7 +55,11 @@ export default function UpdateProfileInformation({
     };
 
     const removePhoto = () => {
-        router.delete(route('profile.avatar.remove'), { preserveScroll: true });
+        setRemoving(true);
+        router.delete(route('profile.avatar.remove'), {
+            preserveScroll: true,
+            onFinish: () => setRemoving(false),
+        });
     };
 
     return (
@@ -106,8 +111,8 @@ export default function UpdateProfileInformation({
                                 </span>
                             </SecondaryButton>
                             {user.avatar_url && (
-                                <DangerButton type="button" onClick={removePhoto}>
-                                    Remove
+                                <DangerButton type="button" disabled={removing || uploading} onClick={removePhoto}>
+                                    {removing ? 'Removing...' : 'Remove'}
                                 </DangerButton>
                             )}
                         </div>
@@ -206,7 +211,7 @@ export default function UpdateProfileInformation({
                                 href={route('verification.send')}
                                 method="post"
                                 as="button"
-                                className="ml-1 text-xs font-bold underline hover:text-amber-950"
+                                className="ml-1 text-xs font-bold underline hover:text-amber-950 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 rounded-xs"
                             >
                                 Click here to resend verification email.
                             </Link>

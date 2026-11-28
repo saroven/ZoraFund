@@ -167,8 +167,6 @@ export default function Index({ overview, categories = [], customCategories }: P
         router.get(route('budgets.index'), { month: formattedMonth }, { preserveState: true });
     };
 
-    const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all');
-
     // Counts for status tabs
     const statusCounts = useMemo(() => {
         const counts = { all: overview.categories.length, good: 0, warning: 0, exceeded: 0, unbudgeted: 0 };
@@ -192,7 +190,7 @@ export default function Index({ overview, categories = [], customCategories }: P
         return unbudgeted.length > 0 ? unbudgeted : categories;
     }, [categories, overview.categories, selectedCategory]);
 
-    // Filter categories by search query, category dropdown, and status tab
+    // Filter categories by search query and status tab
     const filteredCategories = useMemo(() => {
         return overview.categories.filter((cat) => {
             const q = searchQuery.toLowerCase();
@@ -200,10 +198,9 @@ export default function Index({ overview, categories = [], customCategories }: P
                 cat.category_name.toLowerCase().includes(q) ||
                 Boolean(cat.notes && cat.notes.toLowerCase().includes(q));
             const matchesStatus = selectedStatus === 'all' || cat.status === selectedStatus;
-            const matchesCategory = selectedCategoryFilter === 'all' || cat.category_id === selectedCategoryFilter;
-            return matchesSearch && matchesStatus && matchesCategory;
+            return matchesSearch && matchesStatus;
         });
-    }, [overview.categories, searchQuery, selectedStatus, selectedCategoryFilter]);
+    }, [overview.categories, searchQuery, selectedStatus]);
 
     // DataView Columns
     const columns: Column<CategoryBudget>[] = [
@@ -498,7 +495,10 @@ export default function Index({ overview, categories = [], customCategories }: P
 
                     <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
                         <span className="text-[11px] font-medium text-slate-500 block truncate">Remaining Balance</span>
-                        <p className={`text-xl sm:text-3xl font-bold tabular-nums truncate ${overview.remaining_budget > 0 ? 'text-emerald-700' : 'text-slate-900'}`}>
+                        <p className={`text-xl sm:text-3xl font-bold tabular-nums truncate ${
+                            overview.remaining_budget < 0 ? 'text-rose-700' :
+                            overview.remaining_budget > 0 ? 'text-emerald-700' : 'text-slate-900'
+                        }`}>
                             {format(overview.remaining_budget)}
                         </p>
                     </div>

@@ -12,7 +12,6 @@ import { MotionFadeIn } from '@/Components/Motion/MotionPrimitives';
 
 interface AppLayoutProps {
     header?: ReactNode;
-    onQuickAction?: (type?: QuickActionType) => void;
 }
 
 export default function AppLayout({ children, header }: PropsWithChildren<AppLayoutProps>) {
@@ -51,7 +50,6 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
         <div className="min-h-screen bg-background text-slate-900 flex flex-col lg:flex-row font-sans antialiased">
             {/* Navigation Dock (Desktop + Mobile Slide-over Drawer) */}
             <SidebarDock
-                onOpenQuickAction={() => handleOpenQuickAction('expense')}
                 isMobileOpen={isMobileSidebarOpen}
                 onMobileClose={() => setIsMobileSidebarOpen(false)}
                 collapsed={sidebarCollapsed}
@@ -62,20 +60,20 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
             <div className={`flex-1 flex flex-col min-w-0 pb-20 lg:pb-8 transition-[padding] duration-200 ${sidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-64'}`}>
                 {/* Global Announcement Banner */}
                 {system_settings?.announcement_enabled && !isBannerDismissed && (
-                    <div className={`px-4 py-2 text-xs font-sans border-b flex items-center justify-between transition-all ${
+                    <div className={`px-4 py-2 text-xs font-sans border-b flex items-center justify-between gap-2 transition-all ${
                         system_settings.announcement_type === 'warning' ? 'bg-amber-50 text-amber-900 border-amber-300' :
                         system_settings.announcement_type === 'danger' ? 'bg-rose-50 text-rose-900 border-rose-300' :
                         system_settings.announcement_type === 'success' ? 'bg-emerald-50 text-emerald-900 border-emerald-300' :
                         'bg-slate-900 text-white border-slate-900'
                     }`}>
-                        <div className="flex items-center gap-2 mx-auto">
+                        <div className="flex items-center gap-2 mx-auto min-w-0">
                             <span className="font-medium">{system_settings.announcement_text}</span>
                         </div>
                         {system_settings.announcement_dismissible && (
                             <button
                                 type="button"
                                 onClick={() => setIsBannerDismissed(true)}
-                                className="font-mono text-[10px] uppercase font-bold border border-current px-1.5 py-0.5 opacity-80 hover:opacity-100 cursor-pointer"
+                                className="shrink-0 font-mono text-[10px] uppercase font-bold border border-current px-1.5 py-0.5 opacity-80 hover:opacity-100 cursor-pointer"
                             >
                                 Dismiss [X]
                             </button>
@@ -119,9 +117,10 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                         </button>
 
                         <button
+                            type="button"
                             onClick={() => setIsNotificationDrawerOpen(true)}
                             className="relative p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
-                            aria-label="Insights & Notifications Drawer"
+                            aria-label={totalUnread > 0 ? `Insights & Notifications Drawer (${totalUnread} unread)` : 'Insights & Notifications Drawer'}
                         >
                             <Bell className="h-4 w-4" />
                             {totalUnread > 0 && (

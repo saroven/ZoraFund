@@ -207,9 +207,9 @@ export default function HeroSection({ auth }: HeroSectionProps) {
                             <span className="text-xs font-mono font-bold text-emerald-800 uppercase tracking-widest block">
                                 Real-World Interface Telemetry
                             </span>
-                            <h3 className="font-serif text-2xl sm:text-3xl text-slate-900">
+                            <h2 className="font-serif text-2xl sm:text-3xl text-slate-900">
                                 Experience the ZoraFund Command Center
-                            </h3>
+                            </h2>
                         </div>
                         <DashboardMockup />
                     </div>

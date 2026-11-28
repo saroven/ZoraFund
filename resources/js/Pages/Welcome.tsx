@@ -49,10 +49,7 @@ export default function Welcome({ auth }: PageProps) {
                 <div className="h-1.5 w-full bg-slate-900" />
 
                 {/* Header Navigation with Mobile Drawer */}
-                <Navbar
-                    auth={auth}
-                    onOpenSecurityModal={() => setSecurityModalOpen(true)}
-                />
+                <Navbar auth={auth} />
 
                 {/* Main Content Sections */}
                 <main id="main-content">

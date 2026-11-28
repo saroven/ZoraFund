@@ -60,6 +60,8 @@ export default function VerifyEmail({ status }: { status?: string }) {
                         <TextInput
                             id="code"
                             type="text"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
                             name="code"
                             value={otpForm.data.code}
                             className="mt-1 block w-full text-center text-lg tracking-[0.4em] font-mono uppercase"
@@ -93,10 +95,10 @@ export default function VerifyEmail({ status }: { status?: string }) {
                     <button
                         type="submit"
                         disabled={resendForm.processing}
-                        className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-slate-700 hover:text-slate-900 underline underline-offset-4 uppercase transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-slate-700 hover:text-slate-900 underline underline-offset-4 uppercase transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         <Send className="h-3.5 w-3.5" />
-                        <span>Resend Email Link & OTP</span>
+                        <span>{resendForm.processing ? 'Sending...' : 'Resend Email Link & OTP'}</span>
                     </button>
                 </form>
             </div>

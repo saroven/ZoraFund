@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from '@inertiajs/react';
 import { X, Calendar, Landmark, ExternalLink, Check, Clock, AlertCircle } from 'lucide-react';
 import Modal from '@/Components/Modal';
@@ -66,13 +66,19 @@ export default function SettlementHistoryModal({
     const [loading, setLoading] = useState(false);
     const [historyData, setHistoryData] = useState<SettlementHistoryResponse | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const abortControllerRef = useRef<AbortController | null>(null);
 
     const fetchHistory = async () => {
         if (!schedule) return;
+        abortControllerRef.current?.abort();
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
+
         setLoading(true);
         setError(null);
         try {
             const res = await fetch(route('recurring.history', schedule.id), {
+                signal: controller.signal,
                 headers: {
                     Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
@@ -82,11 +88,16 @@ export default function SettlementHistoryModal({
                 throw new Error('Failed to load settlement history');
             }
             const data: SettlementHistoryResponse = await res.json();
-            setHistoryData(data);
+            if (!controller.signal.aborted) {
+                setHistoryData(data);
+            }
         } catch (err: any) {
+            if (err.name === 'AbortError') return;
             setError(err.message || 'Unable to retrieve history.');
         } finally {
-            setLoading(false);
+            if (!controller.signal.aborted) {
+                setLoading(false);
+            }
         }
     };
 
@@ -94,12 +105,16 @@ export default function SettlementHistoryModal({
         if (isOpen && schedule) {
             fetchHistory();
         } else {
+            abortControllerRef.current?.abort();
             setHistoryData(null);
             setError(null);
+            setLoading(false);
         }
+        return () => {
+            abortControllerRef.current?.abort();
+        };
     }, [isOpen, schedule?.id]);
 
-    const isIncome = schedule?.type === 'income';
     const transactions = historyData?.transactions || [];
 
     return (
@@ -191,7 +206,7 @@ export default function SettlementHistoryModal({
                                             {tx.reference && (
                                                 <span className="flex items-center gap-1 shrink-0">
                                                     <span className="text-slate-300">•</span>
-                                                    <span className="text-[10px] font-mono border border-slate-300 px-1 py-0.2 bg-white text-slate-600 break-all">
+                                                    <span className="text-[10px] font-mono border border-slate-300 px-1 py-0.5 bg-white text-slate-600 break-all">
                                                         {tx.reference}
                                                     </span>
                                                 </span>

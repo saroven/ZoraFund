@@ -46,7 +46,9 @@ export default function Index({ insights = [], summary, aiInsightsEnabled }: Pro
     const pageProps = usePage().props as any;
     const isFeatureEnabled = aiInsightsEnabled ?? pageProps.aiInsightsEnabled ?? true;
     const [selectedTab, setSelectedTab] = useState<'all' | 'unread' | 'critical' | 'warning' | 'info'>('all');
-    const [searchQuery, setSearchQuery] = useState('');
+    const [searchQuery, setSearchQuery] = useState(() =>
+        typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('search') || '' : ''
+    );
 
     const counts = useMemo(() => ({
         all: summary?.total ?? insights.length,
@@ -160,7 +162,7 @@ export default function Index({ insights = [], summary, aiInsightsEnabled }: Pro
             render: (item) => (
                 <span className={`text-[10px] font-mono font-bold border px-2 py-0.5 uppercase ${
                     item.is_read
-                        ? 'border-slate-200 text-slate-400 bg-slate-50'
+                        ? 'border-slate-200 text-slate-600 bg-slate-50'
                         : 'border-emerald-300 text-emerald-800 bg-emerald-50'
                 }`}>
                     {item.is_read ? 'READ' : 'UNREAD'}
@@ -232,7 +234,7 @@ export default function Index({ insights = [], summary, aiInsightsEnabled }: Pro
                                         <span className="h-2 w-2 rounded-full bg-emerald-600 shrink-0" title="Unread" />
                                     )}
                                 </div>
-                                <span className={`text-[10px] font-mono font-bold border px-1.5 py-0.2 uppercase block mt-1 w-fit ${badge.bg}`}>
+                                <span className={`text-[10px] font-mono font-bold border px-1.5 py-0.5 uppercase block mt-1 w-fit ${badge.bg}`}>
                                     {badge.label}
                                 </span>
                             </div>

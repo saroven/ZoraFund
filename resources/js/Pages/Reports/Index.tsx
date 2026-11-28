@@ -40,16 +40,72 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
         return formatCompact(val);
     };
 
+    const parseLocalDate = (dateStr: string): Date | null => {
+        if (!dateStr) return null;
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+        const d = match
+            ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+            : new Date(dateStr);
+        return isNaN(d.getTime()) ? null : d;
+    };
+
     const formatDateLabel = (dateStr: string) => {
         if (!dateStr) return '';
-        try {
-            const d = new Date(dateStr);
-            if (isNaN(d.getTime())) return dateStr;
-            return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        } catch (e) {
-            return dateStr;
-        }
+        const d = parseLocalDate(dateStr);
+        if (!d) return dateStr;
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     };
+
+    const exportCards = [
+        {
+            icon: Printer,
+            badge: 'STATEMENT',
+            title: 'Financial Position',
+            subtitle: 'Audited Balance Sheet',
+            printHref: route('reports.print.statement'),
+            csvHref: `${route('reports.print.statement')}?export=csv`,
+        },
+        {
+            icon: FileText,
+            badge: 'TAX CERTIFICATE',
+            title: 'Income Tax Valuation',
+            subtitle: 'Official Tax Statement',
+            printHref: route('reports.print.tax-certificate'),
+            csvHref: `${route('reports.print.tax-certificate')}?export=csv`,
+        },
+        {
+            icon: BarChart3,
+            badge: 'BUDGET VARIANCE',
+            title: 'Budget Performance',
+            subtitle: 'Target vs Actual Spending',
+            printHref: `${route('reports.export.budget-performance')}?export=print`,
+            csvHref: route('reports.export.budget-performance'),
+        },
+        {
+            icon: Target,
+            badge: 'GOALS TRAJECTORY',
+            title: 'Wealth & Savings Goals',
+            subtitle: 'Target & Progress Audit',
+            printHref: `${route('reports.export.goals-progress')}?export=print`,
+            csvHref: route('reports.export.goals-progress'),
+        },
+        {
+            icon: CreditCard,
+            badge: 'LIABILITIES',
+            title: 'Liabilities & Debts',
+            subtitle: 'Loan & APR Audit Statement',
+            printHref: `${route('reports.export.debts')}?export=print`,
+            csvHref: route('reports.export.debts'),
+        },
+        {
+            icon: Download,
+            badge: 'FULL LEDGER',
+            title: 'Full Ledger Export',
+            subtitle: 'All Transaction Activity',
+            printHref: `${route('reports.export.transactions')}?export=print`,
+            csvHref: route('reports.export.transactions'),
+        },
+    ];
 
     const handleTimeframeChange = (tf: string) => {
         setTimeframe(tf);
@@ -111,179 +167,64 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
-                        <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2 flex flex-col justify-between">
-                            <div className="flex items-center justify-between">
-                                <Printer className="h-4 w-4 text-slate-900" />
-                                <span className="text-[10px] uppercase font-semibold text-slate-400">Statement</span>
-                            </div>
-                            <div>
-                                <strong className="block font-serif text-sm font-bold">Financial Position</strong>
-                                <span className="text-[11px] text-slate-500 block">Audited Balance Sheet</span>
-                            </div>
-                            <div className="flex items-center gap-1.5 pt-1 text-[10px]">
-                                <a
-                                    href={route('reports.print.statement')}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-2 py-1 bg-slate-900 text-white hover:bg-slate-700 font-bold transition-colors inline-flex items-center gap-1"
-                                >
-                                    <Printer className="h-3 w-3" />
-                                    <span>Print</span>
-                                </a>
-                                <a
-                                    href={`${route('reports.print.statement')}?export=csv`}
-                                    className="px-2 py-1 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-300 font-bold transition-colors inline-flex items-center gap-1"
-                                >
-                                    <Download className="h-3 w-3" />
-                                    <span>CSV</span>
-                                </a>
-                            </div>
-                        </div>
-
-                        <div className="border border-slate-900 bg-white p-3.5 space-y-2 flex flex-col justify-between">
-                            <div className="flex items-center justify-between">
-                                <FileText className="h-4 w-4 text-slate-900" />
-                                <span className="text-[9px] uppercase font-bold text-slate-500">TAX CERTIFICATE</span>
-                            </div>
-                            <div>
-                                <strong className="block font-serif text-sm font-bold">Income Tax Valuation</strong>
-                                <span className="text-[11px] text-slate-500 block">Official Tax Statement</span>
-                            </div>
-                            <div className="flex items-center gap-1.5 pt-1 text-[10px]">
-                                <a
-                                    href={route('reports.print.tax-certificate')}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-2 py-1 bg-slate-900 text-white hover:bg-slate-700 font-bold transition-colors inline-flex items-center gap-1"
-                                >
-                                    <Printer className="h-3 w-3" />
-                                    <span>Print</span>
-                                </a>
-                                <a
-                                    href={`${route('reports.print.tax-certificate')}?export=csv`}
-                                    className="px-2 py-1 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-300 font-bold transition-colors inline-flex items-center gap-1"
-                                >
-                                    <Download className="h-3 w-3" />
-                                    <span>CSV</span>
-                                </a>
-                            </div>
-                        </div>
-
-                        <div className="border border-slate-900 bg-white p-3.5 space-y-2 flex flex-col justify-between">
-                            <div className="flex items-center justify-between">
-                                <BarChart3 className="h-4 w-4 text-slate-900" />
-                                <span className="text-[9px] uppercase font-bold text-slate-500">BUDGET VARIANCE</span>
-                            </div>
-                            <div>
-                                <strong className="block font-serif text-sm font-bold">Budget Performance</strong>
-                                <span className="text-[11px] text-slate-500 block">Target vs Actual Spending</span>
-                            </div>
-                            <div className="flex items-center gap-1.5 pt-1 text-[10px]">
-                                <a
-                                    href={`${route('reports.export.budget-performance')}?export=print`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-2 py-1 bg-slate-900 text-white hover:bg-slate-700 font-bold transition-colors inline-flex items-center gap-1"
-                                >
-                                    <Printer className="h-3 w-3" />
-                                    <span>Print</span>
-                                </a>
-                                <a
-                                    href={route('reports.export.budget-performance')}
-                                    className="px-2 py-1 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-300 font-bold transition-colors inline-flex items-center gap-1"
-                                >
-                                    <Download className="h-3 w-3" />
-                                    <span>CSV</span>
-                                </a>
-                            </div>
-                        </div>
-
-                        <div className="border border-slate-900 bg-white p-3.5 space-y-2 flex flex-col justify-between">
-                            <div className="flex items-center justify-between">
-                                <Target className="h-4 w-4 text-slate-900" />
-                                <span className="text-[9px] uppercase font-bold text-slate-500">GOALS TRAJECTORY</span>
-                            </div>
-                            <div>
-                                <strong className="block font-serif text-sm font-bold">Wealth & Savings Goals</strong>
-                                <span className="text-[11px] text-slate-500 block">Target & Progress Audit</span>
-                            </div>
-                            <div className="flex items-center gap-1.5 pt-1 text-[10px]">
-                                <a
-                                    href={`${route('reports.export.goals-progress')}?export=print`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-2 py-1 bg-slate-900 text-white hover:bg-slate-700 font-bold transition-colors inline-flex items-center gap-1"
-                                >
-                                    <Printer className="h-3 w-3" />
-                                    <span>Print</span>
-                                </a>
-                                <a
-                                    href={route('reports.export.goals-progress')}
-                                    className="px-2 py-1 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-300 font-bold transition-colors inline-flex items-center gap-1"
-                                >
-                                    <Download className="h-3 w-3" />
-                                    <span>CSV</span>
-                                </a>
-                            </div>
-                        </div>
-
-                        <div className="border border-slate-900 bg-white p-3.5 space-y-2 flex flex-col justify-between">
-                            <div className="flex items-center justify-between">
-                                <CreditCard className="h-4 w-4 text-slate-900" />
-                                <span className="text-[9px] uppercase font-bold text-slate-500">LIABILITIES</span>
-                            </div>
-                            <div>
-                                <strong className="block font-serif text-sm font-bold">Liabilities & Debts</strong>
-                                <span className="text-[11px] text-slate-500 block">Loan & APR Audit Statement</span>
-                            </div>
-                            <div className="flex items-center gap-1.5 pt-1 text-[10px]">
-                                <a
-                                    href={`${route('reports.export.debts')}?export=print`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-2 py-1 bg-slate-900 text-white hover:bg-slate-700 font-bold transition-colors inline-flex items-center gap-1"
-                                >
-                                    <Printer className="h-3 w-3" />
-                                    <span>Print</span>
-                                </a>
-                                <a
-                                    href={route('reports.export.debts')}
-                                    className="px-2 py-1 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-300 font-bold transition-colors inline-flex items-center gap-1"
-                                >
-                                    <Download className="h-3 w-3" />
-                                    <span>CSV</span>
-                                </a>
-                            </div>
-                        </div>
-
-                        <div className="border border-slate-900 bg-white p-3.5 space-y-2 flex flex-col justify-between">
-                            <div className="flex items-center justify-between">
-                                <Download className="h-4 w-4 text-slate-900" />
-                                <span className="text-[9px] uppercase font-bold text-slate-500">FULL LEDGER</span>
-                            </div>
-                            <div>
-                                <strong className="block font-serif text-sm font-bold">Full Ledger Export</strong>
-                                <span className="text-[11px] text-slate-500 block">All Transaction Activity</span>
-                            </div>
-                            <div className="flex items-center gap-1.5 pt-1 text-[10px]">
-                                <a
-                                    href={`${route('reports.export.transactions')}?export=print`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-2 py-1 bg-slate-900 text-white hover:bg-slate-700 font-bold transition-colors inline-flex items-center gap-1"
-                                >
-                                    <Printer className="h-3 w-3" />
-                                    <span>Print</span>
-                                </a>
-                                <a
-                                    href={route('reports.export.transactions')}
-                                    className="px-2 py-1 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-300 font-bold transition-colors inline-flex items-center gap-1"
-                                >
-                                    <Download className="h-3 w-3" />
-                                    <span>CSV</span>
-                                </a>
-                            </div>
-                        </div>
+                        {exportCards.map((card) => {
+                            const Icon = card.icon;
+                            return (
+                                <div key={card.badge} className="border border-slate-900 bg-white p-3.5 space-y-2 flex flex-col justify-between">
+                                    <div className="flex items-center justify-between">
+                                        <Icon className="h-4 w-4 text-slate-900" />
+                                        <span className="text-[9px] uppercase font-bold text-slate-500">{card.badge}</span>
+                                    </div>
+                                    <div>
+                                        <strong className="block font-serif text-sm font-bold">{card.title}</strong>
+                                        <span className="text-[11px] text-slate-500 block">{card.subtitle}</span>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 pt-1 text-[10px]">
+                                        {exportsEnabled ? (
+                                            <>
+                                                <a
+                                                    href={card.printHref}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="px-2 py-1 bg-slate-900 text-white hover:bg-slate-700 font-bold transition-colors inline-flex items-center gap-1"
+                                                >
+                                                    <Printer className="h-3 w-3" />
+                                                    <span>Print</span>
+                                                </a>
+                                                <a
+                                                    href={card.csvHref}
+                                                    className="px-2 py-1 bg-slate-100 hover:bg-slate-900 hover:text-white border border-slate-300 font-bold transition-colors inline-flex items-center gap-1"
+                                                >
+                                                    <Download className="h-3 w-3" />
+                                                    <span>CSV</span>
+                                                </a>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    aria-disabled="true"
+                                                    className="px-2 py-1 bg-slate-900 text-white font-bold inline-flex items-center gap-1 opacity-50 cursor-not-allowed pointer-events-none"
+                                                >
+                                                    <Printer className="h-3 w-3" />
+                                                    <span>Print</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    aria-disabled="true"
+                                                    className="px-2 py-1 bg-slate-100 border border-slate-300 font-bold inline-flex items-center gap-1 opacity-50 cursor-not-allowed pointer-events-none"
+                                                >
+                                                    <Download className="h-3 w-3" />
+                                                    <span>CSV</span>
+                                                </button>
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
                 </div>
 
@@ -298,6 +239,11 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
 
                     {/* Chart Container */}
                     <div className="h-[280px] sm:h-[360px] w-full min-w-0 pt-2 sm:pt-4" role="img" aria-label="Wealth growth trajectory chart">
+                        {growthTrend.length === 0 ? (
+                            <div className="h-full flex items-center justify-center border border-dashed border-slate-200 rounded-lg text-xs font-mono text-slate-500 text-center px-4">
+                                No historical net worth snapshots available for this timeframe.
+                            </div>
+                        ) : (
                         <ResponsiveContainer width="100%" height="100%">
                             <AreaChart data={growthTrend} margin={{ top: 20, right: 20, left: 10, bottom: 10 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
@@ -329,7 +275,10 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                     itemStyle={{ color: '#ffffff', fontSize: '12px' }}
                                     labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px' }}
                                     formatter={(value: any) => [format(Number(value) || 0), 'Net Worth']}
-                                    labelFormatter={(label) => label ? new Date(label).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : ''}
+                                    labelFormatter={(label) => {
+                                        const d = label ? parseLocalDate(String(label)) : null;
+                                        return d ? d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
+                                    }}
                                 />
                                 <Area
                                     type="linear"
@@ -343,6 +292,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                 />
                             </AreaChart>
                         </ResponsiveContainer>
+                        )}
                     </div>
                 </div>
 
@@ -356,6 +306,11 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                         </div>
 
                         <div className="h-[260px] sm:h-[320px] w-full min-w-0 pt-2 sm:pt-4" role="img" aria-label="Monthly cashflow stream bar chart">
+                            {monthlyTrend.length === 0 ? (
+                                <div className="h-full flex items-center justify-center border border-dashed border-slate-200 rounded-lg text-xs font-mono text-slate-500 text-center px-4">
+                                    No monthly cashflow data available for this timeframe.
+                                </div>
+                            ) : (
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={monthlyTrend} margin={{ top: 15, right: 15, left: 10, bottom: 10 }}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
@@ -393,6 +348,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                     <Bar dataKey="expense" fill="#94a3b8" maxBarSize={28} name="Expense" />
                                 </BarChart>
                             </ResponsiveContainer>
+                            )}
                         </div>
                     </div>
 
@@ -405,6 +361,11 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                             </div>
 
                             <div className="h-[180px] sm:h-[200px] w-full min-w-0 flex items-center justify-center my-3 sm:my-4" role="img" aria-label="Category distribution pie chart">
+                                {categoryBreakdown.length === 0 ? (
+                                    <div className="h-full w-full flex items-center justify-center border border-dashed border-slate-200 rounded-lg text-xs font-mono text-slate-500 text-center px-4">
+                                        No expense category data available for this timeframe.
+                                    </div>
+                                ) : (
                                 <ResponsiveContainer width="100%" height="100%">
                                     <PieChart>
                                         <Pie data={categoryBreakdown} cx="50%" cy="50%" innerRadius={45} outerRadius={65} paddingAngle={3} dataKey="total">
@@ -412,9 +373,22 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                                                 <Cell key={`cell-${index}`} fill={entry.category_color || COLORS[index % COLORS.length]} />
                                             ))}
                                         </Pie>
-                                        <Tooltip formatter={(val: any) => [format(Number(val) || 0), 'Total']} />
+                                        <Tooltip
+                                            contentStyle={{
+                                                backgroundColor: '#0f172a',
+                                                border: 'none',
+                                                color: '#ffffff',
+                                                borderRadius: '0px',
+                                                padding: '12px',
+                                                fontFamily: 'monospace'
+                                            }}
+                                            itemStyle={{ color: '#ffffff', fontSize: '12px' }}
+                                            labelStyle={{ color: '#94a3b8', fontSize: '11px', marginBottom: '4px' }}
+                                            formatter={(val: any) => [format(Number(val) || 0), 'Total']}
+                                        />
                                     </PieChart>
                                 </ResponsiveContainer>
+                                )}
                             </div>
                         </div>
 

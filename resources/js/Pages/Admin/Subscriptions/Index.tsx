@@ -18,8 +18,14 @@ import {
 } from 'lucide-react';
 import { Dialog, DialogPanel, DialogTitle, DialogBackdrop } from '@headlessui/react';
 import DataView, { Column } from '@/Components/DataView';
+import InputError from '@/Components/InputError';
 import { WidgetShell, WidgetRow } from '@/Components/Dashboard/WidgetParts';
 import { AdminKpi, StatusBadge } from '@/Components/Admin/AdminWidgets';
+
+const parseLimitInput = (value: string): number => {
+    const parsed = parseInt(value, 10);
+    return Number.isNaN(parsed) ? -1 : parsed;
+};
 
 interface Plan {
     id: number;
@@ -469,6 +475,11 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                         </span>
                     </div>
 
+                    {plans.length === 0 ? (
+                        <div className="border-2 border-dashed border-slate-300 p-10 text-center font-mono text-xs text-slate-500">
+                            No subscription plan tiers configured yet.
+                        </div>
+                    ) : (
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         {plans.map((plan) => {
                             const ent = plan.entitlements || {};
@@ -544,7 +555,7 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                         ))}
                                     </div>
 
-                                    <div className="px-5 py-3 border-t border-slate-200 flex items-center justify-end gap-2 font-mono">
+                                    <div className="px-5 py-3 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2 font-mono">
                                         <button
                                             type="button"
                                             onClick={() => openEditPlanModal(plan)}
@@ -581,6 +592,7 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                             );
                         })}
                     </div>
+                    )}
                 </div>
 
                 {/* 4. Subscriber Directory */}
@@ -644,10 +656,11 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                     </p>
                                 )}
                                 <div className="space-y-1.5">
-                                    <label className="font-mono font-bold uppercase tracking-wider text-slate-700 block">
+                                    <label htmlFor="grant-plan-id" className="font-mono font-bold uppercase tracking-wider text-slate-700 block">
                                         Select Target Subscription Plan Tier <span className="text-rose-500">*</span>
                                     </label>
                                     <select
+                                        id="grant-plan-id"
                                         value={grantForm.data.plan_id}
                                         onChange={(e) => grantForm.setData('plan_id', Number(e.target.value))}
                                         className="w-full px-3 py-2 border border-slate-300 font-mono text-xs focus:border-slate-900 focus:outline-hidden"
@@ -664,10 +677,11 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label className="font-mono font-bold uppercase tracking-wider text-slate-700 block">
+                                    <label htmlFor="grant-reason" className="font-mono font-bold uppercase tracking-wider text-slate-700 block">
                                         Mandatory Grant Reason / Justification <span className="text-rose-500">*</span>
                                     </label>
                                     <textarea
+                                        id="grant-reason"
                                         rows={3}
                                         placeholder="Specify administrative rationale (e.g. VIP promo upgrade, VIP partner status, manual test override)..."
                                         value={grantForm.data.grant_reason}
@@ -729,10 +743,11 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                     </p>
                                 )}
                                 <div className="space-y-1.5">
-                                    <label className="font-mono font-bold uppercase tracking-wider text-slate-700 block">
+                                    <label htmlFor="cancel-reason" className="font-mono font-bold uppercase tracking-wider text-slate-700 block">
                                         Mandatory Cancel Reason <span className="text-rose-500">*</span>
                                     </label>
                                     <textarea
+                                        id="cancel-reason"
                                         rows={3}
                                         placeholder="e.g. Fraud review, user request #1234, duplicate account..."
                                         value={cancelForm.data.cancel_reason}
@@ -785,10 +800,11 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                             <form onSubmit={handlePlanSubmit} className="space-y-4 font-sans text-xs">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="space-y-1.5">
-                                        <label className="font-mono font-bold uppercase text-slate-700 block">
+                                        <label htmlFor="plan-name" className="font-mono font-bold uppercase text-slate-700 block">
                                             Plan Name <span className="text-rose-500">*</span>
                                         </label>
                                         <input
+                                            id="plan-name"
                                             type="text"
                                             placeholder="e.g. Pro Plus"
                                             value={planForm.data.name}
@@ -805,16 +821,15 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                             className="w-full px-3 py-2 border border-slate-300 font-mono focus:border-slate-900 focus:outline-hidden"
                                             required
                                         />
-                                        {planForm.errors.name && (
-                                            <p className="text-rose-600 font-mono text-[11px]">{planForm.errors.name}</p>
-                                        )}
+                                        <InputError message={planForm.errors.name} className="mt-1" />
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <label className="font-mono font-bold uppercase text-slate-700 block">
+                                        <label htmlFor="plan-slug" className="font-mono font-bold uppercase text-slate-700 block">
                                             Slug Identifier <span className="text-rose-500">*</span>
                                         </label>
                                         <input
+                                            id="plan-slug"
                                             type="text"
                                             placeholder="e.g. pro-plus"
                                             value={planForm.data.slug}
@@ -822,18 +837,17 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                             className="w-full px-3 py-2 border border-slate-300 font-mono focus:border-slate-900 focus:outline-hidden"
                                             required
                                         />
-                                        {planForm.errors.slug && (
-                                            <p className="text-rose-600 font-mono text-[11px]">{planForm.errors.slug}</p>
-                                        )}
+                                        <InputError message={planForm.errors.slug} className="mt-1" />
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="space-y-1.5">
-                                        <label className="font-mono font-bold uppercase text-slate-700 block">
+                                        <label htmlFor="plan-price" className="font-mono font-bold uppercase text-slate-700 block">
                                             Price (USD) <span className="text-rose-500">*</span>
                                         </label>
                                         <input
+                                            id="plan-price"
                                             type="number"
                                             step="0.01"
                                             min="0"
@@ -842,13 +856,15 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                             className="w-full px-3 py-2 border border-slate-300 font-mono focus:border-slate-900 focus:outline-hidden"
                                             required
                                         />
+                                        <InputError message={planForm.errors.price} className="mt-1" />
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <label className="font-mono font-bold uppercase text-slate-700 block">
+                                        <label htmlFor="plan-billing-period" className="font-mono font-bold uppercase text-slate-700 block">
                                             Billing Cycle
                                         </label>
                                         <select
+                                            id="plan-billing-period"
                                             value={planForm.data.billing_period}
                                             onChange={(e) => planForm.setData('billing_period', e.target.value)}
                                             className="w-full px-3 py-2 border border-slate-300 font-mono focus:border-slate-900 focus:outline-hidden"
@@ -857,6 +873,7 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
                                             <option value="yearly">Yearly</option>
                                             <option value="lifetime">Lifetime</option>
                                         </select>
+                                        <InputError message={planForm.errors.billing_period} className="mt-1" />
                                     </div>
                                 </div>
 
@@ -867,48 +884,67 @@ export default function SubscriptionsIndex({ metrics, plans, subscribers, filter
 
                                     <div className="grid grid-cols-3 gap-3">
                                         <div>
-                                            <label className="font-mono text-[11px] text-slate-600 block">Accounts Limit</label>
+                                            <label htmlFor="plan-max-accounts" className="font-mono text-[11px] text-slate-600 block">Accounts Limit</label>
                                             <input
+                                                id="plan-max-accounts"
                                                 type="number"
                                                 value={planForm.data.entitlements.max_accounts}
                                                 onChange={(e) =>
                                                     planForm.setData('entitlements', {
                                                         ...planForm.data.entitlements,
-                                                        max_accounts: parseInt(e.target.value) || -1,
+                                                        max_accounts: parseLimitInput(e.target.value),
                                                     })
                                                 }
                                                 className="w-full px-2 py-1 border border-slate-300 font-mono text-xs"
                                             />
+                                            <InputError
+                                                message={(planForm.errors as Record<string, string | undefined>)['entitlements.max_accounts']}
+                                                className="mt-1"
+                                            />
                                         </div>
                                         <div>
-                                            <label className="font-mono text-[11px] text-slate-600 block">Goals Limit</label>
+                                            <label htmlFor="plan-max-goals" className="font-mono text-[11px] text-slate-600 block">Goals Limit</label>
                                             <input
+                                                id="plan-max-goals"
                                                 type="number"
                                                 value={planForm.data.entitlements.max_goals}
                                                 onChange={(e) =>
                                                     planForm.setData('entitlements', {
                                                         ...planForm.data.entitlements,
-                                                        max_goals: parseInt(e.target.value) || -1,
+                                                        max_goals: parseLimitInput(e.target.value),
                                                     })
                                                 }
                                                 className="w-full px-2 py-1 border border-slate-300 font-mono text-xs"
                                             />
+                                            <InputError
+                                                message={(planForm.errors as Record<string, string | undefined>)['entitlements.max_goals']}
+                                                className="mt-1"
+                                            />
                                         </div>
                                         <div>
-                                            <label className="font-mono text-[11px] text-slate-600 block">Budgets Limit</label>
+                                            <label htmlFor="plan-max-budgets" className="font-mono text-[11px] text-slate-600 block">Budgets Limit</label>
                                             <input
+                                                id="plan-max-budgets"
                                                 type="number"
                                                 value={planForm.data.entitlements.max_budgets}
                                                 onChange={(e) =>
                                                     planForm.setData('entitlements', {
                                                         ...planForm.data.entitlements,
-                                                        max_budgets: parseInt(e.target.value) || -1,
+                                                        max_budgets: parseLimitInput(e.target.value),
                                                     })
                                                 }
                                                 className="w-full px-2 py-1 border border-slate-300 font-mono text-xs"
                                             />
+                                            <InputError
+                                                message={(planForm.errors as Record<string, string | undefined>)['entitlements.max_budgets']}
+                                                className="mt-1"
+                                            />
                                         </div>
                                     </div>
+                                    <InputError
+                                        message={(planForm.errors as Record<string, string | undefined>).entitlements}
+                                        className="mt-1"
+                                    />
 
                                     <div className="flex items-center gap-6 pt-2 font-mono text-xs">
                                         <label className="flex items-center gap-2 cursor-pointer">
