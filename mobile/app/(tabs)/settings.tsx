@@ -25,6 +25,7 @@ import {
   Trash2,
   FileText,
   Sparkles,
+  Compass,
 } from 'lucide-react-native';
 import { useAuthStore } from '../../src/store/authStore';
 import { useSecurityStore } from '../../src/store/securityStore';
@@ -389,7 +390,7 @@ export default function SettingsScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.settingRow}
+            style={styles.settingRowWithBorder}
             onPress={() => router.push('/modal/insights')}
             activeOpacity={0.7}
             accessibilityRole="button"
@@ -404,6 +405,27 @@ export default function SettingsScreen() {
               </Text>
               <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
                 Spending alerts, trends & recommendations
+              </Text>
+            </View>
+            <ChevronRight size={16} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.settingRow}
+            onPress={() => router.push('/modal/onboarding')}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="App Tour & Feature Guide"
+          >
+            <View style={styles.settingIconWrapper}>
+              <Compass size={17} color={colors.textSecondary} />
+            </View>
+            <View style={styles.settingTextCol}>
+              <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
+                App Tour & Feature Guide
+              </Text>
+              <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
+                Quick walkthrough of ZoraFund features
               </Text>
             </View>
             <ChevronRight size={16} color={colors.textMuted} />

@@ -26,6 +26,7 @@ export const Routes = {
   modalHealthDiagnostics: '/modal/health-diagnostics',
   modalInsights: '/modal/insights',
   modalNotifications: '/modal/notifications',
+  modalOnboarding: '/modal/onboarding',
   modalRecurringForm: '/modal/recurring-form',
   modalSecurityPin: '/modal/security-pin',
   modalSettlementHistory: '/modal/settlement-history',

@@ -11,9 +11,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Bell, ChevronRight, Sparkles } from 'lucide-react-native';
+import { Bell, ChevronRight, Sparkles, Wallet, X } from 'lucide-react-native';
 import { useDashboard } from '../../src/api/hooks/useDashboard';
+import { useAccounts } from '../../src/api/hooks/useAccounts';
 import { useInsights } from '../../src/api/hooks/useInsights';
+import { hasSeenOnboardingTour } from '../../src/utils/onboardingTour';
 import { runSync } from '../../src/sync/engine';
 import { useAuthStore } from '../../src/store/authStore';
 import { useCurrency } from '../../src/hooks/useCurrency';
@@ -45,9 +47,24 @@ export default function DashboardScreen() {
   const user = useAuthStore((state) => state.user);
   const { currency } = useCurrency();
   const { data: dashboard, isLoading, isError, error, refetch, isRefetching, dataUpdatedAt } = useDashboard();
+  const { data: accountsData } = useAccounts();
   const { data: insightsData } = useInsights();
   const unreadInsights = insightsData?.summary?.unread || 0;
   const [isSyncRefreshing, setIsSyncRefreshing] = React.useState(false);
+  const [quickStartDismissed, setQuickStartDismissed] = React.useState(false);
+  const tourCheckedRef = React.useRef(false);
+
+  const accountsCount = Array.isArray(accountsData?.accounts) ? accountsData.accounts.length : null;
+
+  React.useEffect(() => {
+    if (tourCheckedRef.current || accountsCount === null || accountsCount > 0 || !user?.id) return;
+    tourCheckedRef.current = true;
+    void hasSeenOnboardingTour(user.id).then((seen) => {
+      if (!seen) {
+        router.push('/modal/onboarding');
+      }
+    });
+  }, [accountsCount, user?.id, router]);
 
   const handleRefresh = React.useCallback(async () => {
     setIsSyncRefreshing(true);
@@ -197,6 +214,61 @@ export default function DashboardScreen() {
               healthScore={dashboard?.health_score}
             />
 
+            {accountsCount === 0 && !quickStartDismissed && (
+              <View
+                style={[
+                  styles.quickStartCard,
+                  { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+                ]}
+              >
+                <View style={styles.quickStartTop}>
+                  <View style={[styles.quickStartIcon, { backgroundColor: `${colors.primary}15` }]}>
+                    <Wallet size={18} color={colors.primary} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.quickStartTitle, { color: colors.textPrimary }]}>
+                      Add your first account
+                    </Text>
+                    <Text style={[styles.quickStartDesc, { color: colors.textSecondary }]}>
+                      Connect a bank, mobile wallet, or cash account to track balances and charts.
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => setQuickStartDismissed(true)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Dismiss quick start"
+                  >
+                    <X size={16} color={colors.textMuted} />
+                  </TouchableOpacity>
+                </View>
+                <View style={styles.quickStartActions}>
+                  <TouchableOpacity
+                    style={[styles.quickStartPrimary, { backgroundColor: colors.brandPrimary }]}
+                    onPress={() => router.push('/modal/account-form')}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add Account"
+                  >
+                    <Text style={[styles.quickStartPrimaryText, { color: colors.brandPrimaryText }]}>
+                      Add Account
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.quickStartSecondary, { borderColor: colors.borderSubtle }]}
+                    onPress={() => router.push('/modal/onboarding')}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Take App Tour"
+                  >
+                    <Text style={[styles.quickStartSecondaryText, { color: colors.textSecondary }]}>
+                      App Tour
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+
             <AnalyticsSegmentHub
               netWorth={dashboard?.net_worth ?? 0}
               monthlyIncome={dashboard?.monthly_totals?.income ?? 0}
@@ -298,6 +370,65 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  quickStartCard: {
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 14,
+    marginTop: 12,
+    gap: 12,
+  },
+  quickStartTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  quickStartIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickStartTitle: {
+    ...typography.heading.sm,
+    fontSize: 14,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  quickStartDesc: {
+    ...typography.body.xs,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  quickStartActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  quickStartPrimary: {
+    flex: 1,
+    minHeight: 38,
+    borderRadius: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickStartPrimaryText: {
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  quickStartSecondary: {
+    paddingHorizontal: 14,
+    minHeight: 38,
+    borderRadius: 6,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickStartSecondaryText: {
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '600',
   },
   logoMark: {
     width: 32,
