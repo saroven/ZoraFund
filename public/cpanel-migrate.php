@@ -123,7 +123,7 @@ try {
     Artisan::call('migrate', ['--force' => true]);
     echo Artisan::output()."\n";
 
-    foreach (['config:clear', 'view:clear'] as $cmd) {
+    foreach (['optimize:clear', 'config:clear', 'route:clear', 'view:clear'] as $cmd) {
         try {
             Artisan::call($cmd);
             echo "{$cmd}: ".trim(Artisan::output())."\n";
@@ -132,17 +132,25 @@ try {
         }
     }
 
-    echo "--- debts columns ---\n";
-    echo implode(', ', Schema::getColumnListing('debts'))."\n";
+    echo "\n--- schema checks ---\n";
+    echo 'contacts table: '.(Schema::hasTable('contacts') ? 'OK' : 'MISSING!')."\n";
+    echo 'lendings table: '.(Schema::hasTable('lendings') ? 'OK' : 'MISSING!')."\n";
+    echo 'debts.contact_id: '.(Schema::hasColumn('debts', 'contact_id') ? 'OK' : 'MISSING!')."\n";
+    echo 'transactions.lending_id: '.(Schema::hasColumn('transactions', 'lending_id') ? 'OK' : 'MISSING!')."\n";
 
-    echo "--- status (debts only) ---\n";
+    echo "\n--- status (lending / contact / debt) ---\n";
     Artisan::call('migrate:status');
     foreach (explode("\n", Artisan::output()) as $line) {
-        if (stripos($line, 'debt') !== false || stripos($line, 'Migration') !== false || stripos($line, 'Ran') !== false) {
+        if (
+            stripos($line, 'lending') !== false ||
+            stripos($line, 'contact') !== false ||
+            stripos($line, 'debt') !== false ||
+            stripos($line, 'Migration') !== false
+        ) {
             echo $line."\n";
         }
     }
-    echo "\nDONE. DELETE THIS FILE NOW via File Manager.\n";
+    echo "\nDONE. DELETE THIS FILE NOW.\n";
 } catch (Throwable $e) {
     http_response_code(500);
     echo 'FAILED: '.$e->getMessage()."\n".$e->getTraceAsString();
