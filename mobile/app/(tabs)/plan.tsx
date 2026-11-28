@@ -11,6 +11,8 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
+import { type TranslationKey } from '../../src/i18n/translations';
 import { typography } from '../../src/theme/typography';
 import { BudgetsView, GoalsView, RecurringView, LoansHubView, type LoansSubTab } from '../../src/components/plan';
 import type { ThemeColors } from '../../src/theme/colors';
@@ -19,16 +21,16 @@ type PlanSegment = 'recurring' | 'budgets' | 'loans' | 'goals';
 
 interface SegmentDef {
   key: PlanSegment;
-  label: string;
+  labelKey: TranslationKey;
   icon: LucideIcon;
   tint: (colors: ThemeColors) => string;
 }
 
 const SEGMENTS: Record<PlanSegment, SegmentDef> = {
-  recurring: { key: 'recurring', label: 'Bills & Auto-Pay', icon: Repeat, tint: (c) => c.primary },
-  budgets: { key: 'budgets', label: 'Budgets', icon: PieChart, tint: (c) => c.primary },
-  loans: { key: 'loans', label: 'Loans & People', icon: Handshake, tint: (c) => c.primary },
-  goals: { key: 'goals', label: 'Goals', icon: Target, tint: (c) => c.primary },
+  recurring: { key: 'recurring', labelKey: 'plan.recurring', icon: Repeat, tint: (c) => c.primary },
+  budgets: { key: 'budgets', labelKey: 'plan.budgets', icon: PieChart, tint: (c) => c.primary },
+  loans: { key: 'loans', labelKey: 'plan.loans', icon: Handshake, tint: (c) => c.primary },
+  goals: { key: 'goals', labelKey: 'plan.goals', icon: Target, tint: (c) => c.primary },
 };
 
 const SEGMENT_ORDER: PlanSegment[] = ['recurring', 'budgets', 'loans', 'goals'];
@@ -37,6 +39,7 @@ export default function PlanScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ segment?: string }>();
 
   const [activeSegment, setActiveSegment] = useState<PlanSegment>('recurring');
@@ -74,15 +77,15 @@ export default function PlanScreen() {
   const getActionText = () => {
     switch (activeSegment) {
       case 'recurring':
-        return 'Add Rule';
+        return t('plan.addRule');
       case 'budgets':
-        return 'Add Budget';
+        return t('plan.addBudget');
       case 'loans':
-        if (loansSubTab === 'lendings') return 'Lend Money';
-        if (loansSubTab === 'contacts') return 'Add Person';
-        return 'Add Loan';
+        if (loansSubTab === 'lendings') return t('plan.lendMoney');
+        if (loansSubTab === 'contacts') return t('plan.addPerson');
+        return t('plan.addLoan');
       case 'goals':
-        return 'Add Goal';
+        return t('plan.addGoal');
     }
   };
 
@@ -91,9 +94,9 @@ export default function PlanScreen() {
       {/* Top Header */}
       <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
         <View>
-          <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>Plan</Text>
+          <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>{t('plan.title')}</Text>
           <Text style={[styles.pageSubtitle, { color: colors.textMuted }]}>
-            Bills, budgets, loans & goals
+            {t('plan.subtitle')}
           </Text>
         </View>
 
@@ -136,7 +139,7 @@ export default function PlanScreen() {
                 activeOpacity={0.7}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: isActive }}
-                accessibilityLabel={seg.label}
+                accessibilityLabel={t(seg.labelKey)}
               >
                 <Icon
                   size={13}
@@ -152,7 +155,7 @@ export default function PlanScreen() {
                     },
                   ]}
                 >
-                  {seg.label}
+                  {t(seg.labelKey)}
                 </Text>
               </TouchableOpacity>
             );

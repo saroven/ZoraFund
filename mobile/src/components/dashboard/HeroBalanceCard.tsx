@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { Eye, EyeOff, Plus, FileText, Shield, ChevronRight } from 'lucide-react-native';
 import { useTheme } from '../../theme/useTheme';
 import { useSecurityStore } from '../../store/securityStore';
+import { useTranslation } from '../../store/languageStore';
 import { typography } from '../../theme/typography';
 import { MoneyText } from '../ui/MoneyText';
 
@@ -30,6 +31,7 @@ export function HeroBalanceCard({
 }: HeroBalanceCardProps) {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const isMasked = useSecurityStore((state) => state.isMasked);
   const togglePrivacyMask = useSecurityStore((state) => state.togglePrivacyMask);
 
@@ -112,7 +114,7 @@ export function HeroBalanceCard({
       >
         <View style={styles.cashflowItem}>
           <Text style={[styles.cashflowLabel, { color: colors.textMuted }]}>
-            Money In
+            {t('overview.moneyIn')}
           </Text>
           <MoneyText
             value={monthlyIncome}
@@ -128,7 +130,7 @@ export function HeroBalanceCard({
 
         <View style={styles.cashflowItem}>
           <Text style={[styles.cashflowLabel, { color: colors.textMuted }]}>
-            Money Out
+            {t('overview.moneyOut')}
           </Text>
           <MoneyText
             value={monthlyExpenses}
@@ -144,7 +146,7 @@ export function HeroBalanceCard({
 
         <View style={styles.cashflowItem}>
           <Text style={[styles.cashflowLabel, { color: colors.textMuted }]}>
-            Available Cash
+            {t('overview.availableCash')}
           </Text>
           <MoneyText
             value={liquidAssets}
@@ -163,11 +165,11 @@ export function HeroBalanceCard({
           onPress={() => router.push('/modal/add-transaction')}
           activeOpacity={0.8}
           accessibilityRole="button"
-          accessibilityLabel="Add transaction"
+          accessibilityLabel={t('overview.addTransaction')}
         >
           <Plus size={15} color={colors.brandPrimaryText} strokeWidth={2.5} />
           <Text style={[styles.actionBtnPrimaryText, { color: colors.brandPrimaryText }]}>
-            Add Transaction
+            {t('overview.addTransaction')}
           </Text>
         </TouchableOpacity>
 
@@ -179,11 +181,11 @@ export function HeroBalanceCard({
           onPress={() => router.push('/modal/reports-launcher')}
           activeOpacity={0.8}
           accessibilityRole="button"
-          accessibilityLabel="Open financial reports"
+          accessibilityLabel={t('overview.reports')}
         >
           <FileText size={14} color={colors.textSecondary} />
           <Text style={[styles.actionBtnSecondaryText, { color: colors.textSecondary }]}>
-            Reports
+            {t('overview.reports')}
           </Text>
         </TouchableOpacity>
       </View>

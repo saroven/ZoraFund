@@ -29,6 +29,8 @@ import {
 } from 'lucide-react-native';
 import { useAuthStore } from '../../src/store/authStore';
 import { useSecurityStore } from '../../src/store/securityStore';
+import { useTranslation } from '../../src/store/languageStore';
+import { type AppLanguage } from '../../src/i18n/translations';
 import { type ThemeMode } from '../../src/store/themeStore';
 import { useTheme } from '../../src/theme/useTheme';
 import { useLogout } from '../../src/api/hooks/useAuth';
@@ -62,6 +64,7 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { colors, themeMode, setThemeMode } = useTheme();
+  const { t, language, setLanguage } = useTranslation();
 
   const user = useAuthStore((state) => state.user);
   const {
@@ -129,9 +132,9 @@ export default function SettingsScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>Settings</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>{t('settings.title')}</Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          Preferences, security & device configuration
+          {t('settings.subtitle')}
         </Text>
       </View>
 
@@ -181,17 +184,29 @@ export default function SettingsScreen() {
         </Card>
 
         {/* Section: Appearance */}
-        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>APPEARANCE</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>{t('settings.appearance')}</Text>
         <Card style={styles.settingsGroup}>
-          <View style={styles.themeSelectorRow}>
-            <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>Theme</Text>
+          <View style={[styles.themeSelectorRow, { borderBottomWidth: 1, borderBottomColor: colors.borderSubtle }]}>
+            <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>{t('settings.theme')}</Text>
             <SegmentedControl
               activeTab={themeMode}
               onChange={(val) => setThemeMode(val as ThemeMode)}
               tabs={[
-                { label: 'System', value: 'system' },
-                { label: 'Dark', value: 'dark' },
-                { label: 'Light', value: 'light' },
+                { label: t('settings.themeSystem'), value: 'system' },
+                { label: t('settings.themeDark'), value: 'dark' },
+                { label: t('settings.themeLight'), value: 'light' },
+              ]}
+              style={{ flex: 1, marginLeft: 12 }}
+            />
+          </View>
+          <View style={styles.themeSelectorRow}>
+            <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>{t('settings.language')}</Text>
+            <SegmentedControl
+              activeTab={language}
+              onChange={(val) => setLanguage(val as AppLanguage)}
+              tabs={[
+                { label: 'English', value: 'en' },
+                { label: 'বাংলা', value: 'bn' },
               ]}
               style={{ flex: 1, marginLeft: 12 }}
             />
@@ -199,7 +214,7 @@ export default function SettingsScreen() {
         </Card>
 
         {/* Section: Privacy & Security */}
-        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>PRIVACY & SECURITY</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>{t('settings.privacySecurity')}</Text>
         <Card style={styles.settingsGroup}>
           {/* Privacy Masking Toggle */}
           <TouchableOpacity
@@ -208,17 +223,17 @@ export default function SettingsScreen() {
             activeOpacity={0.7}
             accessibilityRole="switch"
             accessibilityState={{ checked: isMasked }}
-            accessibilityLabel="Privacy Masking"
+            accessibilityLabel={t('settings.privacyMasking')}
           >
             <View style={styles.settingIconWrapper}>
               <Eye size={17} color={colors.textSecondary} />
             </View>
             <View style={styles.settingTextCol}>
               <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
-                Privacy Masking
+                {t('settings.privacyMasking')}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
-                Hide financial balances (৳ ••••••)
+                {t('settings.privacyMaskingDesc')}
               </Text>
             </View>
             <Switch
@@ -267,10 +282,10 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.settingTextCol}>
               <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
-                Biometric Unlock
+                {t('settings.biometricUnlock')}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
-                {isBiometricsSupported ? 'Face ID or Fingerprint' : 'No biometrics enrolled on this device'}
+                {isBiometricsSupported ? t('settings.biometricDescSupported') : t('settings.biometricDescUnsupported')}
               </Text>
             </View>
             <Switch
@@ -293,10 +308,10 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.settingTextCol}>
               <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
-                App PIN Lock
+                {t('settings.pinLock')}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
-                {hasPin ? 'PIN is configured' : 'Set a 4-digit security PIN'}
+                {hasPin ? t('settings.pinConfigured') : t('settings.pinUnset')}
               </Text>
             </View>
             <ChevronRight size={16} color={colors.textMuted} />
@@ -313,10 +328,10 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.settingTextCol}>
               <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
-                Change Password
+                {t('settings.changePassword')}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
-                Update account login credentials
+                {t('settings.changePasswordDesc')}
               </Text>
             </View>
             <ChevronRight size={16} color={colors.textMuted} />
@@ -324,7 +339,7 @@ export default function SettingsScreen() {
         </Card>
 
         {/* Section: Notifications */}
-        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>PREFERENCES</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>{t('settings.preferences')}</Text>
         <Card style={styles.settingsGroup}>
           <TouchableOpacity
             style={styles.settingRowWithBorder}
@@ -336,10 +351,10 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.settingTextCol}>
               <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
-                Alert Rules
+                {t('settings.alertRules')}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
-                Low balance, budget limits & reminders
+                {t('settings.alertRulesDesc')}
               </Text>
             </View>
             <ChevronRight size={16} color={colors.textMuted} />
@@ -355,10 +370,10 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.settingTextCol}>
               <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
-                Notification Center
+                {t('settings.notifications')}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
-                View received push notices
+                {t('settings.notificationsDesc')}
               </Text>
             </View>
             <ChevronRight size={16} color={colors.textMuted} />
@@ -366,24 +381,24 @@ export default function SettingsScreen() {
         </Card>
 
         {/* Section: Tools & Reports */}
-        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>TOOLS & REPORTS</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>{t('settings.toolsReports')}</Text>
         <Card style={styles.settingsGroup}>
           <TouchableOpacity
             style={styles.settingRowWithBorder}
             onPress={() => router.push('/modal/reports-launcher')}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel="Financial Reports & Export"
+            accessibilityLabel={t('settings.reportsExport')}
           >
             <View style={styles.settingIconWrapper}>
               <FileText size={17} color={colors.textSecondary} />
             </View>
             <View style={styles.settingTextCol}>
               <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
-                Reports & CSV Export
+                {t('settings.reportsExport')}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
-                Balance summary, tax reports & transaction CSV
+                {t('settings.reportsExportDesc')}
               </Text>
             </View>
             <ChevronRight size={16} color={colors.textMuted} />
@@ -394,17 +409,17 @@ export default function SettingsScreen() {
             onPress={() => router.push('/modal/insights')}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel="Smart Insights"
+            accessibilityLabel={t('settings.smartInsights')}
           >
             <View style={styles.settingIconWrapper}>
               <Sparkles size={17} color={colors.textSecondary} />
             </View>
             <View style={styles.settingTextCol}>
               <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
-                Smart Insights
+                {t('settings.smartInsights')}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
-                Spending alerts, trends & recommendations
+                {t('settings.smartInsightsDesc')}
               </Text>
             </View>
             <ChevronRight size={16} color={colors.textMuted} />
@@ -415,17 +430,17 @@ export default function SettingsScreen() {
             onPress={() => router.push('/modal/onboarding')}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel="App Tour & Feature Guide"
+            accessibilityLabel={t('settings.appTour')}
           >
             <View style={styles.settingIconWrapper}>
               <Compass size={17} color={colors.textSecondary} />
             </View>
             <View style={styles.settingTextCol}>
               <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
-                App Tour & Feature Guide
+                {t('settings.appTour')}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
-                Quick walkthrough of ZoraFund features
+                {t('settings.appTourDesc')}
               </Text>
             </View>
             <ChevronRight size={16} color={colors.textMuted} />
@@ -433,7 +448,7 @@ export default function SettingsScreen() {
         </Card>
 
         {/* Section: System & Data */}
-        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>SYSTEM & DATA</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>{t('settings.systemData')}</Text>
         <Card style={styles.settingsGroup}>
           <TouchableOpacity
             style={styles.settingRow}
@@ -441,7 +456,7 @@ export default function SettingsScreen() {
             disabled={isSyncing}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel="Sync data now"
+            accessibilityLabel={t('settings.syncNow')}
             accessibilityState={{ disabled: isSyncing, busy: isSyncing }}
           >
             <View style={styles.settingIconWrapper}>
@@ -449,12 +464,12 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.settingTextCol}>
               <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
-                {isSyncing ? 'Synchronizing...' : 'Sync Data Now'}
+                {isSyncing ? t('settings.syncing') : t('settings.syncNow')}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
                 {lastSyncTime
                   ? `Last synced: ${formatDateTime(lastSyncTime)}`
-                  : 'Refresh offline cache with server'}
+                  : t('settings.syncDesc')}
               </Text>
             </View>
             {isSyncing ? (
@@ -476,10 +491,10 @@ export default function SettingsScreen() {
             </View>
             <View style={styles.settingTextCol}>
               <Text style={[styles.settingLabel, { color: colors.danger }]}>
-                {logoutMutation.isPending ? 'Signing Out...' : 'Sign Out'}
+                {logoutMutation.isPending ? 'Signing Out...' : t('settings.signOut')}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
-                End current session on this device
+                {t('settings.signOutDesc')}
               </Text>
             </View>
           </TouchableOpacity>
@@ -488,17 +503,17 @@ export default function SettingsScreen() {
             onPress={() => router.push('/modal/delete-account')}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel="Delete account"
+            accessibilityLabel={t('settings.deleteAccount')}
           >
             <View style={styles.settingIconWrapper}>
               <Trash2 size={17} color={colors.danger} />
             </View>
             <View style={styles.settingTextCol}>
               <Text style={[styles.settingLabel, { color: colors.danger }]}>
-                Delete Account
+                {t('settings.deleteAccount')}
               </Text>
               <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
-                Permanently erase account & data
+                {t('settings.deleteAccountDesc')}
               </Text>
             </View>
             <ChevronRight size={16} color={colors.textMuted} />

@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LayoutDashboard, Wallet, Receipt, PieChart, SlidersHorizontal, type LucideIcon } from 'lucide-react-native';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
+import { useTranslation } from '../../src/store/languageStore';
+import type { TranslationKey } from '../../src/i18n/translations';
 
 interface TabBarButtonProps {
   label: string;
@@ -58,17 +60,18 @@ function TabBarButton({
   );
 }
 
-const TAB_CONFIG: { name: string; label: string; icon: LucideIcon }[] = [
-  { name: 'index', label: 'Overview', icon: LayoutDashboard },
-  { name: 'accounts', label: 'Accounts', icon: Wallet },
-  { name: 'transactions', label: 'Transactions', icon: Receipt },
-  { name: 'plan', label: 'Plan', icon: PieChart },
-  { name: 'settings', label: 'Settings', icon: SlidersHorizontal },
+const TAB_CONFIG: { name: string; labelKey: TranslationKey; icon: LucideIcon }[] = [
+  { name: 'index', labelKey: 'tab.overview', icon: LayoutDashboard },
+  { name: 'accounts', labelKey: 'tab.accounts', icon: Wallet },
+  { name: 'transactions', labelKey: 'tab.transactions', icon: Receipt },
+  { name: 'plan', labelKey: 'tab.plan', icon: PieChart },
+  { name: 'settings', labelKey: 'tab.settings', icon: SlidersHorizontal },
 ];
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   const bottomInset = Math.max(insets.bottom, Platform.OS === 'ios' ? 16 : 8);
 
@@ -104,7 +107,7 @@ export default function TabsLayout() {
                 return (
                   <TabBarButton
                     key={tab.name}
-                    label={tab.label}
+                    label={t(tab.labelKey)}
                     icon={tab.icon}
                     focused={focused}
                     onPress={() => props.navigation.navigate(tab.name)}

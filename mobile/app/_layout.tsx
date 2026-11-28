@@ -16,6 +16,7 @@ import { ToastContainer } from '../src/components/ui/ToastContainer';
 import { typography } from '../src/theme/typography';
 import { useTheme } from '../src/theme/useTheme';
 import { useThemeStore } from '../src/store/themeStore';
+import { useLanguageStore } from '../src/store/languageStore';
 import { setupAlertPolyfill } from '../src/utils/alertPolyfill';
 import { restoreQueryCache, setupQueryCachePersister, setQueryCacheOwner } from '../src/utils/queryPersister';
 import { initDrizzle } from '../src/db/client';
@@ -238,6 +239,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     useThemeStore.getState().initializeTheme();
+    useLanguageStore.getState().initializeLanguage();
     const unregisterResetter = registerSessionResetter(() => {
       queryClient.clear();
     });

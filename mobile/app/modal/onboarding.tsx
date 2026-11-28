@@ -21,55 +21,49 @@ import {
   Camera,
   Fingerprint,
   EyeOff,
+  Eye,
   Sparkles,
+  FileSpreadsheet,
+  Calculator,
+  BellRing,
+  WifiOff,
+  CheckCircle2,
 } from 'lucide-react-native';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { Button } from '../../src/components/ui/Button';
+import { SegmentedControl } from '../../src/components/ui/SegmentedControl';
 import { useTheme } from '../../src/theme/useTheme';
+import { type ThemeMode } from '../../src/store/themeStore';
+import { useSecurityStore } from '../../src/store/securityStore';
+import { useTranslation } from '../../src/store/languageStore';
+import { type AppLanguage, type TranslationKey } from '../../src/i18n/translations';
 import { typography } from '../../src/theme/typography';
 import { useAuthStore } from '../../src/store/authStore';
 import { markOnboardingTourSeen } from '../../src/utils/onboardingTour';
 
 interface TourSlide {
   id: string;
-  badge: string;
-  title: string;
-  description: string;
+  badgeKey: TranslationKey;
+  titleKey: TranslationKey;
+  descKey: TranslationKey;
 }
 
 const SLIDES: TourSlide[] = [
-  {
-    id: 'accounts',
-    badge: 'ACCOUNTS',
-    title: 'All Your Money in One View',
-    description:
-      'Keep your bank accounts, mobile wallets, and cash balances together so you always know what you have.',
-  },
-  {
-    id: 'transactions',
-    badge: 'TRANSACTIONS',
-    title: 'Fast Spending & Receipt Tracking',
-    description:
-      'Log income, expenses, or transfers in seconds. Attach receipt photos and keep working even offline.',
-  },
-  {
-    id: 'plan',
-    badge: 'PLAN',
-    title: 'Bills, Budgets, Loans & Goals',
-    description:
-      'Track recurring bills, monthly spending limits, savings goals, and money you owe or lent to people.',
-  },
-  {
-    id: 'security',
-    badge: 'PRIVACY & INSIGHTS',
-    title: 'Private & Protected by Default',
-    description:
-      'Lock ZoraFund with your fingerprint or PIN, hide balances in public, and get smart spending alerts.',
-  },
+  { id: 'accounts', badgeKey: 'tour.slide1.badge', titleKey: 'tour.slide1.title', descKey: 'tour.slide1.desc' },
+  { id: 'transactions', badgeKey: 'tour.slide2.badge', titleKey: 'tour.slide2.title', descKey: 'tour.slide2.desc' },
+  { id: 'plan', badgeKey: 'tour.slide3.badge', titleKey: 'tour.slide3.title', descKey: 'tour.slide3.desc' },
+  { id: 'reports', badgeKey: 'tour.slide4.badge', titleKey: 'tour.slide4.title', descKey: 'tour.slide4.desc' },
+  { id: 'alerts', badgeKey: 'tour.slide5.badge', titleKey: 'tour.slide5.title', descKey: 'tour.slide5.desc' },
+  { id: 'security', badgeKey: 'tour.slide6.badge', titleKey: 'tour.slide6.title', descKey: 'tour.slide6.desc' },
 ];
 
-function SlidePreview({ id }: { id: string }) {
-  const { colors } = useTheme();
+function SlidePreview({ id, onOpenPin }: { id: string; onOpenPin: () => void }) {
+  const { colors, themeMode, setThemeMode } = useTheme();
+  const { language, setLanguage } = useTranslation();
+  const isMasked = useSecurityStore((s) => s.isMasked);
+  const togglePrivacyMask = useSecurityStore((s) => s.togglePrivacyMask);
+  const hasPin = useSecurityStore((s) => s.hasPin);
+  const isBiometricsEnabled = useSecurityStore((s) => s.isBiometricsEnabled);
 
   if (id === 'accounts') {
     return (
@@ -172,29 +166,129 @@ function SlidePreview({ id }: { id: string }) {
     );
   }
 
+  if (id === 'reports') {
+    return (
+      <View style={[styles.previewCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+        <View style={styles.previewTxRow}>
+          <View style={[styles.previewIconCircle, { backgroundColor: `${colors.primary}15` }]}>
+            <FileSpreadsheet size={15} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.previewRowTitle, { color: colors.textPrimary }]}>Financial & Tax Reports</Text>
+            <Text style={[styles.previewMeta, { color: colors.textMuted }]}>Balance summary, NBR IT-10B & CSV</Text>
+          </View>
+        </View>
+        <View style={[styles.previewDivider, { backgroundColor: colors.borderSubtle }]} />
+        <View style={styles.previewTxRow}>
+          <View style={[styles.previewIconCircle, { backgroundColor: `${colors.income}15` }]}>
+            <Calculator size={15} color={colors.income} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.previewRowTitle, { color: colors.textPrimary }]}>Debt Payoff Simulator</Text>
+            <Text style={[styles.previewMeta, { color: colors.textMuted }]}>Compare Snowball vs Avalanche payoff</Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  if (id === 'alerts') {
+    return (
+      <View style={[styles.previewCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+        <View style={styles.previewTxRow}>
+          <View style={[styles.previewIconCircle, { backgroundColor: `${colors.primary}15` }]}>
+            <Sparkles size={15} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.previewRowTitle, { color: colors.textPrimary }]}>Smart Insights</Text>
+            <Text style={[styles.previewMeta, { color: colors.textMuted }]}>Tap the sparkles icon on Overview anytime</Text>
+          </View>
+        </View>
+        <View style={[styles.previewDivider, { backgroundColor: colors.borderSubtle }]} />
+        <View style={styles.previewTxRow}>
+          <View style={[styles.previewIconCircle, { backgroundColor: colors.surfaceElevated }]}>
+            <BellRing size={15} color={colors.textSecondary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.previewRowTitle, { color: colors.textPrimary }]}>Custom Alert Rules</Text>
+            <Text style={[styles.previewMeta, { color: colors.textMuted }]}>Low balance, budget caps & bill reminders</Text>
+          </View>
+        </View>
+        <View style={[styles.previewPillRow, { borderTopColor: colors.borderSubtle }]}>
+          <View style={[styles.previewPill, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
+            <WifiOff size={12} color={colors.textSecondary} />
+            <Text style={[styles.previewPillText, { color: colors.textSecondary }]}>Offline-First</Text>
+          </View>
+          <View style={[styles.previewPill, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
+            <CheckCircle2 size={12} color={colors.income} />
+            <Text style={[styles.previewPillText, { color: colors.textSecondary }]}>Auto-Syncs Online</Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.previewCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
-      <View style={styles.previewTxRow}>
+      <Text style={[styles.previewLabel, { color: colors.textMuted, marginBottom: 6 }]}>LANGUAGE / ভাষা</Text>
+      <SegmentedControl
+        activeTab={language}
+        onChange={(val) => setLanguage(val as AppLanguage)}
+        tabs={[
+          { label: 'English', value: 'en' },
+          { label: 'বাংলা', value: 'bn' },
+        ]}
+      />
+      <View style={[styles.previewDivider, { backgroundColor: colors.borderSubtle }]} />
+      <Text style={[styles.previewLabel, { color: colors.textMuted, marginBottom: 6 }]}>THEME</Text>
+      <SegmentedControl
+        activeTab={themeMode}
+        onChange={(val) => setThemeMode(val as ThemeMode)}
+        tabs={[
+          { label: 'System', value: 'system' },
+          { label: 'Dark', value: 'dark' },
+          { label: 'Light', value: 'light' },
+        ]}
+      />
+      <View style={[styles.previewDivider, { backgroundColor: colors.borderSubtle }]} />
+      <TouchableOpacity
+        style={styles.previewTxRow}
+        onPress={() => togglePrivacyMask()}
+        activeOpacity={0.75}
+        accessibilityRole="button"
+        accessibilityLabel="Try privacy masking"
+      >
+        <View style={[styles.previewIconCircle, { backgroundColor: colors.surfaceElevated }]}>
+          {isMasked ? <Eye size={15} color={colors.primary} /> : <EyeOff size={15} color={colors.textSecondary} />}
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.previewRowTitle, { color: colors.textPrimary }]}>
+            {isMasked ? 'Balance Hidden (৳ ••••••)' : 'Balance Visible (৳ 124,500)'}
+          </Text>
+          <Text style={[styles.previewMeta, { color: colors.textMuted }]}>Tap to test Privacy Masking</Text>
+        </View>
+      </TouchableOpacity>
+      <View style={[styles.previewDivider, { backgroundColor: colors.borderSubtle }]} />
+      <TouchableOpacity
+        style={styles.previewTxRow}
+        onPress={onOpenPin}
+        activeOpacity={0.75}
+        accessibilityRole="button"
+        accessibilityLabel="Set up PIN lock"
+      >
         <View style={[styles.previewIconCircle, { backgroundColor: `${colors.primary}15` }]}>
           <Fingerprint size={16} color={colors.primary} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.previewRowTitle, { color: colors.textPrimary }]}>Biometric & PIN Lock</Text>
-          <Text style={[styles.previewMeta, { color: colors.textMuted }]}>Unlock quickly with fingerprint</Text>
+          <Text style={[styles.previewRowTitle, { color: colors.textPrimary }]}>
+            {hasPin || isBiometricsEnabled ? 'App Lock Enabled' : 'Set Up 4-Digit PIN'}
+          </Text>
+          <Text style={[styles.previewMeta, { color: colors.textMuted }]}>
+            {hasPin || isBiometricsEnabled ? 'Protected on this device' : 'Tap to configure app lock now'}
+          </Text>
         </View>
-        <ShieldCheck size={16} color={colors.income} />
-      </View>
-      <View style={[styles.previewDivider, { backgroundColor: colors.borderSubtle }]} />
-      <View style={styles.previewTxRow}>
-        <View style={[styles.previewIconCircle, { backgroundColor: colors.surfaceElevated }]}>
-          <EyeOff size={15} color={colors.textSecondary} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.previewRowTitle, { color: colors.textPrimary }]}>Privacy Masking</Text>
-          <Text style={[styles.previewMeta, { color: colors.textMuted }]}>Hide balances (৳ ••••••)</Text>
-        </View>
-        <Sparkles size={15} color={colors.primary} />
-      </View>
+        <ShieldCheck size={16} color={hasPin || isBiometricsEnabled ? colors.income : colors.textMuted} />
+      </TouchableOpacity>
     </View>
   );
 }
@@ -204,6 +298,7 @@ export default function OnboardingTourModal() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const userId = useAuthStore((s) => s.user?.id);
 
   const listRef = useRef<FlatList<TourSlide>>(null);
@@ -244,15 +339,15 @@ export default function OnboardingTourModal() {
   return (
     <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.topBar}>
-        <Text style={[styles.brandMark, { color: colors.textMuted }]}>ZORAFUND GUIDE</Text>
+        <Text style={[styles.brandMark, { color: colors.textMuted }]}>{t('tour.guideLabel')}</Text>
         <TouchableOpacity
           onPress={() => void finishTour(false)}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           style={styles.skipBtn}
           accessibilityRole="button"
-          accessibilityLabel="Skip app tour"
+          accessibilityLabel={t('tour.skip')}
         >
-          <Text style={[styles.skipText, { color: colors.textSecondary }]}>Skip</Text>
+          <Text style={[styles.skipText, { color: colors.textSecondary }]}>{t('tour.skip')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -268,13 +363,19 @@ export default function OnboardingTourModal() {
         renderItem={({ item }) => (
           <View style={[styles.slide, { width }]}>
             <View style={[styles.badge, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}30` }]}>
-              <Text style={[styles.badgeText, { color: colors.primary }]}>{item.badge}</Text>
+              <Text style={[styles.badgeText, { color: colors.primary }]}>{t(item.badgeKey)}</Text>
             </View>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>{item.title}</Text>
-            <Text style={[styles.desc, { color: colors.textSecondary }]}>{item.description}</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>{t(item.titleKey)}</Text>
+            <Text style={[styles.desc, { color: colors.textSecondary }]}>{t(item.descKey)}</Text>
 
             <View style={styles.previewWrap}>
-              <SlidePreview id={item.id} />
+              <SlidePreview
+                id={item.id}
+                onOpenPin={() => {
+                  void markOnboardingTourSeen(userId);
+                  router.push('/modal/security-pin');
+                }}
+              />
             </View>
           </View>
         )}
@@ -299,11 +400,11 @@ export default function OnboardingTourModal() {
         {isLast ? (
           <View style={styles.finalActions}>
             <Button
-              title="Add Your First Account"
+              title={t('tour.addFirstAccount')}
               onPress={() => void finishTour(true)}
             />
             <Button
-              title="Explore App First"
+              title={t('tour.exploreFirst')}
               variant="secondary"
               onPress={() => void finishTour(false)}
             />
@@ -314,9 +415,9 @@ export default function OnboardingTourModal() {
             onPress={handleNext}
             activeOpacity={0.85}
             accessibilityRole="button"
-            accessibilityLabel="Next slide"
+            accessibilityLabel={t('tour.next')}
           >
-            <Text style={[styles.nextBtnText, { color: colors.brandPrimaryText }]}>Next</Text>
+            <Text style={[styles.nextBtnText, { color: colors.brandPrimaryText }]}>{t('tour.next')}</Text>
             <ArrowRight size={16} color={colors.brandPrimaryText} />
           </TouchableOpacity>
         )}

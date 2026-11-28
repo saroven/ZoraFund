@@ -20,6 +20,7 @@ import { runSync } from '../../src/sync/engine';
 import { useAuthStore } from '../../src/store/authStore';
 import { useCurrency } from '../../src/hooks/useCurrency';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { HeroBalanceCard } from '../../src/components/dashboard/HeroBalanceCard';
 import { AnalyticsSegmentHub } from '../../src/components/dashboard/AnalyticsSegmentHub';
 import { UpcomingCommitmentsWidget } from '../../src/components/dashboard/UpcomingCommitmentsWidget';
@@ -44,6 +45,7 @@ export default function DashboardScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const { currency } = useCurrency();
   const { data: dashboard, isLoading, isError, error, refetch, isRefetching, dataUpdatedAt } = useDashboard();
@@ -99,8 +101,8 @@ export default function DashboardScreen() {
     if (!dashboard?.recent_transactions || dashboard.recent_transactions.length === 0) {
       return (
         <EmptyState
-          title="No transactions yet"
-          message="Tap Add Transaction above to log your first transaction."
+          title={t('overview.emptyTitle')}
+          message={t('overview.emptyMsg')}
         />
       );
     }
@@ -135,7 +137,7 @@ export default function DashboardScreen() {
               <Text style={[styles.logoLetter, { color: colors.brandPrimaryText }]}>Z</Text>
             </View>
             <View>
-              <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>Overview</Text>
+              <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>{t('overview.title')}</Text>
               {dashboard && dataUpdatedAt > 0 ? (
                 <Text style={[styles.freshnessText, { color: colors.textMuted }]}>
                   Synced {formatFreshness(dataUpdatedAt)}
@@ -227,10 +229,10 @@ export default function DashboardScreen() {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.quickStartTitle, { color: colors.textPrimary }]}>
-                      Add your first account
+                      {t('overview.quickStartTitle')}
                     </Text>
                     <Text style={[styles.quickStartDesc, { color: colors.textSecondary }]}>
-                      Connect a bank, mobile wallet, or cash account to track balances and charts.
+                      {t('overview.quickStartDesc')}
                     </Text>
                   </View>
                   <TouchableOpacity
@@ -248,10 +250,10 @@ export default function DashboardScreen() {
                     onPress={() => router.push('/modal/account-form')}
                     activeOpacity={0.8}
                     accessibilityRole="button"
-                    accessibilityLabel="Add Account"
+                    accessibilityLabel={t('overview.addAccount')}
                   >
                     <Text style={[styles.quickStartPrimaryText, { color: colors.brandPrimaryText }]}>
-                      Add Account
+                      {t('overview.addAccount')}
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -259,10 +261,10 @@ export default function DashboardScreen() {
                     onPress={() => router.push('/modal/onboarding')}
                     activeOpacity={0.8}
                     accessibilityRole="button"
-                    accessibilityLabel="Take App Tour"
+                    accessibilityLabel={t('overview.appTour')}
                   >
                     <Text style={[styles.quickStartSecondaryText, { color: colors.textSecondary }]}>
-                      App Tour
+                      {t('overview.appTour')}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -285,12 +287,12 @@ export default function DashboardScreen() {
             />
 
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Recent Transactions</Text>
+              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>{t('overview.recentTransactions')}</Text>
               <TouchableOpacity
                 style={styles.seeAllBtn}
                 onPress={() => router.push('/(tabs)/transactions')}
               >
-                <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>View all</Text>
+                <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>{t('overview.viewAll')}</Text>
                 <ChevronRight size={14} color={colors.textMuted} />
               </TouchableOpacity>
             </View>

@@ -18,6 +18,7 @@ import { MoneyText } from '../../src/components/ui/MoneyText';
 import { ErrorState, EmptyState } from '../../src/components/ui/QueryState';
 import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 import { useCurrency } from '../../src/hooks/useCurrency';
@@ -30,6 +31,7 @@ export default function AccountsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { currency } = useCurrency();
   const [selectedFilter, setSelectedFilter] = useState<AccountFilter>('all');
 
@@ -116,12 +118,12 @@ export default function AccountsScreen() {
   );
 
   const filterTabs = [
-    { label: 'All', value: 'all' as AccountFilter },
-    { label: 'Bank', value: 'bank' as AccountFilter },
-    { label: 'Wallet', value: 'wallet' as AccountFilter },
-    { label: 'Cash', value: 'cash' as AccountFilter },
-    { label: 'Cards', value: 'credit_card' as AccountFilter },
-    { label: 'Trash', value: 'trashed' as AccountFilter },
+    { label: t('accounts.filterAll'), value: 'all' as AccountFilter },
+    { label: t('accounts.filterBank'), value: 'bank' as AccountFilter },
+    { label: t('accounts.filterWallet'), value: 'wallet' as AccountFilter },
+    { label: t('accounts.filterCash'), value: 'cash' as AccountFilter },
+    { label: t('accounts.filterCards'), value: 'credit_card' as AccountFilter },
+    { label: t('accounts.filterTrash'), value: 'trashed' as AccountFilter },
   ];
 
   return (
@@ -130,9 +132,9 @@ export default function AccountsScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
         <View style={styles.headerTopRow}>
           <View>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>Accounts</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>{t('accounts.title')}</Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Bank, wallet & cash accounts
+              {t('accounts.subtitle')}
             </Text>
           </View>
 
@@ -145,11 +147,11 @@ export default function AccountsScreen() {
               onPress={() => router.push('/modal/account-transfer')}
               activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel="Transfer funds between accounts"
+              accessibilityLabel={t('accounts.transfer')}
             >
               <ArrowLeftRight size={13} color={colors.textPrimary} />
               <Text style={[styles.actionBtnSecondaryText, { color: colors.textPrimary }]}>
-                Transfer
+                {t('accounts.transfer')}
               </Text>
             </TouchableOpacity>
 
@@ -158,11 +160,11 @@ export default function AccountsScreen() {
               onPress={() => router.push('/modal/account-form')}
               activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel="Add new account"
+              accessibilityLabel={t('accounts.add')}
             >
               <Plus size={14} color={colors.brandPrimaryText} strokeWidth={2.5} />
               <Text style={[styles.actionBtnPrimaryText, { color: colors.brandPrimaryText }]}>
-                Add
+                {t('accounts.add')}
               </Text>
             </TouchableOpacity>
           </View>

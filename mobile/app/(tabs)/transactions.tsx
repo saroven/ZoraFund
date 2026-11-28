@@ -22,6 +22,8 @@ import { Card } from '../../src/components/ui/Card';
 import { MoneyText } from '../../src/components/ui/MoneyText';
 import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
+import { type TranslationKey } from '../../src/i18n/translations';
 import { typography } from '../../src/theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../src/theme/layout';
 import { useCurrency } from '../../src/hooks/useCurrency';
@@ -40,11 +42,11 @@ function toYMDLocal(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-const FILTER_TABS = [
-  { label: 'All', value: 'all' },
-  { label: 'Income', value: 'income' },
-  { label: 'Expense', value: 'expense' },
-  { label: 'Transfer', value: 'transfer' },
+const FILTER_TABS: { labelKey: TranslationKey; value: string }[] = [
+  { labelKey: 'transactions.all', value: 'all' },
+  { labelKey: 'transactions.income', value: 'income' },
+  { labelKey: 'transactions.expense', value: 'expense' },
+  { labelKey: 'transactions.transfer', value: 'transfer' },
 ];
 
 const DATE_PRESETS: { label: string; value: DatePreset }[] = [
@@ -59,6 +61,7 @@ export default function TransactionsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { currency } = useCurrency();
 
   const [selectedType, setSelectedType] = useState<string>('all');
@@ -199,7 +202,7 @@ export default function TransactionsScreen() {
       <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
         <View style={styles.headerTopRow}>
           <View>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>Transactions</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>{t('transactions.title')}</Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
               {searching
                 ? `Search results · ${items.length} record${items.length === 1 ? '' : 's'}`
@@ -210,11 +213,11 @@ export default function TransactionsScreen() {
             style={[styles.addButton, { backgroundColor: colors.brandPrimary }]}
             onPress={() => router.push('/modal/add-transaction')}
             activeOpacity={0.8}
-            accessibilityLabel="Add transaction"
+            accessibilityLabel={t('transactions.add')}
             accessibilityRole="button"
           >
             <Plus size={15} color={colors.brandPrimaryText} strokeWidth={2.5} />
-            <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>Add Transaction</Text>
+            <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>{t('transactions.add')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -307,7 +310,7 @@ export default function TransactionsScreen() {
                     isActive && { fontWeight: '600' },
                   ]}
                 >
-                  {tab.label}
+                  {t(tab.labelKey)}
                 </Text>
               </TouchableOpacity>
             );

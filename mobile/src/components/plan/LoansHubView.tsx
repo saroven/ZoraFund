@@ -3,6 +3,7 @@ import { DebtsView } from './DebtsView';
 import { LendingsView } from './LendingsView';
 import { ContactsView } from './ContactsView';
 import { useTheme } from '../../theme/useTheme';
+import { useTranslation } from '../../store/languageStore';
 
 export type LoansSubTab = 'debts' | 'lendings' | 'contacts';
 
@@ -13,11 +14,12 @@ interface Props {
 
 export function LoansHubView({ activeSubTab, onChangeSubTab }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   const tabs: { key: LoansSubTab; label: string }[] = [
-    { key: 'debts', label: 'I Owe' },
-    { key: 'lendings', label: 'I Lent' },
-    { key: 'contacts', label: 'People' },
+    { key: 'debts', label: t('plan.iOwe') },
+    { key: 'lendings', label: t('plan.iLent') },
+    { key: 'contacts', label: t('plan.people') },
   ];
 
   return (
