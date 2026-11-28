@@ -1,8 +1,11 @@
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
-import { X, FileSpreadsheet, Scale, Download, ChevronRight } from 'lucide-react-native';
+import { X, FileSpreadsheet, Scale, Download, ChevronRight, Share2 } from 'lucide-react-native';
 import { useTheme } from '../../src/theme/useTheme';
 import { useTranslation } from '../../src/store/languageStore';
+import { useDashboard } from '../../src/api/hooks/useDashboard';
+import { useCurrency } from '../../src/hooks/useCurrency';
+import { shareMonthlyStatement } from '../../src/utils/statementExport';
 import { typography } from '../../src/theme/typography';
 import { Card } from '../../src/components/ui/Card';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
@@ -12,6 +15,25 @@ export default function ReportsLauncherModal() {
   const router = useRouter();
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const { data: dashboard } = useDashboard();
+  const { currency } = useCurrency();
+
+  const handleShareStatement = () => {
+    const now = new Date();
+    const monthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const cats = (dashboard?.category_breakdown ?? []).map((c) => ({
+      name: c.category_name ?? 'Other',
+      amount: Number(c.total ?? 0),
+    }));
+    void shareMonthlyStatement({
+      monthLabel,
+      currency,
+      income: Number(dashboard?.monthly_totals?.income ?? 0),
+      expense: Number(dashboard?.monthly_totals?.expense ?? 0),
+      netWorth: typeof dashboard?.net_worth === 'number' ? dashboard.net_worth : undefined,
+      topCategories: cats,
+    });
+  };
 
   const handleExportCsv = () => {
     downloadTransactionsExport({
@@ -113,6 +135,30 @@ export default function ReportsLauncherModal() {
               </Text>
               <Text style={[styles.reportDesc, { color: colors.textMuted }]}>
                 Download complete transactional ledger for external accounting, spreadsheet audit, or tax filing.
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+        </Card>
+
+        {/* Report 4: Shareable Monthly Statement */}
+        <Card style={styles.reportCard}>
+          <TouchableOpacity
+            style={styles.reportRow}
+            onPress={handleShareStatement}
+            activeOpacity={0.7}
+            accessibilityLabel={t('reports.monthlyStatement')}
+            accessibilityRole="button"
+          >
+            <View style={[styles.iconCircle, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
+              <Share2 size={20} color={colors.primary} />
+            </View>
+            <View style={styles.reportTextCol}>
+              <Text style={[styles.reportTitle, { color: colors.textPrimary }]}>
+                {t('reports.monthlyStatement')}
+              </Text>
+              <Text style={[styles.reportDesc, { color: colors.textMuted }]}>
+                {t('reports.monthlyStatementDesc')}
               </Text>
             </View>
             <ChevronRight size={18} color={colors.textMuted} />

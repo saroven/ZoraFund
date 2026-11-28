@@ -91,6 +91,7 @@ export default function DebtSimulatorModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { currency, symbol, format } = useCurrency();
 
   const [extraPayment, setExtraPayment] = useState<number>(100);
@@ -193,10 +194,10 @@ export default function DebtSimulatorModal() {
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-              {useTranslation().t('utility.simulatorTitle')}
+              {t('utility.simulatorTitle')}
             </Text>
             <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-              {useTranslation().t('utility.simulatorSubtitle')}
+              {t('utility.simulatorSubtitle')}
             </Text>
           </View>
           <TouchableOpacity

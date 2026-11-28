@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Trash2, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useCreateDebt, useUpdateDebt, useDeleteDebt, useDebts } from '../../src/api/hooks/useDebts';
 import { useContacts } from '../../src/api/hooks/useContacts';
+import { useAccounts } from '../../src/api/hooks/useAccounts';
 import type { Schemas } from '../../src/api/client';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { validateAmountText, validateIntText, parseValidatedAmount } from '../../src/utils/moneyValidation';
@@ -44,6 +45,9 @@ export default function DebtFormModal() {
 
   const { data: debts = [], isLoading: debtsLoading } = useDebts();
   const { data: contacts = [] } = useContacts();
+  const { data: accountsData } = useAccounts();
+  const accounts = Array.isArray(accountsData) ? accountsData : (accountsData?.accounts ?? []);
+  const [accountId, setAccountId] = useState<string>('');
   const existing = debts.find((d) => d.id === id);
 
   const [name, setName] = useState(existing?.name ?? '');
@@ -157,6 +161,7 @@ export default function DebtFormModal() {
       type: type as Schemas['StoreDebtRequest']['type'],
       contact_id: contactId || undefined,
       lender_name: lenderName.trim() || undefined,
+      account_id: !isEdit && accountId ? accountId : undefined,
       total_amount: parseValidatedAmount(totalAmount) ?? 0,
       current_balance: parseValidatedAmount(currentBalance) ?? 0,
       interest_rate: interestRate.trim() ? Number(interestRate) : undefined,
@@ -322,6 +327,56 @@ export default function DebtFormModal() {
           keyboardType="decimal-pad"
         />
       </View>
+
+      {!isEdit && (
+        <>
+          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>
+            {t('form.debt.receiveIntoAccount')}
+          </Text>
+          <View style={styles.chipRow}>
+            <TouchableOpacity
+              onPress={() => setAccountId('')}
+              style={[
+                styles.chip,
+                {
+                  borderColor: accountId === '' ? colors.primary : colors.borderSubtle,
+                  backgroundColor: accountId === '' ? `${colors.primary}15` : colors.surface,
+                },
+              ]}
+            >
+              <Text style={[styles.chipText, { color: accountId === '' ? colors.primary : colors.textSecondary }]}>
+                {t('form.lending.noAccount')}
+              </Text>
+            </TouchableOpacity>
+            {accounts.map((acc) => {
+              const selected = accountId === acc.id;
+              return (
+                <TouchableOpacity
+                  key={acc.id}
+                  onPress={() => setAccountId(acc.id)}
+                  style={[
+                    styles.chip,
+                    {
+                      borderColor: selected ? colors.primary : colors.borderSubtle,
+                      backgroundColor: selected ? `${colors.primary}15` : colors.surface,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.chipText,
+                      { color: selected ? colors.primary : colors.textSecondary },
+                      selected && { fontWeight: '700' },
+                    ]}
+                  >
+                    {acc.name}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </>
+      )}
 
       <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Type</Text>
       <View style={styles.chipRow}>

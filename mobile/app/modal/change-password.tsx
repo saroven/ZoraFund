@@ -32,6 +32,7 @@ export default function ChangePasswordModal() {
   const insets = useSafeAreaInsets();
   const changeMutation = useChangePassword();
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -106,7 +107,7 @@ export default function ChangePasswordModal() {
       >
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{useTranslation().t('utility.changePasswordTitle')}</Text>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{t('utility.changePasswordTitle')}</Text>
             <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
               Your current password confirms it is really you
             </Text>
@@ -196,12 +197,12 @@ export default function ChangePasswordModal() {
           />
 
           <Button
-            title={useTranslation().t('utility.updatePasswordBtn')}
+            title={t('utility.updatePasswordBtn')}
             onPress={handleSubmit}
             loading={changeMutation.isPending}
             style={{ marginTop: 8 }}
           />
-          <Button title={useTranslation().t('common.cancel')} variant="outline" onPress={() => router.back()} />
+          <Button title={t('common.cancel')} variant="outline" onPress={() => router.back()} />
 
           <Text style={[styles.footnote, { color: colors.textMuted }]}>
             Use a unique password you do not reuse anywhere else.

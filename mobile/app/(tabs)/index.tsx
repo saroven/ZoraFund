@@ -14,7 +14,9 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { Bell, ChevronRight, Sparkles, Wallet, X } from 'lucide-react-native';
 import { useDashboard } from '../../src/api/hooks/useDashboard';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
+import { useTransactions } from '../../src/api/hooks/useTransactions';
 import { useInsights } from '../../src/api/hooks/useInsights';
+import { computeMonthlySpendingDelta } from '../../src/utils/spendingDelta';
 import { hasSeenOnboardingTour } from '../../src/utils/onboardingTour';
 import { runSync } from '../../src/sync/engine';
 import { useAuthStore } from '../../src/store/authStore';
@@ -50,6 +52,11 @@ export default function DashboardScreen() {
   const { currency } = useCurrency();
   const { data: dashboard, isLoading, isError, error, refetch, isRefetching, dataUpdatedAt } = useDashboard();
   const { data: accountsData, isLoading: isAccountsLoading, isFetched: isAccountsFetched } = useAccounts();
+  const { data: txData } = useTransactions();
+  const spendingDelta = React.useMemo(() => {
+    const txs = (txData?.pages ?? []).flatMap((p) => p.items ?? []);
+    return computeMonthlySpendingDelta(txs);
+  }, [txData?.pages]);
   const { data: insightsData } = useInsights();
   const unreadInsights = insightsData?.summary?.unread || 0;
   const [isSyncRefreshing, setIsSyncRefreshing] = React.useState(false);
@@ -214,6 +221,7 @@ export default function DashboardScreen() {
               liquidAssets={dashboard?.liquid_assets ?? 0}
               monthlyIncome={dashboard?.monthly_totals?.income ?? 0}
               monthlyExpenses={dashboard?.monthly_totals?.expense ?? 0}
+              spendingDeltaPercent={spendingDelta.deltaPercent}
               currency={currency}
               userName={user?.name}
               healthScore={dashboard?.health_score}

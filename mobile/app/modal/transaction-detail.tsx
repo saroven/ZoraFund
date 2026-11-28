@@ -30,6 +30,7 @@ import {
   Maximize2,
   Trash2,
   Edit2,
+  Copy,
 } from 'lucide-react-native';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
 import { useTranslation } from '../../src/store/languageStore';
@@ -58,6 +59,7 @@ export default function TransactionDetailModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { resolveCurrency } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { hasFeature } = useEntitlements();
@@ -215,9 +217,27 @@ export default function TransactionDetailModal() {
       {/* ── Header ────────────────────────────────────────────────────── */}
       <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{useTranslation().t('detail.transaction')}</Text>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{t('detail.transaction')}</Text>
         </View>
         <View style={styles.headerActions}>
+          <TouchableOpacity
+            onPress={() =>
+              router.replace({
+                pathname: '/modal/add-transaction',
+                params: { duplicateId: transaction.id },
+              })
+            }
+            style={[
+              styles.editBtn,
+              { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+            ]}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.duplicate')}
+          >
+            <Copy size={13} color={colors.textPrimary} />
+            <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>{t('common.duplicate')}</Text>
+          </TouchableOpacity>
           <TouchableOpacity
             onPress={handleEdit}
             style={[
@@ -229,7 +249,7 @@ export default function TransactionDetailModal() {
             accessibilityLabel="Edit transaction"
           >
             <Edit2 size={13} color={colors.textPrimary} />
-            <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>{useTranslation().t('common.edit')}</Text>
+            <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>{t('common.edit')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => router.back()}

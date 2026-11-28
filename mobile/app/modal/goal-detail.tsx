@@ -18,7 +18,7 @@ import {
   Wallet,
   Edit2,
 } from 'lucide-react-native';
-import { useGoal, useDeleteGoal, useDepositGoal } from '../../src/api/hooks/useGoals';
+import { useGoal, useDeleteGoal, useDepositGoal, useWithdrawGoal } from '../../src/api/hooks/useGoals';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
 import type { Account } from '../../src/api/client';
 import { getErrorMessage } from '../../src/utils/errorMessage';
@@ -48,6 +48,7 @@ export default function GoalDetailModal() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [depositAmount, setDepositAmount] = useState('');
   const [depositAccountId, setDepositAccountId] = useState('');
+  const [goalActionMode, setGoalActionMode] = useState<'deposit' | 'withdraw'>('deposit');
 
   const { data: goal, isLoading, isError, error, refetch } = useGoal(id);
   const goalCurrency = resolveCurrency(goal?.currency || goal?.account?.currency);
@@ -56,8 +57,9 @@ export default function GoalDetailModal() {
   const accounts = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
 
   const depositMutation = useDepositGoal();
+  const withdrawMutation = useWithdrawGoal();
   const deleteMutation = useDeleteGoal();
-  const isPending = depositMutation.isPending || deleteMutation.isPending;
+  const isPending = depositMutation.isPending || withdrawMutation.isPending || deleteMutation.isPending;
 
   if (isLoading && !goal) {
     return (
@@ -139,7 +141,38 @@ export default function GoalDetailModal() {
         message: amountErr,
       });
     }
-    const amountToAdd = parseValidatedAmount(depositAmount);
+    const amountToApply = parseValidatedAmount(depositAmount);
+    if (goalActionMode === 'withdraw') {
+      if (amountToApply > current) {
+        return useToastStore.getState().showToast({
+          type: 'warning',
+          title: 'Validation Error',
+          message: 'Cannot withdraw more than the currently saved amount.',
+        });
+      }
+      withdrawMutation.mutate(
+        { id: goal.id!, payload: { amount: amountToApply, account_id: depositAccountId || accounts[0]?.id } },
+        {
+          onSuccess: () => {
+            setDepositAmount('');
+            useToastStore.getState().showToast({
+              type: 'success',
+              title: 'Withdrawal Logged',
+              message: `Withdrew ${format(amountToApply)} from ${title}.`,
+            });
+          },
+          onError: (err: unknown) =>
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Withdrawal Failed',
+              message: getErrorMessage(err, 'Could not withdraw funds.'),
+            }),
+        }
+      );
+      return;
+    }
+
+    const amountToAdd = amountToApply;
     const accountId = depositAccountId || accounts[0]?.id;
     if (!accountId) {
       return useToastStore.getState().showToast({
@@ -321,12 +354,48 @@ export default function GoalDetailModal() {
             />
           </Card>
 
-          {/* ── Deposit Funds Card ────────────────────────────────────── */}
-          {!isCompleted && (
+          {/* ── Deposit / Withdraw Funds Card ─────────────────────────── */}
+          {(!isCompleted || current > 0) && (
             <Card style={[styles.depositCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
-              <View style={styles.cardHeader}>
-                <Wallet size={15} color={colors.primary} />
-                <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>Deposit Savings</Text>
+              <View style={[styles.cardHeader, { justifyContent: 'space-between' }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Wallet size={15} color={colors.primary} />
+                  <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+                    {goalActionMode === 'withdraw' ? t('detail.withdrawFunds') : t('detail.depositFunds')}
+                  </Text>
+                </View>
+                {current > 0 && !isCompleted && (
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    <TouchableOpacity
+                      onPress={() => setGoalActionMode('deposit')}
+                      style={[
+                        styles.accountChip,
+                        {
+                          borderColor: goalActionMode === 'deposit' ? colors.primary : colors.borderSubtle,
+                          backgroundColor: goalActionMode === 'deposit' ? `${colors.primary}15` : colors.surfaceElevated,
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.accountChipText, { color: goalActionMode === 'deposit' ? colors.primary : colors.textSecondary }]}>
+                        Deposit
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => setGoalActionMode('withdraw')}
+                      style={[
+                        styles.accountChip,
+                        {
+                          borderColor: goalActionMode === 'withdraw' ? colors.primary : colors.borderSubtle,
+                          backgroundColor: goalActionMode === 'withdraw' ? `${colors.primary}15` : colors.surfaceElevated,
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.accountChipText, { color: goalActionMode === 'withdraw' ? colors.primary : colors.textSecondary }]}>
+                        Withdraw
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
 
               <Input
@@ -395,13 +464,15 @@ export default function GoalDetailModal() {
 
               <Button
                 title={
-                  depositMutation.isPending
+                  depositMutation.isPending || withdrawMutation.isPending
                     ? t('common.loading')
+                    : goalActionMode === 'withdraw'
+                    ? t('detail.withdrawFunds')
                     : t('detail.depositFunds')
                 }
                 onPress={handleDeposit}
-                loading={depositMutation.isPending}
-                disabled={depositMutation.isPending}
+                loading={depositMutation.isPending || withdrawMutation.isPending}
+                disabled={depositMutation.isPending || withdrawMutation.isPending}
                 variant="primary"
                 style={{ marginTop: 12 }}
               />

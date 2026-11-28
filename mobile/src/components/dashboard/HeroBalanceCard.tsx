@@ -12,6 +12,7 @@ interface HeroBalanceCardProps {
   liquidAssets: number;
   monthlyIncome: number;
   monthlyExpenses: number;
+  spendingDeltaPercent?: number | null;
   currency?: string;
   userName?: string;
   healthScore?: {
@@ -25,6 +26,7 @@ export function HeroBalanceCard({
   liquidAssets = 0,
   monthlyIncome = 0,
   monthlyExpenses = 0,
+  spendingDeltaPercent = null,
   currency = 'BDT',
   userName,
   healthScore,
@@ -140,6 +142,19 @@ export function HeroBalanceCard({
             showSign={true}
             adjustsFontSizeToFit={true}
           />
+          {typeof spendingDeltaPercent === 'number' && spendingDeltaPercent !== 0 && (
+            <Text
+              style={{
+                fontSize: 9,
+                fontWeight: '600',
+                color: spendingDeltaPercent > 0 ? colors.expense : colors.income,
+                marginTop: 2,
+              }}
+              numberOfLines={1}
+            >
+              {spendingDeltaPercent > 0 ? `↑ ${spendingDeltaPercent}%` : `↓ ${Math.abs(spendingDeltaPercent)}%`} {t('overview.vsLastMonth')}
+            </Text>
+          )}
         </View>
 
         <View style={[styles.verticalDivider, { backgroundColor: colors.borderSubtle }]} />

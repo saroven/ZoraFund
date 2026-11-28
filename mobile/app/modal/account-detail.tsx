@@ -39,6 +39,7 @@ export default function AccountDetailModal() {
   const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id?: string }>();
 
   const { data: account, isLoading, isError, error, refetch } = useAccount(id);
@@ -140,7 +141,7 @@ export default function AccountDetailModal() {
       {/* ── Header ────────────────────────────────────────────────────── */}
       <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{useTranslation().t('detail.account')}</Text>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{t('detail.account')}</Text>
         </View>
         <View style={styles.headerActions}>
           <TouchableOpacity
@@ -154,7 +155,7 @@ export default function AccountDetailModal() {
             accessibilityLabel="Edit account"
           >
             <Edit2 size={13} color={colors.textPrimary} />
-            <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>{useTranslation().t('common.edit')}</Text>
+            <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>{t('common.edit')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => router.back()}

@@ -104,4 +104,25 @@ class GoalApiController extends BaseApiController
 
         return $this->respondSuccess(new GoalResource($updated), 'Deposit recorded successfully.');
     }
+
+    /**
+     * Withdraw saved funds from a savings goal.
+     */
+    public function withdraw(\Illuminate\Http\Request $request, Goal $goal): JsonResponse
+    {
+        Gate::authorize('update', $goal);
+
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'account_id' => ['nullable', 'uuid'],
+        ]);
+
+        $updated = $this->goalService->withdraw(
+            $goal,
+            (float) $validated['amount'],
+            $validated['account_id'] ?? null
+        );
+
+        return $this->respondSuccess(new GoalResource($updated), 'Withdrawal recorded successfully.');
+    }
 }

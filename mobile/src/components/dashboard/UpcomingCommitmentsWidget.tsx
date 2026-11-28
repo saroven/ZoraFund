@@ -7,6 +7,7 @@ import { useTheme } from '../../theme/useTheme';
 import { useTranslation } from '../../store/languageStore';
 import { typography } from '../../theme/typography';
 import { useCurrency } from '../../hooks/useCurrency';
+import { useAccounts } from '../../api/hooks/useAccounts';
 import type { Recurring, Debt } from '../../api/client';
 
 interface UpcomingCommitmentsWidgetProps {
@@ -19,12 +20,21 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
   const { colors } = useTheme();
   const { t } = useTranslation();
   const { format } = useCurrency();
+  const { data: accountsData } = useAccounts();
+  const accounts = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
   const upcomingItems = items;
   const upcomingDebts = debts;
 
   if (upcomingItems.length === 0 && upcomingDebts.length === 0) {
     return null;
   }
+
+  const availableCash = accounts
+    .filter((a) => a.type !== 'credit_card')
+    .reduce((sum, a) => sum + Number(a.balance ?? 0), 0);
+  const upcomingBillsTotal = upcomingItems
+    .filter((i) => i.type !== 'income')
+    .reduce((sum, i) => sum + Number(i.amount ?? 0), 0);
 
   const attentionCount =
     upcomingItems.filter((i) => i.is_overdue).length +
@@ -33,6 +43,7 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
     (sum, d) => sum + Number(d.minimum_payment ?? 0),
     0
   );
+  const projectedFreeCash = availableCash - upcomingBillsTotal - debtMinDueTotal;
 
   return (
     <View style={styles.container}>
@@ -120,6 +131,42 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
             ))}
           </View>
         </>
+      )}
+
+      {accounts.length > 0 && (
+        <View
+          style={{
+            marginTop: 12,
+            paddingHorizontal: 12,
+            paddingVertical: 10,
+            borderRadius: 6,
+            borderWidth: 1,
+            borderColor: colors.borderSubtle,
+            backgroundColor: colors.surface,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <View>
+            <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textMuted, textTransform: 'uppercase' }}>
+              {t('overview.forecast30d')}
+            </Text>
+            <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 2 }}>
+              {t('overview.projectedFreeCash')}
+            </Text>
+          </View>
+          <Text
+            style={{
+              fontSize: 15,
+              fontWeight: '700',
+              fontVariant: ['tabular-nums'],
+              color: projectedFreeCash >= 0 ? colors.income : colors.expense,
+            }}
+          >
+            {format(projectedFreeCash)}
+          </Text>
+        </View>
       )}
     </View>
   );

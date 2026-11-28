@@ -15,7 +15,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Plus, Search, X, Calendar, ChevronDown, Check } from 'lucide-react-native';
+import { Plus, Search, X, Calendar, ChevronDown, Check, Download } from 'lucide-react-native';
+import { downloadTransactionsExport } from '../../src/utils/reportExport';
 import { useTransactions, useTransactionSummary, useTransactionTags } from '../../src/api/hooks/useTransactions';
 import { TransactionRow } from '../../src/components/ui/TransactionRow';
 import { Card } from '../../src/components/ui/Card';
@@ -209,16 +210,42 @@ export default function TransactionsScreen() {
                 : `${recordCount} total record${recordCount === 1 ? '' : 's'}`}
             </Text>
           </View>
-          <TouchableOpacity
-            style={[styles.addButton, { backgroundColor: colors.brandPrimary }]}
-            onPress={() => router.push('/modal/add-transaction')}
-            activeOpacity={0.8}
-            accessibilityLabel={t('transactions.add')}
-            accessibilityRole="button"
-          >
-            <Plus size={15} color={colors.brandPrimaryText} strokeWidth={2.5} />
-            <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>{t('transactions.add')}</Text>
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <TouchableOpacity
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 6,
+                borderWidth: 1,
+                borderColor: colors.borderSubtle,
+                backgroundColor: colors.surface,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+              onPress={() =>
+                downloadTransactionsExport({
+                  date_from: dateFrom,
+                  date_to: dateTo,
+                  filename: 'transactions-filtered.csv',
+                })
+              }
+              activeOpacity={0.8}
+              accessibilityLabel={t('transactions.exportCsv')}
+              accessibilityRole="button"
+            >
+              <Download size={15} color={colors.textPrimary} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.addButton, { backgroundColor: colors.brandPrimary }]}
+              onPress={() => router.push('/modal/add-transaction')}
+              activeOpacity={0.8}
+              accessibilityLabel={t('transactions.add')}
+              accessibilityRole="button"
+            >
+              <Plus size={15} color={colors.brandPrimaryText} strokeWidth={2.5} />
+              <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>{t('transactions.add')}</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Search & Date Filter Bar */}

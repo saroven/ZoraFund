@@ -52,6 +52,7 @@ export default function LendingDetailModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { currency, format } = useCurrency();
   const isOffline = useNetworkStore((s) => !s.isConnected);
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -187,7 +188,7 @@ export default function LendingDetailModal() {
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-              {useTranslation().t('detail.lending')}
+              {t('detail.lending')}
             </Text>
           </View>
           <View style={styles.headerActions}>
@@ -199,7 +200,7 @@ export default function LendingDetailModal() {
               accessibilityLabel="Edit loan"
             >
               <Edit2 size={13} color={colors.textPrimary} />
-              <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>{useTranslation().t('common.edit')}</Text>
+              <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>{t('common.edit')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => router.back()}

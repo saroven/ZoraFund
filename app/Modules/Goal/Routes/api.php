@@ -10,4 +10,5 @@ Route::prefix('v1/goals')->middleware(['auth:sanctum', 'verified.api', 'throttle
     Route::put('/{goal}', [GoalApiController::class, 'update'])->middleware(['throttle:api.mutations', 'idempotent'])->name('api.v1.goals.update');
     Route::delete('/{goal}', [GoalApiController::class, 'destroy'])->middleware('throttle:api.mutations')->name('api.v1.goals.destroy');
     Route::post('/{goal}/deposit', [GoalApiController::class, 'deposit'])->middleware(['throttle:api.mutations', 'idempotent'])->name('api.v1.goals.deposit');
+    Route::post('/{goal}/withdraw', [GoalApiController::class, 'withdraw'])->middleware(['throttle:api.mutations', 'idempotent'])->name('api.v1.goals.withdraw');
 });

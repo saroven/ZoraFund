@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Share } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, Edit2, Trash2, Users, Phone, Mail, FileText, Tag, ArrowUpRight, ArrowDownLeft } from 'lucide-react-native';
+import { X, Edit2, Trash2, Users, Phone, Mail, FileText, Tag, ArrowUpRight, ArrowDownLeft, Share2 } from 'lucide-react-native';
 import { useContact, useDeleteContact } from '../../src/api/hooks/useContacts';
 import { useLendings } from '../../src/api/hooks/useLendings';
 import { useDebts } from '../../src/api/hooks/useDebts';
@@ -244,6 +244,23 @@ export default function ContactDetailModal() {
             onPress={() => router.push({ pathname: '/modal/debt-form', params: { contact_id: contact.id } })}
             style={{ flex: 1 }}
           />
+          <TouchableOpacity
+            onPress={() => {
+              const summaryLines = [
+                `ZoraFund Balance Summary — ${contact.name}`,
+                `They owe you: ${currency} ${theyOweYou.toLocaleString()}`,
+                `You owe them: ${currency} ${youOweThem.toLocaleString()}`,
+                `Net: ${currency} ${(theyOweYou - youOweThem).toLocaleString()}`,
+              ];
+              void Share.share({ message: summaryLines.join('\n') });
+            }}
+            style={[styles.shareBtn, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t('detail.shareSummary')}
+          >
+            <Share2 size={18} color={colors.textPrimary} />
+          </TouchableOpacity>
         </View>
 
         {/* Loans Given Card */}
@@ -425,7 +442,15 @@ const styles = StyleSheet.create({
   detailValue: { ...typography.body.sm, fontSize: 13, fontWeight: '600' },
   divider: { height: 1 },
   sectionCard: { padding: 14, marginBottom: 12 },
-  actionsRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  actionsRow: { flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 12 },
+  shareBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   cardTitle: { fontSize: 14, fontWeight: '700' },
   row: {

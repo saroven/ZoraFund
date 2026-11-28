@@ -7,6 +7,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
+  Switch,
 } from 'react-native';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,6 +31,8 @@ import {
 } from '../../src/utils/receiptPicker';
 import { generateUuid } from '../../src/utils/uuid';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
+import { useContacts } from '../../src/api/hooks/useContacts';
+import { useCreateLending } from '../../src/api/hooks/useLendings';
 import {
   useCategories,
   useCreateTransaction,
@@ -76,8 +79,9 @@ export default function AddTransactionModal() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const idempotencyKeyRef = useRef<string>(generateUuid());
-  const params = useLocalSearchParams<{ id?: string; type?: string }>();
+  const params = useLocalSearchParams<{ id?: string; type?: string; duplicateId?: string }>();
   const isEdit = !!params.id;
+  const isDuplicate = !isEdit && !!params.duplicateId;
 
   const [type, setType] = useState<TransactionKind>((params.type as TransactionKind) || 'expense');
   const [amount, setAmount] = useState('');
@@ -92,6 +96,11 @@ export default function AddTransactionModal() {
   const [transactionDate, setTransactionDate] = useState(todayYMD());
   const [generalError, setGeneralError] = useState('');
   const [showMoreDetails, setShowMoreDetails] = useState(false);
+  const [splitEnabled, setSplitEnabled] = useState(false);
+  const [splitContactId, setSplitContactId] = useState('');
+  const [splitBorrowerName, setSplitBorrowerName] = useState('');
+  const [splitAmount, setSplitAmount] = useState('');
+  const [splitAmountTouched, setSplitAmountTouched] = useState(false);
 
   const [receiptFile, setReceiptFile] = useState<{ uri: string; filename: string; mimeType: string } | null>(null);
   const [existingReceiptUrl, setExistingReceiptUrl] = useState<string | null>(null);
@@ -111,13 +120,15 @@ export default function AddTransactionModal() {
 
   const { data: accountsData, isLoading: accountsLoading } = useAccounts();
   const accounts = accountsData?.accounts ?? [];
+  const { data: contacts = [] } = useContacts();
   const { data: categories = [], isLoading: isCategoriesLoading } = useCategories();
-  const { data: existingTx } = useTransaction(params.id);
+  const { data: existingTx } = useTransaction(params.id || params.duplicateId);
   const { data: availableTags = [] } = useTransactionTags();
 
   const [activePicker, setActivePicker] = useState<'account' | 'toAccount' | 'category' | null>(null);
 
   const createMutation = useCreateTransaction();
+  const createLending = useCreateLending();
   const updateMutation = useUpdateTransaction();
   const deleteMutation = useDeleteTransaction();
   const uploadReceiptMutation = useUploadReceipt();
@@ -130,7 +141,7 @@ export default function AddTransactionModal() {
     uploadReceiptMutation.isPending;
 
   useEffect(() => {
-    if (existingTx && isEdit) {
+    if (existingTx && (isEdit || isDuplicate)) {
       const tx: Transaction = existingTx;
       const txType: TransactionKind = (tx.type === 'credit' || tx.type === 'income') ? 'income' : tx.type === 'transfer' ? 'transfer' : 'expense';
       setType(txType);
@@ -140,17 +151,17 @@ export default function AddTransactionModal() {
       setSelectedCategoryId(tx.category?.id || tx.category_id || '');
       setPayee(tx.payee || '');
       setDescription(tx.description || '');
-      setReference(tx.reference || '');
+      setReference(isEdit ? (tx.reference || '') : '');
       setNotes(tx.notes || '');
       setTags(Array.isArray(tx.tags) ? tx.tags.join(', ') : (tx.tags || ''));
-      if (tx.transaction_date) {
+      if (isEdit && tx.transaction_date) {
         setTransactionDate(tx.transaction_date.split('T')[0]);
       }
-      if (tx.receipt_url) {
+      if (isEdit && tx.receipt_url) {
         setExistingReceiptUrl(tx.receipt_url);
       }
     }
-  }, [existingTx, isEdit]);
+  }, [existingTx, isEdit, isDuplicate]);
 
   useEffect(() => {
     if (accounts.length === 1 && !selectedAccountId) {
@@ -324,6 +335,19 @@ export default function AddTransactionModal() {
           payload: requestPayload,
           idempotencyKey: idempotencyKeyRef.current,
         });
+        if (splitEnabled && type === 'expense' && splitBorrowerName.trim()) {
+          const share = parseValidatedAmount(splitAmount);
+          if (share > 0 && parsedAmount !== null && share < parsedAmount) {
+            await createLending.mutateAsync({
+              contact_id: splitContactId || null,
+              borrower_name: splitBorrowerName.trim(),
+              principal_amount: share,
+              account_id: null,
+              lent_on: transactionDate,
+              purpose: description.trim() || 'Shared expense',
+            });
+          }
+        }
       }
 
       if (!isOnline) {
@@ -705,6 +729,88 @@ export default function AddTransactionModal() {
                       </TouchableOpacity>
                     );
                   })}
+                </View>
+              )}
+
+              {type === 'expense' && !isEdit && (
+                <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.borderSubtle }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <View style={{ flex: 1, paddingRight: 10 }}>
+                      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textPrimary }}>
+                        {t('form.tx.splitToggle')}
+                      </Text>
+                      <Text style={{ fontSize: 11, color: colors.textMuted, marginTop: 2 }}>
+                        {t('form.tx.splitDesc')}
+                      </Text>
+                    </View>
+                    <Switch
+                      value={splitEnabled}
+                      onValueChange={(next) => {
+                        setSplitEnabled(next);
+                        if (next && !splitAmountTouched && parsedAmount && parsedAmount > 0) {
+                          setSplitAmount((parsedAmount / 2).toFixed(2));
+                        }
+                      }}
+                      trackColor={{ false: colors.surfaceElevated, true: colors.primary }}
+                      thumbColor={colors.white}
+                    />
+                  </View>
+
+                  {splitEnabled && (
+                    <View style={{ marginTop: 10 }}>
+                      {contacts.length > 0 && (
+                        <View style={styles.tagsContainer}>
+                          {contacts.slice(0, 6).map((c) => {
+                            const selected = splitContactId === c.id;
+                            return (
+                              <TouchableOpacity
+                                key={c.id}
+                                onPress={() => {
+                                  if (selected) {
+                                    setSplitContactId('');
+                                  } else {
+                                    setSplitContactId(c.id);
+                                    setSplitBorrowerName(c.name);
+                                  }
+                                }}
+                                style={[
+                                  styles.tagPill,
+                                  {
+                                    borderColor: selected ? colors.primary : colors.borderSubtle,
+                                    backgroundColor: selected ? `${colors.primary}20` : colors.surface,
+                                  },
+                                ]}
+                              >
+                                <Text style={[styles.tagPillText, { color: selected ? colors.primary : colors.textMuted }]}>
+                                  {c.name}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
+                      )}
+                      <Input
+                        label={t('form.tx.splitPerson')}
+                        placeholder="e.g. Rahim"
+                        value={splitBorrowerName}
+                        onChangeText={(v) => {
+                          setSplitBorrowerName(v);
+                          const match = contacts.find((c) => c.id === splitContactId);
+                          if (match && match.name !== v) setSplitContactId('');
+                        }}
+                      />
+                      <Input
+                        label={t('form.tx.splitAmount')}
+                        placeholder="0.00"
+                        keyboardType="decimal-pad"
+                        value={splitAmount}
+                        onChangeText={(v) => {
+                          setSplitAmountTouched(true);
+                          setSplitAmount(v);
+                        }}
+                      />
+                    </View>
+                  )}
                 </View>
               )}
 

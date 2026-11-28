@@ -883,6 +883,14 @@ export class ZoraFundApiClient {
     );
   }
 
+  withdrawGoal(goalId: string, payload: { amount: number; account_id?: string }) {
+    return this.request<Schemas['GoalSingleResponse']>(
+      `/api/v1/goals/${goalId}/withdraw`,
+      { method: 'POST', body: JSON.stringify(payload) },
+      true
+    );
+  }
+
   // ============================================================================
   // Debts
   // ============================================================================

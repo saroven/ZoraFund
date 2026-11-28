@@ -43,6 +43,7 @@ export default function BudgetDetailModal() {
   const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { currency, format } = useCurrency();
   const params = useLocalSearchParams<{
     id?: string;
@@ -197,7 +198,7 @@ export default function BudgetDetailModal() {
       <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-            {useTranslation().t('detail.budget')}
+            {t('detail.budget')}
           </Text>
         </View>
         <View style={styles.headerActions}>
@@ -213,7 +214,7 @@ export default function BudgetDetailModal() {
           >
             <Edit2 size={13} color={colors.textPrimary} />
             <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>
-              {hasBudget ? useTranslation().t('common.edit') : 'Set Limit'}
+              {hasBudget ? t('common.edit') : 'Set Limit'}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -263,7 +264,7 @@ export default function BudgetDetailModal() {
                     { color: isOver ? colors.expense : colors.income },
                   ]}
                 >
-                  {isOver ? useTranslation().t('detail.overBudget') : useTranslation().t('detail.onTrack')}
+                  {isOver ? t('detail.overBudget') : t('detail.onTrack')}
                 </Text>
               </View>
             )}
@@ -271,7 +272,7 @@ export default function BudgetDetailModal() {
 
           <View style={styles.amountDisplay}>
             <Text style={[styles.amountLabel, { color: colors.textMuted }]}>
-              {hasBudget ? useTranslation().t('detail.spentThisMonth') : useTranslation().t('detail.totalSpent')}
+              {hasBudget ? t('detail.spentThisMonth') : t('detail.totalSpent')}
             </Text>
             <MoneyText
               value={spent}

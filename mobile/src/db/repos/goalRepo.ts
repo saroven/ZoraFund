@@ -76,6 +76,13 @@ export async function depositGoal(id: string, amount: number): Promise<void> {
   await updateGoal(id, { current_amount: next });
 }
 
+export async function withdrawGoal(id: string, amount: number): Promise<void> {
+  const row = await getDb().select().from(goals).where(eq(goals.id, id)).get();
+  if (!row) return;
+  const next = Math.max(0, row.current_amount - amount);
+  await updateGoal(id, { current_amount: next });
+}
+
 export async function deleteGoal(id: string): Promise<void> {
   await enqueueMutation({
     entity: 'goal',

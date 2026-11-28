@@ -8,6 +8,9 @@ import {
   Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { useAccounts } from '../../src/api/hooks/useAccounts';
+import { useTranslation } from '../../src/store/languageStore';
 import {
   X,
   Calendar,
@@ -45,9 +48,13 @@ export default function SettlementHistoryModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { currency } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const recurringId = id || null;
+  const [settleAccountId, setSettleAccountId] = useState<string>('');
+  const { data: accountsData } = useAccounts();
+  const accounts = Array.isArray(accountsData?.accounts) ? accountsData.accounts : [];
 
   const { data, isLoading, isError, error, refetch } = useRecurringHistory(recurringId);
   const settleMutation = useSettleRecurring();
@@ -72,7 +79,7 @@ export default function SettlementHistoryModal() {
       confirmText: 'Settle Now',
       isDestructive: false,
       onConfirm: () => {
-        const accountId = schedule?.account_id || schedule?.account?.id || undefined;
+        const accountId = settleAccountId || schedule?.account_id || schedule?.account?.id || undefined;
         const toAccountId =
           schedule?.to_account_id || schedule?.to_account?.id || undefined;
         return settleMutation.mutate(
@@ -391,6 +398,37 @@ export default function SettlementHistoryModal() {
             {/* ── Primary Action Section ──────────────────────────────── */}
             {schedule && (
               <View style={styles.actionsCard}>
+                {schedule.status === 'active' && accounts.length > 0 && (
+                  <View style={{ marginBottom: 10 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>
+                      {t('detail.payFromAccount')}
+                    </Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                      {accounts.map((acc) => {
+                        const effectiveId = settleAccountId || schedule.account_id || schedule.account?.id || accounts[0]?.id;
+                        const selected = effectiveId === acc.id;
+                        return (
+                          <TouchableOpacity
+                            key={acc.id}
+                            onPress={() => setSettleAccountId(acc.id ?? '')}
+                            style={{
+                              paddingHorizontal: 10,
+                              paddingVertical: 6,
+                              borderRadius: 6,
+                              borderWidth: 1,
+                              borderColor: selected ? colors.primary : colors.borderSubtle,
+                              backgroundColor: selected ? `${colors.primary}15` : colors.surface,
+                            }}
+                          >
+                            <Text style={{ fontSize: 12, fontWeight: selected ? '700' : '500', color: selected ? colors.primary : colors.textSecondary }}>
+                              {acc.name}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </View>
+                )}
                 {schedule.status === 'active' && (
                   <Button
                     title={

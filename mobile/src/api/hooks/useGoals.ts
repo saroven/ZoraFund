@@ -5,6 +5,7 @@ import {
   createGoal as repoCreate,
   deleteGoal as repoDelete,
   depositGoal as repoDeposit,
+  withdrawGoal as repoWithdraw,
   listGoals,
   updateGoal as repoUpdate,
 } from '../../db/repos/goalRepo';
@@ -108,6 +109,22 @@ export function useDepositGoal() {
   return useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: { amount: number; account_id: string } }) => {
       await repoDeposit(id, payload.amount);
+      void runSync();
+      return { id };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: GOALS_KEY });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
+      qc.invalidateQueries({ queryKey: ['accounts'] });
+    },
+  });
+}
+
+export function useWithdrawGoal() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, payload }: { id: string; payload: { amount: number; account_id?: string } }) => {
+      await repoWithdraw(id, payload.amount);
       void runSync();
       return { id };
     },
