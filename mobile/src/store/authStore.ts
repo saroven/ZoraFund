@@ -59,7 +59,12 @@ const storage = {
     try {
       return await SecureStore.getItemAsync(key);
     } catch {
-      return null;
+      await new Promise((r) => setTimeout(r, 150));
+      try {
+        return await SecureStore.getItemAsync(key);
+      } catch {
+        return null;
+      }
     }
   },
 

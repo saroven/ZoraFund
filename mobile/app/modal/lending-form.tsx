@@ -289,7 +289,11 @@ export default function LendingFormModal() {
             Turn this on only if you are sure you will get this money back.
           </Text>
         </View>
-        <Switch value={includeInNetWorth} onValueChange={setIncludeInNetWorth} />
+        <Switch
+          value={includeInNetWorth}
+          onValueChange={setIncludeInNetWorth}
+          accessibilityLabel="Count in my total balance"
+        />
       </View>
 
       <Input
@@ -313,7 +317,7 @@ export default function LendingFormModal() {
 const styles = StyleSheet.create({
   label: { fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 4 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1 },
+  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 1 },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',

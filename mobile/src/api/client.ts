@@ -492,8 +492,14 @@ export class ZoraFundApiClient {
     }
 
     if (response.status === 401) {
+      const isPublicAuthEndpoint =
+        endpoint.startsWith('/api/v1/auth/login') ||
+        endpoint.startsWith('/api/v1/auth/register') ||
+        endpoint.startsWith('/api/v1/auth/forgot-password') ||
+        endpoint.startsWith('/api/v1/auth/reset-password');
+
       const now = Date.now();
-      if (now - lastUnauthorizedAt > UNAUTHORIZED_DEDUPE_MS) {
+      if (!isPublicAuthEndpoint && now - lastUnauthorizedAt > UNAUTHORIZED_DEDUPE_MS) {
         lastUnauthorizedAt = now;
         fetch(`${this.baseUrl}/api/v1/auth/logout`, {
           method: 'POST',

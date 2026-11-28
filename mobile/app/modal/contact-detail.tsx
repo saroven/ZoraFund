@@ -2,12 +2,16 @@ import { useMemo } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, Edit2, Trash2 } from 'lucide-react-native';
+import { X, Edit2, Trash2, Users, Phone, Mail, FileText, Tag, ArrowUpRight, ArrowDownLeft } from 'lucide-react-native';
+import { formatDate } from '../../src/utils/dates';
 import { useContact, useDeleteContact } from '../../src/api/hooks/useContacts';
 import { useLendings } from '../../src/api/hooks/useLendings';
 import { useDebts } from '../../src/api/hooks/useDebts';
+import { Card } from '../../src/components/ui/Card';
 import { MoneyText } from '../../src/components/ui/MoneyText';
 import { Button } from '../../src/components/ui/Button';
+import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
+import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useTheme } from '../../src/theme/useTheme';
 import { useCurrency } from '../../src/hooks/useCurrency';
 import { typography } from '../../src/theme/typography';
@@ -37,15 +41,13 @@ export default function ContactDetailModal() {
     () => personDebts.filter((d) => d.status === 'active').reduce((s, d) => s + Number(d.current_balance ?? 0), 0),
     [personDebts]
   );
+  const netBalance = theyOweYou - youOweThem;
 
   if (!contact) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top + 20 }]}>
-        <TouchableOpacity onPress={() => router.back()} style={{ padding: 16 }}>
-          <X size={20} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={{ color: colors.textMuted, padding: 20 }}>Loading person...</Text>
-      </View>
+      <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
+        <Skeleton.Detail rows={3} />
+      </ModalSheet>
     );
   }
 
@@ -68,87 +70,264 @@ export default function ContactDetailModal() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 12, borderBottomColor: colors.borderSubtle }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
-          <X size={20} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
-          {contact.name}
-        </Text>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <TouchableOpacity onPress={() => router.push({ pathname: '/modal/contact-form', params: { id: contact.id } })} style={styles.iconBtn}>
-            <Edit2 size={18} color={colors.textPrimary} />
+    <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Header matching debt-detail.tsx */}
+      <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+            Person Details
+          </Text>
+        </View>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            onPress={() => router.push({ pathname: '/modal/contact-form', params: { id: contact.id } })}
+            style={[styles.editBtn, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Edit person"
+          >
+            <Edit2 size={13} color={colors.textPrimary} />
+            <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>Edit</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={handleDelete} style={styles.iconBtn}>
-            <Trash2 size={18} color={colors.expense} />
+          <TouchableOpacity
+            onPress={() => router.back()}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={styles.closeBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Close modal"
+          >
+            <X size={20} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
-        <View style={styles.summaryRow}>
-          <View>
-            <Text style={[styles.caption, { color: colors.textMuted }]}>They owe you</Text>
-            <MoneyText value={theyOweYou} currency={currency} variant="lg" tone="income" />
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom + 24, 36) }]}>
+        {/* Unboxed Hero Section matching transaction-detail & settlement-history */}
+        <View style={styles.heroSection}>
+          <View
+            style={[
+              styles.typeIconBox,
+              {
+                backgroundColor: netBalance > 0 ? `${colors.income}15` : netBalance < 0 ? `${colors.expense}15` : colors.surfaceElevated,
+                borderColor: netBalance > 0 ? `${colors.income}30` : netBalance < 0 ? `${colors.expense}30` : colors.borderSubtle,
+              },
+            ]}
+          >
+            <Users size={24} color={netBalance > 0 ? colors.income : netBalance < 0 ? colors.expense : colors.textMuted} />
           </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={[styles.caption, { color: colors.textMuted }]}>You owe them</Text>
-            <MoneyText value={youOweThem} currency={currency} variant="lg" tone="expense" />
+
+          <MoneyText
+            value={Math.abs(netBalance)}
+            currency={currency}
+            variant="hero"
+            tone={netBalance > 0 ? 'income' : netBalance < 0 ? 'expense' : 'neutral'}
+            showSign={false}
+          />
+
+          <Text style={[styles.descriptionText, { color: colors.textPrimary }]} numberOfLines={2}>
+            {contact.name}
+          </Text>
+
+          <View style={styles.badgeRow}>
+            <View
+              style={[
+                styles.statusBadge,
+                netBalance > 0
+                  ? { borderColor: `${colors.income}40`, backgroundColor: `${colors.income}15` }
+                  : netBalance < 0
+                    ? { borderColor: `${colors.expense}40`, backgroundColor: `${colors.expense}15` }
+                    : { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceElevated },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.statusBadgeText,
+                  { color: netBalance > 0 ? colors.income : netBalance < 0 ? colors.expense : colors.textMuted },
+                ]}
+              >
+                {netBalance > 0 ? 'Owes You' : netBalance < 0 ? 'You Owe' : 'No Dues'}
+              </Text>
+            </View>
+            {contact.relationship ? (
+              <View style={[styles.categoryBadge, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
+                <Text style={[styles.categoryBadgeText, { color: colors.textPrimary }]}>{contact.relationship}</Text>
+              </View>
+            ) : null}
           </View>
         </View>
+
+        {/* Summary Metrics Card */}
+        <Card style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+          <View style={styles.metricsGrid}>
+            <View style={styles.metricCol}>
+              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>They Owe You</Text>
+              <MoneyText value={theyOweYou} currency={currency} variant="md" tone="income" />
+            </View>
+            <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
+            <View style={styles.metricCol}>
+              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>You Owe Them</Text>
+              <MoneyText value={youOweThem} currency={currency} variant="md" tone="expense" />
+            </View>
+          </View>
+        </Card>
+
+        {/* Details Ledger Card */}
+        {(contact.relationship || contact.phone || contact.email || contact.notes) && (
+          <Card style={[styles.detailsCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+            {contact.relationship ? (
+              <View style={styles.detailRow}>
+                <View style={styles.detailLabelRow}>
+                  <Tag size={15} color={colors.textMuted} />
+                  <Text style={[styles.detailLabel, { color: colors.textMuted }]}>Relationship</Text>
+                </View>
+                <Text style={[styles.detailValue, { color: colors.textPrimary }]}>{contact.relationship}</Text>
+              </View>
+            ) : null}
+
+            {contact.phone ? (
+              <>
+                {contact.relationship ? <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} /> : null}
+                <View style={styles.detailRow}>
+                  <View style={styles.detailLabelRow}>
+                    <Phone size={15} color={colors.textMuted} />
+                    <Text style={[styles.detailLabel, { color: colors.textMuted }]}>Phone</Text>
+                  </View>
+                  <Text style={[styles.detailValue, { color: colors.textPrimary }]}>{contact.phone}</Text>
+                </View>
+              </>
+            ) : null}
+
+            {contact.email ? (
+              <>
+                {(contact.relationship || contact.phone) ? (
+                  <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
+                ) : null}
+                <View style={styles.detailRow}>
+                  <View style={styles.detailLabelRow}>
+                    <Mail size={15} color={colors.textMuted} />
+                    <Text style={[styles.detailLabel, { color: colors.textMuted }]}>Email</Text>
+                  </View>
+                  <Text style={[styles.detailValue, { color: colors.textPrimary }]}>{contact.email}</Text>
+                </View>
+              </>
+            ) : null}
+
+            {contact.notes ? (
+              <>
+                {(contact.relationship || contact.phone || contact.email) ? (
+                  <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
+                ) : null}
+                <View style={styles.detailRow}>
+                  <View style={styles.detailLabelRow}>
+                    <FileText size={15} color={colors.textMuted} />
+                    <Text style={[styles.detailLabel, { color: colors.textMuted }]}>Notes</Text>
+                  </View>
+                  <Text style={[styles.detailValue, { color: colors.textSecondary, flex: 1, textAlign: 'right', marginLeft: 16 }]}>
+                    {contact.notes}
+                  </Text>
+                </View>
+              </>
+            ) : null}
+          </Card>
+        )}
 
         <Button
           title={`Lend Money to ${contact.name}`}
           onPress={() => router.push({ pathname: '/modal/lending-form', params: { contact_id: contact.id } })}
-          style={{ marginVertical: 14 }}
+          style={{ marginBottom: 12 }}
         />
 
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Money You Lent Them</Text>
-        {personLendings.length === 0 ? (
-          <Text style={{ color: colors.textMuted, fontSize: 13, marginBottom: 16 }}>No money lent yet.</Text>
-        ) : (
-          personLendings.map((l) => (
-            <TouchableOpacity
-              key={l.id}
-              style={[styles.row, { borderBottomColor: colors.borderSubtle }]}
-              onPress={() => router.push({ pathname: '/modal/lending-detail', params: { id: l.id } })}
-            >
-              <View>
-                <Text style={{ color: colors.textPrimary, fontWeight: '600', fontSize: 13 }}>
-                  {l.purpose || 'Personal loan'}
-                </Text>
-                <Text style={{ color: colors.textMuted, fontSize: 11 }}>
-                  Given {l.lent_on?.split('T')[0]} · {l.status === 'settled' ? 'Paid Back' : l.status === 'written_off' ? 'Lost' : 'Active'}
-                </Text>
-              </View>
-              <MoneyText value={Number(l.outstanding_balance ?? 0)} currency={currency} variant="sm" tone="neutral" />
-            </TouchableOpacity>
-          ))
-        )}
+        {/* Loans Given Card */}
+        <Card style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+          <View style={styles.cardHeader}>
+            <ArrowUpRight size={15} color={colors.income} />
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>Money You Lent Them</Text>
+          </View>
+          {personLendings.length === 0 ? (
+            <Text style={{ color: colors.textMuted, fontSize: 13 }}>No money lent yet.</Text>
+          ) : (
+            personLendings.map((l, idx) => {
+              const isLast = idx === personLendings.length - 1;
+              return (
+                <TouchableOpacity
+                  key={l.id}
+                  style={[
+                    styles.row,
+                    !isLast && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderSubtle },
+                  ]}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/modal/lending-detail', params: { id: l.id } })}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: colors.textPrimary, fontWeight: '600', fontSize: 13 }}>
+                      {l.purpose || 'Personal loan'}
+                    </Text>
+                    <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>
+                      Given {l.lent_on?.split('T')[0]} · {l.status === 'settled' ? 'Paid Back' : l.status === 'written_off' ? 'Lost' : 'Active'}
+                    </Text>
+                  </View>
+                  <MoneyText value={Number(l.outstanding_balance ?? 0)} currency={currency} variant="sm" tone="neutral" />
+                </TouchableOpacity>
+              );
+            })
+          )}
+        </Card>
 
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginTop: 18 }]}>Money You Borrowed From Them</Text>
-        {personDebts.length === 0 ? (
-          <Text style={{ color: colors.textMuted, fontSize: 13 }}>No money borrowed from them.</Text>
-        ) : (
-          personDebts.map((d) => (
-            <TouchableOpacity
-              key={d.id}
-              style={[styles.row, { borderBottomColor: colors.borderSubtle }]}
-              onPress={() => router.push({ pathname: '/modal/debt-detail', params: { id: d.id } })}
-            >
-              <View>
-                <Text style={{ color: colors.textPrimary, fontWeight: '600', fontSize: 13 }}>{d.name}</Text>
-                <Text style={{ color: colors.textMuted, fontSize: 11 }}>
-                  {d.status === 'paid_off' ? 'Paid Back' : 'Active'}
-                </Text>
-              </View>
-              <MoneyText value={Number(d.current_balance ?? 0)} currency={currency} variant="sm" tone="expense" />
-            </TouchableOpacity>
-          ))
-        )}
+        {/* Loans Taken Card */}
+        <Card style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+          <View style={styles.cardHeader}>
+            <ArrowDownLeft size={15} color={colors.expense} />
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>Money You Borrowed From Them</Text>
+          </View>
+          {personDebts.length === 0 ? (
+            <Text style={{ color: colors.textMuted, fontSize: 13 }}>No money borrowed from them.</Text>
+          ) : (
+            personDebts.map((d, idx) => {
+              const isLast = idx === personDebts.length - 1;
+              return (
+                <TouchableOpacity
+                  key={d.id}
+                  style={[
+                    styles.row,
+                    !isLast && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderSubtle },
+                  ]}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/modal/debt-detail', params: { id: d.id } })}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: colors.textPrimary, fontWeight: '600', fontSize: 13 }}>{d.name}</Text>
+                    <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>
+                      {d.status === 'paid_off' ? 'Paid Back' : 'Active'}
+                    </Text>
+                  </View>
+                  <MoneyText value={Number(d.current_balance ?? 0)} currency={currency} variant="sm" tone="expense" />
+                </TouchableOpacity>
+              );
+            })
+          )}
+        </Card>
+
+        <TouchableOpacity
+          style={[
+            styles.deleteBtn,
+            { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
+            deleteContact.isPending && { opacity: 0.5 },
+          ]}
+          onPress={handleDelete}
+          disabled={deleteContact.isPending}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel="Remove person"
+        >
+          <Trash2 size={15} color={colors.danger} />
+          <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
+            {deleteContact.isPending ? 'Removing...' : 'Remove Person'}
+          </Text>
+        </TouchableOpacity>
       </ScrollView>
-    </View>
+    </ModalSheet>
   );
 }
 
@@ -158,20 +337,104 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 18,
+    paddingTop: 8,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
   },
-  iconBtn: { padding: 6 },
-  title: { ...typography.heading.md, flex: 1, textAlign: 'center', marginHorizontal: 8 },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
-  caption: { fontSize: 12 },
-  sectionTitle: { ...typography.heading.sm, marginBottom: 8 },
-  row: {
+  headerTitle: { ...typography.heading.md, fontWeight: '700' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  editBtnText: { ...typography.body.sm, fontSize: 12, fontWeight: '600' },
+  closeBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  content: { padding: 16 },
+  heroSection: {
+    alignItems: 'center',
+    paddingVertical: 20,
+    gap: 8,
+  },
+  typeIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  descriptionText: {
+    ...typography.heading.sm,
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+    maxWidth: '85%',
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 2,
+  },
+  statusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, borderWidth: 1 },
+  statusBadgeText: { ...typography.body.xs, fontWeight: '600' },
+  categoryBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, borderWidth: 1 },
+  categoryBadgeText: { ...typography.body.xs, fontWeight: '600' },
+  metricsGrid: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  metricCol: { flex: 1, alignItems: 'center', gap: 2 },
+  metricLabel: { fontSize: 11 },
+  metricDivider: { width: StyleSheet.hairlineWidth, height: 30 },
+  detailsCard: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    marginBottom: 12,
+  },
+  detailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  detailLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  detailLabel: { ...typography.body.sm, fontSize: 13 },
+  detailValue: { ...typography.body.sm, fontSize: 13, fontWeight: '600' },
+  divider: { height: 1 },
+  sectionCard: { padding: 14, marginBottom: 12 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
+  cardTitle: { fontSize: 14, fontWeight: '700' },
+  row: {
+    minHeight: 48,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 11,
+  },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 48,
+    paddingVertical: 13,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginTop: 12,
+  },
+  deleteBtnText: { ...typography.body.sm, fontSize: 13, fontWeight: '600' },
 });

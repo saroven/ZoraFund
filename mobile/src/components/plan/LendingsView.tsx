@@ -10,6 +10,7 @@ import {
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Handshake } from 'lucide-react-native';
 import { useLendings } from '../../api/hooks/useLendings';
+import { Card } from '../ui/Card';
 import { MoneyText } from '../ui/MoneyText';
 import { Progress } from '../ui/Progress';
 import { ErrorState, EmptyState } from '../ui/QueryState';
@@ -50,7 +51,8 @@ export function LendingsView() {
       .filter((l) => l.status !== 'written_off')
       .reduce((s, l) => s + Number(l.principal_amount ?? 0), 0);
     const gotBack = Math.max(0, totalLent - stillOwed);
-    return { stillOwed, gotBack, activeCount: active.length };
+    const overdueCount = active.filter(isLendingOverdue).length;
+    return { stillOwed, gotBack, activeCount: active.length, overdueCount };
   }, [lendings]);
 
   const filtered = useMemo(() => {
@@ -72,14 +74,16 @@ export function LendingsView() {
 
   if (isLoading && lendings.length === 0) {
     return (
-      <View style={styles.skeletonWrap}>
-        <Skeleton height={72} borderRadius={8} />
-        <Skeleton height={72} borderRadius={8} />
+      <View style={styles.content}>
+        <Skeleton.Card height={100} style={{ marginBottom: 12 }} />
+        <Skeleton.Row />
+        <Skeleton.Row />
+        <Skeleton.Row />
       </View>
     );
   }
 
-  if (isError) {
+  if (isError && lendings.length === 0) {
     return (
       <ErrorState
         message={getErrorMessage(error, 'Could not load loans given.')}
@@ -92,23 +96,72 @@ export function LendingsView() {
     <FlatList
       data={filtered}
       keyExtractor={(item) => item.id}
-      contentContainerStyle={{ paddingBottom: TAB_SCROLL_PADDING_BOTTOM, paddingHorizontal: 16 }}
+      contentContainerStyle={styles.content}
       refreshControl={
-        <RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} tintColor={colors.primary} />
+        <RefreshControl
+          refreshing={isRefetching}
+          onRefresh={() => refetch()}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+        />
       }
       ListHeaderComponent={
-        <View style={styles.headerBlock}>
-          {/* Hero Totals directly on background (no heavy card boxes) */}
-          <View style={styles.heroRow}>
-            <View style={styles.heroCol}>
-              <Text style={[styles.heroLabel, { color: colors.textMuted }]}>Still owed to you</Text>
-              <MoneyText value={summary.stillOwed} currency={currency} variant="xl" tone="neutral" />
-            </View>
-            <View style={styles.heroCol}>
-              <Text style={[styles.heroLabel, { color: colors.textMuted }]}>Got back so far</Text>
-              <MoneyText value={summary.gotBack} currency={currency} variant="lg" tone="income" />
-            </View>
-          </View>
+        <>
+          {lendings.length > 0 && (
+            <Card
+              style={[
+                styles.summaryCard,
+                {
+                  borderColor: colors.border,
+                  elevation: 1,
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 1 },
+                  shadowOpacity: 0.06,
+                  shadowRadius: 2,
+                },
+              ]}
+            >
+              <View style={styles.summaryTopRow}>
+                <View style={styles.summaryTitleGroup}>
+                  <Handshake size={15} color={colors.primary} />
+                  <Text style={[styles.summaryTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                    Still Owed to You
+                  </Text>
+                </View>
+                <MoneyText
+                  value={summary.stillOwed}
+                  currency={currency}
+                  variant="md"
+                  tone="neutral"
+                  style={{ flexShrink: 0 }}
+                />
+              </View>
+
+              <View style={styles.summaryMetricsGrid}>
+                <View style={styles.metricCol}>
+                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Got Back</Text>
+                  <MoneyText value={summary.gotBack} currency={currency} variant="sm" tone="income" />
+                </View>
+                <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
+                <View style={styles.metricCol}>
+                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Active</Text>
+                  <Text style={[styles.metricValue, { color: colors.textPrimary }]}>{summary.activeCount}</Text>
+                </View>
+                <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
+                <View style={styles.metricCol}>
+                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Overdue</Text>
+                  <Text
+                    style={[
+                      styles.metricValue,
+                      { color: summary.overdueCount > 0 ? colors.expense : colors.textPrimary },
+                    ]}
+                  >
+                    {summary.overdueCount}
+                  </Text>
+                </View>
+              </View>
+            </Card>
+          )}
 
           <View style={styles.filterRow}>
             {(
@@ -125,6 +178,10 @@ export function LendingsView() {
                 <TouchableOpacity
                   key={tab.key}
                   onPress={() => setFilter(tab.key)}
+                  hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`Filter by ${tab.label}`}
                   style={[
                     styles.filterChip,
                     {
@@ -145,46 +202,65 @@ export function LendingsView() {
               );
             })}
           </View>
-        </View>
+        </>
       }
       ListEmptyComponent={
         <EmptyState
           icon={<Handshake size={28} color={colors.textMuted} />}
           title="No loans given yet"
-          message="Tap Lend Money above when you lend cash to someone."
+          message="Tap Add Lend Money above when you lend cash to someone."
         />
       }
-      ItemSeparatorComponent={() => (
-        <View style={[styles.separator, { backgroundColor: colors.borderSubtle }]} />
-      )}
-      renderItem={({ item }) => {
+      renderItem={({ item, index }) => {
         const principal = Number(item.principal_amount ?? 0);
         const owed = Number(item.outstanding_balance ?? 0);
         const recovered = Math.max(0, principal - owed);
         const st = statusLabel(item);
+        const isFirst = index === 0;
+        const isLast = index === filtered.length - 1;
         return (
-          <TouchableOpacity
-            style={styles.row}
-            activeOpacity={0.75}
-            onPress={() => router.push({ pathname: '/modal/lending-detail', params: { id: item.id } })}
+          <View
+            style={[
+              styles.rowCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderSubtle,
+                borderTopLeftRadius: isFirst ? 10 : 0,
+                borderTopRightRadius: isFirst ? 10 : 0,
+                borderBottomLeftRadius: isLast ? 10 : 0,
+                borderBottomRightRadius: isLast ? 10 : 0,
+                borderTopWidth: isFirst ? 1 : 0,
+                borderBottomWidth: 1,
+                borderLeftWidth: 1,
+                borderRightWidth: 1,
+              },
+            ]}
           >
-            <View style={styles.rowTop}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {item.borrower_name}
-                </Text>
-                <Text style={[styles.sub, { color: colors.textMuted }]} numberOfLines={1}>
-                  {item.purpose || 'Personal loan'}
-                  {item.due_date ? ` · Due ${item.due_date.split('T')[0]}` : ''}
-                </Text>
+            <TouchableOpacity
+              style={styles.row}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.borrower_name}, ${owed} still owed, ${st.text}`}
+              onPress={() => router.push({ pathname: '/modal/lending-detail', params: { id: item.id } })}
+            >
+              <View style={styles.rowTop}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {item.borrower_name}
+                  </Text>
+                  <Text style={[styles.sub, { color: colors.textMuted }]} numberOfLines={1}>
+                    {item.purpose || 'Personal loan'}
+                    {item.due_date ? ` · Due ${item.due_date.split('T')[0]}` : ''}
+                  </Text>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <MoneyText value={owed} currency={currency} variant="sm" tone="neutral" />
+                  <Text style={[styles.statusText, { color: st.color }]}>{st.text}</Text>
+                </View>
               </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <MoneyText value={owed} currency={currency} variant="sm" tone="neutral" />
-                <Text style={[styles.statusText, { color: st.color }]}>{st.text}</Text>
-              </View>
-            </View>
-            <Progress value={recovered} max={Math.max(principal, 1)} tone="income" height={4} style={{ marginTop: 8 }} />
-          </TouchableOpacity>
+              <Progress value={recovered} max={Math.max(principal, 1)} tone="income" height={4} style={{ marginTop: 8 }} />
+            </TouchableOpacity>
+          </View>
         );
       }}
     />
@@ -192,18 +268,61 @@ export function LendingsView() {
 }
 
 const styles = StyleSheet.create({
-  skeletonWrap: { padding: 16, gap: 12 },
-  headerBlock: { paddingTop: 12, paddingBottom: 8 },
-  heroRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 14 },
-  heroCol: { gap: 2 },
-  heroLabel: { ...typography.body.sm, fontSize: 12 },
-  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
-  filterChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6, borderWidth: 1 },
+  content: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
+  },
+  summaryCard: {
+    padding: 14,
+    marginBottom: 12,
+  },
+  summaryTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+  },
+  summaryTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  summaryTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  summaryMetricsGrid: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  metricCol: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  metricLabel: {
+    fontSize: 11,
+  },
+  metricValue: {
+    fontSize: 14,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  metricDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: 28,
+  },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 },
+  filterChip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 1 },
   filterChipText: { fontSize: 12, fontWeight: '600' },
+  rowCard: { paddingHorizontal: 14 },
   row: { paddingVertical: 14 },
   rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   name: { ...typography.body.md, fontWeight: '700' },
   sub: { ...typography.body.sm, marginTop: 2 },
   statusText: { fontSize: 11, fontWeight: '600', marginTop: 2 },
-  separator: { height: StyleSheet.hairlineWidth },
 });

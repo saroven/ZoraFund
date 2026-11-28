@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   Switch,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Image } from 'expo-image';
 import {
   User,
@@ -67,8 +67,15 @@ export default function SettingsScreen() {
     hasPin,
     isMasked,
     setBiometricsEnabled,
+    refreshBiometricsSupport,
     togglePrivacyMask,
   } = useSecurityStore();
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshBiometricsSupport();
+    }, [refreshBiometricsSupport])
+  );
 
   const logoutMutation = useLogout();
   const [isSyncing, setIsSyncing] = useState(false);
@@ -224,7 +231,8 @@ export default function SettingsScreen() {
           <TouchableOpacity
             style={[styles.settingRowWithBorder, !isBiometricsSupported && { opacity: 0.55 }]}
             onPress={async () => {
-              if (!isBiometricsSupported) {
+              const supportedNow = await refreshBiometricsSupport();
+              if (!supportedNow) {
                 useToastStore.getState().showToast({
                   type: 'info',
                   title: 'Biometrics unavailable',

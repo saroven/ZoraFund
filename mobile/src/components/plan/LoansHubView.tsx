@@ -22,30 +22,35 @@ export function LoansHubView({ activeSubTab, onChangeSubTab }: Props) {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={[styles.subNavRow, { borderBottomColor: colors.borderSubtle }]}>
-        {tabs.map((tab) => {
-          const active = activeSubTab === tab.key;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              onPress={() => onChangeSubTab(tab.key)}
-              activeOpacity={0.75}
-              style={[
-                styles.subTab,
-                active && { borderBottomWidth: 2, borderBottomColor: colors.primary },
-              ]}
-            >
-              <Text
+      <View style={styles.subNavWrap}>
+        <View style={[styles.subNavTrack, { backgroundColor: colors.surfaceDeep, borderColor: colors.border }]}>
+          {tabs.map((tab) => {
+            const active = activeSubTab === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                onPress={() => onChangeSubTab(tab.key)}
+                activeOpacity={0.75}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={tab.label}
                 style={[
-                  styles.subTabText,
-                  { color: active ? colors.textPrimary : colors.textMuted, fontWeight: active ? '700' : '500' },
+                  styles.subTab,
+                  active && [styles.subTabActive, { backgroundColor: colors.surface, borderColor: colors.border }],
                 ]}
               >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
+                <Text
+                  style={[
+                    styles.subTabText,
+                    { color: active ? colors.textPrimary : colors.textMuted, fontWeight: active ? '700' : '500' },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
 
       <View style={{ flex: 1 }}>
@@ -58,16 +63,29 @@ export function LoansHubView({ activeSubTab, onChangeSubTab }: Props) {
 }
 
 const styles = StyleSheet.create({
-  subNavRow: {
-    flexDirection: 'row',
+  subNavWrap: {
     paddingHorizontal: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 20,
+    paddingTop: 10,
+    paddingBottom: 4,
+  },
+  subNavTrack: {
+    flexDirection: 'row',
+    borderRadius: 8,
+    borderWidth: 1,
+    padding: 3,
+    gap: 4,
   },
   subTab: {
-    paddingVertical: 10,
+    flex: 1,
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 6,
+  },
+  subTabActive: {
+    borderWidth: 1,
   },
   subTabText: {
-    fontSize: 13,
+    fontSize: 12,
   },
 });

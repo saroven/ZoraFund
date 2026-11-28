@@ -17,6 +17,7 @@ interface SecurityState {
   pinLockedUntil: number | null;
   isMasked: boolean;
   initializeSecurity: () => Promise<void>;
+  refreshBiometricsSupport: () => Promise<boolean>;
   setBiometricsEnabled: (enabled: boolean) => Promise<void>;
   setUserPin: (pin: string | null) => Promise<void>;
   togglePrivacyMask: () => void;
@@ -150,6 +151,35 @@ async function clearPinThrottle(): Promise<void> {
   await storage.deleteItem(PIN_LOCK_UNTIL_KEY);
 }
 
+async function checkBiometricAvailability(): Promise<boolean> {
+  if (Platform.OS === 'web') return true;
+  let hasHardware = false;
+  let isEnrolled = false;
+  let enrolledLevel = 0;
+  let weakLevel = 2;
+
+  try {
+    hasHardware = await LocalAuthentication.hasHardwareAsync();
+  } catch {
+    hasHardware = false;
+  }
+  try {
+    isEnrolled = await LocalAuthentication.isEnrolledAsync();
+  } catch {
+    isEnrolled = false;
+  }
+  try {
+    if (typeof LocalAuthentication.getEnrolledLevelAsync === 'function') {
+      enrolledLevel = await LocalAuthentication.getEnrolledLevelAsync();
+    }
+    weakLevel = LocalAuthentication.SecurityLevel?.BIOMETRIC_WEAK ?? 2;
+  } catch {
+    enrolledLevel = 0;
+  }
+
+  return hasHardware && (isEnrolled || enrolledLevel >= weakLevel);
+}
+
 let cachedPinCredential: PinCredential = null;
 
 export const useSecurityStore = create<SecurityState>((set, get) => ({
@@ -162,11 +192,17 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
   pinLockedUntil: null,
   isMasked: false,
 
+  refreshBiometricsSupport: async () => {
+    const supported = await checkBiometricAvailability();
+    if (supported !== get().isBiometricsSupported) {
+      set({ isBiometricsSupported: supported });
+    }
+    return supported;
+  },
+
   initializeSecurity: async () => {
     try {
-      const hasHardware = await LocalAuthentication.hasHardwareAsync();
-      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-      const supported = hasHardware && isEnrolled;
+      const supported = await checkBiometricAvailability();
 
       const enabledStr = await storage.getItem(BIOMETRICS_KEY);
       const maskedStr = await storage.getItem(PRIVACY_MASK_KEY);
@@ -283,11 +319,8 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
       // Re-check hardware/enrollment right before prompting: right after
       // app resume the sensor can be momentarily busy, and calling
       // authenticateAsync then resolves silently without opening UI.
-      const [hasHardware, isEnrolled] = await Promise.all([
-        LocalAuthentication.hasHardwareAsync(),
-        LocalAuthentication.isEnrolledAsync(),
-      ]);
-      if (!hasHardware || !isEnrolled) {
+      const supported = await checkBiometricAvailability();
+      if (!supported) {
         console.warn('Biometric auth skipped: hardware unavailable or nothing enrolled');
         return false;
       }
@@ -298,6 +331,7 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
         fallbackLabel: 'Enter PIN',
         cancelLabel: 'Cancel',
         disableDeviceFallback: false,
+        biometricsSecurityLevel: 'weak',
       });
 
       if (result.success) {

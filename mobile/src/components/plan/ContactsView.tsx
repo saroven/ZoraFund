@@ -9,10 +9,11 @@ import {
   TextInput,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Users, Search } from 'lucide-react-native';
+import { Users, Search, X } from 'lucide-react-native';
 import { useContacts } from '../../api/hooks/useContacts';
 import { useLendings } from '../../api/hooks/useLendings';
 import { useDebts } from '../../api/hooks/useDebts';
+import { Card } from '../ui/Card';
 import { MoneyText } from '../ui/MoneyText';
 import { ErrorState, EmptyState } from '../ui/QueryState';
 import { Skeleton } from '../ui/Skeleton';
@@ -30,6 +31,7 @@ export function ContactsView() {
   const { data: lendings = [], refetch: refetchLendings } = useLendings();
   const { data: debts = [], refetch: refetchDebts } = useDebts();
   const [search, setSearch] = useState('');
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -59,7 +61,7 @@ export function ContactsView() {
   const totals = useMemo(() => {
     const theyOwe = enriched.reduce((s, c) => s + c.they_owe_you, 0);
     const youOwe = enriched.reduce((s, c) => s + c.you_owe_them, 0);
-    return { theyOwe, youOwe };
+    return { theyOwe, youOwe, net: theyOwe - youOwe };
   }, [enriched]);
 
   const filtered = useMemo(() => {
@@ -75,14 +77,16 @@ export function ContactsView() {
 
   if (isLoading && contacts.length === 0) {
     return (
-      <View style={styles.skeletonWrap}>
-        <Skeleton height={64} borderRadius={8} />
-        <Skeleton height={64} borderRadius={8} />
+      <View style={styles.content}>
+        <Skeleton.Card height={100} style={{ marginBottom: 12 }} />
+        <Skeleton.Row />
+        <Skeleton.Row />
+        <Skeleton.Row />
       </View>
     );
   }
 
-  if (isError) {
+  if (isError && contacts.length === 0) {
     return (
       <ErrorState
         message={getErrorMessage(error, 'Could not load people.')}
@@ -95,34 +99,98 @@ export function ContactsView() {
     <FlatList
       data={filtered}
       keyExtractor={(item) => item.id}
-      contentContainerStyle={{ paddingBottom: TAB_SCROLL_PADDING_BOTTOM, paddingHorizontal: 16 }}
+      contentContainerStyle={styles.content}
       refreshControl={
-        <RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} tintColor={colors.primary} />
+        <RefreshControl
+          refreshing={isRefetching}
+          onRefresh={() => refetch()}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
+        />
       }
       ListHeaderComponent={
-        <View style={styles.headerBlock}>
-          <View style={styles.heroRow}>
-            <View>
-              <Text style={[styles.heroLabel, { color: colors.textMuted }]}>They owe you</Text>
-              <MoneyText value={totals.theyOwe} currency={currency} variant="lg" tone="income" />
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={[styles.heroLabel, { color: colors.textMuted }]}>You owe them</Text>
-              <MoneyText value={totals.youOwe} currency={currency} variant="lg" tone="expense" />
-            </View>
-          </View>
+        <>
+          {contacts.length > 0 && (
+            <Card
+              style={[
+                styles.summaryCard,
+                {
+                  borderColor: colors.border,
+                  elevation: 1,
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 1 },
+                  shadowOpacity: 0.06,
+                  shadowRadius: 2,
+                },
+              ]}
+            >
+              <View style={styles.summaryTopRow}>
+                <View style={styles.summaryTitleGroup}>
+                  <Users size={15} color={colors.primary} />
+                  <Text style={[styles.summaryTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                    Overall Balance
+                  </Text>
+                </View>
+                <MoneyText
+                  value={totals.net}
+                  currency={currency}
+                  variant="md"
+                  tone={totals.net >= 0 ? 'income' : 'expense'}
+                  style={{ flexShrink: 0 }}
+                />
+              </View>
 
-          <View style={[styles.searchBox, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}>
-            <Search size={14} color={colors.textMuted} />
+              <View style={styles.summaryMetricsGrid}>
+                <View style={styles.metricCol}>
+                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>They Owe You</Text>
+                  <MoneyText value={totals.theyOwe} currency={currency} variant="sm" tone="income" />
+                </View>
+                <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
+                <View style={styles.metricCol}>
+                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>You Owe Them</Text>
+                  <MoneyText value={totals.youOwe} currency={currency} variant="sm" tone="expense" />
+                </View>
+                <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
+                <View style={styles.metricCol}>
+                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>People</Text>
+                  <Text style={[styles.metricValue, { color: colors.textPrimary }]}>{contacts.length}</Text>
+                </View>
+              </View>
+            </Card>
+          )}
+
+          <View
+            style={[
+              styles.searchBox,
+              {
+                borderColor: isSearchFocused ? colors.primary : colors.borderSubtle,
+                backgroundColor: colors.surface,
+              },
+            ]}
+          >
+            <Search size={15} color={colors.textMuted} />
             <TextInput
               value={search}
               onChangeText={setSearch}
+              onFocus={() => setIsSearchFocused(true)}
+              onBlur={() => setIsSearchFocused(false)}
               placeholder="Search person or phone..."
               placeholderTextColor={colors.textMuted}
+              accessibilityLabel="Search people or phone"
               style={[styles.searchInput, { color: colors.textPrimary }]}
             />
+            {search.length > 0 && (
+              <TouchableOpacity
+                onPress={() => setSearch('')}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+              >
+                <X size={15} color={colors.textMuted} />
+              </TouchableOpacity>
+            )}
           </View>
-        </View>
+        </>
       }
       ListEmptyComponent={
         <EmptyState
@@ -131,42 +199,61 @@ export function ContactsView() {
           message="People you lend to or borrow from appear here automatically."
         />
       }
-      ItemSeparatorComponent={() => (
-        <View style={[styles.separator, { backgroundColor: colors.borderSubtle }]} />
-      )}
-      renderItem={({ item }) => {
+      renderItem={({ item, index }) => {
         const net = item.net_balance;
+        const isFirst = index === 0;
+        const isLast = index === filtered.length - 1;
         return (
-          <TouchableOpacity
-            style={styles.row}
-            activeOpacity={0.75}
-            onPress={() => router.push({ pathname: '/modal/contact-detail', params: { id: item.id } })}
+          <View
+            style={[
+              styles.rowCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.borderSubtle,
+                borderTopLeftRadius: isFirst ? 10 : 0,
+                borderTopRightRadius: isFirst ? 10 : 0,
+                borderBottomLeftRadius: isLast ? 10 : 0,
+                borderBottomRightRadius: isLast ? 10 : 0,
+                borderTopWidth: isFirst ? 1 : 0,
+                borderBottomWidth: 1,
+                borderLeftWidth: 1,
+                borderRightWidth: 1,
+              },
+            ]}
           >
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
-                {item.name}
-              </Text>
-              <Text style={[styles.sub, { color: colors.textMuted }]} numberOfLines={1}>
-                {item.relationship || 'Contact'}
-                {item.phone ? ` · ${item.phone}` : ''}
-              </Text>
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              {net > 0 ? (
-                <>
-                  <MoneyText value={net} currency={currency} variant="sm" tone="income" />
-                  <Text style={[styles.statusText, { color: colors.income }]}>Owes you</Text>
-                </>
-              ) : net < 0 ? (
-                <>
-                  <MoneyText value={Math.abs(net)} currency={currency} variant="sm" tone="expense" />
-                  <Text style={[styles.statusText, { color: colors.expense }]}>You owe</Text>
-                </>
-              ) : (
-                <Text style={[styles.statusText, { color: colors.textMuted }]}>No dues</Text>
-              )}
-            </View>
-          </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.row}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={item.name}
+              onPress={() => router.push({ pathname: '/modal/contact-detail', params: { id: item.id } })}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
+                  {item.name}
+                </Text>
+                <Text style={[styles.sub, { color: colors.textMuted }]} numberOfLines={1}>
+                  {item.relationship || 'Contact'}
+                  {item.phone ? ` · ${item.phone}` : ''}
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                {net > 0 ? (
+                  <>
+                    <MoneyText value={net} currency={currency} variant="sm" tone="income" />
+                    <Text style={[styles.statusText, { color: colors.income }]}>Owes you</Text>
+                  </>
+                ) : net < 0 ? (
+                  <>
+                    <MoneyText value={Math.abs(net)} currency={currency} variant="sm" tone="expense" />
+                    <Text style={[styles.statusText, { color: colors.expense }]}>You owe</Text>
+                  </>
+                ) : (
+                  <Text style={[styles.statusText, { color: colors.textMuted }]}>No dues</Text>
+                )}
+              </View>
+            </TouchableOpacity>
+          </View>
         );
       }}
     />
@@ -174,24 +261,82 @@ export function ContactsView() {
 }
 
 const styles = StyleSheet.create({
-  skeletonWrap: { padding: 16, gap: 12 },
-  headerBlock: { paddingTop: 12, paddingBottom: 8 },
-  heroRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
-  heroLabel: { ...typography.body.sm, fontSize: 12 },
+  content: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
+  },
+  summaryCard: {
+    padding: 14,
+    marginBottom: 12,
+  },
+  summaryTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+  },
+  summaryTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  summaryTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  summaryMetricsGrid: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  metricCol: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  metricLabel: {
+    fontSize: 11,
+  },
+  metricValue: {
+    fontSize: 14,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  metricDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: 28,
+  },
   searchBox: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 10,
+    borderRadius: 10,
+    paddingHorizontal: 12,
     paddingVertical: 8,
-    marginBottom: 4,
+    marginBottom: 12,
   },
-  searchInput: { flex: 1, fontSize: 13, padding: 0 },
-  row: { paddingVertical: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  searchInput: {
+    flex: 1,
+    fontSize: 13,
+    padding: 0,
+  },
+  rowCard: {
+    paddingHorizontal: 14,
+  },
+  row: {
+    minHeight: 56,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+  },
   name: { ...typography.body.md, fontWeight: '700' },
   sub: { ...typography.body.sm, marginTop: 2 },
   statusText: { fontSize: 11, fontWeight: '600', marginTop: 2 },
-  separator: { height: StyleSheet.hairlineWidth },
 });
