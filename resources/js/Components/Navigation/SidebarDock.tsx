@@ -13,7 +13,9 @@ import {
     CreditCard,
     Handshake,
     RefreshCw,
-    X
+    X,
+    PanelLeftClose,
+    PanelLeftOpen
 } from 'lucide-react';
 import ApplicationLogo from '@/Components/ApplicationLogo';
 import { MotionTabPill } from '@/Components/Motion/MotionPrimitives';
@@ -22,9 +24,17 @@ interface Props {
     onOpenQuickAction?: () => void;
     isMobileOpen?: boolean;
     onMobileClose?: () => void;
+    collapsed?: boolean;
+    onToggleCollapse?: () => void;
 }
 
-export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen = false, onMobileClose = () => {} }: Props) {
+export default function SidebarDock({
+    onOpenQuickAction = () => {},
+    isMobileOpen = false,
+    onMobileClose = () => {},
+    collapsed = false,
+    onToggleCollapse,
+}: Props) {
     const { url } = usePage();
 
     const isRouteActive = (routePattern: string, pathPrefix: string) => {
@@ -113,22 +123,36 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
     const isProfileActive = isRouteActive('profile.*', '/profile');
     const isBillingActive = isRouteActive('settings.billing*', '/settings/billing');
 
-    const SidebarContent = () => (
-        <div className="flex flex-col h-full bg-slate-900 text-white font-sans">
+    const SidebarContent = ({ isCompact = false }: { isCompact?: boolean }) => (
+        <div className="flex flex-col h-full bg-white text-slate-900 font-sans">
             {/* Brand Header */}
-            <div className="h-20 px-6 flex items-center justify-between border-b border-slate-800">
-                <ApplicationLogo 
-                    href={route('dashboard')} 
-                    onClick={onMobileClose} 
-                    theme="light" 
-                    size="md" 
-                    showSubtitle={true} 
-                />
+            <div className={`h-16 lg:h-20 flex items-center border-b border-slate-200 ${isCompact ? 'px-3 justify-center' : 'px-5 justify-between'}`}>
+                {!isCompact && (
+                    <ApplicationLogo
+                        href={route('dashboard')}
+                        onClick={onMobileClose}
+                        theme="dark"
+                        size="md"
+                        showSubtitle={true}
+                    />
+                )}
+
+                {onToggleCollapse && (
+                    <button
+                        type="button"
+                        onClick={onToggleCollapse}
+                        className="hidden lg:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                        aria-label={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
+                        title={isCompact ? 'Expand sidebar' : 'Collapse sidebar'}
+                    >
+                        {isCompact ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+                    </button>
+                )}
 
                 {/* Mobile close button */}
                 <button
                     onClick={onMobileClose}
-                    className="lg:hidden p-1 text-slate-400 hover:text-white cursor-pointer"
+                    className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
                     aria-label="Close navigation menu"
                 >
                     <X className="h-5 w-5" />
@@ -136,38 +160,43 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
             </div>
 
             {/* Main Navigation */}
-            <div className="flex-1 px-4 py-6 space-y-5 overflow-y-auto no-scrollbar font-mono">
+            <div className={`flex-1 py-5 space-y-5 overflow-y-auto no-scrollbar ${isCompact ? 'px-2.5' : 'px-3.5'}`}>
                 {navGroups.map((group, idx) => (
-                    <div key={group.title} className={`space-y-1 ${idx > 0 ? 'pt-4 border-t border-slate-800' : ''}`}>
-                        <p className="px-2 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest mb-2.5">
-                            {group.title}
-                        </p>
+                    <div key={group.title} className={`space-y-1 ${idx > 0 ? 'pt-4 border-t border-slate-100' : ''}`}>
+                        {!isCompact && (
+                            <p className="px-2.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                                {group.title}
+                            </p>
+                        )}
                         {group.items.map((item) => (
                             <Link
                                 key={item.name}
                                 href={item.href}
                                 onClick={onMobileClose}
-                                className={`relative group flex items-center justify-between px-3 py-2.5 rounded-lg text-xs transition-colors ${
+                                title={isCompact ? item.name : undefined}
+                                className={`relative group flex items-center rounded-lg text-xs transition-colors ${
+                                    isCompact ? 'justify-center p-2.5' : 'justify-between px-3 py-2.5'
+                                } ${
                                     item.active
                                         ? 'text-white font-semibold'
-                                        : 'text-slate-400 font-medium hover:bg-slate-800/70 hover:text-white'
+                                        : 'text-slate-600 font-medium hover:bg-slate-100 hover:text-slate-900'
                                 }`}
                             >
                                 {item.active && (
                                     <MotionTabPill
                                         layoutId="sidebar-active-pill"
-                                        className="absolute inset-0 rounded-lg bg-white/10 border border-white/10"
+                                        className="absolute inset-0 rounded-lg bg-slate-900 shadow-xs"
                                     />
                                 )}
-                                <div className="relative z-10 flex items-center gap-3 font-sans">
+                                <div className="relative z-10 flex items-center gap-3">
                                     <item.icon
                                         className={`h-4 w-4 shrink-0 transition-colors ${
-                                            item.active ? 'text-white' : 'text-slate-400 group-hover:text-white'
+                                            item.active ? 'text-white' : 'text-slate-500 group-hover:text-slate-900'
                                         }`}
                                     />
-                                    <span>{item.name}</span>
+                                    {!isCompact && <span>{item.name}</span>}
                                 </div>
-                                {item.active && (
+                                {!isCompact && item.active && (
                                     <div className="relative z-10 h-1.5 w-1.5 rounded-full bg-emerald-400" />
                                 )}
                             </Link>
@@ -176,55 +205,78 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
                 ))}
 
                 {/* Account / Profile links */}
-                <div className="space-y-1 pt-4 border-t border-slate-800">
-                    <p className="px-2 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest mb-3">Account</p>
+                <div className="space-y-1 pt-4 border-t border-slate-100">
+                    {!isCompact && (
+                        <p className="px-2.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Account</p>
+                    )}
                     <Link
                         href={route('profile.edit')}
                         onClick={onMobileClose}
-                        className={`group flex items-center justify-between px-3 py-2.5 text-xs transition-colors ${
+                        title={isCompact ? 'Profile & Security' : undefined}
+                        className={`relative group flex items-center rounded-lg text-xs transition-colors ${
+                            isCompact ? 'justify-center p-2.5' : 'justify-between px-3 py-2.5'
+                        } ${
                             isProfileActive
-                                ? 'bg-white/10 text-white font-bold border-l-2 border-white pl-2.5'
-                                : 'text-slate-400 font-medium hover:bg-slate-800/80 hover:text-white'
+                                ? 'text-white font-semibold'
+                                : 'text-slate-600 font-medium hover:bg-slate-100 hover:text-slate-900'
                         }`}
                     >
-                        <div className="flex items-center gap-3 font-sans">
-                            <User className={`h-4 w-4 shrink-0 transition-colors ${isProfileActive ? 'text-white' : 'text-slate-400 group-hover:text-white'}`} />
-                            <span>Profile & Security</span>
-                        </div>
                         {isProfileActive && (
-                            <div className="h-1.5 w-1.5 bg-emerald-400" />
+                            <MotionTabPill
+                                layoutId="sidebar-active-pill"
+                                className="absolute inset-0 rounded-lg bg-slate-900 shadow-xs"
+                            />
+                        )}
+                        <div className="relative z-10 flex items-center gap-3">
+                            <User className={`h-4 w-4 shrink-0 transition-colors ${isProfileActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-900'}`} />
+                            {!isCompact && <span>Profile & Security</span>}
+                        </div>
+                        {!isCompact && isProfileActive && (
+                            <div className="relative z-10 h-1.5 w-1.5 rounded-full bg-emerald-400" />
                         )}
                     </Link>
                     <Link
                         href={route('settings.billing')}
                         onClick={onMobileClose}
-                        className={`group flex items-center justify-between px-3 py-2.5 text-xs transition-colors ${
+                        title={isCompact ? 'Billing & Plans' : undefined}
+                        className={`relative group flex items-center rounded-lg text-xs transition-colors ${
+                            isCompact ? 'justify-center p-2.5' : 'justify-between px-3 py-2.5'
+                        } ${
                             isBillingActive
-                                ? 'bg-white/10 text-white font-bold border-l-2 border-white pl-2.5'
-                                : 'text-slate-400 font-medium hover:bg-slate-800/80 hover:text-white'
+                                ? 'text-white font-semibold'
+                                : 'text-slate-600 font-medium hover:bg-slate-100 hover:text-slate-900'
                         }`}
                     >
-                        <div className="flex items-center gap-3 font-sans">
-                            <CreditCard className={`h-4 w-4 shrink-0 transition-colors ${isBillingActive ? 'text-white' : 'text-slate-400 group-hover:text-white'}`} />
-                            <span>Billing & Plans</span>
-                        </div>
                         {isBillingActive && (
-                            <div className="h-1.5 w-1.5 bg-emerald-400" />
+                            <MotionTabPill
+                                layoutId="sidebar-active-pill"
+                                className="absolute inset-0 rounded-lg bg-slate-900 shadow-xs"
+                            />
+                        )}
+                        <div className="relative z-10 flex items-center gap-3">
+                            <CreditCard className={`h-4 w-4 shrink-0 transition-colors ${isBillingActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-900'}`} />
+                            {!isCompact && <span>Billing & Plans</span>}
+                        </div>
+                        {!isCompact && isBillingActive && (
+                            <div className="relative z-10 h-1.5 w-1.5 rounded-full bg-emerald-400" />
                         )}
                     </Link>
                 </div>
             </div>
 
             {/* Footer / Log out */}
-            <div className="p-4 border-t border-slate-800 font-mono">
+            <div className={`p-3.5 border-t border-slate-200 ${isCompact ? 'flex justify-center' : ''}`}>
                 <Link
                     href={route('logout')}
                     method="post"
                     as="button"
-                    className="w-full flex items-center gap-3 px-3 py-2 text-xs text-slate-400 hover:text-rose-400 transition-colors cursor-pointer group"
+                    title={isCompact ? 'Sign Out' : undefined}
+                    className={`flex items-center gap-3 rounded-lg text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer group ${
+                        isCompact ? 'p-2.5 justify-center' : 'w-full px-3 py-2'
+                    }`}
                 >
-                    <LogOut className="h-4 w-4 text-slate-400 group-hover:text-rose-400 transition-colors" />
-                    <span>Sign Out</span>
+                    <LogOut className="h-4 w-4 text-slate-500 group-hover:text-rose-600 transition-colors shrink-0" />
+                    {!isCompact && <span>Sign Out</span>}
                 </Link>
             </div>
         </div>
@@ -233,19 +285,23 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
     return (
         <>
             {/* Desktop Fixed Sidebar */}
-            <aside className="hidden lg:flex flex-col fixed inset-y-0 left-0 w-64 bg-slate-900 border-r border-slate-800 z-30 text-white font-sans">
-                <SidebarContent />
+            <aside
+                className={`hidden lg:flex flex-col fixed inset-y-0 left-0 bg-white border-r border-slate-200 z-30 font-sans transition-[width] duration-200 ${
+                    collapsed ? 'w-[76px]' : 'w-64'
+                }`}
+            >
+                <SidebarContent isCompact={collapsed} />
             </aside>
 
             {/* Mobile Slide-Over Sidebar Drawer */}
             <Dialog open={isMobileOpen} onClose={onMobileClose} className="relative z-50 lg:hidden">
-                <DialogBackdrop className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" />
+                <DialogBackdrop className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity" />
 
                 <div className="fixed inset-0 overflow-hidden">
                     <div className="pointer-events-none fixed inset-y-0 left-0 flex max-w-full pr-10">
-                        <DialogPanel className="pointer-events-auto w-screen max-w-xs bg-slate-900 shadow-2xl flex flex-col border-r-2 border-slate-800">
+                        <DialogPanel className="pointer-events-auto w-screen max-w-xs bg-white shadow-2xl flex flex-col border-r border-slate-200">
                             <DialogTitle className="sr-only">Navigation Menu</DialogTitle>
-                            <SidebarContent />
+                            <SidebarContent isCompact={false} />
                         </DialogPanel>
                     </div>
                 </div>

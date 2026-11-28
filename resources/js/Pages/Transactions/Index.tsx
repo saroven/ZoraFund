@@ -14,7 +14,8 @@ import {
     FileText,
     Paperclip,
     ExternalLink,
-    Lock
+    Lock,
+    ChevronDown
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import Modal from '@/Components/Modal';
@@ -28,7 +29,10 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import DangerButton from '@/Components/DangerButton';
 import CategoryModal from '@/Components/CategoryModal';
 import ConfirmDialog from '@/Components/ConfirmDialog';
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
+import TransactionTimeline from '@/Components/Transactions/TransactionTimeline';
+import { MotionDrawer } from '@/Components/Motion/MotionDrawer';
+import { MotionSegmentedControl } from '@/Components/Motion/MotionSegmentedControl';
+import { MotionAccordion } from '@/Components/Motion/MotionPrimitives';
 import { formatDisplayDate } from '@/lib/formatters';
 import { useCurrency } from '@/hooks/useCurrency';
 
@@ -123,6 +127,8 @@ export default function Index({ transactions, accounts = [], categories = [], cu
         description: string;
     } | null>(null);
     const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+    const [viewStyle, setViewStyle] = useState<'timeline' | 'table'>('timeline');
+    const [showMoreOptions, setShowMoreOptions] = useState(false);
     const [confirmAction, setConfirmAction] = useState<{
         title: string;
         message: string;
@@ -695,33 +701,100 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                 </div>
 
                 {/* Detached Status / Type Filter Tabs Bar */}
-                <div className="border-b border-slate-200 pb-3">
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
-                        {[
+                <div className="border-b border-slate-200 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <MotionSegmentedControl
+                        layoutId="transactions-type-pill"
+                        value={activeTab}
+                        onChange={(key) => handleTabClick(key)}
+                        options={[
                             { key: 'all', label: `All (${summary?.counts?.all ?? transactions.data.length})` },
                             { key: 'debit', label: `Expenses (${summary?.counts?.debit ?? 0})` },
                             { key: 'credit', label: `Income (${summary?.counts?.credit ?? 0})` },
                             { key: 'transfer', label: `Transfers (${summary?.counts?.transfer ?? 0})` },
                             { key: 'recurring', label: `Recurring (${summary?.counts?.recurring ?? 0})` },
-                        ].map((tab) => (
-                            <button
-                                key={tab.key}
-                                type="button"
-                                onClick={() => handleTabClick(tab.key)}
-                                aria-pressed={activeTab === tab.key}
-                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                                    activeTab === tab.key
-                                        ? 'border-slate-900 bg-slate-900 text-white'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
-                                }`}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
-                    </div>
+                        ]}
+                    />
+                    <MotionSegmentedControl
+                        layoutId="transactions-view-pill"
+                        size="sm"
+                        value={viewStyle}
+                        onChange={setViewStyle}
+                        options={[
+                            { key: 'timeline', label: 'Timeline' },
+                            { key: 'table', label: 'Table' },
+                        ]}
+                    />
                 </div>
 
-                {/* DataView Table & Grid Component */}
+                {viewStyle === 'timeline' ? (
+                    <div className="space-y-4">
+                        <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+                            <input
+                                type="text"
+                                value={search}
+                                onChange={(e) => handleSearch(e.target.value)}
+                                placeholder="Search description, payee, ref..."
+                                className="h-9 w-full sm:w-64 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs text-slate-900 focus:bg-white focus:border-slate-900 focus:outline-none"
+                            />
+                            <div className="flex flex-wrap items-center gap-2">
+                                <select
+                                    className="form-select-sm"
+                                    value={filters.account_id || ''}
+                                    onChange={(e) => router.get(route('transactions.index'), { ...filters, account_id: e.target.value }, { preserveState: true })}
+                                >
+                                    <option value="">All Accounts</option>
+                                    {accounts.map(acc => (
+                                        <option key={acc.id} value={acc.id}>{acc.name}</option>
+                                    ))}
+                                </select>
+                                {(filters.date_from || filters.date_to || filters.type || filters.account_id || filters.is_recurring || activeTags.length > 0) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => router.get(route('transactions.index'))}
+                                        className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 cursor-pointer"
+                                    >
+                                        Clear
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        <TransactionTimeline
+                            transactions={transactions.data}
+                            onSelect={setSelectedTransaction}
+                        />
+
+                        {transactions.last_page > 1 && (
+                            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 flex items-center justify-between text-xs shadow-xs">
+                                <span className="text-slate-500">
+                                    Page <strong className="text-slate-900">{transactions.current_page}</strong> of <strong className="text-slate-900">{transactions.last_page}</strong>
+                                </span>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        disabled={transactions.current_page === 1}
+                                        onClick={() => transactions.links?.[0]?.url && router.get(transactions.links[0].url)}
+                                        className="px-3 py-1.5 rounded-lg border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                                    >
+                                        Previous
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={transactions.current_page === transactions.last_page}
+                                        onClick={() => {
+                                            const nextLink = transactions.links?.[transactions.links.length - 1];
+                                            if (nextLink?.url) router.get(nextLink.url);
+                                        }}
+                                        className="px-3 py-1.5 rounded-lg border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                                    >
+                                        Next
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                ) : (
+                    /* DataView Table & Grid Component */
                 <DataView<Transaction>
                     data={transactions.data}
                     columns={columns}
@@ -802,6 +875,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                         </div>
                     }
                 />
+                )}
 
                 {/* Create/Edit Modal */}
                 <Modal show={isModalOpen} onClose={closeModal} maxWidth="2xl">
@@ -994,6 +1068,19 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 <InputError message={errors.description} className="mt-1.5" />
                             </div>
 
+                            <div className="md:col-span-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowMoreOptions((prev) => !prev)}
+                                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg border border-slate-200 bg-slate-50/70 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
+                                >
+                                    <span>More options (Date, Payee, Tags, Receipt)</span>
+                                    <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform duration-200 ${showMoreOptions ? 'rotate-180' : ''}`} />
+                                </button>
+                            </div>
+
+                            <MotionAccordion open={showMoreOptions} className="md:col-span-2">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
                             {/* Tags (comma-separated) */}
                             <div className="md:col-span-2">
                                 <InputLabel htmlFor="tags" value="Tags (comma-separated)" />
@@ -1233,6 +1320,9 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                 </div>
                             )}
 
+                                </div>
+                            </MotionAccordion>
+
                         </div>
 
                         <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3 font-mono text-xs">
@@ -1429,32 +1519,31 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                 )}
 
                 {/* Transaction Detail Slide-Over Drawer */}
-                <Dialog open={!!selectedTransaction} onClose={() => setSelectedTransaction(null)} className="relative z-50">
-                    <DialogBackdrop className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity" />
-                    <div className="fixed inset-0 overflow-hidden">
-                        <div className="absolute inset-0 overflow-hidden">
-                            <div className="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
-                                <DialogPanel className="pointer-events-auto w-screen max-w-md bg-white border-l border-slate-200 shadow-2xl flex flex-col justify-between font-sans">
-                                    {selectedTransaction && (
-                                        <>
-                                            <div className="p-6 border-b border-slate-200 flex items-center justify-between">
-                                                <div>
-                                                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-                                                        Transaction Details
-                                                    </span>
-                                                    <DialogTitle className="font-serif text-xl font-bold text-slate-900 mt-0.5">
-                                                        {selectedTransaction.description || selectedTransaction.payee || 'Transaction'}
-                                                    </DialogTitle>
-                                                </div>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setSelectedTransaction(null)}
-                                                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
-                                                    aria-label="Close details"
-                                                >
-                                                    <X className="h-5 w-5" />
-                                                </button>
-                                            </div>
+                <MotionDrawer
+                    isOpen={!!selectedTransaction}
+                    onClose={() => setSelectedTransaction(null)}
+                    ariaLabel="Transaction Details"
+                >
+                    {selectedTransaction && (
+                        <>
+                            <div className="p-6 border-b border-slate-200 flex items-center justify-between">
+                                <div>
+                                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+                                        Transaction Details
+                                    </span>
+                                    <h3 className="font-serif text-xl font-bold text-slate-900 mt-0.5">
+                                        {selectedTransaction.description || selectedTransaction.payee || 'Transaction'}
+                                    </h3>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedTransaction(null)}
+                                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                                    aria-label="Close details"
+                                >
+                                    <X className="h-5 w-5" />
+                                </button>
+                            </div>
 
                                             <div className="p-6 space-y-6 overflow-y-auto flex-1">
                                                 <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
@@ -1548,25 +1637,21 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                                     <Trash2 className="h-3.5 w-3.5 mr-1.5" />
                                                     <span>Delete</span>
                                                 </DangerButton>
-                                                <PrimaryButton
-                                                    type="button"
-                                                    onClick={() => {
-                                                        const tx = selectedTransaction;
-                                                        setSelectedTransaction(null);
-                                                        openEditModal(tx);
-                                                    }}
-                                                >
-                                                    <Edit2 className="h-3.5 w-3.5 mr-1.5" />
-                                                    <span>Edit Transaction</span>
-                                                </PrimaryButton>
-                                            </div>
-                                        </>
-                                    )}
-                                </DialogPanel>
-                            </div>
-                        </div>
-                    </div>
-                </Dialog>
+                                    <PrimaryButton
+                                        type="button"
+                                        onClick={() => {
+                                            const tx = selectedTransaction;
+                                            setSelectedTransaction(null);
+                                            openEditModal(tx);
+                                        }}
+                                    >
+                                        <Edit2 className="h-3.5 w-3.5 mr-1.5" />
+                                        <span>Edit Transaction</span>
+                                    </PrimaryButton>
+                                </div>
+                            </>
+                        )}
+                    </MotionDrawer>
 
                 <ConfirmDialog
                     isOpen={!!confirmAction}

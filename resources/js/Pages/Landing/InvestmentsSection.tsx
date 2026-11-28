@@ -1,8 +1,7 @@
 import { formatBDT } from '@/lib/formatters';
-import { useScrollReveal } from '@/hooks/useScrollReveal';
+import { MotionReveal } from '@/Components/Motion/MotionPrimitives';
 
 export default function InvestmentsSection() {
-    const { ref, isVisible } = useScrollReveal();
     const ASSET_ITEMS = [
         { name: 'BO Account Equities (DSE / CSE Stocks)', amount: 840000, share: '46.1%' },
         { name: 'Bank FDR & Fixed DPS Schemes', amount: 500000, share: '27.5%' },
@@ -14,12 +13,9 @@ export default function InvestmentsSection() {
     return (
         <section
             id="investments"
-            ref={ref}
-            className={`py-20 sm:py-28 lg:py-32 border-b border-slate-200 transition-all duration-700 ${
-                isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-            }`}
+            className="py-20 sm:py-28 lg:py-32 border-b border-slate-200"
         >
-            <div className="max-w-7xl mx-auto px-6 lg:px-12 space-y-12">
+            <MotionReveal className="max-w-7xl mx-auto px-6 lg:px-12 space-y-12">
 
                 {/* Section Header */}
                 <div className="max-w-3xl space-y-4">
@@ -75,7 +71,7 @@ export default function InvestmentsSection() {
                     </div>
                 </div>
 
-            </div>
+            </MotionReveal>
         </section>
     );
 }

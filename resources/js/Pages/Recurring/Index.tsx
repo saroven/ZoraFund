@@ -33,6 +33,7 @@ import CategoryModal from '@/Components/CategoryModal';
 import SettleRecurringModal from '@/Components/SettleRecurringModal';
 import SettlementHistoryModal from '@/Components/SettlementHistoryModal';
 import ConfirmDialog from '@/Components/ConfirmDialog';
+import { MotionSegmentedControl } from '@/Components/Motion/MotionSegmentedControl';
 import { formatDisplayDate } from '@/lib/formatters';
 import { useCurrency } from '@/hooks/useCurrency';
 
@@ -1114,10 +1115,13 @@ export default function Index({
                     </div>
                 )}
 
-                {/* Detached Status / Type Filter Tabs Bar matching Transaction Stream */}
+                {/* Detached Status / Type Filter Tabs Bar */}
                 <div className="border-b border-slate-200 pb-3">
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
-                        {[
+                    <MotionSegmentedControl
+                        layoutId="recurring-status-pill"
+                        value={selectedTab}
+                        onChange={setSelectedTab}
+                        options={[
                             { key: 'all', label: `All (${summary?.total_count ?? recurringTransactions.length})` },
                             { key: 'expense', label: `Expenses (${summary?.expense_count ?? 0})` },
                             { key: 'income', label: `Income (${summary?.income_count ?? 0})` },
@@ -1134,22 +1138,8 @@ export default function Index({
                                 key: 'inactive',
                                 label: `Paused / Done (${(summary?.paused_count ?? 0) + (summary?.completed_count ?? 0)})`,
                             },
-                        ].map((tab) => (
-                            <button
-                                key={tab.key}
-                                type="button"
-                                onClick={() => setSelectedTab(tab.key)}
-                                aria-pressed={selectedTab === tab.key}
-                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                                    selectedTab === tab.key
-                                        ? 'border-slate-900 bg-slate-900 text-white'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
-                                }`}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
-                    </div>
+                        ]}
+                    />
                 </div>
 
                 {/* DataView Table & Grid Component */}

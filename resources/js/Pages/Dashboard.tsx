@@ -15,6 +15,7 @@ import TransactionLedgerWidget from '@/Components/Dashboard/TransactionLedgerWid
 import UpcomingRecurringWidget from '@/Components/Dashboard/UpcomingRecurringWidget';
 import UpcomingDebtsWidget from '@/Components/Dashboard/UpcomingDebtsWidget';
 import QuickActionModal, { QuickActionType } from '@/Components/QuickActionModal';
+import { MotionStaggerList, MotionStaggerItem } from '@/Components/Motion/MotionPrimitives';
 import type { DashboardPageProps } from '@/types/dashboard';
 
 export default function Dashboard({
@@ -79,15 +80,15 @@ export default function Dashboard({
     }, []);
 
     return (
-        <AppLayout header="Overview & Velocity">
-            <Head title="Overview & Velocity" />
+        <AppLayout header="Overview">
+            <Head title="Financial Overview" />
 
             <div className="space-y-8">
                 {/* Page Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
                     <div>
-                        <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">FINANCIAL COMMAND</span>
-                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Overview & Velocity</h2>
+                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Overview</span>
+                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Financial Overview</h2>
                     </div>
                 </div>
 
@@ -123,52 +124,52 @@ export default function Dashboard({
                         />
 
                         {/* LEVEL 3: 2D Grid Layout for Pixel-Perfect Height Alignment */}
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                        <MotionStaggerList className="grid grid-cols-1 lg:grid-cols-12 gap-8">
                             {/* Top Row: Activity Ledger & Portfolio */}
-                            <div className="lg:col-span-7 flex flex-col">
+                            <MotionStaggerItem className="lg:col-span-7 flex flex-col">
                                 <TransactionLedgerWidget
                                     recentTransactions={recentTransactions}
                                     onQuickAction={handleOpenQuickAction}
                                 />
-                            </div>
-                            <div className="lg:col-span-5 flex flex-col">
+                            </MotionStaggerItem>
+                            <MotionStaggerItem className="lg:col-span-5 flex flex-col">
                                 <AccountsPortfolio accountsSummary={accountsSummary} />
-                            </div>
+                            </MotionStaggerItem>
 
                             {/* Bottom Row: Category Breakdown & Wealth Targets (Goals / Liabilities) */}
-                            <div className="lg:col-span-7 flex flex-col">
+                            <MotionStaggerItem className="lg:col-span-7 flex flex-col">
                                 <CategoryBreakdownWidget categoryBreakdown={categoryBreakdown} />
-                            </div>
-                            <div className="lg:col-span-5 flex flex-col">
+                            </MotionStaggerItem>
+                            <MotionStaggerItem className="lg:col-span-5 flex flex-col">
                                 <WealthTargetsWidget
                                     goalsSummary={goalsSummary}
                                     debtSummary={debtSummary}
                                     recentDebts={recentDebts}
                                     recentGoals={recentGoals}
                                 />
-                            </div>
+                            </MotionStaggerItem>
 
                             {/* Third Row: Upcoming Due Commitments & Recurring Velocity */}
-                            <div className="lg:col-span-12 flex flex-col">
+                            <MotionStaggerItem className="lg:col-span-12 flex flex-col">
                                 <UpcomingRecurringWidget
                                     upcoming={upcomingRecurring}
                                     summary={recurringSummary}
                                     accounts={accounts}
                                 />
-                            </div>
+                            </MotionStaggerItem>
 
                             {/* Upcoming Debt Payments */}
-                            <div className="lg:col-span-12 flex flex-col">
+                            <MotionStaggerItem className="lg:col-span-12 flex flex-col">
                                 <UpcomingDebtsWidget upcoming={upcomingDebts} />
-                            </div>
+                            </MotionStaggerItem>
 
                             {/* Fourth Row: Cashflow Forecast */}
                             {forecast && (
-                                <div className="lg:col-span-12 flex flex-col">
+                                <MotionStaggerItem className="lg:col-span-12 flex flex-col">
                                     <CashflowForecastWidget forecast={forecast} />
-                                </div>
+                                </MotionStaggerItem>
                             )}
-                        </div>
+                        </MotionStaggerList>
                     </>
                 )}
             </div>

@@ -4,6 +4,7 @@ import { Plus, Send, ArrowDownLeft, Clock, ArrowUpRight } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
 import { useCurrency } from '@/hooks/useCurrency';
 import { MotionFadeIn } from '@/Components/Motion/MotionPrimitives';
+import { MotionNumberTicker } from '@/Components/Motion/MotionNumberTicker';
 import type { MonthlyTotals, NetWorthBreakdownItem } from '@/types/dashboard';
 
 interface Props {
@@ -46,14 +47,14 @@ function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, 
 
                     {/* Left: Net Worth Master Metric */}
                     <div className="lg:col-span-7 space-y-3 sm:space-y-4 min-w-0">
-                        <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">
-                            CONSOLIDATED NET POSITION
+                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+                            Net Worth
                         </span>
-                        <div className="text-3xl sm:text-5xl lg:text-6xl font-mono font-bold tracking-tight text-slate-900 tabular-nums break-words sm:break-normal">
-                            {format(netWorth)}
+                        <div className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-slate-900 tabular-nums break-words sm:break-normal">
+                            <MotionNumberTicker value={netWorth} formatFn={format} />
                         </div>
                         <p className="text-xs text-slate-500 font-sans">
-                            Audited personal balance sheet for <strong className="text-slate-900">{user?.name ?? 'your accounts'}</strong>
+                            Personal balance sheet for <strong className="text-slate-900">{user?.name ?? 'your accounts'}</strong>
                         </p>
 
                         {/* Asset Allocation Bar */}

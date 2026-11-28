@@ -22,6 +22,8 @@ import DataView, { Column } from '@/Components/DataView';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import ConfirmDialog from '@/Components/ConfirmDialog';
+import AccountCardGrid from '@/Components/Accounts/AccountCardGrid';
+import { MotionSegmentedControl } from '@/Components/Motion/MotionSegmentedControl';
 import { useCurrency } from '@/hooks/useCurrency';
 
 interface AccountItem {
@@ -71,6 +73,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
         }
     }, [url]);
     const [selectedType, setSelectedType] = useState<string>('all');
+    const [layoutView, setLayoutView] = useState<'cards' | 'table'>('cards');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingAccount, setEditingAccount] = useState<AccountItem | null>(null);
     const [confirmAction, setConfirmAction] = useState<{
@@ -525,41 +528,49 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                 </div>
 
                 {/* Detached Status / Type Filter Tabs Bar */}
-                <div className="border-b border-slate-200 pb-3">
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
-                        {typeTabs.map((tab) => (
-                            <button
-                                key={tab.key}
-                                type="button"
-                                onClick={() => setSelectedType(tab.key)}
-                                aria-pressed={selectedType === tab.key}
-                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                                    selectedType === tab.key
-                                        ? 'border-slate-900 bg-slate-900 text-white'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
-                                }`}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
-                    </div>
+                <div className="border-b border-slate-200 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <MotionSegmentedControl
+                        layoutId="accounts-type-pill"
+                        value={selectedType}
+                        onChange={setSelectedType}
+                        options={typeTabs}
+                    />
+                    <MotionSegmentedControl
+                        layoutId="accounts-layout-pill"
+                        size="sm"
+                        value={layoutView}
+                        onChange={setLayoutView}
+                        options={[
+                            { key: 'cards', label: 'Cards' },
+                            { key: 'table', label: 'Table' },
+                        ]}
+                    />
                 </div>
 
-                {/* DataView Reusable Table & Grid Component */}
-                <DataView<AccountItem>
-                    data={filteredAccounts}
-                    columns={columns}
-                    cardRenderer={renderAccountCard}
-                    keyExtractor={(acc) => acc.id}
-                    subtitle="Linked Accounts"
-                    title="Account Records"
-                    searchable={true}
-                    searchValue={searchQuery}
-                    onSearchChange={setSearchQuery}
-                    searchPlaceholder="Search account name, provider..."
-                    emptyMessage="No records found matching your criteria."
-                    defaultView="list"
-                />
+                {layoutView === 'cards' ? (
+                    <AccountCardGrid
+                        accounts={filteredAccounts}
+                        isTrashed={selectedType === 'trashed'}
+                        onEdit={openEditModal}
+                        onDelete={handleDeleteAccount}
+                        onRestore={handleRestoreAccount}
+                    />
+                ) : (
+                    <DataView<AccountItem>
+                        data={filteredAccounts}
+                        columns={columns}
+                        cardRenderer={renderAccountCard}
+                        keyExtractor={(acc) => acc.id}
+                        subtitle="Linked Accounts"
+                        title="Account Records"
+                        searchable={true}
+                        searchValue={searchQuery}
+                        onSearchChange={setSearchQuery}
+                        searchPlaceholder="Search account name, provider..."
+                        emptyMessage="No records found matching your criteria."
+                        defaultView="list"
+                    />
+                )}
 
                 {/* Add/Edit Account Modal */}
                 <Modal show={isModalOpen} onClose={closeModal} maxWidth="xl">

@@ -112,49 +112,40 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                         type="button"
                         onClick={() => handleTabChange('expense')}
                         aria-pressed={activeTab === 'expense' || activeTab === 'transaction'}
-                        className={`relative flex-1 py-2 rounded-lg font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`flex-1 py-2 rounded-lg font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'expense' || activeTab === 'transaction'
-                                ? 'text-white'
+                                ? 'bg-slate-900 text-white shadow-xs'
                                 : 'text-slate-600 hover:text-slate-900'
                         }`}
                     >
-                        {(activeTab === 'expense' || activeTab === 'transaction') && (
-                            <MotionTabPill layoutId="quick-action-tab" className="bg-slate-900 rounded-lg shadow-xs" />
-                        )}
-                        <ArrowUpRight className="relative z-10 h-3.5 w-3.5" />
-                        <span className="relative z-10">Expense</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                        <span>Expense</span>
                     </button>
                     <button
                         type="button"
                         onClick={() => handleTabChange('income')}
                         aria-pressed={activeTab === 'income' || activeTab === 'topup'}
-                        className={`relative flex-1 py-2 rounded-lg font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`flex-1 py-2 rounded-lg font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'income' || activeTab === 'topup'
-                                ? 'text-white'
+                                ? 'bg-slate-900 text-white shadow-xs'
                                 : 'text-slate-600 hover:text-slate-900'
                         }`}
                     >
-                        {(activeTab === 'income' || activeTab === 'topup') && (
-                            <MotionTabPill layoutId="quick-action-tab" className="bg-slate-900 rounded-lg shadow-xs" />
-                        )}
-                        <ArrowDownLeft className="relative z-10 h-3.5 w-3.5" />
-                        <span className="relative z-10">Income</span>
+                        <ArrowDownLeft className="h-3.5 w-3.5" />
+                        <span>Income</span>
                     </button>
                     <button
                         type="button"
                         onClick={() => handleTabChange('transfer')}
                         aria-pressed={activeTab === 'transfer'}
-                        className={`relative flex-1 py-2 rounded-lg font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`flex-1 py-2 rounded-lg font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'transfer'
-                                ? 'text-white'
+                                ? 'bg-slate-900 text-white shadow-xs'
                                 : 'text-slate-600 hover:text-slate-900'
                         }`}
                     >
-                        {activeTab === 'transfer' && (
-                            <MotionTabPill layoutId="quick-action-tab" className="bg-slate-900 rounded-lg shadow-xs" />
-                        )}
-                        <RefreshCw className="relative z-10 h-3.5 w-3.5" />
-                        <span className="relative z-10">Transfer</span>
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        <span>Transfer</span>
                     </button>
                 </div>
 

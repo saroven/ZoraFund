@@ -499,18 +499,8 @@ export class ZoraFundApiClient {
         endpoint.startsWith('/api/v1/auth/reset-password');
 
       const now = Date.now();
-      if (!isPublicAuthEndpoint && now - lastUnauthorizedAt > UNAUTHORIZED_DEDUPE_MS) {
+      if (token && !isPublicAuthEndpoint && now - lastUnauthorizedAt > UNAUTHORIZED_DEDUPE_MS) {
         lastUnauthorizedAt = now;
-        fetch(`${this.baseUrl}/api/v1/auth/logout`, {
-          method: 'POST',
-          headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            ...(tokenProvider()
-              ? { Authorization: `Bearer ${tokenProvider()}` }
-              : {}),
-          },
-        }).catch(() => {});
         unauthorizedHandler();
       }
       throw new Error('Your session has expired. Please log in again.');

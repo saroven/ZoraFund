@@ -25,6 +25,22 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
     const [isNotificationDrawerOpen, setIsNotificationDrawerOpen] = useState(false);
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [isBannerDismissed, setIsBannerDismissed] = useState(false);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+        if (typeof window === 'undefined') return false;
+        return window.localStorage.getItem('zorafund_sidebar_collapsed') === '1';
+    });
+
+    const toggleSidebarCollapse = () => {
+        setSidebarCollapsed((prev) => {
+            const next = !prev;
+            try {
+                window.localStorage.setItem('zorafund_sidebar_collapsed', next ? '1' : '0');
+            } catch {
+                /* ignore storage errors */
+            }
+            return next;
+        });
+    };
 
     const handleOpenQuickAction = (type: QuickActionType = 'expense') => {
         setQuickActionTab(type);
@@ -38,10 +54,12 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                 onOpenQuickAction={() => handleOpenQuickAction('expense')}
                 isMobileOpen={isMobileSidebarOpen}
                 onMobileClose={() => setIsMobileSidebarOpen(false)}
+                collapsed={sidebarCollapsed}
+                onToggleCollapse={toggleSidebarCollapse}
             />
 
             {/* Main Wrapper */}
-            <div className="flex-1 flex flex-col min-w-0 lg:pl-64 pb-20 lg:pb-8">
+            <div className={`flex-1 flex flex-col min-w-0 pb-20 lg:pb-8 transition-[padding] duration-200 ${sidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-64'}`}>
                 {/* Global Announcement Banner */}
                 {system_settings?.announcement_enabled && !isBannerDismissed && (
                     <div className={`px-4 py-2 text-xs font-sans border-b flex items-center justify-between transition-all ${
@@ -70,7 +88,7 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
                     <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                         <button
                             onClick={() => setIsMobileSidebarOpen(true)}
-                            className="lg:hidden p-2 text-slate-700 hover:text-slate-900 border border-slate-300 bg-white cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900 shrink-0"
+                            className="lg:hidden p-2 rounded-lg text-slate-700 hover:text-slate-900 border border-slate-200 bg-white cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900 shrink-0"
                             aria-label="Open sidebar menu"
                         >
                             <Menu className="h-4 w-4 sm:h-5 sm:w-5" />

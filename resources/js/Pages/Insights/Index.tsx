@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useState, useMemo } from 'react';
 import DataView, { Column } from '@/Components/DataView';
+import { MotionSegmentedControl } from '@/Components/Motion/MotionSegmentedControl';
 import { formatDisplayDateTime } from '@/lib/formatters';
 
 interface Insight {
@@ -379,29 +380,18 @@ export default function Index({ insights = [], summary, aiInsightsEnabled }: Pro
 
                 {/* Detached Status / Type Filter Tabs Bar */}
                 <div className="border-b border-slate-200 pb-3">
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
-                        {[
+                    <MotionSegmentedControl
+                        layoutId="insights-status-pill"
+                        value={selectedTab}
+                        onChange={(key) => setSelectedTab(key as any)}
+                        options={[
                             { key: 'all', label: `All (${counts.all})` },
                             { key: 'unread', label: `Unread (${counts.unread})` },
                             { key: 'critical', label: `Critical (${counts.critical})` },
                             { key: 'warning', label: `Warnings (${counts.warning})` },
                             { key: 'info', label: `Info (${counts.info})` },
-                        ].map((tab) => (
-                            <button
-                                key={tab.key}
-                                type="button"
-                                onClick={() => setSelectedTab(tab.key as any)}
-                                aria-pressed={selectedTab === tab.key}
-                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                                    selectedTab === tab.key
-                                        ? 'border-slate-900 bg-slate-900 text-white'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
-                                }`}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
-                    </div>
+                        ]}
+                    />
                 </div>
 
                 {/* DataView Component (List & Card View Modes) */}

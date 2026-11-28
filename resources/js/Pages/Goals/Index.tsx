@@ -13,6 +13,7 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
 import ConfirmDialog from '@/Components/ConfirmDialog';
+import { MotionSegmentedControl } from '@/Components/Motion/MotionSegmentedControl';
 import { useCurrency } from '@/hooks/useCurrency';
 
 interface Goal {
@@ -435,27 +436,17 @@ export default function Index({ goals = [], summary, accounts = [] }: Props) {
 
                 {/* Status Filter Tab Bar */}
                 <div className="border-b border-slate-200 pb-3">
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
-                        {[
+                    <MotionSegmentedControl
+                        layoutId="goals-status-pill"
+                        value={selectedStatus}
+                        onChange={setSelectedStatus}
+                        options={[
                             { key: 'all', label: `All (${statusCounts.all})` },
                             { key: 'active', label: `Active (${statusCounts.active})` },
                             { key: 'completed', label: `Completed (${statusCounts.completed})` },
                             { key: 'paused', label: `Paused (${statusCounts.paused})` },
-                        ].map((tab) => (
-                            <button
-                                key={tab.key}
-                                onClick={() => setSelectedStatus(tab.key)}
-                                aria-pressed={selectedStatus === tab.key}
-                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                                    selectedStatus === tab.key
-                                        ? 'border-slate-900 bg-slate-900 text-white'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
-                                }`}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
-                    </div>
+                        ]}
+                    />
                 </div>
 
                 {/* DataView Reusable Table & Grid Component */}

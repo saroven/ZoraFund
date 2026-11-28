@@ -22,6 +22,7 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import StatusPill from '@/Components/StatusPill';
 import LoansSubNav from '@/Components/LoansSubNav';
 import ConfirmDialog from '@/Components/ConfirmDialog';
+import { MotionSegmentedControl } from '@/Components/Motion/MotionSegmentedControl';
 import { useCurrency } from '@/hooks/useCurrency';
 
 interface ContactLending {
@@ -369,27 +370,17 @@ export default function Index({ contacts = [], summary }: Props) {
 
                 {/* Filter Tabs */}
                 <div className="border-b border-slate-200 pb-3">
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
-                        {[
+                    <MotionSegmentedControl
+                        layoutId="contacts-status-pill"
+                        value={selectedTab}
+                        onChange={setSelectedTab}
+                        options={[
                             { key: 'all', label: `All (${tabCounts.all})` },
                             { key: 'owe_you', label: `They Owe You (${tabCounts.owe_you})` },
                             { key: 'you_owe', label: `You Owe Them (${tabCounts.you_owe})` },
                             { key: 'settled', label: `No Dues (${tabCounts.settled})` },
-                        ].map((tab) => (
-                            <button
-                                key={tab.key}
-                                onClick={() => setSelectedTab(tab.key)}
-                                aria-pressed={selectedTab === tab.key}
-                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                                    selectedTab === tab.key
-                                        ? 'border-slate-900 bg-slate-900 text-white'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
-                                }`}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
-                    </div>
+                        ]}
+                    />
                 </div>
 
                 {/* DataView */}

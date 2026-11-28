@@ -26,6 +26,7 @@ import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
 import LoansSubNav from '@/Components/LoansSubNav';
 import ConfirmDialog from '@/Components/ConfirmDialog';
+import { MotionSegmentedControl } from '@/Components/Motion/MotionSegmentedControl';
 import { useCurrency } from '@/hooks/useCurrency';
 
 interface LendingTransaction {
@@ -637,28 +638,18 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
 
                 {/* Filter Tabs */}
                 <div className="border-b border-slate-200 pb-3">
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
-                        {[
+                    <MotionSegmentedControl
+                        layoutId="lendings-status-pill"
+                        value={selectedTab}
+                        onChange={setSelectedTab}
+                        options={[
                             { key: 'all', label: `All (${tabCounts.all})` },
                             { key: 'active', label: `Active (${tabCounts.active})` },
                             { key: 'overdue', label: `Overdue (${tabCounts.overdue})` },
                             { key: 'settled', label: `Paid Back (${tabCounts.settled})` },
                             { key: 'written_off', label: `Lost (${tabCounts.written_off})` },
-                        ].map((tab) => (
-                            <button
-                                key={tab.key}
-                                onClick={() => setSelectedTab(tab.key)}
-                                aria-pressed={selectedTab === tab.key}
-                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                                    selectedTab === tab.key
-                                        ? 'border-slate-900 bg-slate-900 text-white'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
-                                }`}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
-                    </div>
+                        ]}
+                    />
                 </div>
 
                 {/* List / Card DataView */}

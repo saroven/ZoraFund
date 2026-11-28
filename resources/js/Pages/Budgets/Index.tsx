@@ -28,6 +28,7 @@ import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
 import CategoryModal from '@/Components/CategoryModal';
 import ConfirmDialog from '@/Components/ConfirmDialog';
+import { MotionSegmentedControl } from '@/Components/Motion/MotionSegmentedControl';
 import { useCurrency } from '@/hooks/useCurrency';
 
 interface Category {
@@ -136,6 +137,14 @@ export default function Index({ overview, categories = [], customCategories }: P
     };
 
     const [deleteBudgetId, setDeleteBudgetId] = useState<string | null>(null);
+
+    const monthPacePercentage = useMemo(() => {
+        const now = new Date();
+        const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        if (overview.month !== currentMonthKey) return undefined;
+        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        return Math.min(100, Math.max(0, (now.getDate() / daysInMonth) * 100));
+    }, [overview.month]);
 
     const deleteBudget = (id: string) => {
         setDeleteBudgetId(id);
@@ -256,6 +265,7 @@ export default function Index({ overview, categories = [], customCategories }: P
                         variant={cat.status === 'exceeded' ? 'danger' : cat.status === 'warning' ? 'warning' : 'default'}
                         ariaLabel={`${cat.category_name} budget usage`}
                         size="md"
+                        pacePercentage={monthPacePercentage}
                     />
                 </div>
             )
@@ -355,6 +365,7 @@ export default function Index({ overview, categories = [], customCategories }: P
                         variant={cat.status === 'exceeded' ? 'danger' : cat.status === 'warning' ? 'warning' : 'default'}
                         ariaLabel={`${cat.category_name} budget usage`}
                         size="md"
+                        pacePercentage={monthPacePercentage}
                     />
                 </div>
             </div>
@@ -505,28 +516,18 @@ export default function Index({ overview, categories = [], customCategories }: P
 
                 {/* Status Tab Filters */}
                 <div className="border-b border-slate-200 pb-3">
-                    <div className="flex items-center gap-2 overflow-x-auto pb-1 font-mono text-xs scrollbar-none flex-nowrap">
-                        {[
+                    <MotionSegmentedControl
+                        layoutId="budgets-status-pill"
+                        value={selectedStatus}
+                        onChange={setSelectedStatus}
+                        options={[
                             { key: 'all', label: `All (${statusCounts.all})` },
                             { key: 'good', label: `On Track (${statusCounts.good})` },
                             { key: 'warning', label: `High Usage (${statusCounts.warning})` },
                             { key: 'exceeded', label: `Exceeded (${statusCounts.exceeded})` },
                             { key: 'unbudgeted', label: `Unbudgeted (${statusCounts.unbudgeted})` },
-                        ].map((tab) => (
-                            <button
-                                key={tab.key}
-                                onClick={() => setSelectedStatus(tab.key)}
-                                aria-pressed={selectedStatus === tab.key}
-                                className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                                    selectedStatus === tab.key
-                                        ? 'border-slate-900 bg-slate-900 text-white'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
-                                }`}
-                            >
-                                {tab.label}
-                            </button>
-                        ))}
-                    </div>
+                        ]}
+                    />
                 </div>
 
                 {/* DataView Main Table / Cards View */}

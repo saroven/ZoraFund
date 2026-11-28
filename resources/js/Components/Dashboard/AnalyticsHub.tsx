@@ -13,6 +13,7 @@ import {
 import { TrendingUp, BarChart3 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { MotionTabPill, MOTION_EASE } from '@/Components/Motion/MotionPrimitives';
+import { MotionSegmentedControl } from '@/Components/Motion/MotionSegmentedControl';
 import { useCurrency } from '@/hooks/useCurrency';
 import type { GrowthTrendPoint, MonthlyTrendPoint } from '@/types/dashboard';
 
@@ -24,6 +25,11 @@ interface Props {
 function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
     const { format, formatCompact } = useCurrency();
     const [activeTab, setActiveTab] = useState<'cashflow' | 'wealth'>('cashflow');
+    const [range, setRange] = useState<'3m' | '6m' | '1y'>('6m');
+
+    const sliceLimit = range === '3m' ? 3 : range === '6m' ? 6 : 12;
+    const slicedMonthlyTrend = monthlyTrend.slice(-sliceLimit);
+    const slicedGrowthTrend = growthTrend.slice(-sliceLimit * 30);
 
     const formatAxisCurrency = useCallback((val: number) => {
         if (val === 0) return '0';
@@ -41,18 +47,29 @@ function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
         }
     }, []);
 
-    const periodCount = Math.max(monthlyTrend.length, growthTrend.length, 1);
+    const periodCount = Math.max(slicedMonthlyTrend.length, slicedGrowthTrend.length, 1);
 
     return (
         <section className="border border-slate-200 rounded-xl bg-white p-5 sm:p-8 space-y-4 sm:space-y-6 shadow-xs min-w-0">
             {/* Header controls & timeframe dropdown */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                 <div>
-                    <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">ANALYTICAL METRICS</span>
+                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Trends</span>
                     <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-900">Cashflow & Wealth Trajectory</h3>
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+                    <MotionSegmentedControl
+                        layoutId="analytics-range-pill"
+                        size="sm"
+                        value={range}
+                        onChange={setRange}
+                        options={[
+                            { key: '3m', label: '3M' },
+                            { key: '6m', label: '6M' },
+                            { key: '1y', label: '1Y' },
+                        ]}
+                    />
                     {/* View Switcher Tabs */}
                     <div className="grid grid-cols-2 sm:flex sm:items-center border border-slate-200 rounded-lg p-0.5 bg-slate-50 w-full sm:w-auto text-center">
                         <button
@@ -102,7 +119,7 @@ function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
             >
                 <ResponsiveContainer width="100%" height="100%">
                     {activeTab === 'cashflow' ? (
-                        <BarChart data={monthlyTrend} margin={{ top: 15, right: 15, left: 10, bottom: 10 }}>
+                        <BarChart data={slicedMonthlyTrend} margin={{ top: 15, right: 15, left: 10, bottom: 10 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                             <XAxis
                                 dataKey="month"
@@ -123,7 +140,7 @@ function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
                                     backgroundColor: '#0f172a',
                                     border: 'none',
                                     color: '#ffffff',
-                                    borderRadius: '0px',
+                                    borderRadius: '10px',
                                     padding: '12px',
                                 }}
                                 itemStyle={{ fontSize: '12px', fontFamily: 'monospace' }}
@@ -133,11 +150,11 @@ function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
                                     name === 'income' ? 'Income' : 'Expense'
                                 ]}
                             />
-                            <Bar dataKey="income" fill="#0f172a" maxBarSize={28} name="Income" />
-                            <Bar dataKey="expense" fill="#94a3b8" maxBarSize={28} name="Expense" />
+                            <Bar dataKey="income" fill="#0f172a" radius={[4, 4, 0, 0]} maxBarSize={28} name="Income" />
+                            <Bar dataKey="expense" fill="#94a3b8" radius={[4, 4, 0, 0]} maxBarSize={28} name="Expense" />
                         </BarChart>
                     ) : (
-                        <AreaChart data={growthTrend} margin={{ top: 20, right: 20, left: 10, bottom: 10 }}>
+                        <AreaChart data={slicedGrowthTrend} margin={{ top: 20, right: 20, left: 10, bottom: 10 }}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                             <XAxis
                                 dataKey="snapshot_date"

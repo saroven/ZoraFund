@@ -1,58 +1,78 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ZoraFund
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**ZoraFund** is a personal wealth management platform with a **Laravel 12 + Inertia.js (React 19)** web application and an **offline-first Expo / React Native** mobile app.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Key Features
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Accounts & Net Worth**: Track bank accounts, digital wallets, cash reserves, credit cards, and account reconciliations.
+- **Transactions**: Income, expenses, and transfers with category breakdown, receipt attachments, CSV import/export, and a slide-over detail drawer.
+- **Planning**: Monthly category budgets, savings goals (with deposit/withdraw tracking), and recurring commitments with settlement & subscription audit.
+- **Loans & People**: Track money borrowed (**Money I Owe**), money lent (**Money I Lent**), and person-by-person balances (**People**), with optional account linking (`No account` supported).
+- **Intelligence & Reports**: Financial health score diagnostics, automated spending insights, printable statements, and shareable monthly summaries.
+- **Offline-First Mobile Sync**: Local SQLite (`op-sqlite` + `drizzle-orm`) persistence on Android with automatic background sync to the Laravel REST API (`/api/v1/sync`).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Tech Stack
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- **Backend**: Laravel 12, PHP 8.3, PostgreSQL 16, Redis 7, Laravel Sanctum
+- **Web Frontend**: Inertia.js v2, React 19, TypeScript, Tailwind CSS v4, `motion/react`, Recharts, Lucide Icons
+- **Mobile App (`mobile/`)**: Expo SDK 52, React Native, Expo Router, TanStack Query, Zustand, Drizzle ORM + SQLite
+- **Infrastructure**: Docker Compose (`zorafund_app`, `zorafund_nginx`, `zorafund_postgres`, `zorafund_redis`, `zorafund_queue`, `zorafund_scheduler`)
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Quick Start (Docker)
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
+### 1. Configure Environment
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+cp .env.example .env
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### 2. Build Web Assets
+```bash
+npm install
+npm run build
+```
 
-## Contributing
+### 3. Start Docker Services & Seed Demo Data
+```bash
+docker compose up -d --build
+docker compose exec app php artisan key:generate --force
+docker compose exec app php artisan migrate:fresh --seed --force
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+The web app will be available at **`http://localhost:8080`**.
 
-## Code of Conduct
+### Demo Credentials
+| Role / Plan | Email | Password |
+| :--- | :--- | :--- |
+| **Demo User (Superadmin / Premium)** | `demo@zorafund.test` | `password` |
+| **Test User (Free)** | `test@example.com` | `password` |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## Mobile App (`mobile/`)
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Development & Testing
+```bash
+cd mobile
+npm install
+npm run typecheck
+npm test
+```
+
+### Build Android Release APK & Install via ADB
+```bash
+cd mobile
+npm run build:apk
+adb install -r android/app/build/outputs/apk/release/app-release.apk
+```
+
+---
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+This project is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).

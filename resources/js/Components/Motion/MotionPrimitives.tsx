@@ -112,7 +112,7 @@ export function MotionAccordion({
 
 export function MotionTabPill({
     layoutId,
-    className = 'absolute inset-0 bg-slate-900',
+    className = 'bg-slate-900',
 }: {
     layoutId: string;
     className?: string;
@@ -121,7 +121,7 @@ export function MotionTabPill({
         <motion.span
             layoutId={layoutId}
             transition={MOTION_SPRING}
-            className={className}
+            className={`absolute inset-0 ${className}`}
             aria-hidden="true"
         />
     );

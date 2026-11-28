@@ -1,6 +1,6 @@
-import { Dialog, DialogPanel, DialogBackdrop, DialogTitle } from '@headlessui/react';
 import { usePage, router, Link } from '@inertiajs/react';
 import { useState } from 'react';
+import { MotionDrawer } from '@/Components/Motion/MotionDrawer';
 import {
     Bell,
     AlertTriangle,
@@ -104,27 +104,20 @@ export default function NotificationDrawer({ isOpen, onClose }: NotificationDraw
     };
 
     return (
-        <Dialog open={isOpen} onClose={onClose} className="relative z-50">
-            {/* Backdrop */}
-            <DialogBackdrop className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity" />
-
-            <div className="fixed inset-0 overflow-hidden">
-                <div className="absolute inset-0 overflow-hidden">
-                    <div className="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
-                        <DialogPanel className="pointer-events-auto w-screen max-w-md bg-white border-l border-slate-200 shadow-2xl flex flex-col justify-between font-sans">
-                            {/* Header */}
-                            <div className="p-6 border-b border-slate-200 flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="h-9 w-9 rounded-lg bg-slate-900 text-white font-serif font-bold text-base flex items-center justify-center relative">
-                                        Z
-                                        {unreadInsightsCount > 0 && (
-                                            <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white" />
-                                        )}
-                                    </div>
-                                    <div>
-                                        <DialogTitle className="font-serif text-lg font-bold text-slate-900 tracking-tight">
-                                            Financial Alerts & Insights
-                                        </DialogTitle>
+        <MotionDrawer isOpen={isOpen} onClose={onClose} ariaLabel="Financial Alerts and Insights">
+            {/* Header */}
+            <div className="p-6 border-b border-slate-200 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 rounded-lg bg-slate-900 text-white font-serif font-bold text-base flex items-center justify-center relative">
+                        Z
+                        {unreadInsightsCount > 0 && (
+                            <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white" />
+                        )}
+                    </div>
+                    <div>
+                        <h2 className="font-serif text-lg font-bold text-slate-900 tracking-tight">
+                            Financial Alerts & Insights
+                        </h2>
                                         <p className="text-xs text-slate-500">
                                             {unreadInsightsCount} unread alerts • {(upcomingDue as DueItem[]).length} due soon
                                         </p>
@@ -318,10 +311,6 @@ export default function NotificationDrawer({ isOpen, onClose }: NotificationDraw
                             </div>
                             </>
                             )}
-                        </DialogPanel>
-                    </div>
-                </div>
-            </div>
-        </Dialog>
+        </MotionDrawer>
     );
 }

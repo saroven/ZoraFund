@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X, Lock, Activity, TrendingUp, Wallet, AlertTriangle, Target, Lightbulb, LucideIcon } from 'lucide-react';
+import { MotionDrawer } from '@/Components/Motion/MotionDrawer';
 
 interface DiagnosticItem {
     key: string;
@@ -148,29 +149,20 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled, hasDa
             .finally(() => setLoading(false));
     }, [isOpen, enabled]);
 
-    if (!isOpen) return null;
-
     return (
-        <>
-            {/* Backdrop */}
-            <div
-                className="fixed inset-0 z-40 bg-slate-900/40 transition-opacity"
-                onClick={onClose}
-            />
-
-            {/* Slide-over panel */}
-            <div className="fixed inset-y-0 right-0 z-50 w-full max-w-md border-l-2 border-slate-900 bg-white shadow-xl flex flex-col transition-transform">
+        <MotionDrawer isOpen={isOpen} onClose={onClose} ariaLabel="Health Diagnostics">
                 {/* Header */}
-                <div className="flex items-center justify-between border-b-2 border-slate-900 px-6 py-4">
+                <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
                     <div className="flex items-center gap-2">
                         <Activity className="h-5 w-5 text-slate-700" />
                         <h2 className="font-serif text-lg font-bold text-slate-900 tracking-tight">Diagnostics</h2>
                     </div>
                     <button
                         onClick={onClose}
-                        className="p-1.5 border border-slate-300 hover:bg-slate-100 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                        aria-label="Close diagnostics"
                     >
-                        <X className="h-4 w-4 text-slate-600" />
+                        <X className="h-4 w-4" />
                     </button>
                 </div>
 
@@ -314,7 +306,6 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled, hasDa
                         </>
                     )}
                 </div>
-            </div>
-        </>
+        </MotionDrawer>
     );
 }

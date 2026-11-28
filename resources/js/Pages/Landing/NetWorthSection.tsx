@@ -1,10 +1,9 @@
 import { ArrowUpRight } from 'lucide-react';
 import { formatLakhs } from '@/lib/formatters';
 import CurrencyTooltip from '@/Components/Landing/CurrencyTooltip';
-import { useScrollReveal } from '@/hooks/useScrollReveal';
+import { MotionReveal } from '@/Components/Motion/MotionPrimitives';
 
 export default function NetWorthSection() {
-    const { ref, isVisible } = useScrollReveal();
 
     const QUARTERLY_MILESTONES = [
         { period: 'Q1 2025', val: 1650000, isCurrent: false },
@@ -18,12 +17,9 @@ export default function NetWorthSection() {
     return (
         <section
             id="net-worth"
-            ref={ref}
-            className={`py-20 sm:py-28 lg:py-32 bg-slate-900 text-slate-50 transition-all duration-700 ${
-                isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-            }`}
+            className="py-20 sm:py-28 lg:py-32 bg-slate-900 text-slate-50"
         >
-            <div className="max-w-7xl mx-auto px-6 lg:px-12 space-y-16">
+            <MotionReveal className="max-w-7xl mx-auto px-6 lg:px-12 space-y-16">
 
                 {/* Section Header */}
                 <div className="max-w-3xl space-y-4">
@@ -181,7 +177,7 @@ export default function NetWorthSection() {
 
                 </div>
 
-            </div>
+            </MotionReveal>
         </section>
     );
 }
