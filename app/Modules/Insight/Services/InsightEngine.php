@@ -105,6 +105,7 @@ class InsightEngine
         $totalExpense = Transaction::withoutGlobalScopes()
             ->where('user_id', $userId)
             ->where('type', 'debit')
+            ->whereNull('lending_id')
             ->whereBetween('transaction_date', [$startOfMonth, $endOfMonth])
             ->sum('amount');
 
@@ -117,6 +118,7 @@ class InsightEngine
         $categorySpending = Transaction::withoutGlobalScopes()
             ->where('user_id', $userId)
             ->where('type', 'debit')
+            ->whereNull('lending_id')
             ->whereBetween('transaction_date', [$startOfMonth, $endOfMonth])
             ->selectRaw('category_id, SUM(amount) as total')
             ->groupBy('category_id')
@@ -236,12 +238,14 @@ class InsightEngine
         $thisMonthIncome = Transaction::withoutGlobalScopes()
             ->where('user_id', $userId)
             ->where('type', 'credit')
+            ->whereNull('lending_id')
             ->whereBetween('transaction_date', [$thisMonthStart, $thisMonthEnd])
             ->sum('amount');
 
         $lastMonthIncome = Transaction::withoutGlobalScopes()
             ->where('user_id', $userId)
             ->where('type', 'credit')
+            ->whereNull('lending_id')
             ->whereBetween('transaction_date', [$lastMonthStart, $lastMonthEnd])
             ->sum('amount');
 
@@ -332,12 +336,14 @@ class InsightEngine
         $todaySpending = Transaction::withoutGlobalScopes()
             ->where('user_id', $userId)
             ->where('type', 'debit')
+            ->whereNull('lending_id')
             ->whereDate('transaction_date', $today)
             ->sum('amount');
 
         $subquery = Transaction::withoutGlobalScopes()
             ->where('user_id', $userId)
             ->where('type', 'debit')
+            ->whereNull('lending_id')
             ->where('transaction_date', '>=', now()->subDays(30))
             ->where('transaction_date', '<', $today)
             ->selectRaw('transaction_date, SUM(amount) as daily_total')

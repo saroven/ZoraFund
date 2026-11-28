@@ -4,6 +4,7 @@ namespace App\Modules\Notification\Services;
 
 use App\Models\User;
 use App\Modules\Notification\Adapters\DebtDueAdapter;
+use App\Modules\Notification\Adapters\LendingDueAdapter;
 use App\Modules\Notification\Adapters\RecurringDueAdapter;
 use App\Modules\Notification\Channels\FcmChannel;
 use App\Modules\Notification\Models\ReminderRule;
@@ -28,12 +29,14 @@ class ReminderService
     private array $adapters = [
         RecurringDueAdapter::class,
         DebtDueAdapter::class,
+        LendingDueAdapter::class,
         // Future: GoalDueAdapter::class, InvestmentDueAdapter::class
     ];
 
     public const DEFAULTS = [
         'bill_due' => ['days_before' => [3, 1, 0], 'channels' => ['database', 'mail', 'fcm'], 'digest' => 'daily'],
         'debt_emi' => ['days_before' => [3, 1, 0], 'channels' => ['database', 'mail', 'fcm'], 'digest' => 'daily'],
+        'lending_due' => ['days_before' => [3, 1, 0], 'channels' => ['database', 'mail', 'fcm'], 'digest' => 'daily'],
         'goal_deadline' => ['days_before' => [7, 3, 1], 'channels' => ['database', 'fcm'], 'digest' => 'daily'],
         'investment_maturity' => ['days_before' => [7, 3, 1], 'channels' => ['database', 'mail', 'fcm'], 'digest' => 'daily'],
     ];

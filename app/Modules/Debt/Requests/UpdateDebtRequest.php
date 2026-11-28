@@ -3,6 +3,7 @@
 namespace App\Modules\Debt\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateDebtRequest extends FormRequest
 {
@@ -32,6 +33,7 @@ class UpdateDebtRequest extends FormRequest
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'type' => ['sometimes', 'in:credit_card,personal_loan,mortgage,car_loan,student_loan,other'],
             'lender_name' => ['nullable', 'string', 'max:255'],
+            'contact_id' => ['nullable', Rule::exists('contacts', 'id')->where('user_id', auth()->id())],
             'total_amount' => ['sometimes', 'numeric', 'min:0.01'],
             'interest_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'minimum_payment' => ['nullable', 'numeric', 'min:0'],

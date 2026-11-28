@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Modules\Account\Models\Account;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Goal\Models\Goal;
+use App\Modules\Lending\Models\Lending;
 use App\Modules\Transaction\Models\Transaction;
 
 class LedgerService
@@ -180,6 +181,129 @@ class LedgerService
             ],
         ]);
         $tx->user_id = $goal->user_id;
+        $tx->save();
+
+        return $tx;
+    }
+
+    /**
+     * Record money lent out (initial or top-up) by debiting the source account.
+     */
+    public function recordLendingDisbursement(
+        Account $account,
+        Lending $lending,
+        float $amount,
+        string $action = 'disbursement',
+        ?string $date = null
+    ): Transaction {
+        $lockedAccount = Account::where('user_id', $lending->user_id)
+            ->lockForUpdate()
+            ->findOrFail($account->id);
+
+        $lockedAccount->decrement('balance', $amount);
+
+        $label = $action === 'top_up' ? 'Lent More to' : 'Loan Given to';
+
+        $tx = new Transaction([
+            'account_id' => $lockedAccount->id,
+            'lending_id' => $lending->id,
+            'type' => 'debit',
+            'amount' => $amount,
+            'description' => "{$label}: {$lending->borrower_name}",
+            'transaction_date' => $date ?? now()->toDateString(),
+            'metadata' => [
+                'is_lending' => true,
+                'lending_action' => $action,
+            ],
+        ]);
+        $tx->user_id = $lending->user_id;
+        $tx->save();
+
+        return $tx;
+    }
+
+    /**
+     * Record a repayment received from a borrower by crediting the target account.
+     */
+    public function recordLendingRepayment(
+        Account $account,
+        Lending $lending,
+        float $appliedAmount,
+        ?string $date = null
+    ): Transaction {
+        $lockedAccount = Account::where('user_id', $lending->user_id)
+            ->lockForUpdate()
+            ->findOrFail($account->id);
+
+        $lockedAccount->increment('balance', $appliedAmount);
+
+        $tx = new Transaction([
+            'account_id' => $lockedAccount->id,
+            'lending_id' => $lending->id,
+            'type' => 'credit',
+            'amount' => $appliedAmount,
+            'description' => "Paid Back by: {$lending->borrower_name}",
+            'transaction_date' => $date ?? now()->toDateString(),
+            'metadata' => [
+                'is_lending' => true,
+                'lending_action' => 'repayment',
+            ],
+        ]);
+        $tx->user_id = $lending->user_id;
+        $tx->save();
+
+        return $tx;
+    }
+
+    /**
+     * Record a bad-debt write-off journal entry without altering account balance
+     * (the cash already left when the money was lent).
+     */
+    public function recordLendingWriteOff(Account $account, Lending $lending, float $remainingAmount): Transaction
+    {
+        $tx = new Transaction([
+            'account_id' => $account->id,
+            'lending_id' => $lending->id,
+            'type' => 'debit',
+            'amount' => $remainingAmount,
+            'description' => "Marked as Lost: {$lending->borrower_name}",
+            'transaction_date' => now()->toDateString(),
+            'metadata' => [
+                'is_lending' => true,
+                'lending_action' => 'write_off',
+                'is_allocation' => true,
+            ],
+        ]);
+        $tx->user_id = $lending->user_id;
+        $tx->save();
+
+        return $tx;
+    }
+
+    /**
+     * Record a lending deletion reversal by crediting the unrecovered amount back.
+     */
+    public function recordLendingReversal(Account $account, Lending $lending, float $reversalAmount): Transaction
+    {
+        $lockedAccount = Account::where('user_id', $lending->user_id)
+            ->lockForUpdate()
+            ->findOrFail($account->id);
+
+        $lockedAccount->increment('balance', $reversalAmount);
+
+        $tx = new Transaction([
+            'account_id' => $lockedAccount->id,
+            'lending_id' => $lending->id,
+            'type' => 'credit',
+            'amount' => $reversalAmount,
+            'description' => "Loan Deleted / Reversed: {$lending->borrower_name}",
+            'transaction_date' => now()->toDateString(),
+            'metadata' => [
+                'is_lending' => true,
+                'lending_action' => 'reversal',
+            ],
+        ]);
+        $tx->user_id = $lending->user_id;
         $tx->save();
 
         return $tx;

@@ -5,6 +5,7 @@ namespace App\Modules\Account\Services;
 use App\Modules\Account\Models\Account;
 use App\Modules\Account\Models\AccountReconciliation;
 use App\Modules\Debt\Models\Debt;
+use App\Modules\Lending\Models\Lending;
 use App\Modules\Transaction\Models\Transaction;
 use App\Services\LedgerService;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -133,7 +134,13 @@ class AccountService
             ->active()
             ->sum('current_balance');
 
-        return $assets - $liabilities;
+        $lendingAssets = (float) Lending::withoutGlobalScopes()
+            ->where('user_id', $userId)
+            ->active()
+            ->where('include_in_net_worth', true)
+            ->sum('outstanding_balance');
+
+        return $assets + $lendingAssets - $liabilities;
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Modules\Debt\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Account\Models\Account;
+use App\Modules\Contact\Services\ContactService;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Debt\Requests\PaymentDebtRequest;
 use App\Modules\Debt\Requests\SimulatePayoffRequest;
@@ -30,6 +31,7 @@ class DebtController extends Controller
             'debts' => $this->debtService->getAll(),
             'summary' => $this->debtService->getSummary(),
             'accounts' => Account::where('user_id', auth()->id())->active()->select('id', 'name', 'type', 'balance')->get(),
+            'contacts' => app(ContactService::class)->getSelectList(),
         ]);
     }
 

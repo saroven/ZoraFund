@@ -3,6 +3,8 @@
 namespace App\Modules\Debt\Services;
 
 use App\Modules\Account\Models\Account;
+use App\Modules\Contact\Models\Contact;
+use App\Modules\Contact\Services\ContactService;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Notification\Services\ReminderService;
 use App\Services\LedgerService;
@@ -53,6 +55,17 @@ class DebtService
 
             if ($accountId) {
                 $data['linked_account_id'] = $accountId;
+            }
+
+            // Link or auto-create Contact Book entry when a lender is specified
+            if (! empty($data['contact_id'])) {
+                $contact = Contact::where('user_id', $ownerId)->find($data['contact_id']);
+                if ($contact && empty($data['lender_name'])) {
+                    $data['lender_name'] = $contact->name;
+                }
+            } elseif (! empty($data['lender_name'])) {
+                $contact = app(ContactService::class)->findOrCreateByName($ownerId, $data['lender_name']);
+                $data['contact_id'] = $contact->id;
             }
 
             $debt = Debt::create($data);

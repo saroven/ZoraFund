@@ -27,10 +27,11 @@ class SnapshotService
         $netWorth = app(AccountService::class)->getNetWorthFor($userId);
         $totalBalance = $accounts->sum('balance');
 
-        // Monthly income/expense
+        // Monthly income/expense (excluding lending movements)
         $monthlyIncome = Transaction::withoutGlobalScopes()
             ->where('user_id', $userId)
             ->where('type', 'credit')
+            ->whereNull('lending_id')
             ->whereMonth('transaction_date', now()->month)
             ->whereYear('transaction_date', now()->year)
             ->sum('amount');
@@ -38,6 +39,7 @@ class SnapshotService
         $monthlyExpense = Transaction::withoutGlobalScopes()
             ->where('user_id', $userId)
             ->where('type', 'debit')
+            ->whereNull('lending_id')
             ->whereMonth('transaction_date', now()->month)
             ->whereYear('transaction_date', now()->year)
             ->sum('amount');
@@ -54,6 +56,7 @@ class SnapshotService
         $categoryBreakdown = Transaction::withoutGlobalScopes()
             ->where('user_id', $userId)
             ->where('type', 'debit')
+            ->whereNull('lending_id')
             ->whereMonth('transaction_date', now()->month)
             ->whereYear('transaction_date', now()->year)
             ->selectRaw('category_id, SUM(amount) as total')

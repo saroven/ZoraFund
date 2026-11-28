@@ -214,6 +214,7 @@ class TransactionService
         }
 
         $typeTotals = (clone $baseQuery)
+            ->whereNull('lending_id')
             ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->selectRaw('type, SUM(amount) as total')
             ->groupBy('type')
@@ -290,7 +291,7 @@ class TransactionService
             // BelongsToUser trait, queue callers pass the explicit owner.
             $ownerId = $data['user_id'] ?? auth()->id();
             $feeAmount = isset($data['fee_amount']) ? (float) $data['fee_amount'] : 0.0;
-            unset($data['user_id'], $data['debt_id'], $data['receipt'], $data['fee_amount']);
+            unset($data['user_id'], $data['debt_id'], $data['lending_id'], $data['receipt'], $data['fee_amount']);
 
             if (array_key_exists('tags', $data)) {
                 $data['tags'] = self::normalizeTags($data['tags']);
@@ -338,7 +339,8 @@ class TransactionService
         // Debt-linked rows are owned by DebtService; normal edits would
         // desync debts.current_balance (account refunded, debt not restored).
         abort_if($transaction->debt_id !== null, 422, 'Debt-linked transactions must be managed via Debts.');
-        unset($data['debt_id'], $data['receipt']);
+        abort_if($transaction->lending_id !== null, 422, 'Loan-linked transactions must be managed via Loans Given.');
+        unset($data['debt_id'], $data['lending_id'], $data['receipt']);
 
         if (array_key_exists('tags', $data)) {
             $data['tags'] = self::normalizeTags($data['tags']);
@@ -371,6 +373,7 @@ class TransactionService
     public function delete(Transaction $transaction): bool
     {
         abort_if($transaction->debt_id !== null, 422, 'Debt-linked transactions must be managed via Debts.');
+        abort_if($transaction->lending_id !== null, 422, 'Loan-linked transactions must be managed via Loans Given.');
 
         return DB::transaction(function () use ($transaction) {
             $transaction = Transaction::whereKey($transaction->getKey())->lockForUpdate()->firstOrFail();
@@ -412,6 +415,7 @@ class TransactionService
             ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
             ->whereYear('transaction_date', $year)
             ->whereMonth('transaction_date', $month)
+            ->whereNull('lending_id')
             ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->groupBy('type')
             ->pluck('total', 'type')
@@ -451,6 +455,7 @@ class TransactionService
             ->selectRaw('SUM(amount) as total')
             ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
             ->where('type', 'debit')
+            ->whereNull('lending_id')
             ->where('transaction_date', '>=', Carbon::parse($from)->toDateString())
             ->where('transaction_date', '<', Carbon::parse($to)->addDay()->toDateString())
             ->groupBy('category_id')
@@ -516,6 +521,7 @@ class TransactionService
                 SUM(amount) as total
             ")
             ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
+            ->whereNull('lending_id')
             ->where('transaction_date', '>=', $startDate)
             ->where('transaction_date', '<=', $endDate)
             ->groupBy('month', 'type')

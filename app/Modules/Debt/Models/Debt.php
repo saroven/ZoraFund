@@ -2,6 +2,7 @@
 
 namespace App\Modules\Debt\Models;
 
+use App\Modules\Contact\Models\Contact;
 use App\Modules\Transaction\Models\Transaction;
 use App\Traits\BelongsToUser;
 use App\Traits\HasUuid;
@@ -17,6 +18,7 @@ class Debt extends Model
         'name',
         'type',
         'lender_name',
+        'contact_id',
         'total_amount',
         'current_balance',
         'interest_rate',
@@ -55,6 +57,11 @@ class Debt extends Model
     }
 
     // ─── Relationships ─────────────────────────────────────
+
+    public function contact()
+    {
+        return $this->belongsTo(Contact::class, 'contact_id');
+    }
 
     public function payments()
     {

@@ -20,6 +20,8 @@ class ModuleServiceProvider extends ServiceProvider
         'Snapshot',
         'Budget',
         'Debt',
+        'Lending',
+        'Contact',
         'Recurring',
         'Notification',
         'Admin',

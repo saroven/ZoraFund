@@ -98,12 +98,14 @@ class FinancialReportService
 
         $grossInflow = (float) Transaction::where('user_id', $userId)
             ->credits()
+            ->whereNull('lending_id')
             ->where('transaction_date', '>=', $startDate->toDateString())
             ->where('transaction_date', '<=', $endDate->toDateString())
             ->sum('amount');
 
         $grossOutflow = (float) Transaction::where('user_id', $userId)
             ->debits()
+            ->whereNull('lending_id')
             ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->where('transaction_date', '>=', $startDate->toDateString())
             ->where('transaction_date', '<=', $endDate->toDateString())

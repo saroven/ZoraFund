@@ -4,6 +4,7 @@ import {
     BellRing,
     Check,
     CheckCircle2,
+    Handshake,
     Landmark,
     Loader2,
     Mail,
@@ -51,6 +52,12 @@ const TYPE_META: Record<string, TypeMeta> = {
         blurb: 'Loan instalments and credit-card payoffs coming due.',
         icon: Landmark,
         tile: 'bg-rose-50 text-rose-700 border-rose-200',
+    },
+    lending_due: {
+        label: 'Loans given due',
+        blurb: 'Reminders when someone is due to pay you back.',
+        icon: Handshake,
+        tile: 'bg-sky-50 text-sky-700 border-sky-200',
     },
     goal_deadline: {
         label: 'Goal deadline',

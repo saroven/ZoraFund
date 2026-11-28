@@ -36,6 +36,7 @@ class StoreDebtRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:credit_card,personal_loan,mortgage,car_loan,student_loan,other'],
             'lender_name' => ['nullable', 'string', 'max:255'],
+            'contact_id' => ['nullable', Rule::exists('contacts', 'id')->where('user_id', auth()->id())],
             'total_amount' => ['required', 'numeric', 'min:0.01'],
             'current_balance' => ['nullable', 'numeric', 'min:0'],
             'interest_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],

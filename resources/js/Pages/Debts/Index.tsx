@@ -51,13 +51,21 @@ interface Summary {
     weighted_apr: number;
 }
 
+interface ContactOption {
+    id: string;
+    name: string;
+    phone: string | null;
+    relationship: string | null;
+}
+
 interface Props {
     debts: Debt[];
     summary: Summary;
     accounts?: any[];
+    contacts?: ContactOption[];
 }
 
-export default function Index({ debts = [], summary, accounts: propAccounts }: Props) {
+export default function Index({ debts = [], summary, accounts: propAccounts, contacts = [] }: Props) {
     const { currency, symbol, format } = useCurrency();
     const pageProps = usePage().props as any;
     const { url } = usePage();
@@ -115,6 +123,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
     const { data, setData, post, put, delete: destroy, processing, errors, reset, clearErrors } = useForm({
         name: '',
         type: 'credit_card',
+        contact_id: '',
         lender_name: '',
         total_amount: '',
         current_balance: '',
@@ -140,6 +149,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
         setData({
             name: debt.name,
             type: debt.type || 'credit_card',
+            contact_id: (debt as any).contact_id || '',
             lender_name: debt.lender_name || '',
             total_amount: debt.total_amount.toString(),
             current_balance: debt.current_balance ? debt.current_balance.toString() : debt.total_amount.toString(),
@@ -720,14 +730,47 @@ export default function Index({ debts = [], summary, accounts: propAccounts }: P
                             </div>
 
                             <div>
-                                <InputLabel htmlFor="lender_name" value="Lender / Institution Name" />
+                                <InputLabel htmlFor="lender_name" value="Lender / Person Name" />
+                                {contacts.length > 0 && (
+                                    <select
+                                        className="form-select mt-1 mb-2"
+                                        value={data.contact_id}
+                                        onChange={(e) => {
+                                            const cid = e.target.value;
+                                            const found = contacts.find((c) => c.id === cid);
+                                            setData((prev) => ({
+                                                ...prev,
+                                                contact_id: cid,
+                                                lender_name: found ? found.name : prev.lender_name,
+                                            }));
+                                        }}
+                                    >
+                                        <option value="">-- Pick from Contacts or type below --</option>
+                                        {contacts.map((c) => (
+                                            <option key={c.id} value={c.id}>
+                                                {c.name}{c.relationship ? ` (${c.relationship})` : ''}
+                                            </option>
+                                        ))}
+                                    </select>
+                                )}
                                 <TextInput
                                     id="lender_name"
                                     type="text"
                                     className="w-full mt-1"
                                     value={data.lender_name}
-                                    onChange={(e) => setData('lender_name', e.target.value)}
-                                    placeholder="e.g. City Bank"
+                                    onChange={(e) => {
+                                        const val = e.target.value;
+                                        setData((prev) => {
+                                            const selected = contacts.find((c) => c.id === prev.contact_id);
+                                            const keepContact = selected && selected.name === val;
+                                            return {
+                                                ...prev,
+                                                lender_name: val,
+                                                contact_id: keepContact ? prev.contact_id : '',
+                                            };
+                                        });
+                                    }}
+                                    placeholder="e.g. City Bank, Friend Rahim"
                                 />
                                 <InputError message={errors.lender_name} className="mt-1.5" />
                             </div>

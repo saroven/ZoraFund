@@ -4,6 +4,7 @@ namespace App\Modules\Transaction\Models;
 
 use App\Modules\Account\Models\Account;
 use App\Modules\Debt\Models\Debt;
+use App\Modules\Lending\Models\Lending;
 use App\Traits\BelongsToUser;
 use App\Traits\HasUuid;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,7 @@ class Transaction extends Model
         'to_account_id',
         'category_id',
         'debt_id',
+        'lending_id',
         'type',
         'amount',
         'description',
@@ -64,6 +66,11 @@ class Transaction extends Model
     public function debt(): BelongsTo
     {
         return $this->belongsTo(Debt::class);
+    }
+
+    public function lending(): BelongsTo
+    {
+        return $this->belongsTo(Lending::class);
     }
 
     // ─── Scopes ────────────────────────────────────────────
