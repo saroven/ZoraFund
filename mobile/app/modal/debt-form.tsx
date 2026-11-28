@@ -38,7 +38,7 @@ export default function DebtFormModal() {
   const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, contact_id: paramContactId } = useLocalSearchParams<{ id?: string; contact_id?: string }>();
   const isEdit = id != null && id !== '';
 
   const { data: debts = [], isLoading: debtsLoading } = useDebts();
@@ -46,8 +46,8 @@ export default function DebtFormModal() {
   const existing = debts.find((d) => d.id === id);
 
   const [name, setName] = useState(existing?.name ?? '');
-  const [type, setType] = useState<string>(existing?.type ?? 'credit_card');
-  const [contactId, setContactId] = useState<string>(existing?.contact_id ?? '');
+  const [type, setType] = useState<string>(existing?.type ?? (paramContactId ? 'personal_loan' : 'credit_card'));
+  const [contactId, setContactId] = useState<string>(existing?.contact_id ?? paramContactId ?? '');
   const [lenderName, setLenderName] = useState(existing?.lender_name ?? '');
   const [totalAmount, setTotalAmount] = useState(String(existing?.total_amount ?? existing?.original_balance ?? ''));
   const [currentBalance, setCurrentBalance] = useState(String(existing?.current_balance ?? existing?.original_balance ?? existing?.balance ?? ''));
@@ -88,6 +88,16 @@ export default function DebtFormModal() {
     }
   }, [existing]);
 
+  useEffect(() => {
+    if (!isEdit && paramContactId && contacts.length > 0 && !lenderName) {
+      const matched = contacts.find((c) => c.id === paramContactId);
+      if (matched) {
+        setLenderName(matched.name);
+        if (!name) setName(`Borrowed from ${matched.name}`);
+      }
+    }
+  }, [isEdit, paramContactId, contacts, lenderName, name]);
+
   const createDebt = useCreateDebt();
   const updateDebt = useUpdateDebt();
   const deleteDebt = useDeleteDebt();
@@ -111,7 +121,7 @@ export default function DebtFormModal() {
     if (interestRate.trim()) {
       const apr = Number(interestRate);
       if (isNaN(apr) || apr < 0 || apr > 100) {
-        nextErrors.interestRate = 'APR must be between 0 and 100%.';
+        nextErrors.interestRate = 'Interest rate must be between 0 and 100%.';
       }
     }
 
@@ -230,7 +240,7 @@ export default function DebtFormModal() {
   return (
     <FormModalShell
       title={isEdit ? 'Edit Debt Liability' : 'New Debt Liability'}
-      subtitle="Principal, APR, and repayment obligation"
+      subtitle="Amount borrowed, interest rate, and payments"
       onClose={() => router.back()}
       isLoading={isEdit && debtsLoading && !existing}
       loadingText="Loading debt details..."
@@ -357,7 +367,7 @@ export default function DebtFormModal() {
 
             <View style={{ marginTop: 12 }}>
               <Input
-                label="Annual Percentage Rate (APR %)"
+                label="Interest Rate (%)"
                 placeholder="e.g. 18.5"
                 value={interestRate}
                 onChangeText={(v) => {

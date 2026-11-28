@@ -53,7 +53,7 @@ export function HeroBalanceCard({
       <View style={styles.cardHeader}>
         <View style={styles.titleRow}>
           <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
-            Net Worth
+            {t('overview.netWorth')}
           </Text>
           <TouchableOpacity
             style={styles.eyeBtn}
@@ -95,8 +95,8 @@ export function HeroBalanceCard({
           <Shield size={12} color={scoreColor} />
           <Text style={[styles.healthChipText, { color: scoreColor }]}>
             {isUnrated
-              ? 'Health: Unrated'
-              : `Health: ${healthScore!.grade} · ${healthScore!.score}`}
+              ? t('overview.healthUnrated')
+              : `${t('overview.health')}: ${healthScore!.grade} · ${healthScore!.score}`}
           </Text>
           <ChevronRight size={12} color={colors.textMuted} />
         </TouchableOpacity>

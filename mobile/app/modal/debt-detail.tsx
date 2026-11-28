@@ -265,7 +265,7 @@ export default function DebtDetailModal() {
                   {debt.name}
                 </Text>
                 <Text style={[styles.heroSubtitle, { color: colors.textSecondary }]}>
-                  {interestRate.toFixed(1)}% APR
+                  {interestRate.toFixed(1)}% Interest
                   {isHighInterest ? ' · High Interest' : ''}
                 </Text>
               </View>

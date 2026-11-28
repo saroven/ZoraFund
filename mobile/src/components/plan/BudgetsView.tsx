@@ -17,6 +17,7 @@ import { Progress } from '../ui/Progress';
 import { Skeleton } from '../ui/Skeleton';
 import { ErrorState, EmptyState } from '../ui/QueryState';
 import { useTheme } from '../../theme/useTheme';
+import { useTranslation } from '../../store/languageStore';
 import { typography } from '../../theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../theme/layout';
 import { useCurrency } from '../../hooks/useCurrency';
@@ -26,6 +27,7 @@ import type { BudgetCategoryItem } from '../../api/client';
 export function BudgetsView() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { currency, format } = useCurrency();
 
   const now = new Date();
@@ -110,7 +112,7 @@ export function BudgetsView() {
                   <View style={styles.summaryTitleGroup}>
                     <Wallet size={15} color={colors.textSecondary} />
                     <Text style={[styles.summaryTitle, { color: colors.textSecondary }]}>
-                      Total Monthly Burn
+                      {t('plan.budgetsBurn')}
                     </Text>
                   </View>
                   <View
@@ -128,7 +130,7 @@ export function BudgetsView() {
                         { color: isOverallOver ? colors.danger : colors.primary },
                       ]}
                     >
-                      {overallPercentage}% Used
+                      {overallPercentage}% {t('plan.used')}
                     </Text>
                   </View>
                 </View>
@@ -143,7 +145,7 @@ export function BudgetsView() {
 
                 <View style={styles.summaryMetricsGrid}>
                   <View style={styles.metricCol}>
-                    <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Total Spent</Text>
+                    <Text style={[styles.metricLabel, { color: colors.textMuted }]}>{t('plan.totalSpent')}</Text>
                     <MoneyText
                       value={totalSpent}
                       currency={currency}
@@ -153,7 +155,7 @@ export function BudgetsView() {
                   </View>
                   <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
                   <View style={styles.metricCol}>
-                    <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Budget Pool</Text>
+                    <Text style={[styles.metricLabel, { color: colors.textMuted }]}>{t('plan.budgetPool')}</Text>
                     <MoneyText
                       value={totalLimit}
                       currency={currency}

@@ -66,7 +66,7 @@ export function useCreateDebt() {
         color: (p.color as string) ?? null,
         notes: (p.notes as string) ?? null,
       });
-      void runSync();
+      await runSync();
       return { id };
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: DEBTS_KEY }),
@@ -78,7 +78,7 @@ export function useUpdateDebt() {
   return useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: Schemas['UpdateDebtRequest'] }) => {
       await repoUpdate(id, payload as unknown as Parameters<typeof repoUpdate>[1]);
-      void runSync();
+      await runSync();
       return { id };
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: DEBTS_KEY }),
@@ -90,7 +90,7 @@ export function useDeleteDebt() {
   return useMutation({
     mutationFn: async (id: string) => {
       await repoDelete(id);
-      void runSync();
+      await runSync();
       return { id };
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: DEBTS_KEY }),
@@ -102,7 +102,7 @@ export function useRecordDebtPayment() {
   return useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: { amount: number; account_id: string } }) => {
       await repoPayment(id, payload.amount);
-      void runSync();
+      await runSync();
       return { id };
     },
     onSuccess: () => {

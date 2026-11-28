@@ -190,7 +190,7 @@ export default function FinancialPositionReport() {
                     <View style={styles.itemTitleCol}>
                       <Text style={[styles.itemName, { color: colors.textPrimary }]}>{debt.name}</Text>
                       <Text style={[styles.itemType, { color: colors.textMuted }]}>
-                        {debt.lender_name} • {debt.interest_rate ?? 0}% APR
+                        {debt.lender_name} • {debt.interest_rate ?? 0}% Interest
                       </Text>
                     </View>
                     <MoneyText value={debt.current_balance} variant="sm" tone="expense" />

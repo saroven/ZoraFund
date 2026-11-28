@@ -18,6 +18,7 @@ import { MoneyText } from '../ui/MoneyText';
 import { ErrorState, EmptyState } from '../ui/QueryState';
 import { Skeleton } from '../ui/Skeleton';
 import { useTheme } from '../../theme/useTheme';
+import { useTranslation } from '../../store/languageStore';
 import { typography } from '../../theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../theme/layout';
 import { useCurrency } from '../../hooks/useCurrency';
@@ -26,6 +27,7 @@ import { getErrorMessage } from '../../utils/errorMessage';
 export function ContactsView() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { currency } = useCurrency();
   const { data: contacts = [], isLoading, isError, error, refetch, isRefetching } = useContacts();
   const { data: lendings = [], refetch: refetchLendings } = useLendings();
@@ -128,7 +130,7 @@ export function ContactsView() {
                 <View style={styles.summaryTitleGroup}>
                   <Users size={15} color={colors.primary} />
                   <Text style={[styles.summaryTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-                    Overall Balance
+                    {t('plan.peopleSummary')}
                   </Text>
                 </View>
                 <MoneyText
@@ -142,17 +144,17 @@ export function ContactsView() {
 
               <View style={styles.summaryMetricsGrid}>
                 <View style={styles.metricCol}>
-                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>They Owe You</Text>
+                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.theyOweYou')}</Text>
                   <MoneyText value={totals.theyOwe} currency={currency} variant="sm" tone="income" />
                 </View>
                 <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
                 <View style={styles.metricCol}>
-                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>You Owe Them</Text>
+                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.youOweThem')}</Text>
                   <MoneyText value={totals.youOwe} currency={currency} variant="sm" tone="expense" />
                 </View>
                 <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
                 <View style={styles.metricCol}>
-                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>People</Text>
+                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.people')}</Text>
                   <Text style={[styles.metricValue, { color: colors.textPrimary }]}>{contacts.length}</Text>
                 </View>
               </View>

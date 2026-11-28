@@ -144,7 +144,7 @@ export default function ContactDetailModal() {
                   { color: netBalance > 0 ? colors.income : netBalance < 0 ? colors.expense : colors.textMuted },
                 ]}
               >
-                {netBalance > 0 ? 'Owes You' : netBalance < 0 ? 'You Owe' : 'No Dues'}
+                {netBalance > 0 ? 'To Collect' : netBalance < 0 ? 'To Pay' : 'No Dues'}
               </Text>
             </View>
             {contact.relationship ? (
@@ -159,12 +159,12 @@ export default function ContactDetailModal() {
         <Card style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
           <View style={styles.metricsGrid}>
             <View style={styles.metricCol}>
-              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>They Owe You</Text>
+              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>To Collect</Text>
               <MoneyText value={theyOweYou} currency={currency} variant="md" tone="income" />
             </View>
             <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
             <View style={styles.metricCol}>
-              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>You Owe Them</Text>
+              <Text style={[styles.metricLabel, { color: colors.textMuted }]}>To Pay</Text>
               <MoneyText value={youOweThem} currency={currency} variant="md" tone="expense" />
             </View>
           </View>
@@ -230,17 +230,25 @@ export default function ContactDetailModal() {
           </Card>
         )}
 
-        <Button
-          title={`Lend Money to ${contact.name}`}
-          onPress={() => router.push({ pathname: '/modal/lending-form', params: { contact_id: contact.id } })}
-          style={{ marginBottom: 12 }}
-        />
+        <View style={styles.actionsRow}>
+          <Button
+            title="Lend Money"
+            onPress={() => router.push({ pathname: '/modal/lending-form', params: { contact_id: contact.id } })}
+            style={{ flex: 1 }}
+          />
+          <Button
+            title="Borrow Money"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/modal/debt-form', params: { contact_id: contact.id } })}
+            style={{ flex: 1 }}
+          />
+        </View>
 
         {/* Loans Given Card */}
         <Card style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
           <View style={styles.cardHeader}>
             <ArrowUpRight size={15} color={colors.income} />
-            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>Money You Lent Them</Text>
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>Money Lent</Text>
           </View>
           {personLendings.length === 0 ? (
             <Text style={{ color: colors.textMuted, fontSize: 13 }}>No money lent yet.</Text>
@@ -277,7 +285,7 @@ export default function ContactDetailModal() {
         <Card style={[styles.sectionCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
           <View style={styles.cardHeader}>
             <ArrowDownLeft size={15} color={colors.expense} />
-            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>Money You Borrowed From Them</Text>
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>Money Borrowed</Text>
           </View>
           {personDebts.length === 0 ? (
             <Text style={{ color: colors.textMuted, fontSize: 13 }}>No money borrowed from them.</Text>
@@ -415,6 +423,7 @@ const styles = StyleSheet.create({
   detailValue: { ...typography.body.sm, fontSize: 13, fontWeight: '600' },
   divider: { height: 1 },
   sectionCard: { padding: 14, marginBottom: 12 },
+  actionsRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   cardTitle: { fontSize: 14, fontWeight: '700' },
   row: {

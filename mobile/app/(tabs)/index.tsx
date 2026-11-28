@@ -49,24 +49,27 @@ export default function DashboardScreen() {
   const user = useAuthStore((state) => state.user);
   const { currency } = useCurrency();
   const { data: dashboard, isLoading, isError, error, refetch, isRefetching, dataUpdatedAt } = useDashboard();
-  const { data: accountsData } = useAccounts();
+  const { data: accountsData, isLoading: isAccountsLoading, isFetched: isAccountsFetched } = useAccounts();
   const { data: insightsData } = useInsights();
   const unreadInsights = insightsData?.summary?.unread || 0;
   const [isSyncRefreshing, setIsSyncRefreshing] = React.useState(false);
   const [quickStartDismissed, setQuickStartDismissed] = React.useState(false);
   const tourCheckedRef = React.useRef(false);
 
-  const accountsCount = Array.isArray(accountsData?.accounts) ? accountsData.accounts.length : null;
+  const accountsCount =
+    !isAccountsLoading && isAccountsFetched && Array.isArray(accountsData?.accounts)
+      ? accountsData.accounts.length
+      : null;
 
   React.useEffect(() => {
-    if (tourCheckedRef.current || accountsCount === null || accountsCount > 0 || !user?.id) return;
+    if (tourCheckedRef.current || isLoading || accountsCount === null || accountsCount > 0 || !user?.id) return;
     tourCheckedRef.current = true;
     void hasSeenOnboardingTour(user.id).then((seen) => {
       if (!seen) {
         router.push('/modal/onboarding');
       }
     });
-  }, [accountsCount, user?.id, router]);
+  }, [isLoading, accountsCount, user?.id, router]);
 
   const handleRefresh = React.useCallback(async () => {
     setIsSyncRefreshing(true);
@@ -189,7 +192,7 @@ export default function DashboardScreen() {
 
         <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
 
-        {isLoading && !dashboard ? (
+        {((isLoading && !dashboard) || (isAccountsLoading && !accountsData)) ? (
           <View style={styles.skeletonContainer}>
             <Skeleton width="30%" height={16} style={{ marginBottom: 8 }} />
             <Skeleton width="60%" height={38} style={{ marginBottom: 16 }} />

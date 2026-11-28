@@ -67,7 +67,7 @@ export function DebtCard({ debt, onPress, currency }: DebtCardProps) {
             <MoneyText value={balance} currency={debtCurrency} variant="sm" tone="expense" />
           </View>
           <View style={styles.stat}>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>APR</Text>
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Rate</Text>
             <Text style={[styles.statValue, { color: isHighInterest ? colors.warning : colors.textPrimary }]}>
               {interestRate.toFixed(1)}%
             </Text>

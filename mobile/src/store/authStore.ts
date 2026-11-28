@@ -9,6 +9,7 @@ import { wipeDatabase } from '../db/client';
 import { clearAllReceipts } from '../services/receiptStore';
 import { runSessionResetters } from './sessionReset';
 import { extractUser } from '../utils/extractUser';
+import { flushOutbox } from '../sync/outbox';
 
 export type User = components['schemas']['UserResource'] & {
   email_verified_at?: string | null;
@@ -142,6 +143,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    // Best-effort flush of any pending offline/outbox mutations before wiping local DB.
+    if (get().token) {
+      try {
+        await flushOutbox();
+      } catch (e) {
+        console.warn('Pre-logout outbox flush skipped:', e);
+      }
+    }
     // Order matters: stop queued work first, then wipe persisted + in-memory
     // user state so a subsequent login can never observe it.
     try {

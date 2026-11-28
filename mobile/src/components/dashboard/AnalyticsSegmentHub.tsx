@@ -7,6 +7,7 @@ import { CashflowComparisonChart } from './CashflowComparisonChart';
 import { CategoryDistributionWidget } from './CategoryDistributionWidget';
 import type { CategoryBreakdownItem } from '../../api/client';
 import { useTheme } from '../../theme/useTheme';
+import { useTranslation } from '../../store/languageStore';
 import { typography } from '../../theme/typography';
 
 interface AnalyticsSegmentHubProps {
@@ -32,15 +33,16 @@ export function AnalyticsSegmentHub({
   currency = 'BDT',
 }: AnalyticsSegmentHubProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabType>('trajectory');
 
   const tabs = React.useMemo(
     () => [
-      { id: 'trajectory' as TabType, label: 'Net Worth', icon: TrendingUp },
-      { id: 'cashflow' as TabType, label: 'Cash Flow', icon: BarChart2 },
-      { id: 'breakdown' as TabType, label: 'Spending', icon: PieChart },
+      { id: 'trajectory' as TabType, label: t('overview.chartNetWorth'), icon: TrendingUp },
+      { id: 'cashflow' as TabType, label: t('overview.chartCashFlow'), icon: BarChart2 },
+      { id: 'breakdown' as TabType, label: t('overview.chartSpending'), icon: PieChart },
     ],
-    []
+    [t]
   );
 
   return (

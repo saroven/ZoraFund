@@ -1,81 +1,87 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   FlatList,
-  StyleSheet,
   TouchableOpacity,
+  StyleSheet,
   RefreshControl,
+  Platform,
+  type TextStyle,
 } from 'react-native';
-import { useRouter, useFocusEffect } from 'expo-router';
-import { Handshake } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { Handshake, Search, X } from 'lucide-react-native';
 import { useLendings } from '../../api/hooks/useLendings';
-import { Card } from '../ui/Card';
+import { LoanRow } from './LoanRow';
 import { MoneyText } from '../ui/MoneyText';
-import { Progress } from '../ui/Progress';
-import { ErrorState, EmptyState } from '../ui/QueryState';
 import { Skeleton } from '../ui/Skeleton';
+import { ErrorState, EmptyState } from '../ui/QueryState';
 import { useTheme } from '../../theme/useTheme';
+import { useCurrency } from '../../hooks/useCurrency';
+import { useTranslation } from '../../store/languageStore';
 import { typography } from '../../theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../theme/layout';
-import { useCurrency } from '../../hooks/useCurrency';
 import { getErrorMessage } from '../../utils/errorMessage';
 import type { Lending } from '../../api/client';
 
 type FilterTab = 'all' | 'active' | 'overdue' | 'settled' | 'written_off';
 
 function isLendingOverdue(l: Lending): boolean {
+  if (l.is_overdue) return true;
   if (l.status !== 'active' || !l.due_date) return false;
-  const due = l.due_date.split('T')[0];
-  const today = new Date().toISOString().split('T')[0];
-  return due < today;
+  const due = new Date(l.due_date);
+  return !Number.isNaN(due.getTime()) && due.getTime() < Date.now();
 }
 
 export function LendingsView() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { currency } = useCurrency();
-  const { data: lendings = [], isLoading, isError, error, refetch, isRefetching } = useLendings();
   const [filter, setFilter] = useState<FilterTab>('all');
+  const [search, setSearch] = useState('');
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      refetch();
-    }, [refetch])
-  );
+  const { data: lendings = [], isLoading, isError, error, refetch, isRefetching } = useLendings();
 
   const summary = useMemo(() => {
     const active = lendings.filter((l) => l.status === 'active');
     const stillOwed = active.reduce((s, l) => s + Number(l.outstanding_balance ?? 0), 0);
-    const totalLent = lendings
-      .filter((l) => l.status !== 'written_off')
-      .reduce((s, l) => s + Number(l.principal_amount ?? 0), 0);
-    const gotBack = Math.max(0, totalLent - stillOwed);
-    const overdueCount = active.filter(isLendingOverdue).length;
-    return { stillOwed, gotBack, activeCount: active.length, overdueCount };
+    const gotBack = lendings.reduce(
+      (s, l) => s + Math.max(0, Number(l.principal_amount ?? 0) - Number(l.outstanding_balance ?? 0)),
+      0
+    );
+    return { stillOwed, gotBack, activeCount: active.length };
   }, [lendings]);
 
   const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return lendings.filter((l) => {
-      if (filter === 'active') return l.status === 'active';
-      if (filter === 'overdue') return isLendingOverdue(l);
-      if (filter === 'settled') return l.status === 'settled';
-      if (filter === 'written_off') return l.status === 'written_off';
+      if (filter === 'active' && l.status !== 'active') return false;
+      if (filter === 'overdue' && !isLendingOverdue(l)) return false;
+      if (filter === 'settled' && l.status !== 'settled') return false;
+      if (filter === 'written_off' && l.status !== 'written_off') return false;
+      if (q) {
+        const nameMatch = (l.borrower_name ?? '').toLowerCase().includes(q);
+        const purposeMatch = (l.purpose ?? '').toLowerCase().includes(q);
+        if (!nameMatch && !purposeMatch) return false;
+      }
       return true;
     });
-  }, [lendings, filter]);
+  }, [lendings, filter, search]);
 
   const statusLabel = (l: Lending) => {
-    if (l.status === 'settled') return { text: 'Paid Back', color: colors.income };
-    if (l.status === 'written_off') return { text: 'Lost', color: colors.textMuted };
-    if (isLendingOverdue(l)) return { text: 'Overdue', color: colors.expense };
-    return { text: 'Active', color: colors.textSecondary };
+    if (l.status === 'settled') return { text: t('plan.filterPaidBack'), color: colors.income };
+    if (l.status === 'written_off') return { text: t('plan.filterLost'), color: colors.textMuted };
+    if (isLendingOverdue(l)) return { text: t('plan.filterOverdue'), color: colors.expense };
+    return { text: t('plan.filterActive'), color: colors.textSecondary };
   };
 
   if (isLoading && lendings.length === 0) {
     return (
       <View style={styles.content}>
-        <Skeleton.Card height={100} style={{ marginBottom: 12 }} />
+        <Skeleton.Card height={72} style={{ marginBottom: 12 }} />
         <Skeleton.Row />
         <Skeleton.Row />
         <Skeleton.Row />
@@ -86,11 +92,19 @@ export function LendingsView() {
   if (isError && lendings.length === 0) {
     return (
       <ErrorState
-        message={getErrorMessage(error, 'Could not load loans given.')}
+        message={getErrorMessage(error, 'Could not load lent money.')}
         onRetry={() => refetch()}
       />
     );
   }
+
+  const filterTabs: { key: FilterTab; label: string }[] = [
+    { key: 'all', label: t('plan.filterAll') },
+    { key: 'active', label: t('plan.filterActive') },
+    { key: 'overdue', label: t('plan.filterOverdue') },
+    { key: 'settled', label: t('plan.filterPaidBack') },
+    { key: 'written_off', label: t('plan.filterLost') },
+  ];
 
   return (
     <FlatList
@@ -108,85 +122,89 @@ export function LendingsView() {
       ListHeaderComponent={
         <>
           {lendings.length > 0 && (
-            <Card
+            <View
               style={[
-                styles.summaryCard,
-                {
-                  borderColor: colors.border,
-                  elevation: 1,
-                  shadowColor: '#000',
-                  shadowOffset: { width: 0, height: 1 },
-                  shadowOpacity: 0.06,
-                  shadowRadius: 2,
-                },
+                styles.summaryShelf,
+                { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
               ]}
             >
-              <View style={styles.summaryTopRow}>
-                <View style={styles.summaryTitleGroup}>
-                  <Handshake size={15} color={colors.primary} />
-                  <Text style={[styles.summaryTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-                    Still Owed to You
-                  </Text>
-                </View>
-                <MoneyText
-                  value={summary.stillOwed}
-                  currency={currency}
-                  variant="md"
-                  tone="neutral"
-                  style={{ flexShrink: 0 }}
-                />
+              <View style={styles.summaryItem}>
+                <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>
+                  {t('plan.stillOwed')}
+                </Text>
+                <MoneyText value={summary.stillOwed} currency={currency} variant="sm" tone="neutral" />
               </View>
-
-              <View style={styles.summaryMetricsGrid}>
-                <View style={styles.metricCol}>
-                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Got Back</Text>
-                  <MoneyText value={summary.gotBack} currency={currency} variant="sm" tone="income" />
-                </View>
-                <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
-                <View style={styles.metricCol}>
-                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Active</Text>
-                  <Text style={[styles.metricValue, { color: colors.textPrimary }]}>{summary.activeCount}</Text>
-                </View>
-                <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
-                <View style={styles.metricCol}>
-                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Overdue</Text>
-                  <Text
-                    style={[
-                      styles.metricValue,
-                      { color: summary.overdueCount > 0 ? colors.expense : colors.textPrimary },
-                    ]}
-                  >
-                    {summary.overdueCount}
-                  </Text>
-                </View>
+              <View style={[styles.summaryDivider, { backgroundColor: colors.borderSubtle }]} />
+              <View style={styles.summaryItem}>
+                <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>
+                  {t('plan.gotBack')}
+                </Text>
+                <MoneyText value={summary.gotBack} currency={currency} variant="sm" tone="income" />
               </View>
-            </Card>
+              <View style={[styles.summaryDivider, { backgroundColor: colors.borderSubtle }]} />
+              <View style={styles.summaryItem}>
+                <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>
+                  {t('plan.active')}
+                </Text>
+                <Text style={[styles.summaryValue, { color: colors.textPrimary }]}>{summary.activeCount}</Text>
+              </View>
+            </View>
           )}
 
+          {/* Search Bar */}
+          <View
+            style={[
+              styles.searchBar,
+              {
+                backgroundColor: colors.surface,
+                borderColor: isSearchFocused ? colors.primary : colors.borderStrong,
+              },
+            ]}
+          >
+            <Search size={15} color={isSearchFocused ? colors.primary : colors.textMuted} />
+            <TextInput
+              style={[
+                styles.searchInput,
+                { color: colors.textPrimary },
+                Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as TextStyle),
+              ]}
+              placeholder={t('plan.searchLoans')}
+              placeholderTextColor={colors.textMuted}
+              value={search}
+              onChangeText={setSearch}
+              onFocus={() => setIsSearchFocused(true)}
+              onBlur={() => setIsSearchFocused(false)}
+              autoCapitalize="none"
+              autoCorrect={false}
+              selectionColor={colors.primary}
+            />
+            {search.length > 0 && (
+              <TouchableOpacity
+                onPress={() => setSearch('')}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+              >
+                <X size={15} color={colors.textMuted} />
+              </TouchableOpacity>
+            )}
+          </View>
+
           <View style={styles.filterRow}>
-            {(
-              [
-                { key: 'all', label: 'All' },
-                { key: 'active', label: 'Active' },
-                { key: 'overdue', label: 'Overdue' },
-                { key: 'settled', label: 'Paid Back' },
-                { key: 'written_off', label: 'Lost' },
-              ] as const
-            ).map((tab) => {
+            {filterTabs.map((tab) => {
               const active = filter === tab.key;
               return (
                 <TouchableOpacity
                   key={tab.key}
                   onPress={() => setFilter(tab.key)}
-                  hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                  hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
-                  accessibilityLabel={`Filter by ${tab.label}`}
                   style={[
                     styles.filterChip,
                     {
                       borderColor: active ? colors.primary : colors.borderSubtle,
-                      backgroundColor: active ? colors.surface : 'transparent',
+                      backgroundColor: active ? colors.surfaceElevated : colors.surface,
                     },
                   ]}
                 >
@@ -194,6 +212,7 @@ export function LendingsView() {
                     style={[
                       styles.filterChipText,
                       { color: active ? colors.textPrimary : colors.textMuted },
+                      active && { fontWeight: '600' },
                     ]}
                   >
                     {tab.label}
@@ -207,8 +226,10 @@ export function LendingsView() {
       ListEmptyComponent={
         <EmptyState
           icon={<Handshake size={28} color={colors.textMuted} />}
-          title="No loans given yet"
-          message="Tap Add Lend Money above when you lend cash to someone."
+          title={lendings.length === 0 ? t('plan.noLentTitle') : t('plan.filterAll')}
+          message={lendings.length === 0 ? t('plan.noLentMsg') : t('plan.noMatch')}
+          actionText={lendings.length === 0 ? t('plan.lendMoney') : undefined}
+          onAction={lendings.length === 0 ? () => router.push('/modal/lending-form') : undefined}
         />
       }
       renderItem={({ item, index }) => {
@@ -218,48 +239,50 @@ export function LendingsView() {
         const st = statusLabel(item);
         const isFirst = index === 0;
         const isLast = index === filtered.length - 1;
+        const isSettled = item.status === 'settled';
+        const isOverdue = isLendingOverdue(item);
+
+        const subtitleParts = [
+          item.purpose || null,
+          item.due_date ? item.due_date.split('T')[0] : null,
+        ].filter(Boolean);
+
         return (
           <View
             style={[
-              styles.rowCard,
+              styles.rowWrapper,
               {
                 backgroundColor: colors.surface,
                 borderColor: colors.borderSubtle,
-                borderTopLeftRadius: isFirst ? 10 : 0,
-                borderTopRightRadius: isFirst ? 10 : 0,
-                borderBottomLeftRadius: isLast ? 10 : 0,
-                borderBottomRightRadius: isLast ? 10 : 0,
+                borderTopLeftRadius: isFirst ? 6 : 0,
+                borderTopRightRadius: isFirst ? 6 : 0,
+                borderBottomLeftRadius: isLast ? 6 : 0,
+                borderBottomRightRadius: isLast ? 6 : 0,
                 borderTopWidth: isFirst ? 1 : 0,
-                borderBottomWidth: 1,
+                borderBottomWidth: isLast ? 1 : 0,
                 borderLeftWidth: 1,
                 borderRightWidth: 1,
               },
             ]}
           >
-            <TouchableOpacity
-              style={styles.row}
-              activeOpacity={0.75}
-              accessibilityRole="button"
-              accessibilityLabel={`${item.borrower_name}, ${owed} still owed, ${st.text}`}
+            <LoanRow
+              title={item.borrower_name}
+              subtitle={subtitleParts.join(' · ') || `${Math.round((recovered / Math.max(principal, 1)) * 100)}%`}
+              amount={owed}
+              currency={currency}
+              tone={isSettled ? 'income' : 'neutral'}
+              icon={Handshake}
+              iconBg={isOverdue ? colors.expenseMuted : colors.incomeMuted}
+              iconColor={isOverdue ? colors.expense : colors.income}
+              progress={recovered}
+              progressMax={Math.max(principal, 1)}
+              progressTone="income"
+              statusText={st.text}
+              statusColor={st.color}
+              isLast={isLast}
+              accessibilityLabel={`${item.borrower_name}, ${owed}, ${st.text}`}
               onPress={() => router.push({ pathname: '/modal/lending-detail', params: { id: item.id } })}
-            >
-              <View style={styles.rowTop}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.name, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {item.borrower_name}
-                  </Text>
-                  <Text style={[styles.sub, { color: colors.textMuted }]} numberOfLines={1}>
-                    {item.purpose || 'Personal loan'}
-                    {item.due_date ? ` · Due ${item.due_date.split('T')[0]}` : ''}
-                  </Text>
-                </View>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <MoneyText value={owed} currency={currency} variant="sm" tone="neutral" />
-                  <Text style={[styles.statusText, { color: st.color }]}>{st.text}</Text>
-                </View>
-              </View>
-              <Progress value={recovered} max={Math.max(principal, 1)} tone="income" height={4} style={{ marginTop: 8 }} />
-            </TouchableOpacity>
+            />
           </View>
         );
       }}
@@ -270,59 +293,75 @@ export function LendingsView() {
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
-    paddingTop: 14,
+    paddingTop: 10,
     paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
   },
-  summaryCard: {
-    padding: 14,
-    marginBottom: 12,
-  },
-  summaryTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 12,
-  },
-  summaryTitleGroup: {
+  summaryShelf: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    flex: 1,
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingVertical: 11,
+    paddingHorizontal: 8,
+    marginBottom: 10,
   },
-  summaryTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  summaryMetricsGrid: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  metricCol: {
+  summaryItem: {
     flex: 1,
     alignItems: 'center',
     gap: 2,
   },
-  metricLabel: {
-    fontSize: 11,
+  summaryLabel: {
+    ...typography.body.xs,
+    fontSize: 10,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
   },
-  metricValue: {
+  summaryValue: {
+    ...typography.tabular.sm,
     fontSize: 14,
     fontWeight: '700',
-    fontVariant: ['tabular-nums'],
   },
-  metricDivider: {
-    width: StyleSheet.hairlineWidth,
-    height: 28,
+  summaryDivider: {
+    width: 1,
+    height: 26,
   },
-  filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 },
-  filterChip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 1 },
-  filterChipText: { fontSize: 12, fontWeight: '600' },
-  rowCard: { paddingHorizontal: 14 },
-  row: { paddingVertical: 14 },
-  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  name: { ...typography.body.md, fontWeight: '700' },
-  sub: { ...typography.body.sm, marginTop: 2 },
-  statusText: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    minHeight: 42,
+    gap: 8,
+    marginBottom: 10,
+  },
+  searchInput: {
+    flex: 1,
+    ...typography.body.sm,
+    fontSize: 13,
+    paddingVertical: 8,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 12,
+  },
+  filterChip: {
+    minHeight: 34,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  filterChipText: {
+    ...typography.body.xs,
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  rowWrapper: {
+    overflow: 'hidden',
+  },
 });

@@ -156,7 +156,9 @@ function SlidePreview({ id, onOpenPin }: { id: string; onOpenPin: () => void }) 
         </View>
         <View style={[styles.previewDivider, { backgroundColor: colors.borderSubtle }]} />
         <View style={styles.previewListRow}>
-          <Text style={[styles.previewRowTitle, { color: colors.textPrimary }]}>I Owe · I Lent · People</Text>
+          <Text style={[styles.previewRowTitle, { color: colors.textPrimary }]}>
+            {`${useTranslation().t('plan.iOwe')} · ${useTranslation().t('plan.iLent')} · ${useTranslation().t('plan.people')}`}
+          </Text>
           <PieChart size={15} color={colors.primary} />
         </View>
         <Text style={[styles.previewMeta, { color: colors.textMuted, marginTop: 4 }]}>

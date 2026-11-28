@@ -52,7 +52,7 @@ export async function downloadTransactionsExport(options: ExportReportOptions = 
       await Share.share({
         title: filename,
         url: fileUri,
-        message: 'ZoraFund Transactions Ledger Export',
+        message: 'ZoraFund Transactions Export',
       });
     }
 

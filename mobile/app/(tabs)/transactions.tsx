@@ -49,12 +49,12 @@ const FILTER_TABS: { labelKey: TranslationKey; value: string }[] = [
   { labelKey: 'transactions.transfer', value: 'transfer' },
 ];
 
-const DATE_PRESETS: { label: string; value: DatePreset }[] = [
-  { label: 'All Time', value: 'all' },
-  { label: 'This Month', value: 'this_month' },
-  { label: 'Last Month', value: 'last_month' },
-  { label: 'Last 30 Days', value: 'last_30_days' },
-  { label: 'Custom Range', value: 'custom' },
+const DATE_PRESETS: { labelKey: TranslationKey; value: DatePreset }[] = [
+  { labelKey: 'transactions.allTime', value: 'all' },
+  { labelKey: 'transactions.thisMonth', value: 'this_month' },
+  { labelKey: 'transactions.lastMonth', value: 'last_month' },
+  { labelKey: 'transactions.last30Days', value: 'last_30_days' },
+  { labelKey: 'transactions.customRange', value: 'custom' },
 ];
 
 export default function TransactionsScreen() {
@@ -239,7 +239,7 @@ export default function TransactionsScreen() {
                 { color: colors.textPrimary },
                 Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as TextStyle),
               ]}
-              placeholder="Search description, payee..."
+              placeholder={t('transactions.searchPlaceholder')}
               placeholderTextColor={colors.textMuted}
               value={searchQuery}
               onChangeText={setSearchQuery}
@@ -280,7 +280,9 @@ export default function TransactionsScreen() {
               ]}
               numberOfLines={1}
             >
-              {datePreset === 'custom' ? 'Custom' : DATE_PRESETS.find((dp) => dp.value === datePreset)?.label || 'All Time'}
+              {datePreset === 'custom'
+                ? t('transactions.custom')
+                : t(DATE_PRESETS.find((dp) => dp.value === datePreset)?.labelKey || 'transactions.allTime')}
             </Text>
             <ChevronDown size={12} color={datePreset !== 'all' ? colors.primary : colors.textMuted} />
           </TouchableOpacity>
@@ -480,16 +482,16 @@ export default function TransactionsScreen() {
           }
           ListEmptyComponent={
             <EmptyState
-              title="No transactions found"
+              title={t('transactions.emptyTitle')}
               message={
                 searching || selectedType !== 'all' || datePreset !== 'all'
-                  ? 'No records match your active search filters.'
-                  : 'Tap Add Transaction above to record your first transaction.'
+                  ? t('transactions.emptyFiltered')
+                  : t('transactions.emptyDefault')
               }
               actionText={
                 searching || selectedType !== 'all' || datePreset !== 'all'
-                  ? 'Reset Filters'
-                  : 'Add Transaction'
+                  ? t('transactions.resetFilters')
+                  : t('transactions.add')
               }
               onAction={
                 searching || selectedType !== 'all' || datePreset !== 'all'
@@ -537,7 +539,7 @@ export default function TransactionsScreen() {
                       isSelected && { fontWeight: '600' },
                     ]}
                   >
-                    {preset.label}
+                    {t(preset.labelKey)}
                   </Text>
                   {isSelected ? <Check size={14} color={colors.primary} /> : null}
                 </TouchableOpacity>

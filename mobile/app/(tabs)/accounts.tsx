@@ -256,7 +256,7 @@ export default function AccountsScreen() {
                         style={[styles.summaryTitle, { color: colors.textSecondary }]}
                         numberOfLines={1}
                       >
-                        Total Portfolio Balance
+                        {t('accounts.totalBalance')}
                       </Text>
                     </View>
                     <MoneyText
@@ -303,13 +303,13 @@ export default function AccountsScreen() {
 
                       <View style={styles.distributionLegend}>
                         <Text style={[styles.legendItem, { color: colors.textMuted }]}>
-                          <Text style={{ color: colors.primary }}>■</Text> Bank
+                          <Text style={{ color: colors.primary }}>■</Text> {t('accounts.filterBank')}
                         </Text>
                         <Text style={[styles.legendItem, { color: colors.textMuted }]}>
-                          <Text style={{ color: colors.secondary }}>■</Text> Wallet
+                          <Text style={{ color: colors.secondary }}>■</Text> {t('accounts.filterWallet')}
                         </Text>
                         <Text style={[styles.legendItem, { color: colors.textMuted }]}>
-                          <Text style={{ color: colors.textPrimary }}>■</Text> Cash
+                          <Text style={{ color: colors.textPrimary }}>■</Text> {t('accounts.filterCash')}
                         </Text>
                       </View>
                     </View>

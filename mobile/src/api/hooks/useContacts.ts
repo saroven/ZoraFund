@@ -49,7 +49,7 @@ export function useCreateContact() {
   return useMutation({
     mutationFn: async (payload: Omit<CreateContactInput, 'user_id'>) => {
       const id = await repoCreate({ ...payload, user_id: userId });
-      void runSync();
+      await runSync();
       return { id };
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: CONTACTS_KEY }),
@@ -62,7 +62,7 @@ export function useUpdateContact() {
   return useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: Partial<CreateContactInput> }) => {
       await repoUpdate(id, payload);
-      void runSync();
+      await runSync();
       return { id };
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: CONTACTS_KEY }),
@@ -75,7 +75,7 @@ export function useDeleteContact() {
   return useMutation({
     mutationFn: async (id: string) => {
       await repoDelete(id);
-      void runSync();
+      await runSync();
       return { id };
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: CONTACTS_KEY }),

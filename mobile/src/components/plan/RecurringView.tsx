@@ -22,6 +22,7 @@ import { MoneyText } from '../ui/MoneyText';
 import { ErrorState, EmptyState } from '../ui/QueryState';
 import { Skeleton } from '../ui/Skeleton';
 import { useTheme } from '../../theme/useTheme';
+import { useTranslation } from '../../store/languageStore';
 import { typography } from '../../theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../theme/layout';
 import { useCurrency } from '../../hooks/useCurrency';
@@ -45,6 +46,7 @@ function monthlyAmount(item: Recurring): number {
 export function RecurringView() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { currency } = useCurrency();
   const [selectedFilter, setSelectedFilter] = React.useState<string>('all');
   const { data: recurringData, isLoading, isError, error, refetch, isRefetching } = useRecurringData();
@@ -178,7 +180,7 @@ export function RecurringView() {
                   <View style={styles.summaryTopRow}>
                     <View style={styles.summaryTitleGroup}>
                       <Clock size={15} color={colors.primary} />
-                      <Text style={[styles.summaryTitle, { color: colors.textPrimary }]}>Schedule Summary</Text>
+                      <Text style={[styles.summaryTitle, { color: colors.textPrimary }]}>{t('plan.recurringSummary')}</Text>
                     </View>
                     <View
                       style={[
@@ -193,17 +195,17 @@ export function RecurringView() {
 
                   <View style={styles.summaryMetricsGrid}>
                     <View style={styles.metricCol}>
-                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Est. Monthly</Text>
+                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.estMonthly')}</Text>
                       <MoneyText value={totalMonthly} currency={currency} variant="sm" tone="expense" />
                     </View>
                     <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
                     <View style={styles.metricCol}>
-                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Active</Text>
+                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.active')}</Text>
                       <Text style={[styles.metricValue, { color: colors.primary }]}>{activeCount}</Text>
                     </View>
                     <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
                     <View style={styles.metricCol}>
-                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Paused</Text>
+                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.paused')}</Text>
                       <Text
                         style={[
                           styles.metricValue,

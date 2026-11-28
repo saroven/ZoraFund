@@ -9,12 +9,14 @@ import { uploadReceipt } from '../services/receiptStore';
 const BATCH_SIZE = 100;
 const MAX_ATTEMPTS = 5;
 
-// Topological order: parents (accounts, categories) → children → receipt uploads → misc.
-const ENTITY_ORDER: EntityKind[] = [
+// Topological order: parents (accounts, categories, contacts) → children → receipt uploads → misc.
+export const ENTITY_ORDER: EntityKind[] = [
   'account',
   'category',
+  'contact',
   'budget',
   'debt',
+  'lending',
   'recurring',
   'goal',
   'transaction',

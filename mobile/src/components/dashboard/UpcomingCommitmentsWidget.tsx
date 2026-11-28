@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronRight } from 'lucide-react-native';
 import { RecurringItem } from '../recurring/RecurringItem';
 import { DebtItem } from '../debts/DebtItem';
 import { useTheme } from '../../theme/useTheme';
+import { useTranslation } from '../../store/languageStore';
 import { typography } from '../../theme/typography';
 import { useCurrency } from '../../hooks/useCurrency';
 import type { Recurring, Debt } from '../../api/client';
@@ -16,6 +17,7 @@ interface UpcomingCommitmentsWidgetProps {
 export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCommitmentsWidgetProps) {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { format } = useCurrency();
   const upcomingItems = items;
   const upcomingDebts = debts;
@@ -36,14 +38,14 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
     <View style={styles.container}>
       <View style={styles.sectionHeader}>
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-          Upcoming & Due Soon
+          {t('overview.upcoming')}
         </Text>
         <TouchableOpacity
           style={styles.seeAllBtn}
           onPress={() => router.push('/(tabs)/plan?segment=recurring')}
           activeOpacity={0.7}
         >
-          <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>View all</Text>
+          <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>{t('overview.viewAll')}</Text>
           <ChevronRight size={14} color={colors.textMuted} />
         </TouchableOpacity>
       </View>
@@ -87,7 +89,7 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
           <View style={styles.debtSubHeader}>
             <View style={styles.headerTitleGroup}>
               <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-                Debt Obligations Due
+                {t('overview.debtDue')}
               </Text>
               <Text style={[styles.debtSummary, { color: colors.textMuted }]}>
                 {upcomingDebts.length} active · {format(debtMinDueTotal)} minimum due
@@ -98,7 +100,7 @@ export function UpcomingCommitmentsWidget({ items = [], debts = [] }: UpcomingCo
               onPress={() => router.push('/(tabs)/plan?segment=debts')}
               activeOpacity={0.7}
             >
-              <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>View debts</Text>
+              <Text style={[styles.seeAllText, { color: colors.textSecondary }]}>{t('overview.viewDebts')}</Text>
               <ChevronRight size={14} color={colors.textMuted} />
             </TouchableOpacity>
           </View>

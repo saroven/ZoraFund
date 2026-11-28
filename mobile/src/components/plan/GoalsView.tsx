@@ -17,6 +17,7 @@ import { Progress } from '../ui/Progress';
 import { ErrorState, EmptyState } from '../ui/QueryState';
 import { Skeleton } from '../ui/Skeleton';
 import { useTheme } from '../../theme/useTheme';
+import { useTranslation } from '../../store/languageStore';
 import { typography } from '../../theme/typography';
 import { TAB_SCROLL_PADDING_BOTTOM } from '../../theme/layout';
 import { useCurrency } from '../../hooks/useCurrency';
@@ -26,6 +27,7 @@ import type { Goal } from '../../api/client';
 export function GoalsView() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { currency } = useCurrency();
   const { data: goals = [], isLoading, isError, error, refetch, isRefetching } = useGoals();
 
@@ -96,7 +98,7 @@ export function GoalsView() {
                   <View style={styles.summaryTitleGroup}>
                     <Target size={15} color={colors.primary} />
                     <Text style={[styles.summaryTitle, { color: colors.textPrimary }]}>
-                      Total Savings Progress
+                      {t('plan.goalsProgress')}
                     </Text>
                   </View>
                   <View
@@ -106,7 +108,7 @@ export function GoalsView() {
                     ]}
                   >
                     <Text style={[styles.summaryBadgeText, { color: colors.primary }]}>
-                      {overallPct}% Saved
+                      {overallPct}% {t('plan.saved')}
                     </Text>
                   </View>
                 </View>
@@ -121,12 +123,12 @@ export function GoalsView() {
 
                 <View style={styles.summaryMetricsGrid}>
                   <View style={styles.metricCol}>
-                    <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Current Saved</Text>
+                    <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.currentSaved')}</Text>
                     <MoneyText value={totalSaved} currency={currency} variant="sm" tone="income" />
                   </View>
                   <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
                   <View style={styles.metricCol}>
-                    <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Target Pool</Text>
+                    <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.targetPool')}</Text>
                     <MoneyText value={totalTarget} currency={currency} variant="sm" tone="neutral" />
                   </View>
                   <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
