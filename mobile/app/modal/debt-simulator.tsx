@@ -21,6 +21,7 @@ import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { useCurrency } from '../../src/hooks/useCurrency';
 
@@ -192,10 +193,10 @@ export default function DebtSimulatorModal() {
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-              Payoff Simulator
+              {useTranslation().t('utility.simulatorTitle')}
             </Text>
             <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-              Accelerate your debt freedom
+              {useTranslation().t('utility.simulatorSubtitle')}
             </Text>
           </View>
           <TouchableOpacity

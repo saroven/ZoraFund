@@ -145,7 +145,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     'url' => $request->fullUrl(),
                 ]);
 
-                return response()->json([
+                return new \Illuminate\Http\JsonResponse([
                     'success' => false,
                     'message' => config('app.debug') ? $e->getMessage() : 'An internal server error occurred.',
                     'data' => null,

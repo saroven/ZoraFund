@@ -145,7 +145,7 @@ class AuthApiController extends BaseApiController
         );
 
         return $this->respondSuccess([
-            'user' => new \App\Http\Resources\UserResource($result['user']),
+            'user' => new UserResource($result['user']),
             'token' => $result['token'],
         ], 'Token refreshed successfully.');
     }

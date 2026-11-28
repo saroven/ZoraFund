@@ -356,6 +356,14 @@ const en = {
   'utility.pinTitle': 'App PIN Lock',
   'utility.editProfileTitle': 'Edit Profile',
   'utility.saveProfile': 'Save Profile',
+  'utility.changePasswordTitle': 'Change Password',
+  'utility.updatePasswordBtn': 'Update Password',
+  'utility.simulatorTitle': 'Payoff Simulator',
+  'utility.simulatorSubtitle': 'Accelerate your debt freedom',
+  'utility.quickAddCategory': 'Quick Add Category',
+  'utility.addCategoryBtn': 'Add Category',
+  'reports.taxStatementTitle': 'NBR IT-10B Wealth Statement',
+  'reports.taxStatementSubtitle': 'National Board of Revenue • Bangladesh',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -716,6 +724,14 @@ const bn: Record<TranslationKey, string> = {
   'utility.pinTitle': 'অ্যাপ পিন লক',
   'utility.editProfileTitle': 'প্রোফাইল সম্পাদনা',
   'utility.saveProfile': 'প্রোফাইল সংরক্ষণ করুন',
+  'utility.changePasswordTitle': 'পাসওয়ার্ড বদলান',
+  'utility.updatePasswordBtn': 'পাসওয়ার্ড আপডেট করুন',
+  'utility.simulatorTitle': 'ঋণ শোধের হিসাব',
+  'utility.simulatorSubtitle': 'কত দ্রুত ঋণ শেষ হবে দেখুন',
+  'utility.quickAddCategory': 'দ্রুত ক্যাটাগরি যোগ',
+  'utility.addCategoryBtn': 'ক্যাটাগরি যোগ করুন',
+  'reports.taxStatementTitle': 'NBR IT-10B সম্পদ বিবরণী',
+  'reports.taxStatementSubtitle': 'জাতীয় রাজস্ব বোর্ড • বাংলাদেশ',
 };
 
 export const TRANSLATIONS: Record<AppLanguage, Record<TranslationKey, string>> = {

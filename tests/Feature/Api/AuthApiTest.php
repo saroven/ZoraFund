@@ -173,4 +173,34 @@ class AuthApiTest extends TestCase
 
         $this->assertCount(0, $user->fresh()->tokens);
     }
+
+    public function test_user_can_refresh_token_and_revoke_old_token(): void
+    {
+        $user = User::factory()->create();
+        $oldToken = $user->createToken('Android Mobile App')->plainTextToken;
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$oldToken)
+            ->postJson('/api/v1/auth/refresh', [
+                'device_name' => 'Android Mobile App',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'success' => true,
+            ])
+            ->assertJsonStructure([
+                'success',
+                'data' => ['user', 'token'],
+            ]);
+
+        $newToken = $response->json('data.token');
+        $this->assertNotEmpty($newToken);
+        $this->assertNotSame($oldToken, $newToken);
+        $this->assertCount(1, $user->fresh()->tokens);
+
+        // Old token must no longer authenticate
+        $this->withHeader('Authorization', 'Bearer '.$oldToken)
+            ->getJson('/api/v1/auth/me')
+            ->assertStatus(401);
+    }
 }

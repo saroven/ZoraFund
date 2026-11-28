@@ -96,8 +96,13 @@ export default function LoginScreen() {
             <Text style={[styles.lastAccountLabel, { color: colors.textMuted }]}>
               {t('auth.continuingAs')}
             </Text>
-            <Text style={[styles.lastAccountValue, { color: colors.textPrimary }]} numberOfLines={1}>
-              {lastAccount.name ? `${lastAccount.name} · ${lastAccount.email}` : lastAccount.email}
+            {lastAccount.name ? (
+              <Text style={[styles.lastAccountValue, { color: colors.textPrimary }]} numberOfLines={1}>
+                {lastAccount.name}
+              </Text>
+            ) : null}
+            <Text style={[styles.lastAccountEmail, { color: colors.textSecondary }]} numberOfLines={1}>
+              {lastAccount.email}
             </Text>
           </View>
           <TouchableOpacity
@@ -111,10 +116,7 @@ export default function LoginScreen() {
             accessibilityRole="button"
             accessibilityLabel={t('auth.switchAccount')}
           >
-            <X size={14} color={colors.textMuted} />
-            <Text style={[styles.switchAccountText, { color: colors.textSecondary }]}>
-              {t('auth.switchAccount')}
-            </Text>
+            <X size={16} color={colors.textMuted} />
           </TouchableOpacity>
         </View>
       ) : null}
@@ -239,17 +241,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-  switchAccountBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 4,
-    paddingHorizontal: 6,
-  },
-  switchAccountText: {
+  lastAccountEmail: {
     ...typography.body.xs,
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 12,
+  },
+  switchAccountBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 6,
   },
   forgotButton: {
     alignSelf: 'flex-end',

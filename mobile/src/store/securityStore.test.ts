@@ -224,3 +224,36 @@ describe('securityStore — PIN hash format', () => {
     await expect(useSecurityStore.getState().verifyPin(CORRECT_PIN)).resolves.toBe(true);
   });
 });
+
+describe('securityStore — background lock grace period', () => {
+  beforeEach(() => {
+    now = 1_700_000_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    secureStorage.clear();
+    useSecurityStore.setState({
+      isBiometricsEnabled: false,
+      isBiometricsSupported: false,
+      isAppLocked: false,
+      hasPin: true,
+      lastBackgroundAt: null,
+    });
+  });
+
+  it('does not lock when returning within the 60s grace period', () => {
+    useSecurityStore.getState().markBackgrounded();
+    now += 15_000;
+    useSecurityStore.getState().lockIfGraceExpired(60_000);
+
+    expect(useSecurityStore.getState().isAppLocked).toBe(false);
+    expect(useSecurityStore.getState().lastBackgroundAt).toBeNull();
+  });
+
+  it('locks when returning after the 60s grace period expires', () => {
+    useSecurityStore.getState().markBackgrounded();
+    now += 61_000;
+    useSecurityStore.getState().lockIfGraceExpired(60_000);
+
+    expect(useSecurityStore.getState().isAppLocked).toBe(true);
+    expect(useSecurityStore.getState().lastBackgroundAt).toBeNull();
+  });
+});

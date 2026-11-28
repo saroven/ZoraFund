@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, Download, Calendar } from 'lucide-react-native';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { useTaxValuation } from '../../src/api/hooks/useReports';
 import { MoneyText } from '../../src/components/ui/MoneyText';
@@ -19,6 +20,7 @@ export default function TaxValuationReport() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [selectedYear, setSelectedYear] = useState<string>('2024-2025');
 
   const { data, isLoading, isError, error, refetch, isRefetching } = useTaxValuation(selectedYear);
@@ -44,9 +46,9 @@ export default function TaxValuationReport() {
         </TouchableOpacity>
 
         <View style={styles.headerTitleCol}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>NBR IT-10B Wealth Statement</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>{t('reports.taxStatementTitle')}</Text>
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-            National Board of Revenue • Bangladesh
+            {t('reports.taxStatementSubtitle')}
           </Text>
         </View>
 

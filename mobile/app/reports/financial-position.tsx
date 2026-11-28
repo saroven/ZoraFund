@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, Download, ShieldCheck, Scale } from 'lucide-react-native';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { useFinancialPosition } from '../../src/api/hooks/useReports';
 import { MoneyText } from '../../src/components/ui/MoneyText';
@@ -16,6 +17,7 @@ export default function FinancialPositionReport() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { data, isLoading, isError, error, refetch, isRefetching } = useFinancialPosition();
 
   const handleExportCsv = () => {
@@ -38,7 +40,7 @@ export default function FinancialPositionReport() {
         </TouchableOpacity>
 
         <View style={styles.headerTitleCol}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>Balance Summary</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>{t('reports.balanceSummary')}</Text>
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>
             Balance Sheet • {data?.as_of_date || new Date().toISOString().split('T')[0]}
           </Text>

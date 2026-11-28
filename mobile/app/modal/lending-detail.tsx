@@ -26,7 +26,6 @@ import {
 import { formatDate } from '../../src/utils/dates';
 import { useTranslation } from '../../src/store/languageStore';
 import { useNetworkStore } from '../../src/store/networkStore';
-import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import {
   useLending,
   useTopUpLending,
@@ -218,8 +217,6 @@ export default function LendingDetailModal() {
           contentContainerStyle={[styles.content, { paddingBottom: Math.max(insets.bottom + 24, 36) }]}
           keyboardShouldPersistTaps="handled"
         >
-          {isOffline && <OfflineEditNotice />}
-
           {/* Unboxed Hero Section matching transaction-detail & settlement-history */}
           <View style={styles.heroSection}>
             <View

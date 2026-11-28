@@ -8,6 +8,7 @@ import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { FormModalShell } from '../../src/components/ui/FormModalShell';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { usePendingSelectionStore } from '../../src/store/pendingSelectionStore';
@@ -17,6 +18,7 @@ export default function CategoryQuickAddModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { type } = useLocalSearchParams<{ type?: string }>();
   const categoryType = type === 'income' ? 'income' : 'expense';
   const createMutation = useCreateCategory();
@@ -55,7 +57,7 @@ export default function CategoryQuickAddModal() {
 
   return (
     <FormModalShell
-      title="Quick Add Category"
+      title={t('utility.quickAddCategory')}
       subtitle={categoryType === 'income' ? 'Income category' : 'Expense category'}
       onClose={() => router.back()}
       insetsBottom={insets.bottom}
@@ -84,11 +86,11 @@ export default function CategoryQuickAddModal() {
 
       <View style={styles.actions}>
         <Button
-          title="Add Category"
+          title={t('utility.addCategoryBtn')}
           onPress={handleSave}
           loading={createMutation.isPending}
         />
-        <Button title="Cancel" variant="ghost" onPress={() => router.back()} />
+        <Button title={t('common.cancel')} variant="ghost" onPress={() => router.back()} />
       </View>
     </FormModalShell>
   );

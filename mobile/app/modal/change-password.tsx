@@ -12,6 +12,7 @@ import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from "../../src/theme/typography";
 import { useToastStore } from "../../src/store/toastStore";
 
@@ -105,7 +106,7 @@ export default function ChangePasswordModal() {
       >
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Change Password</Text>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{useTranslation().t('utility.changePasswordTitle')}</Text>
             <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
               Your current password confirms it is really you
             </Text>
@@ -195,12 +196,12 @@ export default function ChangePasswordModal() {
           />
 
           <Button
-            title="Update Password"
+            title={useTranslation().t('utility.updatePasswordBtn')}
             onPress={handleSubmit}
             loading={changeMutation.isPending}
             style={{ marginTop: 8 }}
           />
-          <Button title="Cancel" variant="outline" onPress={() => router.back()} />
+          <Button title={useTranslation().t('common.cancel')} variant="outline" onPress={() => router.back()} />
 
           <Text style={[styles.footnote, { color: colors.textMuted }]}>
             Use a unique password you do not reuse anywhere else.
