@@ -86,24 +86,24 @@ function CategoryBreakdownWidget({ categoryBreakdown = [] }: Props) {
     const overflowCount = useMemo(() => Math.max(0, slices.length - topSlices.length), [slices.length, topSlices.length]);
 
     return (
-        <div className="border-2 border-slate-900 bg-white p-6 space-y-4 h-full flex flex-col justify-between">
+        <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-6 space-y-4 h-full flex flex-col justify-between">
             <div className="pb-3 border-b border-slate-200 flex items-center justify-between gap-2">
                 <div>
-                    <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">OUTFLOW DISTRIBUTION</span>
-                    <h3 className="font-serif text-xl font-bold text-slate-900">Expense Category Breakdown</h3>
+                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Spending Mix</span>
+                    <h3 className="font-serif text-xl font-bold text-slate-900">Expense Breakdown</h3>
                 </div>
                 <Link
                     href={route('budgets.index')}
-                    className="text-xs font-mono font-bold text-slate-900 uppercase hover:underline flex items-center gap-1 shrink-0"
+                    className="text-xs font-medium text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 shrink-0"
                 >
                     View All <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
             </div>
 
             {totalExpenseSum <= 0 ? (
-                <div className="py-10 text-center space-y-2 border border-dashed border-slate-300 bg-background">
+                <div className="py-10 text-center space-y-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/50">
                     <p className="font-serif text-lg font-bold text-slate-900">No categorized outflow yet</p>
-                    <p className="text-xs font-mono text-slate-500">Record an expense to see the breakdown.</p>
+                    <p className="text-xs text-slate-500">Record an expense to see the breakdown.</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center flex-1 my-auto">

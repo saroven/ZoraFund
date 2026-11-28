@@ -127,10 +127,10 @@ export default function Show({ account, transactions }: Props) {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     {/* Left Column: Account Info & Balance Chart */}
                     <div className="lg:col-span-2 space-y-8">
-                        <div className="border-2 border-slate-900 bg-white p-8 space-y-8">
+                        <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-6 sm:p-8 space-y-8">
                             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 pb-6 border-b border-slate-200">
                                 <div className="flex items-center gap-4">
-                                    <div className="h-16 w-16 border-2 border-slate-900 bg-background flex items-center justify-center shrink-0">
+                                    <div className="h-16 w-16 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0">
                                         {getAccountIcon(account.type)}
                                     </div>
                                     <div>
@@ -163,9 +163,9 @@ export default function Show({ account, transactions }: Props) {
                         </div>
 
                         {/* Recent Account Activity */}
-                        <div className="border-2 border-slate-900 bg-white p-8 space-y-6">
+                        <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-6 sm:p-8 space-y-6">
                             <div className="pb-4 border-b border-slate-200">
-                                <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">AUDITED TRANSACTIONS</span>
+                                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Activity</span>
                                 <h3 className="font-serif text-2xl font-bold text-slate-900">Recent Activity</h3>
                             </div>
 
@@ -174,7 +174,7 @@ export default function Show({ account, transactions }: Props) {
                                     recentTransactions.map((tx) => (
                                         <div key={tx.id} className="py-4 flex items-center justify-between">
                                              <div className="flex items-center gap-3">
-                                                 <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
+                                                 <div className="h-8 w-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center shrink-0">
                                                      {tx.type === 'credit' ? <ArrowDownLeft className="h-4 w-4 text-emerald-800" /> :
                                                       tx.type === 'transfer' ? <RefreshCw className="h-4 w-4 text-slate-900" /> : <ArrowUpRight className="h-4 w-4 text-slate-900" />}
                                                  </div>
@@ -197,9 +197,9 @@ export default function Show({ account, transactions }: Props) {
 
                     {/* Right Column: Account Details Panel */}
                     <div className="space-y-6">
-                        <div className="border-2 border-slate-900 bg-white p-8 space-y-6">
+                        <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-6 sm:p-8 space-y-6">
                             <div className="pb-4 border-b border-slate-200">
-                                <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">METADATA</span>
+                                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Details</span>
                                 <h3 className="font-serif text-2xl font-bold text-slate-900">Account Parameters</h3>
                             </div>
 

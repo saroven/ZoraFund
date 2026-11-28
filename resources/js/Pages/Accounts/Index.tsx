@@ -21,6 +21,7 @@ import Checkbox from '@/Components/Checkbox';
 import DataView, { Column } from '@/Components/DataView';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
+import ConfirmDialog from '@/Components/ConfirmDialog';
 import { useCurrency } from '@/hooks/useCurrency';
 
 interface AccountItem {
@@ -72,6 +73,13 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
     const [selectedType, setSelectedType] = useState<string>('all');
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingAccount, setEditingAccount] = useState<AccountItem | null>(null);
+    const [confirmAction, setConfirmAction] = useState<{
+        title: string;
+        message: string;
+        confirmLabel: string;
+        tone: 'danger' | 'primary';
+        onConfirm: () => void;
+    } | null>(null);
 
     useEffect(() => {
         if (selectedType === 'trashed' && trashedAccounts.length === 0) {
@@ -152,15 +160,23 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
     };
 
     const handleDeleteAccount = (acc: AccountItem) => {
-        if (confirm(`Are you sure you want to delete "${acc.name}"? This action will remove the account from your portfolio.`)) {
-            destroy(route('accounts.destroy', acc.id));
-        }
+        setConfirmAction({
+            title: 'Delete Account',
+            message: `Are you sure you want to delete "${acc.name}"? This action will remove the account from your list.`,
+            confirmLabel: 'Delete Account',
+            tone: 'danger',
+            onConfirm: () => destroy(route('accounts.destroy', acc.id)),
+        });
     };
 
     const handleRestoreAccount = (acc: AccountItem) => {
-        if (confirm(`Are you sure you want to restore "${acc.name}"?`)) {
-            router.post(route('accounts.restore', acc.id));
-        }
+        setConfirmAction({
+            title: 'Restore Account',
+            message: `Are you sure you want to restore "${acc.name}"?`,
+            confirmLabel: 'Restore',
+            tone: 'primary',
+            onConfirm: () => router.post(route('accounts.restore', acc.id)),
+        });
     };
 
     const filteredAccounts = useMemo(() => {
@@ -442,16 +458,16 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                 </div>
 
                 {isLimitReached && (
-                    <div className="p-4 bg-amber-50 border-2 border-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono">
+                    <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
                         <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 bg-amber-200 text-amber-900 font-bold uppercase tracking-wider text-[10px]">
-                                TIER LIMIT REACHED
+                            <span className="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 font-semibold uppercase tracking-wider text-[10px]">
+                                Limit Reached
                             </span>
-                            <span className="text-slate-800 font-bold">
+                            <span className="text-slate-800 font-medium">
                                 You have used {accounts.length} of {maxAccounts} allowed accounts on your current {subscription?.plan_name || 'Free'} plan.
                             </span>
                         </div>
-                        <span className="text-slate-600 text-[11px] italic">
+                        <span className="text-slate-600 text-[11px]">
                             Upgrade to Pro for unlimited liquid accounts.
                         </span>
                     </div>
@@ -459,50 +475,50 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
 
                 {/* Standard 4-KPI Summary Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            CONSOLIDATED POSITION
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">
+                            Consolidated Position
                         </span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {format(netWorth || totalLiquidAssets)}
                         </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                        <span className="text-[11px] text-slate-500 block truncate">
                             Across {accounts.length} Active Accounts
                         </span>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            BANK ACCOUNTS
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">
+                            Bank Accounts
                         </span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {format(bankSummary?.total_balance || 0)}
                         </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                        <span className="text-[11px] text-slate-500 block truncate">
                             {bankSummary?.count || 0} Institutional Accounts
                         </span>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            DIGITAL WALLETS
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">
+                            Digital Wallets
                         </span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {format(walletSummary?.total_balance || 0)}
                         </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
-                            {walletSummary?.count || 0} Connected MFS Wallets
+                        <span className="text-[11px] text-slate-500 block truncate">
+                            {walletSummary?.count || 0} Connected Wallets
                         </span>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            CREDIT & RESERVES
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">
+                            Credit & Reserves
                         </span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {format(otherSummary.total_balance)}
                         </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                        <span className="text-[11px] text-slate-500 block truncate">
                             {otherSummary.count} Cards & Cash Reserves
                         </span>
                     </div>
@@ -535,7 +551,7 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                     columns={columns}
                     cardRenderer={renderAccountCard}
                     keyExtractor={(acc) => acc.id}
-                    subtitle="LINKED ASSET PORTFOLIO"
+                    subtitle="Linked Accounts"
                     title="Account Records"
                     searchable={true}
                     searchValue={searchQuery}
@@ -700,6 +716,15 @@ export default function Index({ accounts = [], trashedAccounts = [], summary = [
                         </div>
                     </form>
                 </Modal>
+                <ConfirmDialog
+                    isOpen={!!confirmAction}
+                    onClose={() => setConfirmAction(null)}
+                    onConfirm={() => confirmAction?.onConfirm()}
+                    title={confirmAction?.title ?? ''}
+                    message={confirmAction?.message ?? ''}
+                    confirmLabel={confirmAction?.confirmLabel}
+                    tone={confirmAction?.tone}
+                />
             </div>
         </AppLayout>
     );

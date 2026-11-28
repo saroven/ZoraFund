@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+storage/app
+storage/framework
+storage/logs
+bootstrap/cache/*.php
+mobile
+tests
+*.log

@@ -16,6 +16,7 @@ import {
     X
 } from 'lucide-react';
 import ApplicationLogo from '@/Components/ApplicationLogo';
+import { MotionTabPill } from '@/Components/Motion/MotionPrimitives';
 
 interface Props {
     onOpenQuickAction?: () => void;
@@ -146,13 +147,19 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
                                 key={item.name}
                                 href={item.href}
                                 onClick={onMobileClose}
-                                className={`group flex items-center justify-between px-3 py-2.5 text-xs transition-colors ${
+                                className={`relative group flex items-center justify-between px-3 py-2.5 rounded-lg text-xs transition-colors ${
                                     item.active
-                                        ? 'bg-white/10 text-white font-bold border-l-2 border-white pl-2.5'
-                                        : 'text-slate-400 font-medium hover:bg-slate-800/80 hover:text-white'
+                                        ? 'text-white font-semibold'
+                                        : 'text-slate-400 font-medium hover:bg-slate-800/70 hover:text-white'
                                 }`}
                             >
-                                <div className="flex items-center gap-3 font-sans">
+                                {item.active && (
+                                    <MotionTabPill
+                                        layoutId="sidebar-active-pill"
+                                        className="absolute inset-0 rounded-lg bg-white/10 border border-white/10"
+                                    />
+                                )}
+                                <div className="relative z-10 flex items-center gap-3 font-sans">
                                     <item.icon
                                         className={`h-4 w-4 shrink-0 transition-colors ${
                                             item.active ? 'text-white' : 'text-slate-400 group-hover:text-white'
@@ -161,7 +168,7 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
                                     <span>{item.name}</span>
                                 </div>
                                 {item.active && (
-                                    <div className="h-1.5 w-1.5 bg-emerald-400" />
+                                    <div className="relative z-10 h-1.5 w-1.5 rounded-full bg-emerald-400" />
                                 )}
                             </Link>
                         ))}

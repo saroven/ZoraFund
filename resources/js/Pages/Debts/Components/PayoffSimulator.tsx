@@ -69,7 +69,7 @@ function SimTooltip({ active, payload, label }: any) {
     const { format } = useCurrency();
     if (!active || !payload?.length) return null;
     return (
-        <div className="bg-white border-2 border-slate-900 px-3 py-2 shadow-xl font-mono">
+        <div className="rounded-xl bg-white border border-slate-200 px-3 py-2 shadow-lg font-mono">
             <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Month {label}</p>
             {payload.map((p: any) => (
                 <p key={String(p.dataKey)} className="text-xs font-bold tabular-nums mt-0.5" style={{ color: p.color }}>

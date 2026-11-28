@@ -111,28 +111,28 @@ export default function NotificationDrawer({ isOpen, onClose }: NotificationDraw
             <div className="fixed inset-0 overflow-hidden">
                 <div className="absolute inset-0 overflow-hidden">
                     <div className="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
-                        <DialogPanel className="pointer-events-auto w-screen max-w-md bg-white border-l-2 border-slate-900 flex flex-col justify-between font-sans">
+                        <DialogPanel className="pointer-events-auto w-screen max-w-md bg-white border-l border-slate-200 shadow-2xl flex flex-col justify-between font-sans">
                             {/* Header */}
                             <div className="p-6 border-b border-slate-200 flex items-center justify-between">
                                 <div className="flex items-center gap-3">
-                                    <div className="h-9 w-9 bg-slate-900 text-white font-serif font-bold text-base flex items-center justify-center relative">
+                                    <div className="h-9 w-9 rounded-lg bg-slate-900 text-white font-serif font-bold text-base flex items-center justify-center relative">
                                         Z
                                         {unreadInsightsCount > 0 && (
-                                            <span className="absolute -top-1 -right-1 h-3.5 w-3.5 bg-emerald-500 ring-2 ring-white" />
+                                            <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white" />
                                         )}
                                     </div>
                                     <div>
                                         <DialogTitle className="font-serif text-lg font-bold text-slate-900 tracking-tight">
                                             Financial Alerts & Insights
                                         </DialogTitle>
-                                        <p className="text-xs font-mono text-slate-500">
+                                        <p className="text-xs text-slate-500">
                                             {unreadInsightsCount} unread alerts • {(upcomingDue as DueItem[]).length} due soon
                                         </p>
                                     </div>
                                 </div>
                                 <button
                                     onClick={onClose}
-                                    className="p-1 text-slate-500 hover:text-slate-900 cursor-pointer"
+                                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 cursor-pointer transition-colors"
                                     aria-label="Close notification drawer"
                                 >
                                     <X className="h-5 w-5" />
@@ -140,7 +140,7 @@ export default function NotificationDrawer({ isOpen, onClose }: NotificationDraw
                             </div>
 
                             {/* Tabs: same token as Insights filter tabs */}
-                            <div className="px-6 pt-4 flex items-center justify-between gap-2 font-mono text-xs">
+                            <div className="px-6 pt-4 flex items-center justify-between gap-2 text-xs">
                                 <div className="flex items-center gap-2">
                                     {([
                                         { key: 'alerts', label: `Alerts (${unreadInsightsCount})` },
@@ -151,10 +151,10 @@ export default function NotificationDrawer({ isOpen, onClose }: NotificationDraw
                                             type="button"
                                             onClick={() => setTab(t.key)}
                                             aria-pressed={tab === t.key}
-                                            className={`px-3 py-1.5 font-bold uppercase border transition-colors cursor-pointer whitespace-nowrap ${
+                                            className={`px-3 py-1.5 rounded-lg font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                                                 tab === t.key
                                                     ? 'border-slate-900 bg-slate-900 text-white'
-                                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400'
+                                                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                                             }`}
                                         >
                                             {t.label}

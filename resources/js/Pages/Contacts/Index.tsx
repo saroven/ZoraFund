@@ -21,6 +21,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import StatusPill from '@/Components/StatusPill';
 import LoansSubNav from '@/Components/LoansSubNav';
+import ConfirmDialog from '@/Components/ConfirmDialog';
 import { useCurrency } from '@/hooks/useCurrency';
 
 interface ContactLending {
@@ -125,10 +126,10 @@ export default function Index({ contacts = [], summary }: Props) {
         }
     };
 
+    const [contactToDelete, setContactToDelete] = useState<Contact | null>(null);
+
     const handleDelete = (contact: Contact) => {
-        if (confirm(`Remove "${contact.name}" from your contact book? Their loan records will still be kept.`)) {
-            destroy(route('contacts.destroy', contact.id));
-        }
+        setContactToDelete(contact);
     };
 
     const openDetailsModal = (contact: Contact) => {
@@ -255,7 +256,7 @@ export default function Index({ contacts = [], summary }: Props) {
     ];
 
     const renderContactCard = (contact: Contact) => (
-        <div className="border-2 border-slate-900 bg-white p-5 space-y-4 flex flex-col justify-between h-full font-sans">
+        <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-5 space-y-4 flex flex-col justify-between h-full font-sans">
             <div>
                 <div className="flex items-start justify-between border-b border-slate-200 pb-3 gap-2">
                     <div>
@@ -337,30 +338,30 @@ export default function Index({ contacts = [], summary }: Props) {
 
                 {/* KPI Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL PEOPLE</span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">Total People</span>
+                        <p className="text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {summary?.total_contacts || 0}
                         </p>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">THEY OWE YOU</span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-emerald-700 tabular-nums truncate">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">They Owe You</span>
+                        <p className="text-xl sm:text-3xl font-bold text-emerald-700 tabular-nums truncate">
                             {format(summary?.total_they_owe_you || 0)}
                         </p>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">YOU OWE THEM</span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-rose-700 tabular-nums truncate">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">You Owe Them</span>
+                        <p className="text-xl sm:text-3xl font-bold text-rose-700 tabular-nums truncate">
                             {format(summary?.total_you_owe_them || 0)}
                         </p>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">OVERALL BALANCE</span>
-                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${(summary?.net_position || 0) >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">Overall Balance</span>
+                        <p className={`text-xl sm:text-3xl font-bold tabular-nums truncate ${(summary?.net_position || 0) >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                             {format(summary?.net_position || 0)}
                         </p>
                     </div>
@@ -584,6 +585,14 @@ export default function Index({ contacts = [], summary }: Props) {
                         </div>
                     </div>
                 </Modal>
+                <ConfirmDialog
+                    isOpen={!!contactToDelete}
+                    onClose={() => setContactToDelete(null)}
+                    onConfirm={() => contactToDelete && destroy(route('contacts.destroy', contactToDelete.id))}
+                    title="Remove Person"
+                    message={contactToDelete ? `Remove "${contactToDelete.name}" from your contact book? Their loan records will still be kept.` : ''}
+                    confirmLabel="Remove"
+                />
             </div>
         </AppLayout>
     );

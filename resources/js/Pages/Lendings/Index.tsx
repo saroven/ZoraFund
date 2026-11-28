@@ -25,6 +25,7 @@ import SecondaryButton from '@/Components/SecondaryButton';
 import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
 import LoansSubNav from '@/Components/LoansSubNav';
+import ConfirmDialog from '@/Components/ConfirmDialog';
 import { useCurrency } from '@/hooks/useCurrency';
 
 interface LendingTransaction {
@@ -226,16 +227,24 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
         const entered = parseFloat(repaymentForm.data.amount) || 0;
         const owed = parseFloat(repaymentLending.outstanding_balance as any) || 0;
 
+        const executeRepayment = () => {
+            repaymentForm.post(route('lendings.repayment', repaymentLending.id), {
+                onSuccess: () => closeRepaymentModal(),
+            });
+        };
+
         if (entered > owed && owed > 0) {
-            const ok = confirm(
-                `You entered ${format(entered)}, which is more than the ${format(owed)} still owed.\n\nThis loan will be marked as Fully Paid Back. Continue?`
-            );
-            if (!ok) return;
+            setConfirmAction({
+                title: 'Mark Loan as Paid Back?',
+                message: `You entered ${format(entered)}, which is more than the ${format(owed)} still owed. This loan will be marked as Fully Paid Back.`,
+                confirmLabel: 'Confirm Repayment',
+                tone: 'primary',
+                onConfirm: executeRepayment,
+            });
+            return;
         }
 
-        repaymentForm.post(route('lendings.repayment', repaymentLending.id), {
-            onSuccess: () => closeRepaymentModal(),
-        });
+        executeRepayment();
     };
 
     const openTopUpModal = (lending: Lending) => {
@@ -291,10 +300,22 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
         setIsHistoryModalOpen(true);
     };
 
+    const [confirmAction, setConfirmAction] = useState<{
+        title: string;
+        message: string;
+        confirmLabel: string;
+        tone: 'danger' | 'primary';
+        onConfirm: () => void;
+    } | null>(null);
+
     const handleDelete = (lending: Lending) => {
-        if (confirm(`Delete loan record for "${lending.borrower_name}"?`)) {
-            destroy(route('lendings.destroy', lending.id));
-        }
+        setConfirmAction({
+            title: 'Delete Loan Record',
+            message: `Delete loan record for "${lending.borrower_name}"?`,
+            confirmLabel: 'Delete',
+            tone: 'danger',
+            onConfirm: () => destroy(route('lendings.destroy', lending.id)),
+        });
     };
 
     const tabCounts = useMemo(() => {
@@ -476,7 +497,7 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
     const renderLendingCard = (lending: Lending) => {
         const progress = Math.min(100, Math.round(lending.recovery_percentage || 0));
         return (
-            <div className="border-2 border-slate-900 bg-white p-5 space-y-4 flex flex-col justify-between h-full font-sans">
+            <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-5 space-y-4 flex flex-col justify-between h-full font-sans">
                 <div>
                     <div className="flex items-start justify-between border-b border-slate-200 pb-3 gap-2">
                         <div>
@@ -585,30 +606,30 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
 
                 {/* Top Summary 4-KPI Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">STILL OWED TO YOU</span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-amber-700 tabular-nums truncate">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">Still Owed to You</span>
+                        <p className="text-xl sm:text-3xl font-bold text-amber-700 tabular-nums truncate">
                             {format(summary?.total_outstanding || 0)}
                         </p>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">GOT BACK SO FAR</span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-emerald-700 tabular-nums truncate">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">Got Back So Far</span>
+                        <p className="text-xl sm:text-3xl font-bold text-emerald-700 tabular-nums truncate">
                             {format(summary?.total_recovered || 0)}
                         </p>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">ACTIVE LOANS</span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">Active Loans</span>
+                        <p className="text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {summary?.active_lendings || 0}
                         </p>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">OVERDUE</span>
-                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${(summary?.overdue_lendings || 0) > 0 ? 'text-rose-700' : 'text-slate-900'}`}>
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">Overdue</span>
+                        <p className={`text-xl sm:text-3xl font-bold tabular-nums truncate ${(summary?.overdue_lendings || 0) > 0 ? 'text-rose-700' : 'text-slate-900'}`}>
                             {summary?.overdue_lendings || 0}
                         </p>
                     </div>
@@ -1116,6 +1137,15 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
                         </div>
                     </div>
                 </Modal>
+                <ConfirmDialog
+                    isOpen={!!confirmAction}
+                    onClose={() => setConfirmAction(null)}
+                    onConfirm={() => confirmAction?.onConfirm()}
+                    title={confirmAction?.title ?? ''}
+                    message={confirmAction?.message ?? ''}
+                    confirmLabel={confirmAction?.confirmLabel}
+                    tone={confirmAction?.tone}
+                />
             </div>
         </AppLayout>
     );

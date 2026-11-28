@@ -25,7 +25,7 @@ export default function DataViewToolbar({
     actions,
 }: DataViewToolbarProps) {
     return (
-        <div className="border-2 border-slate-900 bg-white p-3 sm:p-4 space-y-3 font-sans">
+        <div className="border border-slate-200 rounded-xl bg-white p-3 sm:p-4 space-y-3 font-sans shadow-xs">
             {/* Title & View Switcher Row */}
             {(title || subtitle) && (
                 <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
@@ -43,16 +43,16 @@ export default function DataViewToolbar({
                     </div>
 
                     {/* View Switcher Toggle */}
-                    <div className="flex items-center border border-slate-900 font-mono text-xs shrink-0">
+                    <div className="flex items-center border border-slate-200 rounded-lg p-0.5 bg-slate-50 font-sans text-xs shrink-0">
                         <button
                             type="button"
                             onClick={() => onViewModeChange('list')}
                             aria-pressed={viewMode === 'list'}
                             aria-label="Switch to list view"
-                            className={`px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1 font-bold uppercase transition-colors cursor-pointer ${
+                            className={`px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-md flex items-center gap-1 font-semibold transition-all cursor-pointer ${
                                 viewMode === 'list'
-                                    ? 'bg-slate-900 text-white'
-                                    : 'bg-white text-slate-900 hover:bg-slate-50'
+                                    ? 'bg-slate-900 text-white shadow-xs'
+                                    : 'text-slate-600 hover:text-slate-900'
                             }`}
                             title="Switch to List View"
                         >
@@ -64,10 +64,10 @@ export default function DataViewToolbar({
                             onClick={() => onViewModeChange('card')}
                             aria-pressed={viewMode === 'card'}
                             aria-label="Switch to card view"
-                            className={`px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1 font-bold uppercase transition-colors cursor-pointer ${
+                            className={`px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-md flex items-center gap-1 font-semibold transition-all cursor-pointer ${
                                 viewMode === 'card'
-                                    ? 'bg-slate-900 text-white'
-                                    : 'bg-white text-slate-900 hover:bg-slate-50'
+                                    ? 'bg-slate-900 text-white shadow-xs'
+                                    : 'text-slate-600 hover:text-slate-900'
                             }`}
                             title="Switch to Card View"
                         >
@@ -90,7 +90,7 @@ export default function DataViewToolbar({
                                 onChange={(e) => onSearchChange?.(e.target.value)}
                                 placeholder={searchPlaceholder}
                                 aria-label={searchPlaceholder}
-                                className="h-9 w-full border border-slate-300 bg-background pl-9 pr-8 text-xs font-mono text-slate-900 focus:border-slate-900 focus:outline-none transition-colors"
+                                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/60 pl-9 pr-8 text-xs font-sans text-slate-900 focus:bg-white focus:border-slate-900 focus:outline-none transition-colors"
                             />
                             {searchValue && (
                                 <button

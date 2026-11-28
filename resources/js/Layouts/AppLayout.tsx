@@ -8,6 +8,7 @@ import NotificationDrawer from '@/Components/Navigation/NotificationDrawer';
 import ToastContainer from '@/Components/ToastContainer';
 import ApplicationLogo from '@/Components/ApplicationLogo';
 import QuickSearch from '@/Components/Navigation/QuickSearch';
+import { MotionFadeIn } from '@/Components/Motion/MotionPrimitives';
 
 interface AppLayoutProps {
     header?: ReactNode;
@@ -93,7 +94,7 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
 
                         <button
                             onClick={() => handleOpenQuickAction('expense')}
-                            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 lg:px-4 lg:py-2 bg-slate-900 text-white hover:bg-slate-800 text-xs font-mono font-bold uppercase tracking-wider transition-colors shadow-xs cursor-pointer shrink-0"
+                            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 lg:px-4 lg:py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 text-xs font-mono font-bold uppercase tracking-wider transition-all active:scale-[0.98] shadow-xs cursor-pointer shrink-0"
                         >
                             <Plus className="h-3.5 w-3.5" />
                             <span>Quick Entry</span>
@@ -138,7 +139,7 @@ export default function AppLayout({ children, header }: PropsWithChildren<AppLay
 
                 {/* Main Page Body */}
                 <main className="flex-1 py-8 px-4 sm:px-6 lg:px-8 xl:px-12 w-full max-w-[1600px] mx-auto">
-                    {children}
+                    <MotionFadeIn y={6}>{children}</MotionFadeIn>
                 </main>
             </div>
 

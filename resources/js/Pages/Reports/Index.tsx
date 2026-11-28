@@ -65,7 +65,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>
-                        <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">AUDITED ANALYTICS</span>
+                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Analytics & Statements</span>
                         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Intelligence & Reports</h2>
                     </div>
 
@@ -88,33 +88,33 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                 </div>
 
                 {!exportsEnabled && (
-                    <div className="p-4 bg-amber-50 border-2 border-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono">
+                    <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
                         <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 bg-amber-200 text-amber-900 font-bold uppercase tracking-wider text-[10px]">
-                                FEATURE LOCKED
+                            <span className="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 font-semibold uppercase tracking-wider text-[10px]">
+                                Feature Locked
                             </span>
-                            <span className="text-slate-800 font-bold">
+                            <span className="text-slate-800 font-medium">
                                 PDF Tax Certificates and CSV Statement Exports are available on Pro and Premium plans.
                             </span>
                         </div>
-                        <span className="text-slate-600 text-[11px] italic">
-                            Upgrade to Pro for unlimited official statement exports.
+                        <span className="text-slate-600 text-[11px]">
+                            Upgrade to Pro for unlimited statement exports.
                         </span>
                     </div>
                 )}
 
-                {/* Audited Documents & Export Hub */}
-                <div className="border-2 border-slate-900 bg-background p-5 sm:p-6 space-y-4">
+                {/* Documents & Export Hub */}
+                <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-5 sm:p-6 space-y-4">
                     <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                        <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider block">OFFICIAL AUDITED STATEMENTS & EXPORT CENTER</span>
-                        <span className="text-[10px] font-mono text-slate-900 font-bold uppercase border border-slate-900 bg-white px-2 py-0.5">Browser Print / Save PDF / CSV</span>
+                        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Statements & Export Center</span>
+                        <span className="text-[11px] font-medium text-slate-700 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5">Browser Print / Save PDF / CSV</span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 font-mono text-xs">
-                        <div className="border border-slate-900 bg-white p-3.5 space-y-2 flex flex-col justify-between">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
+                        <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2 flex flex-col justify-between">
                             <div className="flex items-center justify-between">
                                 <Printer className="h-4 w-4 text-slate-900" />
-                                <span className="text-[9px] uppercase font-bold text-slate-500">AUDITED STATEMENT</span>
+                                <span className="text-[10px] uppercase font-semibold text-slate-400">Statement</span>
                             </div>
                             <div>
                                 <strong className="block font-serif text-sm font-bold">Financial Position</strong>
@@ -288,7 +288,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                 </div>
 
                 {/* Wealth Growth Trajectory */}
-                <div className="border-2 border-slate-900 bg-white p-5 sm:p-8 space-y-4 sm:space-y-6 min-w-0">
+                <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-5 sm:p-8 space-y-4 sm:space-y-6 min-w-0">
                     <div className="flex items-center justify-between border-b border-slate-200 pb-4">
                         <div>
                             <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">HISTORICAL NET POSITION</span>
@@ -349,7 +349,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                 {/* Grid: Cashflow Velocity + Expense Category Breakdown */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 min-w-0">
                     {/* Monthly Cashflow Bar Chart */}
-                    <div className="lg:col-span-7 border-2 border-slate-900 bg-white p-5 sm:p-8 space-y-4 sm:space-y-6 min-w-0">
+                    <div className="lg:col-span-7 rounded-xl border border-slate-200 shadow-xs bg-white p-5 sm:p-8 space-y-4 sm:space-y-6 min-w-0">
                         <div className="pb-4 border-b border-slate-200">
                             <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">COMPARATIVE VELOCITY</span>
                             <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-900">Monthly Cashflow Stream</h3>
@@ -397,7 +397,7 @@ export default function Index({ categoryBreakdown = [], monthlyTrend = [], growt
                     </div>
 
                     {/* Expense Categories Distribution */}
-                    <div className="lg:col-span-5 border-2 border-slate-900 bg-white p-5 sm:p-8 space-y-4 sm:space-y-6 flex flex-col justify-between min-w-0">
+                    <div className="lg:col-span-5 rounded-xl border border-slate-200 shadow-xs bg-white p-5 sm:p-8 space-y-4 sm:space-y-6 flex flex-col justify-between min-w-0">
                         <div>
                             <div className="pb-4 border-b border-slate-200">
                                 <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">ALLOCATION</span>

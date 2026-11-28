@@ -14,6 +14,7 @@ import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
 import LoansSubNav from '@/Components/LoansSubNav';
 import PayoffSimulator from './Components/PayoffSimulator';
+import ConfirmDialog from '@/Components/ConfirmDialog';
 import { useCurrency } from '@/hooks/useCurrency';
 
 interface Debt {
@@ -190,6 +191,14 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
         paymentForm.reset();
     };
 
+    const [confirmAction, setConfirmAction] = useState<{
+        title: string;
+        message: string;
+        confirmLabel: string;
+        tone: 'danger' | 'primary';
+        onConfirm: () => void;
+    } | null>(null);
+
     const handlePaymentSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (!paymentDebt) return;
@@ -197,16 +206,24 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
         const enteredAmount = parseFloat(paymentForm.data.amount) || 0;
         const currentBal = parseFloat(paymentDebt.current_balance as any) || 0;
 
+        const executePayment = () => {
+            paymentForm.post(route('debts.payment', paymentDebt.id), {
+                onSuccess: () => closePaymentModal(),
+            });
+        };
+
         if (enteredAmount > currentBal && currentBal > 0) {
-            const confirmProceed = confirm(
-                `Payment Alert: Your payment of ${format(enteredAmount)} exceeds the current balance of ${format(currentBal)}.\n\nThis liability will be marked as fully PAID OFF. Do you want to proceed?`
-            );
-            if (!confirmProceed) return;
+            setConfirmAction({
+                title: 'Pay Off Loan Completely?',
+                message: `Your payment of ${format(enteredAmount)} exceeds the current balance of ${format(currentBal)}. This loan will be marked as fully paid off.`,
+                confirmLabel: 'Confirm Payment',
+                tone: 'primary',
+                onConfirm: executePayment,
+            });
+            return;
         }
 
-        paymentForm.post(route('debts.payment', paymentDebt.id), {
-            onSuccess: () => closePaymentModal(),
-        });
+        executePayment();
     };
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -225,9 +242,13 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
     };
 
     const handleDeleteDebt = (debt: Debt) => {
-        if (confirm(`Are you sure you want to delete "${debt.name}"?`)) {
-            destroy(route('debts.destroy', debt.id));
-        }
+        setConfirmAction({
+            title: 'Delete Loan',
+            message: `Are you sure you want to delete "${debt.name}"?`,
+            confirmLabel: 'Delete Loan',
+            tone: 'danger',
+            onConfirm: () => destroy(route('debts.destroy', debt.id)),
+        });
     };
 
     const tabCounts = useMemo(() => {
@@ -385,7 +406,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
     const renderDebtCard = (debt: Debt) => {
         const progress = Math.min(100, Math.round(debt.payoff_percentage || 0));
         return (
-            <div className="border-2 border-slate-900 bg-white p-5 space-y-4 flex flex-col justify-between h-full font-sans">
+            <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-5 space-y-4 flex flex-col justify-between h-full font-sans">
                 <div>
                     <div className="flex items-start justify-between border-b border-slate-200 pb-3 gap-2">
                         <div>
@@ -476,7 +497,7 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
                 {/* Header Title Bar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>
-                        <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">LIABILITY PORTFOLIO</span>
+                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Money Borrowed</span>
                         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Liabilities & Debts</h2>
                     </div>
                     <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
@@ -492,47 +513,47 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
                 </div>
 
                 {isLimitReached && (
-                    <div className="p-4 bg-amber-50 border-2 border-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono">
+                    <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
                         <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 bg-amber-200 text-amber-900 font-bold uppercase tracking-wider text-[10px]">
-                                TIER LIMIT REACHED
+                            <span className="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 font-semibold uppercase tracking-wider text-[10px]">
+                                Limit Reached
                             </span>
-                            <span className="text-slate-800 font-bold">
-                                You have used {activeDebtsCount} of {maxDebts} allowed active debt liabilities on your current {subscription?.plan_name || 'Free'} plan.
+                            <span className="text-slate-800 font-medium">
+                                You have used {activeDebtsCount} of {maxDebts} allowed active loans on your current {subscription?.plan_name || 'Free'} plan.
                             </span>
                         </div>
-                        <span className="text-slate-600 text-[11px] italic">
-                            Upgrade to Pro for unlimited liabilities.
+                        <span className="text-slate-600 text-[11px]">
+                            Upgrade to Pro for unlimited loans.
                         </span>
                     </div>
                 )}
 
                 {/* Top Summary 4-KPI Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL LIABILITIES</span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-rose-800 tabular-nums truncate">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">Total Borrowed</span>
+                        <p className="text-xl sm:text-3xl font-bold text-rose-700 tabular-nums truncate">
                             {format(summary?.total_liabilities || 0)}
                         </p>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">TOTAL PRINCIPAL PAID</span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">Principal Paid</span>
+                        <p className="text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {format(summary?.total_paid_principal || 0)}
                         </p>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">MONTHLY MINIMUMS</span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">Monthly Minimums</span>
+                        <p className="text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {format(summary?.monthly_minimums || 0)}
                         </p>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">WEIGHTED APR %</span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">Weighted APR</span>
+                        <p className="text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {summary?.weighted_apr || 0}%
                         </p>
                     </div>
@@ -1044,6 +1065,15 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
                     isOpen={isSimulatorOpen}
                     onClose={() => setIsSimulatorOpen(false)}
                     debts={debts}
+                />
+                <ConfirmDialog
+                    isOpen={!!confirmAction}
+                    onClose={() => setConfirmAction(null)}
+                    onConfirm={() => confirmAction?.onConfirm()}
+                    title={confirmAction?.title ?? ''}
+                    message={confirmAction?.message ?? ''}
+                    confirmLabel={confirmAction?.confirmLabel}
+                    tone={confirmAction?.tone}
                 />
             </div>
         </AppLayout>

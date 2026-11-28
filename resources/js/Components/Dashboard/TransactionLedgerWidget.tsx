@@ -32,12 +32,12 @@ function TransactionLedgerWidget({ recentTransactions = [], onQuickAction }: Pro
     }, [recentTransactions, search, filterType]);
 
     return (
-        <div className="border-2 border-slate-900 bg-white p-6 space-y-4 h-full flex flex-col justify-between">
+        <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-6 space-y-4 h-full flex flex-col justify-between">
             {/* Header controls */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                 <div>
-                    <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">AUDITED ACTIVITY</span>
-                    <h3 className="font-serif text-xl font-bold text-slate-900">Recent Transaction Ledger</h3>
+                    <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Recent Activity</span>
+                    <h3 className="font-serif text-xl font-bold text-slate-900">Recent Transactions</h3>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -45,23 +45,23 @@ function TransactionLedgerWidget({ recentTransactions = [], onQuickAction }: Pro
                         <button
                             onClick={() => onQuickAction('expense')}
                             aria-label="Record new transaction"
-                            className="px-3 py-1.5 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 rounded-xs"
+                            className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                         >
                             <Plus className="h-3.5 w-3.5" />
-                            <span>Add Txn</span>
+                            <span>Add Transaction</span>
                         </button>
                     ) : (
                         <Link
                             href={route('transactions.index')}
-                            className="px-3 py-1.5 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 rounded-xs"
+                            className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                         >
                             <Plus className="h-3.5 w-3.5" />
-                            <span>Add Txn</span>
+                            <span>Add Transaction</span>
                         </Link>
                     )}
                     <Link
                         href={route('transactions.index')}
-                        className="px-3 py-1.5 border border-slate-300 text-slate-900 text-xs font-mono font-bold uppercase hover:border-slate-900 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 rounded-xs"
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 text-xs font-semibold hover:border-slate-300 hover:text-slate-900 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                     >
                         View All
                     </Link>
@@ -71,15 +71,15 @@ function TransactionLedgerWidget({ recentTransactions = [], onQuickAction }: Pro
             {/* Filter and Search Bar */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
                 {/* Type Filter Buttons */}
-                <div className="flex items-center border border-slate-900 text-xs font-mono w-full sm:w-auto">
+                <div className="flex items-center p-1 rounded-lg bg-slate-100 border border-slate-200 text-xs w-full sm:w-auto">
                     <button
                         type="button"
                         onClick={() => setFilterType('all')}
                         aria-pressed={filterType === 'all'}
-                        className={`px-3 py-1.5 font-bold uppercase transition-colors cursor-pointer ${
+                        className={`px-3 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                             filterType === 'all'
-                                ? 'bg-slate-900 text-white'
-                                : 'bg-white text-slate-700 hover:bg-slate-50'
+                                ? 'bg-slate-900 text-white shadow-xs'
+                                : 'text-slate-600 hover:text-slate-900'
                         }`}
                     >
                         All
@@ -88,10 +88,10 @@ function TransactionLedgerWidget({ recentTransactions = [], onQuickAction }: Pro
                         type="button"
                         onClick={() => setFilterType('credit')}
                         aria-pressed={filterType === 'credit'}
-                        className={`px-3 py-1.5 font-bold uppercase transition-colors cursor-pointer flex items-center gap-1 ${
+                        className={`px-3 py-1 rounded-md font-semibold transition-colors cursor-pointer flex items-center gap-1 ${
                             filterType === 'credit'
-                                ? 'bg-slate-900 text-white'
-                                : 'bg-white text-slate-700 hover:bg-slate-50'
+                                ? 'bg-slate-900 text-white shadow-xs'
+                                : 'text-slate-600 hover:text-slate-900'
                         }`}
                     >
                         <ArrowDownLeft className="h-3.5 w-3.5" />

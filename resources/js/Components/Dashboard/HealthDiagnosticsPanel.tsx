@@ -178,15 +178,15 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled, hasDa
                 <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
                     {!enabled ? (
                         /* Locked banner for free-tier users */
-                        <div className="border-2 border-slate-900 bg-slate-50 p-6 text-center space-y-3">
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center space-y-3">
                             <Lock className="h-8 w-8 text-slate-400 mx-auto" />
                             <p className="font-serif text-lg font-bold text-slate-900">Premium Feature</p>
-                            <p className="text-xs font-mono text-slate-500 leading-relaxed">
+                            <p className="text-xs text-slate-500 leading-relaxed">
                                 Detailed health diagnostics and actionable recommendations are available on the Pro plan and above.
                             </p>
                             <a
                                 href="/settings/billing"
-                                className="inline-block mt-2 px-4 py-2 border-2 border-slate-900 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors"
+                                className="inline-block mt-2 px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
                             >
                                 Upgrade Plan
                             </a>
@@ -209,7 +209,7 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled, hasDa
                         <>
                             {/* Awaiting Activity Notice when user has no data */}
                             {!isDataAvailable && (
-                                <div className="border-2 border-slate-900 bg-slate-50 p-5 space-y-3">
+                                <div className="rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-3">
                                     <div className="flex items-center gap-2">
                                         <Activity className="h-5 w-5 text-slate-700" />
                                         <p className="font-serif text-base font-bold text-slate-900">Awaiting Financial Activity</p>
@@ -220,13 +220,13 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled, hasDa
                                     <div className="flex items-center gap-2 pt-1">
                                         <a
                                             href="/accounts"
-                                            className="px-3 py-1.5 border border-slate-900 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors"
+                                            className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
                                         >
                                             Add Account
                                         </a>
                                         <a
                                             href="/transactions"
-                                            className="px-3 py-1.5 border border-slate-300 bg-white text-slate-800 text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-100 transition-colors"
+                                            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-100 transition-colors"
                                         >
                                             Add Transaction
                                         </a>
@@ -236,7 +236,7 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled, hasDa
 
                             {/* 30-Day Trend Chart */}
                             {isDataAvailable && history.length >= 2 && (
-                                <div className="border-2 border-slate-900 bg-slate-50 p-4 space-y-3">
+                                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
                                     <div className="flex items-center justify-between">
                                         <div>
                                             <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest block">
@@ -273,10 +273,10 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled, hasDa
                                 const band = bandColor(item.score, !isDataAvailable);
                                 const Icon = ICON_MAP[item.key] || Activity;
                                 return (
-                                    <div key={item.key} className={`border-2 border-slate-900 p-5 space-y-3 ${!isDataAvailable ? 'bg-slate-50/50' : 'bg-white'}`}>
+                                    <div key={item.key} className={`rounded-xl border border-slate-200 p-5 space-y-3 ${!isDataAvailable ? 'bg-slate-50/50' : 'bg-white'}`}>
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2">
-                                                <div className="h-8 w-8 border border-slate-300 bg-white flex items-center justify-center shrink-0">
+                                                <div className="h-8 w-8 rounded-lg border border-slate-200 bg-white flex items-center justify-center shrink-0">
                                                     <Icon className={`h-4 w-4 ${band.text}`} />
                                                 </div>
                                                 <span className="text-sm font-semibold text-slate-900">{item.label}</span>

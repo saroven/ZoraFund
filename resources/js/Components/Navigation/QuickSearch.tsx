@@ -802,7 +802,7 @@ export default function QuickSearch() {
                         setIsOpen(true);
                     }}
                     onKeyDown={handleKeyDown}
-                    className="h-9 w-44 md:w-60 lg:w-80 border border-slate-300 bg-white pl-9 pr-14 text-xs font-mono text-slate-900 focus:border-slate-900 focus:outline-none transition-colors placeholder:text-slate-400"
+                    className="h-9 w-44 md:w-60 lg:w-80 rounded-lg border border-slate-200 bg-slate-50/70 pl-9 pr-14 text-xs text-slate-900 focus:bg-white focus:border-slate-900 focus:outline-none transition-colors placeholder:text-slate-400"
                 />
                 {isLoading ? (
                     <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 animate-spin pointer-events-none" />
@@ -821,7 +821,7 @@ export default function QuickSearch() {
                     </button>
                 ) : (
                     <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none">
-                        <kbd className="px-1.5 py-0.5 text-[9px] font-mono font-bold text-slate-400 border border-slate-200 bg-slate-50 uppercase">
+                        <kbd className="px-1.5 py-0.5 rounded text-[9px] font-medium text-slate-400 border border-slate-200 bg-white uppercase">
                             Ctrl K
                         </kbd>
                     </div>
@@ -829,7 +829,7 @@ export default function QuickSearch() {
 
                 {/* Desktop Dropdown - Directly Anchored Beneath Desktop Input */}
                 {isOpen && (
-                    <div className="absolute top-full left-0 mt-1.5 w-[360px] md:w-[440px] max-h-[70vh] overflow-y-auto bg-white border border-slate-300 shadow-2xl z-50 font-sans divide-y divide-slate-100">
+                    <div className="absolute top-full left-0 mt-2 w-[360px] md:w-[440px] max-h-[70vh] overflow-y-auto rounded-xl bg-white border border-slate-200 shadow-xl z-50 font-sans divide-y divide-slate-100">
                         {renderResultsContent()}
                     </div>
                 )}
@@ -842,7 +842,7 @@ export default function QuickSearch() {
                     setIsMobileSearchOpen(true);
                     setIsOpen(true);
                 }}
-                className="sm:hidden p-2 text-slate-700 hover:text-slate-900 border border-slate-300 bg-white cursor-pointer shrink-0"
+                className="sm:hidden p-2 rounded-lg text-slate-700 hover:text-slate-900 border border-slate-200 bg-white cursor-pointer shrink-0"
                 aria-label="Open search bar"
             >
                 <Search className="h-4 w-4" />

@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowDown, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import CurrencyTooltip from '@/Components/Landing/CurrencyTooltip';
 import DashboardMockup from '@/Components/Landing/DashboardMockup';
+import { MotionFadeIn } from '@/Components/Motion/MotionPrimitives';
 
 interface HeroSectionProps {
     auth: PageProps['auth'];
@@ -24,8 +25,8 @@ export default function HeroSection({ auth }: HeroSectionProps) {
                 <div className="space-y-12 sm:space-y-16">
 
                     {/* Headline & Value Proposition */}
-                    <div className="max-w-4xl space-y-6">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 border border-slate-300 bg-white text-slate-700 text-xs font-mono uppercase tracking-wider">
+                    <MotionFadeIn className="max-w-4xl space-y-6">
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-slate-300 bg-white text-slate-700 text-xs font-mono uppercase tracking-wider">
                             <span className="h-2 w-2 rounded-full bg-emerald-600 motion-safe:animate-pulse" />
                             Personal Wealth Command Center
                         </div>
@@ -72,7 +73,7 @@ export default function HeroSection({ auth }: HeroSectionProps) {
                                 Free To Start
                             </span>
                         </div>
-                    </div>
+                    </MotionFadeIn>
 
                     {/* 6 Scattered Sources Converging Visually into One Balance Sheet */}
                     <div className="space-y-0 pt-4">
@@ -113,7 +114,7 @@ export default function HeroSection({ auth }: HeroSectionProps) {
                         </div>
 
                         {/* Consolidated Master Net Worth Display Card */}
-                        <div className="border-2 border-slate-900 bg-white p-4 sm:p-8 lg:p-14 shadow-xs">
+                        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-8 lg:p-14 shadow-sm">
                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
 
                                 {/* Left: Consolidated Net Worth & Sparkline */}

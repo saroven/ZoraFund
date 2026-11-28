@@ -32,6 +32,7 @@ interface DataViewProps<T> {
     pagination?: PaginationProps;
     defaultView?: 'list' | 'card';
     headerActions?: ReactNode;
+    onRowClick?: (item: T) => void;
 }
 
 export default function DataView<T>({
@@ -49,6 +50,7 @@ export default function DataView<T>({
     pagination,
     defaultView = 'list',
     headerActions,
+    onRowClick,
 }: DataViewProps<T>) {
     // Default to 'card' view on mobile screens (< 768px), otherwise 'list'
     const [viewMode, setViewMode] = useState<'list' | 'card'>(() => {
@@ -75,8 +77,8 @@ export default function DataView<T>({
 
             {/* Empty State */}
             {data.length === 0 ? (
-                <div className="border-2 border-slate-900 bg-white p-8 sm:p-12 text-center space-y-3 font-mono">
-                    <div className="h-10 w-10 sm:h-12 sm:w-12 border border-slate-900 bg-background text-slate-900 mx-auto flex items-center justify-center font-bold">
+                <div className="border border-slate-200 rounded-xl bg-white p-8 sm:p-12 text-center space-y-3 shadow-xs">
+                    <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl border border-slate-200 bg-slate-50 text-slate-500 mx-auto flex items-center justify-center font-bold">
                         !
                     </div>
                     <h4 className="font-serif text-lg sm:text-xl font-bold text-slate-900">No Records Found</h4>
@@ -86,7 +88,7 @@ export default function DataView<T>({
                 </div>
             ) : viewMode === 'list' ? (
                 /* List Table View */
-                <div className="border-2 border-slate-900 bg-white overflow-hidden">
+                <div className="border border-slate-200 rounded-xl bg-white overflow-hidden shadow-xs">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead className="bg-background border-b border-slate-200">
@@ -111,7 +113,8 @@ export default function DataView<T>({
                                 {data.map((item) => (
                                     <tr
                                         key={keyExtractor(item)}
-                                        className="hover:bg-background transition-colors"
+                                        onClick={onRowClick ? () => onRowClick(item) : undefined}
+                                        className={`hover:bg-slate-50/80 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
                                     >
                                         {columns.map((col) => (
                                             <td

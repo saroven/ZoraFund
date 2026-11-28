@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import Modal from '@/Components/Modal';
+import { MotionTabPill } from '@/Components/Motion/MotionPrimitives';
 import { 
     ArrowUpRight, 
     ArrowDownLeft, 
@@ -92,13 +93,13 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
             <form onSubmit={handleSubmit} className="p-8 space-y-6 bg-white font-sans">
                 <div className="flex items-center justify-between pb-4 border-b border-slate-200">
                     <div>
-                        <span className="text-xs font-mono font-bold uppercase tracking-widest text-slate-500 block">EXPRESS LEDGER ENTRY</span>
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Express Entry</span>
                         <h3 className="font-serif text-2xl font-bold text-slate-900">Quick Entry</h3>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="p-1 text-slate-500 hover:text-slate-900"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 transition-colors"
                         aria-label="Close modal"
                     >
                         <X className="h-5 w-5" />
@@ -106,54 +107,63 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                 </div>
 
                 {/* Tab selector */}
-                <div className="flex border border-slate-900 text-xs font-mono">
+                <div className="flex p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-medium">
                     <button
                         type="button"
                         onClick={() => handleTabChange('expense')}
                         aria-pressed={activeTab === 'expense' || activeTab === 'transaction'}
-                        className={`flex-1 py-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`relative flex-1 py-2 rounded-lg font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'expense' || activeTab === 'transaction'
-                                ? 'bg-slate-900 text-white'
-                                : 'bg-white text-slate-900 hover:bg-slate-50'
+                                ? 'text-white'
+                                : 'text-slate-600 hover:text-slate-900'
                         }`}
                     >
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                        <span>Expense</span>
+                        {(activeTab === 'expense' || activeTab === 'transaction') && (
+                            <MotionTabPill layoutId="quick-action-tab" className="bg-slate-900 rounded-lg shadow-xs" />
+                        )}
+                        <ArrowUpRight className="relative z-10 h-3.5 w-3.5" />
+                        <span className="relative z-10">Expense</span>
                     </button>
                     <button
                         type="button"
                         onClick={() => handleTabChange('income')}
                         aria-pressed={activeTab === 'income' || activeTab === 'topup'}
-                        className={`flex-1 py-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`relative flex-1 py-2 rounded-lg font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'income' || activeTab === 'topup'
-                                ? 'bg-slate-900 text-white'
-                                : 'bg-white text-slate-900 hover:bg-slate-50'
+                                ? 'text-white'
+                                : 'text-slate-600 hover:text-slate-900'
                         }`}
                     >
-                        <ArrowDownLeft className="h-3.5 w-3.5" />
-                        <span>Income</span>
+                        {(activeTab === 'income' || activeTab === 'topup') && (
+                            <MotionTabPill layoutId="quick-action-tab" className="bg-slate-900 rounded-lg shadow-xs" />
+                        )}
+                        <ArrowDownLeft className="relative z-10 h-3.5 w-3.5" />
+                        <span className="relative z-10">Income</span>
                     </button>
                     <button
                         type="button"
                         onClick={() => handleTabChange('transfer')}
                         aria-pressed={activeTab === 'transfer'}
-                        className={`flex-1 py-2 font-bold uppercase transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                        className={`relative flex-1 py-2 rounded-lg font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
                             activeTab === 'transfer'
-                                ? 'bg-slate-900 text-white'
-                                : 'bg-white text-slate-900 hover:bg-slate-50'
+                                ? 'text-white'
+                                : 'text-slate-600 hover:text-slate-900'
                         }`}
                     >
-                        <RefreshCw className="h-3.5 w-3.5" />
-                        <span>Transfer</span>
+                        {activeTab === 'transfer' && (
+                            <MotionTabPill layoutId="quick-action-tab" className="bg-slate-900 rounded-lg shadow-xs" />
+                        )}
+                        <RefreshCw className="relative z-10 h-3.5 w-3.5" />
+                        <span className="relative z-10">Transfer</span>
                     </button>
                 </div>
 
-                <div className="space-y-4 font-mono text-xs">
+                <div className="space-y-4 text-xs">
                     {/* Amount Input */}
                     <div>
                         <InputLabel htmlFor="quick_amount" value={`Amount (${currency})`} />
-                        <div className="flex items-center border border-slate-300 bg-background px-4 py-2 mt-1">
-                            <span className="text-xl font-mono font-bold text-slate-500 mr-2">{symbol}</span>
+                        <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 mt-1 focus-within:border-slate-900 focus-within:bg-white transition-colors">
+                            <span className="text-xl font-bold text-slate-400 mr-2">{symbol}</span>
                             <input
                                 id="quick_amount"
                                 type="number"
@@ -161,7 +171,7 @@ export default function QuickActionModal({ isOpen, onClose, initialTab = 'expens
                                 placeholder="0.00"
                                 value={data.amount}
                                 onChange={(e) => setData('amount', e.target.value)}
-                                className="w-full bg-transparent text-2xl font-mono font-bold tabular-nums text-slate-900 border-none outline-none focus:ring-0 p-0"
+                                className="w-full bg-transparent text-2xl font-bold tabular-nums text-slate-900 border-none outline-none focus:ring-0 p-0"
                                 required
                             />
                         </div>

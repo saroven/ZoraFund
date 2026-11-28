@@ -212,8 +212,8 @@ export default function Index({ insights = [], summary, aiInsightsEnabled }: Pro
         const badge = getSeverityBadge(item.severity);
         return (
             <div
-                className={`border-2 border-slate-900 p-6 space-y-4 flex flex-col justify-between h-full transition-colors ${
-                    item.is_read ? 'bg-slate-50 border-slate-300' : 'bg-white'
+                className={`rounded-xl border p-6 space-y-4 flex flex-col justify-between h-full transition-colors shadow-xs ${
+                    item.is_read ? 'bg-slate-50/70 border-slate-200' : 'bg-white border-slate-200'
                 }`}
             >
                 <div className="space-y-3">
@@ -292,7 +292,7 @@ export default function Index({ insights = [], summary, aiInsightsEnabled }: Pro
                 {/* Header Title Bar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
                     <div>
-                        <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">AUDITED INTELLIGENCE</span>
+                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Financial Insights</span>
                         <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Notifications & Insights</h2>
                     </div>
 
@@ -311,16 +311,16 @@ export default function Index({ insights = [], summary, aiInsightsEnabled }: Pro
                 </div>
 
                 {!isFeatureEnabled && (
-                    <div className="p-4 bg-amber-50 border-2 border-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-mono">
+                    <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
                         <div className="flex items-center gap-2">
-                            <span className="px-2 py-0.5 bg-amber-200 text-amber-900 font-bold uppercase tracking-wider text-[10px]">
-                                FEATURE LOCKED
+                            <span className="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 font-semibold uppercase tracking-wider text-[10px]">
+                                Feature Locked
                             </span>
-                            <span className="text-slate-800 font-bold">
+                            <span className="text-slate-800 font-medium">
                                 Automated AI Spending Insights and Anomaly Detection are available on Pro and Premium plans.
                             </span>
                         </div>
-                        <span className="text-slate-600 text-[11px] italic">
+                        <span className="text-slate-600 text-[11px]">
                             Upgrade to Pro for real-time AI rules engine alerts.
                         </span>
                     </div>
@@ -328,50 +328,50 @@ export default function Index({ insights = [], summary, aiInsightsEnabled }: Pro
 
                 {/* Standard 4-KPI Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            TOTAL INTELLIGENCE
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">
+                            Total Signals
                         </span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {counts.all}
                         </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                        <span className="text-[11px] text-slate-500 block truncate">
                             Active Signals Tracked
                         </span>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            UNREAD ALERTS
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">
+                            Unread Alerts
                         </span>
-                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${counts.unread > 0 ? 'text-emerald-800' : 'text-slate-900'}`}>
+                        <p className={`text-xl sm:text-3xl font-bold tabular-nums truncate ${counts.unread > 0 ? 'text-emerald-700' : 'text-slate-900'}`}>
                             {counts.unread}
                         </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
-                            Pending User Review
+                        <span className="text-[11px] text-slate-500 block truncate">
+                            Pending Review
                         </span>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            CRITICAL ATTENTION
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">
+                            Critical Attention
                         </span>
-                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${counts.critical > 0 ? 'text-rose-700' : 'text-slate-900'}`}>
+                        <p className={`text-xl sm:text-3xl font-bold tabular-nums truncate ${counts.critical > 0 ? 'text-rose-700' : 'text-slate-900'}`}>
                             {counts.critical}
                         </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                        <span className="text-[11px] text-slate-500 block truncate">
                             Immediate Risks
                         </span>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            SYSTEM WARNINGS
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">
+                            System Warnings
                         </span>
-                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${counts.warning > 0 ? 'text-amber-700' : 'text-slate-900'}`}>
+                        <p className={`text-xl sm:text-3xl font-bold tabular-nums truncate ${counts.warning > 0 ? 'text-amber-700' : 'text-slate-900'}`}>
                             {counts.warning}
                         </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                        <span className="text-[11px] text-slate-500 block truncate">
                             Budget & Target Deviations
                         </span>
                     </div>

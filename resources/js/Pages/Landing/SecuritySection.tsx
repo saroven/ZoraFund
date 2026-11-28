@@ -59,10 +59,10 @@ export default function SecuritySection({ onOpenSecurityModal }: SecuritySection
                         return (
                             <div
                                 key={idx}
-                                className="border-2 border-slate-900 bg-white p-8 space-y-4 shadow-xs flex flex-col justify-between"
+                                className="rounded-xl border border-slate-200 bg-white p-8 space-y-4 shadow-xs flex flex-col justify-between"
                             >
                                 <div className="space-y-4">
-                                    <div className="h-10 w-10 bg-slate-900 text-white flex items-center justify-center rounded-xs">
+                                    <div className="h-10 w-10 rounded-lg bg-slate-900 text-white flex items-center justify-center">
                                         <Icon className="h-5 w-5 text-emerald-400" />
                                     </div>
                                     <h3 className="font-serif text-xl font-bold text-slate-900">
@@ -83,7 +83,7 @@ export default function SecuritySection({ onOpenSecurityModal }: SecuritySection
                 </div>
 
                 {/* Security Reassurance Banner */}
-                <div className="border border-slate-300 bg-white p-5 sm:p-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-6">
+                <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-6 shadow-xs">
                     <div className="space-y-1 text-center sm:text-left">
                         <h4 className="font-serif text-lg font-bold text-slate-900">
                             Looking for our security technical specifications?
@@ -96,7 +96,7 @@ export default function SecuritySection({ onOpenSecurityModal }: SecuritySection
                     <button
                         type="button"
                         onClick={onOpenSecurityModal}
-                        className="w-full sm:w-auto justify-center px-6 py-3 border border-slate-900 hover:bg-slate-900 hover:text-white text-slate-900 font-mono text-xs font-bold uppercase tracking-wider transition-colors inline-flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 cursor-pointer rounded-xs shrink-0"
+                        className="w-full sm:w-auto justify-center px-6 py-3 rounded-lg border border-slate-900 hover:bg-slate-900 hover:text-white text-slate-900 text-xs font-semibold transition-colors inline-flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 cursor-pointer shrink-0"
                     >
                         <span>View Security Details</span>
                         <Download className="h-3.5 w-3.5" />

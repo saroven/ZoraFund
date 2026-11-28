@@ -55,7 +55,7 @@ export default function Edit({
                 </div>
 
                 {/* Profile Overview Banner */}
-                <div className="border-2 border-slate-900 bg-white p-4 sm:p-6 lg:p-8 space-y-6">
+                <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-4 sm:p-6 lg:p-8 space-y-6">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
                             {user.avatar_url ? (
@@ -144,7 +144,7 @@ export default function Edit({
 
                 {/* Form Sections */}
                 {activeTab === 'profile' && (
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-6 lg:p-8">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-4 sm:p-6 lg:p-8">
                         <UpdateProfileInformationForm
                             mustVerifyEmail={mustVerifyEmail}
                             status={status}
@@ -154,30 +154,30 @@ export default function Edit({
                 )}
 
                 {activeTab === 'security' && (
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-6 lg:p-8">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-4 sm:p-6 lg:p-8">
                         <UpdatePasswordForm className="max-w-2xl" />
                     </div>
                 )}
 
                 {activeTab === 'reminders' && (
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-6 lg:p-8">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-4 sm:p-6 lg:p-8">
                         <ReminderPreferencesForm rules={reminderRules} />
                     </div>
                 )}
 
                 {activeTab === 'data' && (
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-6 lg:p-8">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-4 sm:p-6 lg:p-8">
                         <div className="space-y-6 max-w-2xl">
                             <div className="pb-4 border-b border-slate-200">
-                                <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">DATA & PRIVACY</span>
+                                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Data & Privacy</span>
                                 <h3 className="font-serif text-xl font-bold text-slate-900">Export Your Data</h3>
                             </div>
                             <div className="space-y-3">
                                 <p className="text-xs text-slate-600 leading-relaxed">
                                     Download a complete archive of your ZoraFund data including accounts, transactions, goals, debts, budgets, and more. Your data is exported as structured JSON files inside a ZIP archive.
                                 </p>
-                                <div className="p-3.5 border border-slate-200 bg-background">
-                                    <p className="text-[11px] font-mono text-slate-500">
+                                <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70">
+                                    <p className="text-xs text-slate-500">
                                         Includes: profile, accounts, categories, transactions, debts, goals, budgets, recurring schedules, snapshots, and insights.
                                     </p>
                                 </div>
@@ -185,7 +185,7 @@ export default function Edit({
                             <div className="pt-2">
                                 <a
                                     href={route('account.export-data')}
-                                    className="inline-flex items-center gap-2 px-4 py-2.5 border border-slate-900 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                                 >
                                     <Download className="h-4 w-4" />
                                     <span>Download Full Export</span>
@@ -196,7 +196,7 @@ export default function Edit({
                 )}
 
                 {activeTab === 'danger' && (
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-6 lg:p-8">
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-4 sm:p-6 lg:p-8">
                         <DeleteUserForm className="max-w-2xl" />
                     </div>
                 )}

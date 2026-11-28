@@ -3,7 +3,7 @@ import { ArrowDownLeft, ArrowUpRight, Clock, Landmark, Plus, Send, Smartphone, T
 export default function DashboardMockup() {
     return (
         <div
-            className="w-full max-w-5xl mx-auto rounded-sm border-2 border-slate-900 bg-white shadow-2xl overflow-hidden"
+            className="w-full max-w-5xl mx-auto rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden"
             aria-hidden="true"
         >
             {/* macOS / Modern Browser Frame Header */}
@@ -25,7 +25,7 @@ export default function DashboardMockup() {
             {/* Dashboard Mockup Content — mirrors Dashboard.tsx section order */}
             <div className="p-4 sm:p-8 bg-background space-y-6">
                 {/* LEVEL 1: Financial Command Hero replica */}
-                <div className="border-2 border-slate-900 bg-white p-5 sm:p-8">
+                <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-5 sm:p-8">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
                         <div className="lg:col-span-7 space-y-3">
                             <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">
@@ -104,7 +104,7 @@ export default function DashboardMockup() {
                 </div>
 
                 {/* LEVEL 2: Cashflow & Wealth Trajectory replica */}
-                <div className="border-2 border-slate-900 bg-white p-5 sm:p-8 space-y-4">
+                <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-5 sm:p-8 space-y-4">
                     <h3 className="font-serif text-xl sm:text-2xl font-bold text-slate-900">Cashflow & Wealth Trajectory</h3>
                     <div className="flex items-end gap-1.5 h-28 pt-2">
                         {[38, 52, 45, 60, 55, 70, 66, 78, 74, 88, 84, 96].map((h, i) => (

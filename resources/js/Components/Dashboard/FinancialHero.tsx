@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/react';
 import { Plus, Send, ArrowDownLeft, Clock, ArrowUpRight } from 'lucide-react';
 import { QuickActionType } from '@/Components/QuickActionModal';
 import { useCurrency } from '@/hooks/useCurrency';
+import { MotionFadeIn } from '@/Components/Motion/MotionPrimitives';
 import type { MonthlyTotals, NetWorthBreakdownItem } from '@/types/dashboard';
 
 interface Props {
@@ -38,8 +39,9 @@ function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, 
     const totals = monthlyTotals ?? { income: 0, expense: 0, net: 0 };
 
     return (
-        <section className="space-y-6">
-            <div className="border-2 border-slate-900 bg-white p-5 sm:p-8 lg:p-10 min-w-0">
+        <MotionFadeIn>
+            <section className="space-y-6">
+                <div className="border border-slate-200 rounded-xl bg-white p-5 sm:p-8 lg:p-10 shadow-xs min-w-0">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start min-w-0">
 
                     {/* Left: Net Worth Master Metric */}
@@ -194,6 +196,7 @@ function FinancialHero({ netWorth = 0, monthlyTotals = { income: 0, expense: 0, 
                 </button>
             </div>
         </section>
+        </MotionFadeIn>
     );
 }
 

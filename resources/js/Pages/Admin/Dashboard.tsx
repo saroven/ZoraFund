@@ -75,7 +75,7 @@ export default function Dashboard({ stats, recentUsers, ops }: DashboardProps) {
                 </div>
 
                 {/* LEVEL 1: Platform Pulse Hero */}
-                <section className="border-2 border-slate-900 bg-white p-5 sm:p-8 lg:p-10 min-w-0">
+                <section className="rounded-xl border border-slate-200 shadow-xs bg-white p-5 sm:p-8 lg:p-10 min-w-0">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start min-w-0">
                         <div className="lg:col-span-7 space-y-3 sm:space-y-4 min-w-0">
                             <span className="text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">

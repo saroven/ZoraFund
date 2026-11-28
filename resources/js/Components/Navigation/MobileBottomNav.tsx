@@ -29,26 +29,26 @@ export default function MobileBottomNav({ onOpenQuickAction }: Props) {
     };
 
     return (
-        <nav className="lg:hidden fixed inset-x-0 bottom-0 z-50 bg-white border-t-2 border-slate-900 px-4 py-2 font-mono shadow-2xl">
+        <nav className="lg:hidden fixed inset-x-0 bottom-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2 shadow-lg">
             <div className="flex items-center justify-around max-w-md mx-auto">
                 <Link
                     href={route('dashboard')}
-                    className={`flex flex-col items-center gap-1 min-w-[56px] py-1 text-[10px] font-mono transition-colors ${
-                        isRouteActive('dashboard', '/dashboard') ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-900'
+                    className={`flex flex-col items-center gap-1 min-w-[56px] py-1 text-[10px] font-medium transition-colors ${
+                        isRouteActive('dashboard', '/dashboard') ? 'text-slate-900 font-semibold' : 'text-slate-500 hover:text-slate-900'
                     }`}
                 >
                     <LayoutDashboard className="h-4 w-4" />
-                    <span>HOME</span>
+                    <span>Home</span>
                 </Link>
 
                 <Link
                     href={route('accounts.index')}
-                    className={`flex flex-col items-center gap-1 min-w-[56px] py-1 text-[10px] font-mono transition-colors ${
-                        isRouteActive('accounts.*', '/accounts') ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-900'
+                    className={`flex flex-col items-center gap-1 min-w-[56px] py-1 text-[10px] font-medium transition-colors ${
+                        isRouteActive('accounts.*', '/accounts') ? 'text-slate-900 font-semibold' : 'text-slate-500 hover:text-slate-900'
                     }`}
                 >
                     <Wallet className="h-4 w-4" />
-                    <span>ACCOUNTS</span>
+                    <span>Accounts</span>
                 </Link>
 
                 {/* Central Action FAB */}
@@ -56,29 +56,29 @@ export default function MobileBottomNav({ onOpenQuickAction }: Props) {
                     onClick={onOpenQuickAction}
                     type="button"
                     aria-label="Quick Action"
-                    className="flex items-center justify-center h-10 w-10 bg-slate-900 text-white active:bg-slate-800 transition-colors -mt-4 border border-slate-900 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                    className="flex items-center justify-center h-11 w-11 rounded-full bg-slate-900 text-white active:bg-slate-800 transition-transform active:scale-95 -mt-5 shadow-md cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                 >
                     <Plus className="h-5 w-5" />
                 </button>
 
                 <Link
                     href={route('transactions.index')}
-                    className={`flex flex-col items-center gap-1 min-w-[56px] py-1 text-[10px] font-mono transition-colors ${
-                        isRouteActive('transactions.*', '/transactions') ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-900'
+                    className={`flex flex-col items-center gap-1 min-w-[56px] py-1 text-[10px] font-medium transition-colors ${
+                        isRouteActive('transactions.*', '/transactions') ? 'text-slate-900 font-semibold' : 'text-slate-500 hover:text-slate-900'
                     }`}
                 >
                     <ArrowLeftRight className="h-4 w-4" />
-                    <span>LEDGER</span>
+                    <span>Transactions</span>
                 </Link>
 
                 <Link
                     href={route('goals.index')}
-                    className={`flex flex-col items-center gap-1 min-w-[56px] py-1 text-[10px] font-mono transition-colors ${
-                        isRouteActive('goals.*', '/goals') ? 'text-slate-900 font-bold' : 'text-slate-500 hover:text-slate-900'
+                    className={`flex flex-col items-center gap-1 min-w-[56px] py-1 text-[10px] font-medium transition-colors ${
+                        isRouteActive('goals.*', '/goals') ? 'text-slate-900 font-semibold' : 'text-slate-500 hover:text-slate-900'
                     }`}
                 >
                     <Target className="h-4 w-4" />
-                    <span>GOALS</span>
+                    <span>Goals</span>
                 </Link>
             </div>
         </nav>

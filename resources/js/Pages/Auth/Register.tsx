@@ -40,8 +40,8 @@ export default function Register() {
             </div>
 
             {isRegistrationDisabled && (
-                <div className="border border-amber-300 bg-amber-50 p-4 text-xs font-mono text-amber-900 space-y-1">
-                    <div className="font-bold uppercase tracking-wider flex items-center gap-1.5">
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 space-y-1">
+                    <div className="font-semibold uppercase tracking-wider flex items-center gap-1.5">
                         <Lock className="h-4 w-4 text-amber-700" /> Registrations Closed
                     </div>
                     <p className="font-sans font-normal text-amber-800">
@@ -50,7 +50,7 @@ export default function Register() {
                 </div>
             )}
 
-            <form onSubmit={submit} className="space-y-5 font-mono text-xs">
+            <form onSubmit={submit} className="space-y-5 text-xs">
                 <div>
                     <InputLabel htmlFor="name" value="Full Name" />
                     <TextInput

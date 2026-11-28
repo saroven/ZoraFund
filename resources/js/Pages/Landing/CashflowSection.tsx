@@ -1,18 +1,13 @@
 import { ArrowDownRight, ArrowUpRight, PiggyBank, Sparkles } from 'lucide-react';
-import { useScrollReveal } from '@/hooks/useScrollReveal';
+import { MotionReveal } from '@/Components/Motion/MotionPrimitives';
 
 export default function CashflowSection() {
-    const { ref, isVisible } = useScrollReveal();
-
     return (
         <section
             id="cashflow"
-            ref={ref}
-            className={`py-20 sm:py-28 lg:py-32 border-b border-slate-200 bg-white transition-all duration-700 ${
-                isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-            }`}
+            className="py-20 sm:py-28 lg:py-32 border-b border-slate-200 bg-white"
         >
-            <div className="max-w-7xl mx-auto px-6 lg:px-12 space-y-16">
+            <MotionReveal className="max-w-7xl mx-auto px-6 lg:px-12 space-y-16">
 
                 {/* Section Header */}
                 <div className="max-w-3xl space-y-4">
@@ -31,7 +26,7 @@ export default function CashflowSection() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
 
                     {/* 01 Inflow */}
-                    <div className="border-2 border-slate-900 p-6 space-y-3 bg-background shadow-xs flex flex-col justify-between">
+                    <div className="rounded-xl border border-slate-200 p-6 space-y-3 bg-slate-50/70 shadow-xs flex flex-col justify-between">
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold text-slate-700">01. Inflow</span>
@@ -46,7 +41,7 @@ export default function CashflowSection() {
                     </div>
 
                     {/* 02 Outflow */}
-                    <div className="border-2 border-slate-900 p-6 space-y-3 bg-background shadow-xs flex flex-col justify-between">
+                    <div className="rounded-xl border border-slate-200 p-6 space-y-3 bg-slate-50/70 shadow-xs flex flex-col justify-between">
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold text-slate-700">02. Outflow</span>
@@ -61,7 +56,7 @@ export default function CashflowSection() {
                     </div>
 
                     {/* 03 Retention */}
-                    <div className="border-2 border-slate-900 p-6 space-y-3 bg-background shadow-xs flex flex-col justify-between">
+                    <div className="rounded-xl border border-slate-200 p-6 space-y-3 bg-slate-50/70 shadow-xs flex flex-col justify-between">
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold text-slate-700">03. Retention</span>
@@ -76,7 +71,7 @@ export default function CashflowSection() {
                     </div>
 
                     {/* 04 Accumulation */}
-                    <div className="border-2 border-slate-900 p-6 space-y-3 bg-slate-900 text-white shadow-xs flex flex-col justify-between">
+                    <div className="rounded-xl border border-slate-900 p-6 space-y-3 bg-slate-900 text-white shadow-sm flex flex-col justify-between">
                         <div className="space-y-2">
                             <div className="flex items-center justify-between">
                                 <span className="text-xs font-mono font-bold text-emerald-400">04. Accumulation</span>
@@ -92,7 +87,7 @@ export default function CashflowSection() {
 
                 </div>
 
-            </div>
+            </MotionReveal>
         </section>
     );
 }

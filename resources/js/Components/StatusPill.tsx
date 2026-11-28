@@ -19,7 +19,7 @@ interface StatusPillProps {
 export default function StatusPill({ children, variant = 'neutral', className = '' }: StatusPillProps) {
     return (
         <span
-            className={`text-[10px] font-mono font-bold px-2 py-0.5 border uppercase tracking-wider inline-flex items-center ${pillVariants[variant]} ${className}`}
+            className={`text-[10px] font-sans font-semibold px-2.5 py-0.5 rounded-full border tracking-wide inline-flex items-center ${pillVariants[variant]} ${className}`}
         >
             {children}
         </span>

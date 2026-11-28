@@ -83,7 +83,7 @@ export default function GuestLayout({ children }: PropsWithChildren) {
                     </div>
 
                     {/* Editorial Financial Composition */}
-                    <div className="border border-slate-700 p-6 bg-slate-950 space-y-6">
+                    <div className="rounded-2xl border border-slate-700/80 p-6 bg-slate-950/80 space-y-6">
                         <div className="space-y-1">
                             <span className="text-[11px] font-mono text-slate-400 uppercase tracking-widest block">Consolidated Net Worth</span>
                             <div className="text-3xl font-mono font-bold text-white tabular-nums">৳ 24,86,500</div>

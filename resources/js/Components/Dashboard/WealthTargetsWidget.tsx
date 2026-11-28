@@ -28,31 +28,31 @@ function WealthTargetsWidget({ goalsSummary, debtSummary, recentDebts = [], rece
     const activeGoalsCount = goalsSummary?.active || 0;
 
     return (
-        <div className="border-2 border-slate-900 bg-white p-6 space-y-4 h-full flex flex-col justify-between font-sans">
+        <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-6 space-y-4 h-full flex flex-col justify-between font-sans">
             <div>
                 {/* Header with Tab Switcher */}
                 <div className="flex items-center justify-between pb-3 border-b border-slate-200 gap-2">
-                    <div className="flex items-center border border-slate-900 text-xs font-mono">
+                    <div className="flex items-center p-1 rounded-lg bg-slate-100 border border-slate-200 text-xs">
                         <button
                             type="button"
                             onClick={() => setActiveTab('debts')}
                             aria-pressed={activeTab === 'debts'}
-                            className={`px-2.5 py-1 font-bold uppercase transition-colors cursor-pointer ${
+                            className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                                 activeTab === 'debts'
-                                    ? 'bg-slate-900 text-white'
-                                    : 'bg-white text-slate-700 hover:bg-slate-50'
+                                    ? 'bg-slate-900 text-white shadow-xs'
+                                    : 'text-slate-600 hover:text-slate-900'
                             }`}
                         >
-                            Liabilities
+                            Loans
                         </button>
                         <button
                             type="button"
                             onClick={() => setActiveTab('goals')}
                             aria-pressed={activeTab === 'goals'}
-                            className={`px-2.5 py-1 font-bold uppercase transition-colors cursor-pointer ${
+                            className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
                                 activeTab === 'goals'
-                                    ? 'bg-slate-900 text-white'
-                                    : 'bg-white text-slate-700 hover:bg-slate-50'
+                                    ? 'bg-slate-900 text-white shadow-xs'
+                                    : 'text-slate-600 hover:text-slate-900'
                             }`}
                         >
                             Goals
@@ -61,7 +61,7 @@ function WealthTargetsWidget({ goalsSummary, debtSummary, recentDebts = [], rece
 
                     <Link
                         href={activeTab === 'debts' ? route('debts.index') : route('goals.index')}
-                        className="text-xs font-mono font-bold text-slate-900 uppercase hover:underline flex items-center gap-1 shrink-0"
+                        className="text-xs font-medium text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 shrink-0"
                     >
                         View All <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
@@ -70,22 +70,22 @@ function WealthTargetsWidget({ goalsSummary, debtSummary, recentDebts = [], rece
                 {activeTab === 'debts' ? (
                     <div className="mt-4 space-y-4">
                         <div className="flex items-baseline justify-between">
-                            <span className="text-xs font-mono text-slate-500 uppercase">Active Liabilities</span>
-                            <span className="font-mono text-2xl font-bold text-rose-800 tabular-nums">
+                            <span className="text-xs font-medium text-slate-500">Active Loans</span>
+                            <span className="text-2xl font-bold text-rose-700 tabular-nums">
                                 {format(totalLiabilities)}
                             </span>
                         </div>
 
                         <div className="grid grid-cols-2 gap-3">
-                            <div className="border border-slate-200 bg-background p-3 space-y-1">
-                                <span className="text-[10px] font-mono text-slate-500 uppercase block">Monthly Minimums</span>
-                                <span className="font-mono text-sm font-bold text-slate-900 tabular-nums block">
+                            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+                                <span className="text-[11px] font-medium text-slate-500 block">Monthly Minimums</span>
+                                <span className="text-sm font-bold text-slate-900 tabular-nums block">
                                     {format(monthlyMinimums)}
                                 </span>
                             </div>
-                            <div className="border border-slate-200 bg-background p-3 space-y-1">
-                                <span className="text-[10px] font-mono text-slate-500 uppercase block">Weighted APR</span>
-                                <span className="font-mono text-sm font-bold text-slate-900 tabular-nums block">
+                            <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+                                <span className="text-[11px] font-medium text-slate-500 block">Weighted APR</span>
+                                <span className="text-sm font-bold text-slate-900 tabular-nums block">
                                     {weightedApr}%
                                 </span>
                             </div>

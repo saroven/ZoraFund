@@ -11,6 +11,8 @@ import {
     ResponsiveContainer,
 } from 'recharts';
 import { TrendingUp, BarChart3 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { MotionTabPill, MOTION_EASE } from '@/Components/Motion/MotionPrimitives';
 import { useCurrency } from '@/hooks/useCurrency';
 import type { GrowthTrendPoint, MonthlyTrendPoint } from '@/types/dashboard';
 
@@ -42,7 +44,7 @@ function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
     const periodCount = Math.max(monthlyTrend.length, growthTrend.length, 1);
 
     return (
-        <section className="border-2 border-slate-900 bg-white p-5 sm:p-8 space-y-4 sm:space-y-6 min-w-0">
+        <section className="border border-slate-200 rounded-xl bg-white p-5 sm:p-8 space-y-4 sm:space-y-6 shadow-xs min-w-0">
             {/* Header controls & timeframe dropdown */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                 <div>
@@ -52,40 +54,48 @@ function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
                     {/* View Switcher Tabs */}
-                    <div className="grid grid-cols-2 sm:flex sm:items-center border border-slate-900 w-full sm:w-auto text-center">
+                    <div className="grid grid-cols-2 sm:flex sm:items-center border border-slate-200 rounded-lg p-0.5 bg-slate-50 w-full sm:w-auto text-center">
                         <button
                             type="button"
                             onClick={() => setActiveTab('cashflow')}
                             aria-pressed={activeTab === 'cashflow'}
-                            className={`px-3 sm:px-4 py-2 text-[10px] sm:text-xs font-mono font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                            className={`relative px-3 sm:px-4 py-2 text-[10px] sm:text-xs font-mono font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1.5 rounded-md ${
                                 activeTab === 'cashflow'
-                                    ? 'bg-slate-900 text-white'
-                                    : 'bg-white text-slate-900 hover:bg-slate-50'
+                                    ? 'text-white'
+                                    : 'text-slate-600 hover:text-slate-900'
                             }`}
                         >
-                            <BarChart3 className="h-3.5 w-3.5" />
-                            <span>Cashflow</span>
+                            {activeTab === 'cashflow' && <MotionTabPill layoutId="analytics-tab-pill" className="absolute inset-0 bg-slate-900 rounded-md" />}
+                            <BarChart3 className="h-3.5 w-3.5 relative z-10" />
+                            <span className="relative z-10">Cashflow</span>
                         </button>
 
                         <button
                             type="button"
                             onClick={() => setActiveTab('wealth')}
                             aria-pressed={activeTab === 'wealth'}
-                            className={`px-3 sm:px-4 py-2 text-[10px] sm:text-xs font-mono font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                            className={`relative px-3 sm:px-4 py-2 text-[10px] sm:text-xs font-mono font-bold uppercase transition-colors cursor-pointer flex items-center justify-center gap-1.5 rounded-md ${
                                 activeTab === 'wealth'
-                                    ? 'bg-slate-900 text-white'
-                                    : 'bg-white text-slate-900 hover:bg-slate-50'
+                                    ? 'text-white'
+                                    : 'text-slate-600 hover:text-slate-900'
                             }`}
                         >
-                            <TrendingUp className="h-3.5 w-3.5" />
-                            <span>Trajectory</span>
+                            {activeTab === 'wealth' && <MotionTabPill layoutId="analytics-tab-pill" className="absolute inset-0 bg-slate-900 rounded-md" />}
+                            <TrendingUp className="h-3.5 w-3.5 relative z-10" />
+                            <span className="relative z-10">Trajectory</span>
                         </button>
                     </div>
                 </div>
             </div>
 
             {/* Chart Container */}
-            <div
+            <AnimatePresence mode="wait">
+            <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: MOTION_EASE }}
                 role="img"
                 aria-label={activeTab === 'cashflow' ? 'Monthly cashflow bar chart comparing income and expenses' : 'Net worth trajectory area chart'}
                 className="h-[260px] sm:h-[350px] w-full min-w-0 pt-2 sm:pt-4"
@@ -171,7 +181,8 @@ function AnalyticsHub({ growthTrend = [], monthlyTrend = [] }: Props) {
                         </AreaChart>
                     )}
                 </ResponsiveContainer>
-            </div>
+            </motion.div>
+            </AnimatePresence>
 
             {/* Legend Footer */}
             <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between text-xs font-mono text-slate-500 gap-4">

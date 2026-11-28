@@ -30,6 +30,7 @@
     },
     "dependencies": {
         "@heroicons/react": "^2.2.0",
+        "motion": "^14.14.0",
         "recharts": "^2.15.0"
     }
 }

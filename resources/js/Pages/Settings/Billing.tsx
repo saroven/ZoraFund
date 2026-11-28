@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { formatDisplayDate } from '@/lib/formatters';
+import ConfirmDialog from '@/Components/ConfirmDialog';
 
 interface SubscriptionPlan {
     id: string;
@@ -63,18 +64,18 @@ interface Props {
 export default function Billing({ activeSubscription, plans = [], history = [] }: Props) {
     const [submittingPlanId, setSubmittingPlanId] = useState<string | null>(null);
     const [isCanceling, setIsCanceling] = useState(false);
+    const [confirmAction, setConfirmAction] = useState<{
+        title: string;
+        message: string;
+        confirmLabel: string;
+        tone: 'danger' | 'primary';
+        onConfirm: () => void;
+    } | null>(null);
 
     const currentPlan = activeSubscription?.plan;
     const isPaidPlan = currentPlan && currentPlan.slug !== 'free';
 
-    const handleSubscribe = (plan: SubscriptionPlan) => {
-        if (currentPlan?.id === plan.id) return;
-
-        const isDowngrade = Number(plan.price) < Number(currentPlan?.price ?? 0);
-        if (isDowngrade && !confirm(`Are you sure you want to change to ${plan.name}? Your quota limits will be updated immediately.`)) {
-            return;
-        }
-
+    const executeSubscribe = (plan: SubscriptionPlan) => {
         setSubmittingPlanId(plan.id);
         router.post(
             route('settings.billing.subscribe'),
@@ -86,20 +87,42 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
         );
     };
 
-    const handleCancel = () => {
-        if (!confirm('Are you sure you want to cancel your paid subscription? Your account will revert to the Free Baseline plan.')) {
+    const handleSubscribe = (plan: SubscriptionPlan) => {
+        if (currentPlan?.id === plan.id) return;
+
+        const isDowngrade = Number(plan.price) < Number(currentPlan?.price ?? 0);
+        if (isDowngrade) {
+            setConfirmAction({
+                title: `Switch to ${plan.name}?`,
+                message: `Are you sure you want to change to ${plan.name}? Your quota limits will be updated immediately.`,
+                confirmLabel: `Switch to ${plan.name}`,
+                tone: 'primary',
+                onConfirm: () => executeSubscribe(plan),
+            });
             return;
         }
 
-        setIsCanceling(true);
-        router.post(
-            route('settings.billing.cancel'),
-            {},
-            {
-                preserveScroll: true,
-                onFinish: () => setIsCanceling(false),
-            }
-        );
+        executeSubscribe(plan);
+    };
+
+    const handleCancel = () => {
+        setConfirmAction({
+            title: 'Cancel Subscription',
+            message: 'Are you sure you want to cancel your paid subscription? Your account will revert to the Free Baseline plan.',
+            confirmLabel: 'Cancel Subscription',
+            tone: 'danger',
+            onConfirm: () => {
+                setIsCanceling(true);
+                router.post(
+                    route('settings.billing.cancel'),
+                    {},
+                    {
+                        preserveScroll: true,
+                        onFinish: () => setIsCanceling(false),
+                    }
+                );
+            },
+        });
     };
 
     return (
@@ -130,7 +153,7 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                 </div>
 
                 {/* 2. Active Plan Overview Card */}
-                <div className="border-2 border-slate-900 bg-white p-5 sm:p-6 lg:p-8 space-y-6 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]">
+                <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 lg:p-8 space-y-6 shadow-xs">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-100">
                         <div className="space-y-1.5">
                             <span className="text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest">CURRENT ACTIVE PLAN</span>
@@ -437,10 +460,10 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                                                 type="button"
                                                 onClick={() => handleSubscribe(plan)}
                                                 disabled={submittingPlanId === plan.id}
-                                                className={`w-full py-2.5 font-mono text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                                                className={`w-full py-2.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${
                                                     isPro
                                                         ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 border border-amber-600 shadow-xs'
-                                                        : 'bg-slate-900 hover:bg-slate-800 text-white border-2 border-slate-900'
+                                                        : 'bg-slate-900 hover:bg-slate-800 text-white'
                                                 }`}
                                             >
                                                 {submittingPlanId === plan.id ? (
@@ -465,7 +488,7 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                 </div>
 
                 {/* 4. Billing History Section */}
-                <div className="border-2 border-slate-900 bg-white p-5 sm:p-6 lg:p-8 space-y-4 shadow-[2px_2px_0px_0px_rgba(15,23,42,1)]">
+                <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 lg:p-8 space-y-4 shadow-xs">
                     <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                         <div className="flex items-center gap-2">
                             <Clock className="h-4 w-4 text-slate-600" />
@@ -534,6 +557,15 @@ export default function Billing({ activeSubscription, plans = [], history = [] }
                     )}
                 </div>
             </div>
+            <ConfirmDialog
+                isOpen={!!confirmAction}
+                onClose={() => setConfirmAction(null)}
+                onConfirm={() => confirmAction?.onConfirm()}
+                title={confirmAction?.title ?? ''}
+                message={confirmAction?.message ?? ''}
+                confirmLabel={confirmAction?.confirmLabel}
+                tone={confirmAction?.tone}
+            />
         </AppLayout>
     );
 }

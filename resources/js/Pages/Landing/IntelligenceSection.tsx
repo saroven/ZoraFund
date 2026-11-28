@@ -29,7 +29,7 @@ export default function IntelligenceSection() {
                 </div>
 
                 {/* Intelligence Cards Container */}
-                <div className="border-2 border-slate-900 p-4 sm:p-10 lg:p-12 space-y-10 shadow-xs">
+                <div className="rounded-2xl border border-slate-200 p-4 sm:p-10 lg:p-12 space-y-10 shadow-xs bg-white">
 
                     {/* Primary Insight Highlight */}
                     <div className="space-y-4 border-b border-slate-200 pb-8">

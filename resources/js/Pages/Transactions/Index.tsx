@@ -27,6 +27,8 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import DangerButton from '@/Components/DangerButton';
 import CategoryModal from '@/Components/CategoryModal';
+import ConfirmDialog from '@/Components/ConfirmDialog';
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
 import { formatDisplayDate } from '@/lib/formatters';
 import { useCurrency } from '@/hooks/useCurrency';
 
@@ -119,6 +121,14 @@ export default function Index({ transactions, accounts = [], categories = [], cu
         url: string;
         mime?: string | null;
         description: string;
+    } | null>(null);
+    const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+    const [confirmAction, setConfirmAction] = useState<{
+        title: string;
+        message: string;
+        confirmLabel: string;
+        tone: 'danger' | 'primary';
+        onConfirm: () => void;
     } | null>(null);
 
     const activeTab = filters.is_recurring ? 'recurring' : (filters.type || 'all');
@@ -326,9 +336,16 @@ export default function Index({ transactions, accounts = [], categories = [], cu
     };
 
     const deleteTransaction = (id: string) => {
-        if (confirm('Are you sure you want to delete this transaction? This will update your account balance.')) {
-            destroy(route('transactions.destroy', id));
-        }
+        setConfirmAction({
+            title: 'Delete Transaction',
+            message: 'Are you sure you want to delete this transaction? This will update your account balance.',
+            confirmLabel: 'Delete',
+            tone: 'danger',
+            onConfirm: () => {
+                destroy(route('transactions.destroy', id));
+                if (selectedTransaction?.id === id) setSelectedTransaction(null);
+            },
+        });
     };
 
     const isImportedTx = (tx: Transaction) => {
@@ -478,11 +495,11 @@ export default function Index({ transactions, accounts = [], categories = [], cu
 
     // Card Renderer for DataView Grid Mode
     const renderTransactionCard = (tx: Transaction) => (
-        <div className="border-2 border-slate-900 bg-white p-6 space-y-4 flex flex-col justify-between h-full">
+        <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-6 space-y-4 flex flex-col justify-between h-full">
             <div className="space-y-3">
                 <div className="flex items-start justify-between border-b border-slate-200 pb-3">
                     <div className="flex items-center gap-3">
-                        <div className="h-8 w-8 border border-slate-300 bg-background flex items-center justify-center shrink-0">
+                        <div className="h-8 w-8 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0">
                             {tx.type === 'credit' ? <ArrowDownLeft className="h-4 w-4 text-emerald-800" /> :
                              tx.type === 'transfer' ? <RefreshCw className="h-4 w-4 text-slate-900" /> : <ArrowUpRight className="h-4 w-4 text-slate-900" />}
                         </div>
@@ -587,10 +604,10 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                 {/* Page Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
                     <div>
-                        <span className="text-[10px] sm:text-xs font-mono font-bold text-slate-500 uppercase tracking-widest block">AUDITED LEDGER</span>
-                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Transaction Stream</h2>
+                        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Activity</span>
+                        <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">Transactions</h2>
                     </div>
-                    <div className="flex items-center gap-2 font-mono text-xs w-full sm:w-auto">
+                    <div className="flex items-center gap-2 text-xs w-full sm:w-auto">
                         <PrimaryButton
                             onClick={openCreateModal}
                             className="flex-1 sm:flex-none justify-center gap-1.5"
@@ -601,24 +618,24 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                         <button
                             type="button"
                             onClick={() => setIsCategoryModalOpen(true)}
-                            className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
+                            className="px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-slate-900 font-semibold transition-colors inline-flex items-center justify-center cursor-pointer"
                             title="Manage Categories"
                         >
-                            <Tag className="h-4 w-4 text-slate-700" />
-                            <span className="hidden sm:inline ml-1.5">+ Category</span>
+                            <Tag className="h-4 w-4 text-slate-600" />
+                            <span className="hidden sm:inline ml-1.5">Categories</span>
                         </button>
                         <button
                             onClick={() => setIsImportModalOpen(true)}
-                            className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
-                            title="Import CSV Ledger"
+                            className="px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-slate-900 font-semibold transition-colors inline-flex items-center justify-center cursor-pointer"
+                            title="Import CSV"
                         >
                             <Upload className="h-4 w-4 text-slate-500" />
                             <span className="hidden sm:inline ml-1.5">Import</span>
                         </button>
                         <button
                             onClick={() => window.location.href = route('transactions.export', { _query: filters })}
-                            className="px-3 py-2.5 bg-white border border-slate-300 hover:border-slate-900 text-slate-900 font-bold uppercase transition-colors inline-flex items-center justify-center cursor-pointer"
-                            title="Export CSV Ledger"
+                            className="px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 hover:text-slate-900 font-semibold transition-colors inline-flex items-center justify-center cursor-pointer"
+                            title="Export CSV"
                         >
                             <Download className="h-4 w-4 text-slate-500" />
                             <span className="hidden sm:inline ml-1.5">Export</span>
@@ -628,51 +645,51 @@ export default function Index({ transactions, accounts = [], categories = [], cu
 
                 {/* Top 4-KPI Cashflow Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            TOTAL CASH INFLOW
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">
+                            Total Cash Inflow
                         </span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-emerald-800 tabular-nums truncate">
+                        <p className="text-xl sm:text-3xl font-bold text-emerald-700 tabular-nums truncate">
                             +{format(summary?.inflow || 0)}
                         </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                        <span className="text-[11px] text-slate-500 block truncate">
                             {summary?.period_label || 'Current Period'} Credits
                         </span>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            TOTAL CASH OUTFLOW
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">
+                            Total Cash Outflow
                         </span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             -{format(summary?.outflow || 0)}
                         </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                        <span className="text-[11px] text-slate-500 block truncate">
                             {summary?.period_label || 'Current Period'} Debits
                         </span>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            NET CASHFLOW
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">
+                            Net Cashflow
                         </span>
-                        <p className={`font-mono text-xl sm:text-3xl font-bold tabular-nums truncate ${(summary?.net || 0) >= 0 ? 'text-emerald-800' : 'text-rose-700'}`}>
+                        <p className={`text-xl sm:text-3xl font-bold tabular-nums truncate ${(summary?.net || 0) >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                             {(summary?.net || 0) >= 0 ? '+' : ''}{format(summary?.net || 0)}
                         </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
+                        <span className="text-[11px] text-slate-500 block truncate">
                             Net Cash Position
                         </span>
                     </div>
 
-                    <div className="border-2 border-slate-900 bg-white p-3.5 sm:p-5 space-y-1">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block truncate">
-                            AUDITED ENTRIES
+                    <div className="rounded-xl border border-slate-200 shadow-xs bg-white p-3.5 sm:p-5 space-y-1">
+                        <span className="text-[11px] font-medium text-slate-500 block truncate">
+                            Transactions
                         </span>
-                        <p className="font-mono text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
+                        <p className="text-xl sm:text-3xl font-bold text-slate-900 tabular-nums truncate">
                             {summary?.total_count ?? transactions.data.length}
                         </p>
-                        <span className="text-[10px] sm:text-xs font-mono text-slate-500 block truncate">
-                            Recorded Ledger Entries
+                        <span className="text-[11px] text-slate-500 block truncate">
+                            Recorded Entries
                         </span>
                     </div>
                 </div>
@@ -710,8 +727,9 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                     columns={columns}
                     cardRenderer={renderTransactionCard}
                     keyExtractor={(tx) => tx.id}
-                    subtitle="AUDITED ENTRIES"
+                    subtitle="Recent Entries"
                     title="Transaction Records"
+                    onRowClick={(tx) => setSelectedTransaction(tx)}
                     searchable={true}
                     searchValue={search}
                     onSearchChange={handleSearch}
@@ -1113,17 +1131,23 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        if (confirm('Remove the attached receipt from this transaction?')) {
-                                                            router.delete(route('transactions.receipt.destroy', editingTransaction.id), {
-                                                                preserveScroll: true,
-                                                                onSuccess: () => {
-                                                                    setEditingTransaction((prev) => prev ? {
-                                                                        ...prev,
-                                                                        metadata: { ...prev.metadata, receipt_url: undefined, receipt_path: undefined }
-                                                                    } : null);
-                                                                }
-                                                            });
-                                                        }
+                                                        setConfirmAction({
+                                                            title: 'Remove Receipt',
+                                                            message: 'Remove the attached receipt from this transaction?',
+                                                            confirmLabel: 'Remove',
+                                                            tone: 'danger',
+                                                            onConfirm: () => {
+                                                                router.delete(route('transactions.receipt.destroy', editingTransaction.id), {
+                                                                    preserveScroll: true,
+                                                                    onSuccess: () => {
+                                                                        setEditingTransaction((prev) => prev ? {
+                                                                            ...prev,
+                                                                            metadata: { ...prev.metadata, receipt_url: undefined, receipt_path: undefined }
+                                                                        } : null);
+                                                                    }
+                                                                });
+                                                            },
+                                                        });
                                                     }}
                                                     className="text-xs font-mono font-bold text-rose-700 hover:text-rose-900 border border-rose-300 bg-rose-50 px-2 py-1.5 inline-flex items-center gap-1 cursor-pointer"
                                                 >
@@ -1161,17 +1185,23 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        if (confirm('Remove the attached receipt from this transaction?')) {
-                                                            router.delete(route('transactions.receipt.destroy', editingTransaction.id), {
-                                                                preserveScroll: true,
-                                                                onSuccess: () => {
-                                                                    setEditingTransaction((prev) => prev ? {
-                                                                        ...prev,
-                                                                        metadata: { ...prev.metadata, receipt_url: undefined, receipt_path: undefined }
-                                                                    } : null);
-                                                                }
-                                                            });
-                                                        }
+                                                        setConfirmAction({
+                                                            title: 'Remove Receipt',
+                                                            message: 'Remove the attached receipt from this transaction?',
+                                                            confirmLabel: 'Remove',
+                                                            tone: 'danger',
+                                                            onConfirm: () => {
+                                                                router.delete(route('transactions.receipt.destroy', editingTransaction.id), {
+                                                                    preserveScroll: true,
+                                                                    onSuccess: () => {
+                                                                        setEditingTransaction((prev) => prev ? {
+                                                                            ...prev,
+                                                                            metadata: { ...prev.metadata, receipt_url: undefined, receipt_path: undefined }
+                                                                        } : null);
+                                                                    }
+                                                                });
+                                                            },
+                                                        });
                                                     }}
                                                     className="text-xs font-mono font-bold text-rose-700 hover:text-rose-900 border border-rose-300 bg-white px-2 py-1 inline-flex items-center gap-1 cursor-pointer"
                                                 >
@@ -1193,7 +1223,7 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                                         <div className="pt-1">
                                             <a
                                                 href="/settings/billing"
-                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 border-2 border-slate-900 bg-slate-900 text-white text-xs font-mono font-bold uppercase tracking-wider hover:bg-slate-800 transition-colors"
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
                                             >
                                                 <Lock className="h-3 w-3" />
                                                 <span>Upgrade Plan</span>
@@ -1397,6 +1427,156 @@ export default function Index({ transactions, accounts = [], categories = [], cu
                         </div>
                     </Modal>
                 )}
+
+                {/* Transaction Detail Slide-Over Drawer */}
+                <Dialog open={!!selectedTransaction} onClose={() => setSelectedTransaction(null)} className="relative z-50">
+                    <DialogBackdrop className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity" />
+                    <div className="fixed inset-0 overflow-hidden">
+                        <div className="absolute inset-0 overflow-hidden">
+                            <div className="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
+                                <DialogPanel className="pointer-events-auto w-screen max-w-md bg-white border-l border-slate-200 shadow-2xl flex flex-col justify-between font-sans">
+                                    {selectedTransaction && (
+                                        <>
+                                            <div className="p-6 border-b border-slate-200 flex items-center justify-between">
+                                                <div>
+                                                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+                                                        Transaction Details
+                                                    </span>
+                                                    <DialogTitle className="font-serif text-xl font-bold text-slate-900 mt-0.5">
+                                                        {selectedTransaction.description || selectedTransaction.payee || 'Transaction'}
+                                                    </DialogTitle>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSelectedTransaction(null)}
+                                                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                                                    aria-label="Close details"
+                                                >
+                                                    <X className="h-5 w-5" />
+                                                </button>
+                                            </div>
+
+                                            <div className="p-6 space-y-6 overflow-y-auto flex-1">
+                                                <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
+                                                    <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">
+                                                        {selectedTransaction.type === 'credit' ? 'Income' : selectedTransaction.type === 'transfer' ? 'Transfer' : 'Expense'}
+                                                    </span>
+                                                    <p className={`text-3xl font-bold tabular-nums ${
+                                                        selectedTransaction.type === 'credit' ? 'text-emerald-700' : 'text-slate-900'
+                                                    }`}>
+                                                        {selectedTransaction.type === 'credit' ? '+' : selectedTransaction.type === 'transfer' ? '' : '-'}
+                                                        {format(selectedTransaction.amount)}
+                                                    </p>
+                                                    <p className="text-xs text-slate-500">
+                                                        {formatDisplayDate(selectedTransaction.transaction_date)}
+                                                    </p>
+                                                </div>
+
+                                                <div className="space-y-3 text-sm">
+                                                    <div className="flex justify-between py-2 border-b border-slate-100">
+                                                        <span className="text-slate-500">Account</span>
+                                                        <span className="font-semibold text-slate-900">{selectedTransaction.account?.name}</span>
+                                                    </div>
+                                                    {selectedTransaction.to_account && (
+                                                        <div className="flex justify-between py-2 border-b border-slate-100">
+                                                            <span className="text-slate-500">To Account</span>
+                                                            <span className="font-semibold text-slate-900">{selectedTransaction.to_account.name}</span>
+                                                        </div>
+                                                    )}
+                                                    {selectedTransaction.category && (
+                                                        <div className="flex justify-between py-2 border-b border-slate-100">
+                                                            <span className="text-slate-500">Category</span>
+                                                            <span className="font-semibold text-slate-900">{selectedTransaction.category.name}</span>
+                                                        </div>
+                                                    )}
+                                                    {selectedTransaction.payee && (
+                                                        <div className="flex justify-between py-2 border-b border-slate-100">
+                                                            <span className="text-slate-500">Payee</span>
+                                                            <span className="font-semibold text-slate-900">{selectedTransaction.payee}</span>
+                                                        </div>
+                                                    )}
+                                                    {selectedTransaction.reference && (
+                                                        <div className="flex justify-between py-2 border-b border-slate-100">
+                                                            <span className="text-slate-500">Reference</span>
+                                                            <span className="font-medium text-slate-700">{selectedTransaction.reference}</span>
+                                                        </div>
+                                                    )}
+                                                    {selectedTransaction.notes && (
+                                                        <div className="pt-2 space-y-1">
+                                                            <span className="text-xs font-medium text-slate-500 block">Notes</span>
+                                                            <p className="text-sm text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                                                                {selectedTransaction.notes}
+                                                            </p>
+                                                        </div>
+                                                    )}
+                                                    {selectedTransaction.tags && selectedTransaction.tags.length > 0 && (
+                                                        <div className="pt-2 space-y-1.5">
+                                                            <span className="text-xs font-medium text-slate-500 block">Tags</span>
+                                                            <div className="flex flex-wrap gap-1.5">
+                                                                {selectedTransaction.tags.map((t) => (
+                                                                    <span key={t} className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                                                                        #{t}
+                                                                    </span>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                    {selectedTransaction.metadata?.receipt_url && (
+                                                        <div className="pt-2">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setViewingReceipt({
+                                                                    url: selectedTransaction.metadata!.receipt_url!,
+                                                                    mime: selectedTransaction.metadata?.receipt_mime,
+                                                                    description: selectedTransaction.description || 'Receipt',
+                                                                })}
+                                                                className="w-full py-2.5 px-4 rounded-lg border border-sky-200 bg-sky-50 text-sky-800 text-xs font-semibold hover:bg-sky-100 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                                                            >
+                                                                <Paperclip className="h-4 w-4" />
+                                                                <span>View Attached Receipt</span>
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <div className="p-6 border-t border-slate-200 flex items-center justify-between gap-3 bg-slate-50/50">
+                                                <DangerButton
+                                                    type="button"
+                                                    onClick={() => deleteTransaction(selectedTransaction.id)}
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                                                    <span>Delete</span>
+                                                </DangerButton>
+                                                <PrimaryButton
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const tx = selectedTransaction;
+                                                        setSelectedTransaction(null);
+                                                        openEditModal(tx);
+                                                    }}
+                                                >
+                                                    <Edit2 className="h-3.5 w-3.5 mr-1.5" />
+                                                    <span>Edit Transaction</span>
+                                                </PrimaryButton>
+                                            </div>
+                                        </>
+                                    )}
+                                </DialogPanel>
+                            </div>
+                        </div>
+                    </div>
+                </Dialog>
+
+                <ConfirmDialog
+                    isOpen={!!confirmAction}
+                    onClose={() => setConfirmAction(null)}
+                    onConfirm={() => confirmAction?.onConfirm()}
+                    title={confirmAction?.title ?? ''}
+                    message={confirmAction?.message ?? ''}
+                    confirmLabel={confirmAction?.confirmLabel}
+                    tone={confirmAction?.tone}
+                />
             </div>
         </AppLayout>
     );
