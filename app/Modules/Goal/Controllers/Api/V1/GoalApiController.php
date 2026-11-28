@@ -99,7 +99,7 @@ class GoalApiController extends BaseApiController
         $updated = $this->goalService->addDeposit(
             $goal,
             (float) $validated['amount'],
-            $validated['account_id']
+            $validated['account_id'] ?? null
         );
 
         return $this->respondSuccess(new GoalResource($updated), 'Deposit recorded successfully.');

@@ -23,7 +23,7 @@ export default function ReportsLauncherModal() {
     const monthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     const cats = (dashboard?.category_breakdown ?? []).map((c) => ({
       name: c.category_name ?? 'Other',
-      amount: Number(c.total ?? 0),
+      amount: Number((c as { amount?: number; total?: number }).amount ?? c.total ?? 0),
     }));
     void shareMonthlyStatement({
       monthLabel,

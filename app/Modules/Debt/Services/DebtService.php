@@ -120,7 +120,7 @@ class DebtService
         });
     }
 
-    public function recordPayment(Debt $debt, float $paymentAmount, string $accountId): Debt
+    public function recordPayment(Debt $debt, float $paymentAmount, ?string $accountId = null): Debt
     {
         return DB::transaction(function () use ($debt, $paymentAmount, $accountId) {
             // Lock the ledger row first: concurrent payments must serialize.
@@ -142,7 +142,7 @@ class DebtService
                 'next_payment_date' => $newBalance <= 0 ? null : $nextPaymentDate,
             ]);
 
-            if ($appliedAmount > 0) {
+            if ($appliedAmount > 0 && $accountId) {
                 $account = Account::where('user_id', $debt->user_id)->findOrFail($accountId);
                 $this->ledgerService->recordDebtPayment($account, $debt, $appliedAmount);
             }

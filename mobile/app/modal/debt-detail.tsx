@@ -45,7 +45,7 @@ export default function DebtDetailModal() {
   const { format: formatBase, resolveCurrency } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [paymentAmount, setPaymentAmount] = useState('');
-  const [paymentAccountId, setPaymentAccountId] = useState('');
+  const [paymentAccountId, setPaymentAccountId] = useState<string | null>(null);
 
   const { data: debt, isLoading, isError, error, refetch } = useDebt(id);
   const debtCurrency = resolveCurrency(debt?.currency || debt?.account?.currency);
@@ -128,14 +128,9 @@ export default function DebtDetailModal() {
     }
     const amountToPay = parseValidatedAmount(paymentAmount);
     const accountId =
-      paymentAccountId || debt.linked_account_id || debt.account_id || accounts[0]?.id;
-    if (!accountId) {
-      return useToastStore.getState().showToast({
-        type: 'warning',
-        title: 'Validation Error',
-        message: 'Please select a pay-from account.',
-      });
-    }
+      paymentAccountId !== null
+        ? (paymentAccountId || null)
+        : (debt.linked_account_id || debt.account_id || accounts[0]?.id || null);
     const cappedAmount = Math.min(amountToPay, currentBalance || amountToPay);
 
     paymentMutation.mutate(
@@ -327,9 +322,29 @@ export default function DebtDetailModal() {
                 <View style={styles.accountSection}>
                   <Text style={[styles.accountLabel, { color: colors.textSecondary }]}>Pay from Account</Text>
                   <View style={styles.accountRow}>
+                    <TouchableOpacity
+                      style={[
+                        styles.accountChip,
+                        {
+                          borderColor: paymentAccountId === '' ? colors.primary : colors.borderSubtle,
+                          backgroundColor: paymentAccountId === '' ? `${colors.primary}15` : colors.surfaceElevated,
+                        },
+                      ]}
+                      onPress={() => setPaymentAccountId('')}
+                    >
+                      <Text
+                        style={[
+                          styles.accountChipText,
+                          { color: paymentAccountId === '' ? colors.primary : colors.textSecondary },
+                        ]}
+                      >
+                        No account
+                      </Text>
+                    </TouchableOpacity>
                     {accounts.map((acc: Account) => {
                       const fallback = debt.linked_account_id || debt.account_id || accounts[0]?.id;
-                      const selected = (paymentAccountId || fallback) === acc.id;
+                      const activeAccountId = paymentAccountId !== null ? paymentAccountId : fallback;
+                      const selected = activeAccountId === acc.id;
                       return (
                         <TouchableOpacity
                           key={acc.id}

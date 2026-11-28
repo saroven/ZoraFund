@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,6 +37,7 @@ export default function LendingFormModal() {
   const [purpose, setPurpose] = useState('');
   const [amount, setAmount] = useState('');
   const [accountId, setAccountId] = useState<string>('');
+  const hasInitializedAccount = useRef(false);
   const [lentOn, setLentOn] = useState(new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState('');
   const [includeInNetWorth, setIncludeInNetWorth] = useState(false);
@@ -55,10 +56,11 @@ export default function LendingFormModal() {
   }, [paramContactId, contacts, isEdit]);
 
   useEffect(() => {
-    if (!isEdit && !accountId && accounts.length > 0) {
+    if (!isEdit && !hasInitializedAccount.current && accounts.length > 0) {
+      hasInitializedAccount.current = true;
       setAccountId(accounts[0].id);
     }
-  }, [accounts, accountId, isEdit]);
+  }, [accounts, isEdit]);
 
   useEffect(() => {
     if (existing) {

@@ -58,7 +58,7 @@ export default function Login({
                             type="button"
                             onClick={() => {
                                 setData({
-                                    email: 'demo@pwms.test',
+                                    email: 'demo@zorafund.test',
                                     password: 'password',
                                     remember: false,
                                 });
@@ -66,7 +66,7 @@ export default function Login({
                             className="px-2.5 py-2 rounded-lg bg-slate-900 text-white font-semibold text-[11px] text-left hover:bg-slate-800 transition-colors flex flex-col cursor-pointer"
                         >
                             <span>Demo User (Pro)</span>
-                            <span className="text-[9.5px] font-normal opacity-80">demo@pwms.test</span>
+                            <span className="text-[9.5px] font-normal opacity-80">demo@zorafund.test</span>
                         </button>
                         <button
                             type="button"

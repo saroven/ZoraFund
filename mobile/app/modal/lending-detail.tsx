@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -67,6 +67,7 @@ export default function LendingDetailModal() {
   const [mode, setMode] = useState<'none' | 'repay' | 'topup'>('none');
   const [amount, setAmount] = useState('');
   const [accountId, setAccountId] = useState('');
+  const hasInitializedAccount = useRef(false);
 
   const topUp = useTopUpLending();
   const repay = useRecordRepayment();
@@ -80,10 +81,11 @@ export default function LendingDetailModal() {
   }, [id, isOffline]);
 
   useEffect(() => {
-    if (lending && !accountId) {
+    if (lending && !hasInitializedAccount.current) {
+      hasInitializedAccount.current = true;
       setAccountId(lending.linked_account_id || accounts[0]?.id || '');
     }
-  }, [lending, accounts, accountId]);
+  }, [lending, accounts]);
 
   if (!lending) {
     return (
@@ -102,14 +104,14 @@ export default function LendingDetailModal() {
 
   const handleActionSubmit = () => {
     const num = Number(amount);
-    if (!Number.isFinite(num) || num <= 0 || !accountId) {
-      useToastStore.getState().showToast({ type: 'warning', title: 'Invalid Input', message: 'Enter a valid amount and account.' });
+    if (!Number.isFinite(num) || num <= 0) {
+      useToastStore.getState().showToast({ type: 'warning', title: 'Invalid Input', message: 'Enter a valid amount.' });
       return;
     }
 
     if (mode === 'repay') {
       repay.mutate(
-        { id: lending.id, payload: { amount: num, account_id: accountId } },
+        { id: lending.id, payload: { amount: num, account_id: accountId || null } },
         {
           onSuccess: () => {
             useToastStore.getState().showToast({ type: 'success', title: 'Saved', message: 'Payment received recorded.' });
@@ -123,7 +125,7 @@ export default function LendingDetailModal() {
       );
     } else if (mode === 'topup') {
       topUp.mutate(
-        { id: lending.id, payload: { amount: num, account_id: accountId } },
+        { id: lending.id, payload: { amount: num, account_id: accountId || null } },
         {
           onSuccess: () => {
             useToastStore.getState().showToast({ type: 'success', title: 'Saved', message: 'Additional amount added.' });
@@ -388,6 +390,24 @@ export default function LendingDetailModal() {
                     {mode === 'repay' ? 'Put into account' : 'Give from account'}
                   </Text>
                   <View style={styles.chipRow}>
+                    <TouchableOpacity
+                      onPress={() => setAccountId('')}
+                      hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: accountId === '' }}
+                      accessibilityLabel="No account"
+                      style={[
+                        styles.chip,
+                        {
+                          borderColor: accountId === '' ? colors.primary : colors.borderSubtle,
+                          backgroundColor: accountId === '' ? `${colors.primary}15` : 'transparent',
+                        },
+                      ]}
+                    >
+                      <Text style={{ color: accountId === '' ? colors.primary : colors.textSecondary, fontSize: 12, fontWeight: '600' }}>
+                        No account
+                      </Text>
+                    </TouchableOpacity>
                     {accounts.map((acc) => {
                       const selected = accountId === acc.id;
                       return (

@@ -104,7 +104,7 @@ class DebtApiController extends BaseApiController
         $updated = $this->debtService->recordPayment(
             $debt,
             $requested,
-            $validated['account_id']
+            $validated['account_id'] ?? null
         );
 
         return $this->respondSuccess([

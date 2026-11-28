@@ -50,7 +50,7 @@ return [
     |
     */
 
-    'expiration' => env('SANCTUM_EXPIRATION', 43200), // 30 days in minutes
+    'expiration' => env('SANCTUM_EXPIRATION', 525600), // 1 year in minutes
 
     /*
     |--------------------------------------------------------------------------

@@ -60,19 +60,17 @@ class GoalService
     {
         // Deposits only land on active goals and never overshoot the target.
         abort_if($goal->status !== 'active', 422, 'Deposits are only allowed on active goals.');
-        abort_unless($accountId, 422, 'A funding account is required for goal deposits.');
 
         return DB::transaction(function () use ($goal, $amount, $accountId) {
             $goal = Goal::whereKey($goal->getKey())->lockForUpdate()->firstOrFail();
             abort_if($goal->status !== 'active', 422, 'Deposits are only allowed on active goals.');
 
-            $account = Account::where('user_id', $goal->user_id)->findOrFail($accountId);
-
             $newAmount = min($goal->current_amount + $amount, $goal->target_amount);
             $applied = $newAmount - $goal->current_amount;
             $status = $newAmount >= $goal->target_amount ? 'completed' : $goal->status;
 
-            if ($applied > 0) {
+            if ($applied > 0 && $accountId) {
+                $account = Account::where('user_id', $goal->user_id)->findOrFail($accountId);
                 $this->ledgerService->recordGoalDeposit($account, $goal, $applied);
             }
 

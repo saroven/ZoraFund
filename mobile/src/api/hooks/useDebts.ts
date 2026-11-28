@@ -100,7 +100,7 @@ export function useDeleteDebt() {
 export function useRecordDebtPayment() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, payload }: { id: string; payload: { amount: number; account_id: string } }) => {
+    mutationFn: async ({ id, payload }: { id: string; payload: { amount: number; account_id?: string | null } }) => {
       await repoPayment(id, payload.amount);
       await runSync();
       return { id };

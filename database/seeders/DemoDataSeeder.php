@@ -7,10 +7,12 @@ use App\Modules\Account\Models\Account;
 use App\Modules\Billing\Models\Subscription;
 use App\Modules\Billing\Models\SubscriptionPlan;
 use App\Modules\Budget\Models\Budget;
+use App\Modules\Contact\Models\Contact;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Goal\Models\Goal;
 use App\Modules\HealthScore\Models\HealthScoreSnapshot;
 use App\Modules\Insight\Models\Insight;
+use App\Modules\Lending\Models\Lending;
 use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Snapshot\Models\Snapshot;
 use App\Modules\Transaction\Models\Category;
@@ -34,7 +36,7 @@ class DemoDataSeeder extends Seeder
             ],
             [
                 'name' => 'Demo User',
-                'email' => 'demo@pwms.test',
+                'email' => 'demo@zorafund.test',
                 'password' => 'password',
                 'currency' => 'BDT',
                 'timezone' => 'Asia/Dhaka',
@@ -53,6 +55,7 @@ class DemoDataSeeder extends Seeder
             $this->seedCategories($user);
             $this->seedAccounts($user);
             $this->seedDebts($user);
+            $this->seedContactsAndLendings($user);
             $this->seedBudgets($user);
             $this->seedRecurringTransactions($user);
             $this->seedTransactions($user);
@@ -63,7 +66,7 @@ class DemoDataSeeder extends Seeder
             $this->seedInsights($user);
         }
 
-        User::where('email', 'demo@pwms.test')->first()?->assignRole('superadmin');
+        User::where('email', 'demo@zorafund.test')->first()?->assignRole('superadmin');
 
         // Assign subscription plans to demo users
         $this->assignSubscriptionPlans();
@@ -82,7 +85,7 @@ class DemoDataSeeder extends Seeder
             return; // Plans not seeded yet
         }
 
-        $demoUser = User::where('email', 'demo@pwms.test')->first();
+        $demoUser = User::where('email', 'demo@zorafund.test')->first();
         $testUser = User::where('email', 'test@example.com')->first();
 
         // Demo user gets Premium — all features unlocked for showcase
@@ -283,6 +286,76 @@ class DemoDataSeeder extends Seeder
                     'user_id' => $user->id,
                     'linked_account_id' => $bank?->id,
                 ]));
+            }
+        }
+    }
+
+    private function seedContactsAndLendings(User $user): void
+    {
+        $bank = Account::withoutGlobalScopes()->where('user_id', $user->id)->where('name', 'Dutch Bangla Bank')->first();
+
+        $contactsData = [
+            ['name' => 'Rahim Ahmed', 'phone' => '01711000111', 'relationship' => 'Friend'],
+            ['name' => 'Nadia Islam', 'phone' => '01811000222', 'relationship' => 'Colleague'],
+        ];
+
+        $contactsByName = [];
+        foreach ($contactsData as $item) {
+            $contact = Contact::withoutGlobalScopes()
+                ->where('user_id', $user->id)
+                ->where('name', $item['name'])
+                ->first();
+
+            if (! $contact) {
+                $contact = new Contact($item);
+                $contact->id = Str::uuid()->toString();
+                $contact->user_id = $user->id;
+                $contact->save();
+            }
+            $contactsByName[$item['name']] = $contact;
+        }
+
+        $lendingsData = [
+            [
+                'borrower_name' => 'Rahim Ahmed',
+                'contact_id' => $contactsByName['Rahim Ahmed']->id,
+                'borrower_contact' => '01711000111',
+                'purpose' => 'Medical emergency support',
+                'principal_amount' => 15000,
+                'outstanding_balance' => 10000,
+                'lent_on' => now()->subDays(20)->toDateString(),
+                'due_date' => now()->addDays(25)->toDateString(),
+                'status' => 'active',
+                'include_in_net_worth' => true,
+                'linked_account_id' => $bank?->id,
+            ],
+            [
+                'borrower_name' => 'Nadia Islam',
+                'contact_id' => $contactsByName['Nadia Islam']->id,
+                'borrower_contact' => '01811000222',
+                'purpose' => 'Short-term travel advance',
+                'principal_amount' => 8000,
+                'outstanding_balance' => 0,
+                'lent_on' => now()->subDays(45)->toDateString(),
+                'last_repaid_at' => now()->subDays(10)->toDateString(),
+                'status' => 'settled',
+                'include_in_net_worth' => false,
+                'linked_account_id' => $bank?->id,
+            ],
+        ];
+
+        foreach ($lendingsData as $item) {
+            $exists = Lending::withoutGlobalScopes()
+                ->where('user_id', $user->id)
+                ->where('borrower_name', $item['borrower_name'])
+                ->where('purpose', $item['purpose'])
+                ->exists();
+
+            if (! $exists) {
+                $lending = new Lending($item);
+                $lending->id = Str::uuid()->toString();
+                $lending->user_id = $user->id;
+                $lending->save();
             }
         }
     }
@@ -564,6 +637,9 @@ class DemoDataSeeder extends Seeder
 
                 foreach ($settleDates as $date) {
                     $ref = "REC-{$rt->id}-{$date}";
+                    if (Transaction::withoutGlobalScopes()->where('user_id', $user->id)->where('reference', $ref)->exists()) {
+                        continue;
+                    }
                     $tx = new Transaction([
                         'account_id' => $rt->account_id,
                         'category_id' => $rt->category_id,
@@ -584,6 +660,9 @@ class DemoDataSeeder extends Seeder
                 // Stale or paused schedule: record historical settlement at last_paid_date
                 $date = $lastPaid->toDateString();
                 $ref = "REC-{$rt->id}-{$date}";
+                if (Transaction::withoutGlobalScopes()->where('user_id', $user->id)->where('reference', $ref)->exists()) {
+                    continue;
+                }
                 $tx = new Transaction([
                     'account_id' => $rt->account_id,
                     'category_id' => $rt->category_id,

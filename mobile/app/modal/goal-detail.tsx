@@ -47,7 +47,7 @@ export default function GoalDetailModal() {
   const { format: formatBase, resolveCurrency } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [depositAmount, setDepositAmount] = useState('');
-  const [depositAccountId, setDepositAccountId] = useState('');
+  const [depositAccountId, setDepositAccountId] = useState<string | null>(null);
   const [goalActionMode, setGoalActionMode] = useState<'deposit' | 'withdraw'>('deposit');
 
   const { data: goal, isLoading, isError, error, refetch } = useGoal(id);
@@ -151,7 +151,7 @@ export default function GoalDetailModal() {
         });
       }
       withdrawMutation.mutate(
-        { id: goal.id!, payload: { amount: amountToApply, account_id: depositAccountId || accounts[0]?.id } },
+        { id: goal.id!, payload: { amount: amountToApply, account_id: depositAccountId !== null ? (depositAccountId || null) : (accounts[0]?.id || null) } },
         {
           onSuccess: () => {
             setDepositAmount('');
@@ -173,14 +173,7 @@ export default function GoalDetailModal() {
     }
 
     const amountToAdd = amountToApply;
-    const accountId = depositAccountId || accounts[0]?.id;
-    if (!accountId) {
-      return useToastStore.getState().showToast({
-        type: 'warning',
-        title: 'Validation Error',
-        message: 'Please select a funding account.',
-      });
-    }
+    const accountId = depositAccountId !== null ? (depositAccountId || null) : (accounts[0]?.id || null);
     const cappedAmount = Math.min(amountToAdd, remaining || amountToAdd);
 
     depositMutation.mutate(
@@ -410,9 +403,29 @@ export default function GoalDetailModal() {
                 <View style={styles.accountSection}>
                   <Text style={[styles.accountLabel, { color: colors.textSecondary }]}>Funding Account</Text>
                   <View style={styles.accountRow}>
+                    <TouchableOpacity
+                      style={[
+                        styles.accountChip,
+                        {
+                          borderColor: depositAccountId === '' ? colors.primary : colors.borderSubtle,
+                          backgroundColor: depositAccountId === '' ? `${colors.primary}15` : colors.surfaceElevated,
+                        },
+                      ]}
+                      onPress={() => setDepositAccountId('')}
+                    >
+                      <Text
+                        style={[
+                          styles.accountChipText,
+                          { color: depositAccountId === '' ? colors.primary : colors.textSecondary },
+                        ]}
+                      >
+                        No account
+                      </Text>
+                    </TouchableOpacity>
                     {accounts.map((acc: Account) => {
                       const fallback = accounts[0]?.id;
-                      const selected = (depositAccountId || fallback) === acc.id;
+                      const activeAccountId = depositAccountId !== null ? depositAccountId : fallback;
+                      const selected = activeAccountId === acc.id;
                       return (
                         <TouchableOpacity
                           key={acc.id}

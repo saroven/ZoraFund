@@ -50,7 +50,7 @@ async function computeDashboard(userId: string): Promise<DashboardData | null> {
   const category_breakdown = Array.from(breakdown.entries())
     .sort((a, b) => b[1].amount - a[1].amount)
     .slice(0, 5)
-    .map(([category_id, v]) => ({ category_id, category_name: v.name, color: v.color, amount: v.amount }));
+    .map(([category_id, v]) => ({ category_id, category_name: v.name, color: v.color, amount: v.amount, total: v.amount }));
 
   // 12-month trend by YYYY-MM.
   const trend: { month: string; income: number; expense: number }[] = [];

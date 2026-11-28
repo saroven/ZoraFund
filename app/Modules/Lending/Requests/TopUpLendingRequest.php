@@ -16,7 +16,7 @@ class TopUpLendingRequest extends FormRequest
     {
         return [
             'amount' => ['required', 'numeric', 'min:0.01'],
-            'account_id' => ['required', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
+            'account_id' => ['nullable', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
             'date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:500'],
         ];

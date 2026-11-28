@@ -970,7 +970,7 @@ export class ZoraFundApiClient {
     });
   }
 
-  topUpLending(lendingId: string, payload: { amount: number; account_id: string; date?: string; notes?: string }) {
+  topUpLending(lendingId: string, payload: { amount: number; account_id?: string | null; date?: string; notes?: string }) {
     return this.request<{ success: boolean; data: Lending }>(
       `/api/v1/lendings/${lendingId}/top-up`,
       { method: 'POST', body: JSON.stringify(payload) },
@@ -978,7 +978,7 @@ export class ZoraFundApiClient {
     );
   }
 
-  recordRepayment(lendingId: string, payload: { amount: number; account_id: string; date?: string }) {
+  recordRepayment(lendingId: string, payload: { amount: number; account_id?: string | null; date?: string }) {
     return this.request<{ success: boolean; data: { lending: Lending; amount_received: number } }>(
       `/api/v1/lendings/${lendingId}/repayments`,
       { method: 'POST', body: JSON.stringify(payload) },

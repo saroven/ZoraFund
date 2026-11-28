@@ -28,8 +28,8 @@ class SystemSettingSeeder extends Seeder
             ],
             [
                 'key' => 'support_email',
-                'value' => 'support@pwms.test',
-                'default_value' => 'support@pwms.test',
+                'value' => 'support@zorafund.test',
+                'default_value' => 'support@zorafund.test',
                 'type' => 'string',
                 'group' => 'general',
                 'label' => 'Support Email',

@@ -75,7 +75,7 @@ export function useTopUpLending() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, payload }: { id: string; payload: { amount: number; account_id: string; date?: string; notes?: string } }) => {
+    mutationFn: async ({ id, payload }: { id: string; payload: { amount: number; account_id?: string | null; date?: string; notes?: string } }) => {
       const res = await api.topUpLending(id, payload);
       await runSync();
       return res.data;
@@ -92,7 +92,7 @@ export function useRecordRepayment() {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, payload }: { id: string; payload: { amount: number; account_id: string; date?: string } }) => {
+    mutationFn: async ({ id, payload }: { id: string; payload: { amount: number; account_id?: string | null; date?: string } }) => {
       const res = await api.recordRepayment(id, payload);
       await runSync();
       return res.data;

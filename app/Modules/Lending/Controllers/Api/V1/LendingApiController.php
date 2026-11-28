@@ -77,7 +77,7 @@ class LendingApiController extends BaseApiController
         $updated = $this->lendingService->topUp(
             $lending,
             (float) $validated['amount'],
-            (string) $validated['account_id'],
+            $validated['account_id'] ?? null,
             $validated['date'] ?? null,
             $validated['notes'] ?? null
         );
@@ -96,7 +96,7 @@ class LendingApiController extends BaseApiController
         $updated = $this->lendingService->recordRepayment(
             $lending,
             $requested,
-            (string) $validated['account_id'],
+            $validated['account_id'] ?? null,
             $validated['date'] ?? null
         );
 

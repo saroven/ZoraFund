@@ -107,7 +107,7 @@ export function useDeleteGoal() {
 export function useDepositGoal() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, payload }: { id: string; payload: { amount: number; account_id: string } }) => {
+    mutationFn: async ({ id, payload }: { id: string; payload: { amount: number; account_id?: string | null } }) => {
       await repoDeposit(id, payload.amount);
       void runSync();
       return { id };
@@ -123,7 +123,7 @@ export function useDepositGoal() {
 export function useWithdrawGoal() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, payload }: { id: string; payload: { amount: number; account_id?: string } }) => {
+    mutationFn: async ({ id, payload }: { id: string; payload: { amount: number; account_id?: string | null } }) => {
       await repoWithdraw(id, payload.amount);
       void runSync();
       return { id };

@@ -123,7 +123,7 @@ class LendingService
         return $lending->fresh(['transactions.account', 'linkedAccount:id,name,type']);
     }
 
-    public function topUp(Lending $lending, float $amount, string $accountId, ?string $date = null, ?string $notes = null): Lending
+    public function topUp(Lending $lending, float $amount, ?string $accountId = null, ?string $date = null, ?string $notes = null): Lending
     {
         return DB::transaction(function () use ($lending, $amount, $accountId, $date, $notes) {
             $lending = Lending::whereKey($lending->getKey())->lockForUpdate()->firstOrFail();
@@ -145,14 +145,16 @@ class LendingService
 
             $lending->update($updatePayload);
 
-            $account = Account::where('user_id', $lending->user_id)->findOrFail($accountId);
-            $this->ledgerService->recordLendingDisbursement($account, $lending, $amount, 'top_up', $disbursementDate);
+            if ($accountId) {
+                $account = Account::where('user_id', $lending->user_id)->findOrFail($accountId);
+                $this->ledgerService->recordLendingDisbursement($account, $lending, $amount, 'top_up', $disbursementDate);
+            }
 
             return $lending->fresh(['transactions.account', 'linkedAccount:id,name,type']);
         });
     }
 
-    public function recordRepayment(Lending $lending, float $amount, string $accountId, ?string $date = null): Lending
+    public function recordRepayment(Lending $lending, float $amount, ?string $accountId = null, ?string $date = null): Lending
     {
         return DB::transaction(function () use ($lending, $amount, $accountId, $date) {
             $lending = Lending::whereKey($lending->getKey())->lockForUpdate()->firstOrFail();
@@ -171,7 +173,7 @@ class LendingService
                 'status' => $status,
             ]);
 
-            if ($applied > 0) {
+            if ($applied > 0 && $accountId) {
                 $account = Account::where('user_id', $lending->user_id)->findOrFail($accountId);
                 $this->ledgerService->recordLendingRepayment($account, $lending, $applied, $repaidDate);
             }

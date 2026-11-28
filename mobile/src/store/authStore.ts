@@ -257,7 +257,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         get().refreshProfile().catch(() => {});
         storage.getItem(TOKEN_ISSUED_AT_KEY).then((issuedStr) => {
           const issuedAt = Number(issuedStr || 0);
-          if (!issuedAt || Date.now() - issuedAt > TOKEN_REFRESH_THRESHOLD_MS) {
+          if (!issuedAt) {
+            void storage.setItem(TOKEN_ISSUED_AT_KEY, String(Date.now()));
+            return;
+          }
+          if (Date.now() - issuedAt > TOKEN_REFRESH_THRESHOLD_MS) {
             api.refreshToken()
               .then((res) => {
                 const nextToken = res?.data?.token;
