@@ -126,7 +126,7 @@ export function ContactsView() {
       }
       ListEmptyComponent={
         <EmptyState
-          icon={Users}
+          icon={<Users size={28} color={colors.textMuted} />}
           title="No people added yet"
           message="People you lend to or borrow from appear here automatically."
         />

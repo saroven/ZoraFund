@@ -7,8 +7,6 @@ import { lendings } from '../../db/schema';
 import { listLendings, updateLendingOffline, type UpdateLendingInput } from '../../db/repos/lendingRepo';
 import { runSync } from '../../sync/engine';
 import { CONTACTS_KEY } from './useContacts';
-import { ACCOUNTS_KEY } from './useAccounts';
-import { TRANSACTIONS_KEY } from './useTransactions';
 
 export const LENDINGS_KEY = ['lendings'] as const;
 
@@ -51,8 +49,8 @@ export function useCreateLending() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: LENDINGS_KEY });
       qc.invalidateQueries({ queryKey: CONTACTS_KEY });
-      qc.invalidateQueries({ queryKey: ACCOUNTS_KEY });
-      qc.invalidateQueries({ queryKey: TRANSACTIONS_KEY });
+      qc.invalidateQueries({ queryKey: ['accounts'] });
+      qc.invalidateQueries({ queryKey: ['transactions'] });
     },
   });
 }
@@ -84,8 +82,8 @@ export function useTopUpLending() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: LENDINGS_KEY });
-      qc.invalidateQueries({ queryKey: ACCOUNTS_KEY });
-      qc.invalidateQueries({ queryKey: TRANSACTIONS_KEY });
+      qc.invalidateQueries({ queryKey: ['accounts'] });
+      qc.invalidateQueries({ queryKey: ['transactions'] });
     },
   });
 }
@@ -102,8 +100,8 @@ export function useRecordRepayment() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: LENDINGS_KEY });
       qc.invalidateQueries({ queryKey: CONTACTS_KEY });
-      qc.invalidateQueries({ queryKey: ACCOUNTS_KEY });
-      qc.invalidateQueries({ queryKey: TRANSACTIONS_KEY });
+      qc.invalidateQueries({ queryKey: ['accounts'] });
+      qc.invalidateQueries({ queryKey: ['transactions'] });
     },
   });
 }
@@ -136,8 +134,8 @@ export function useDeleteLending() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: LENDINGS_KEY });
       qc.invalidateQueries({ queryKey: CONTACTS_KEY });
-      qc.invalidateQueries({ queryKey: ACCOUNTS_KEY });
-      qc.invalidateQueries({ queryKey: TRANSACTIONS_KEY });
+      qc.invalidateQueries({ queryKey: ['accounts'] });
+      qc.invalidateQueries({ queryKey: ['transactions'] });
     },
   });
 }

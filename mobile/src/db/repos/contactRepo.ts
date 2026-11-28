@@ -67,7 +67,7 @@ export async function deleteContact(id: string): Promise<void> {
   });
 }
 
-function cleanPayload(obj: Record<string, unknown>): Record<string, unknown> {
+function cleanPayload(obj: object): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj)) {
     if (v !== undefined) out[k] = v;

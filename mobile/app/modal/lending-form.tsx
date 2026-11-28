@@ -26,7 +26,8 @@ export default function LendingFormModal() {
 
   const { data: lendings = [], isLoading } = useLendings();
   const { data: contacts = [] } = useContacts();
-  const { data: accounts = [] } = useAccounts();
+  const { data: accountsData } = useAccounts();
+  const accounts = Array.isArray(accountsData) ? accountsData : (accountsData?.accounts ?? []);
   const existing = lendings.find((l) => l.id === id);
 
   const [contactId, setContactId] = useState<string>(paramContactId ?? '');

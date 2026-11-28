@@ -149,7 +149,7 @@ export function LendingsView() {
       }
       ListEmptyComponent={
         <EmptyState
-          icon={Handshake}
+          icon={<Handshake size={28} color={colors.textMuted} />}
           title="No loans given yet"
           message="Tap Lend Money above when you lend cash to someone."
         />

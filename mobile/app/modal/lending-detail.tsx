@@ -33,7 +33,8 @@ export default function LendingDetailModal() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const { data: localLending, refetch } = useLending(id);
-  const { data: accounts = [] } = useAccounts();
+  const { data: accountsData } = useAccounts();
+  const accounts = Array.isArray(accountsData) ? accountsData : (accountsData?.accounts ?? []);
 
   const [detail, setDetail] = useState<Lending | null>(null);
   const lending = detail ?? localLending;

@@ -55,6 +55,8 @@ export async function flushOutbox(): Promise<{ pushed: number; failed: number }>
     budget: [],
     goal: [],
     debt: [],
+    contact: [],
+    lending: [],
     recurring: [],
     notification: [],
     insight: [],
