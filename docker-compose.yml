@@ -4,7 +4,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: zorafund-app
+    container_name: zorafund_app
     restart: unless-stopped
     working_dir: /var/www/html
     volumes:
@@ -14,8 +14,8 @@ services:
       - DB_CONNECTION=pgsql
       - DB_HOST=postgres
       - DB_PORT=${DB_PORT:-5432}
-      - DB_DATABASE=${DB_DATABASE:-zora_fund}
-      - DB_USERNAME=${DB_USERNAME:-zora_fund}
+      - DB_DATABASE=${DB_DATABASE:-zorafund}
+      - DB_USERNAME=${DB_USERNAME:-zorafund}
       - DB_PASSWORD=${DB_PASSWORD:-secret}
       - REDIS_HOST=redis
       - REDIS_PORT=${REDIS_PORT:-6379}
@@ -28,12 +28,12 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - zorafund-network
+      - zorafund_network
 
   # Nginx Web Server
   nginx:
     image: nginx:alpine
-    container_name: zorafund-nginx
+    container_name: zorafund_nginx
     restart: unless-stopped
     ports:
       - "${APP_PORT:-8080}:80"
@@ -43,34 +43,34 @@ services:
     depends_on:
       - app
     networks:
-      - zorafund-network
+      - zorafund_network
 
   # PostgreSQL Database
   postgres:
     image: postgres:16-alpine
-    container_name: zorafund-postgres
+    container_name: zorafund_postgres
     restart: unless-stopped
     ports:
       - "${DB_PORT:-5432}:5432"
     environment:
-      POSTGRES_DB: ${DB_DATABASE:-zora_fund}
-      POSTGRES_USER: ${DB_USERNAME:-zora_fund}
+      POSTGRES_DB: ${DB_DATABASE:-zorafund}
+      POSTGRES_USER: ${DB_USERNAME:-zorafund}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
       PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-zora_fund}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-zorafund}"]
       interval: 5s
       timeout: 5s
       retries: 5
     networks:
-      - zorafund-network
+      - zorafund_network
 
   # Redis Cache & Queue
   redis:
     image: redis:7-alpine
-    container_name: zorafund-redis
+    container_name: zorafund_redis
     restart: unless-stopped
     ports:
       - "${REDIS_PORT:-6379}:6379"
@@ -83,14 +83,14 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - zorafund-network
+      - zorafund_network
 
   # Queue Worker
   queue:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: zorafund-queue
+    container_name: zorafund_queue
     restart: unless-stopped
     working_dir: /var/www/html
     command: php artisan queue:work redis --sleep=3 --tries=3 --max-time=3600
@@ -100,8 +100,8 @@ services:
       - DB_CONNECTION=pgsql
       - DB_HOST=postgres
       - DB_PORT=5432
-      - DB_DATABASE=${DB_DATABASE:-zora_fund}
-      - DB_USERNAME=${DB_USERNAME:-zora_fund}
+      - DB_DATABASE=${DB_DATABASE:-zorafund}
+      - DB_USERNAME=${DB_USERNAME:-zorafund}
       - DB_PASSWORD=${DB_PASSWORD:-secret}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
@@ -111,14 +111,14 @@ services:
       - redis
       - postgres
     networks:
-      - zorafund-network
+      - zorafund_network
 
   # Task Scheduler
   scheduler:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: zorafund-scheduler
+    container_name: zorafund_scheduler
     restart: unless-stopped
     working_dir: /var/www/html
     command: >
@@ -129,8 +129,8 @@ services:
       - DB_CONNECTION=pgsql
       - DB_HOST=postgres
       - DB_PORT=5432
-      - DB_DATABASE=${DB_DATABASE:-zora_fund}
-      - DB_USERNAME=${DB_USERNAME:-zora_fund}
+      - DB_DATABASE=${DB_DATABASE:-zorafund}
+      - DB_USERNAME=${DB_USERNAME:-zorafund}
       - DB_PASSWORD=${DB_PASSWORD:-secret}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
@@ -140,7 +140,7 @@ services:
       - redis
       - postgres
     networks:
-      - zorafund-network
+      - zorafund_network
 
 volumes:
   pgdata:
@@ -149,5 +149,5 @@ volumes:
     driver: local
 
 networks:
-  zorafund-network:
+  zorafund_network:
     driver: bridge
