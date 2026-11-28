@@ -1,10 +1,8 @@
 import { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useNetworkStore } from '../../src/store/networkStore';
-import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Trash2 } from 'lucide-react-native';
+import { Trash2, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useCreateGoal, useUpdateGoal, useDeleteGoal, useGoals } from '../../src/api/hooks/useGoals';
 import type { Schemas } from '../../src/api/client';
 import { getErrorMessage } from '../../src/utils/errorMessage';
@@ -14,6 +12,7 @@ import { DatePicker } from '../../src/components/ui/DatePicker';
 import { Button } from '../../src/components/ui/Button';
 import { FormModalShell } from '../../src/components/ui/FormModalShell';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { useToastStore } from '../../src/store/toastStore';
 
@@ -31,11 +30,12 @@ const STATUSES = [
 
 export default function GoalFormModal() {
   const router = useRouter();
-  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEdit = id != null && id !== '';
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
 
   const { data: goals = [], isLoading: goalsLoading } = useGoals();
   const existing = goals.find((g) => g.id === id);
@@ -177,15 +177,15 @@ export default function GoalFormModal() {
 
   return (
     <FormModalShell
-      title={isEdit ? 'Edit Savings Goal' : 'New Savings Goal'}
-      subtitle="Target milestone & deposit pace"
+      title={isEdit ? t('form.goal.editTitle') : t('form.goal.addTitle')}
+      subtitle={t('form.goal.subtitle')}
       onClose={() => router.back()}
       isLoading={isEdit && goalsLoading && !existing}
-      loadingText="Loading goal details..."
+      loadingText={t('common.loading')}
       insetsBottom={insets.bottom}
     >
             <Input
-              label="Goal Name"
+              label={t('form.goal.nameLabel')}
               placeholder="e.g. Emergency Reserve, Down Payment"
               value={name}
               onChangeText={(v) => {
@@ -198,7 +198,7 @@ export default function GoalFormModal() {
 
             <View style={{ marginTop: 12 }}>
               <Input
-                label="Target Amount"
+                label={t('form.goal.targetLabel')}
                 placeholder="50000"
                 value={targetAmount}
                 onChangeText={(v) => {
@@ -213,7 +213,7 @@ export default function GoalFormModal() {
             {isEdit ? (
               <View style={{ marginTop: 12 }}>
                 <Input
-                  label="Current Saved Amount"
+                  label={t('form.goal.savedLabel')}
                   placeholder="0"
                   value={currentAmount}
                   onChangeText={(v) => {
@@ -228,7 +228,7 @@ export default function GoalFormModal() {
 
             <View style={{ marginTop: 12 }}>
               <DatePicker
-                label="Target Completion Date"
+                label={t('form.goal.targetDateLabel')}
                 value={targetDate}
                 onChange={setTargetDate}
                 allowClear
@@ -236,48 +236,31 @@ export default function GoalFormModal() {
               />
             </View>
 
-            {/* Priority Selector */}
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Priority Level</Text>
-            <View style={styles.chipRow}>
-              {PRIORITIES.map((p) => {
-                const isSelected = priority === p.value;
-                return (
-                  <TouchableOpacity
-                    key={p.value}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor: isSelected ? `${colors.primary}15` : colors.surface,
-                        borderColor: isSelected ? colors.primary : colors.borderSubtle,
-                      },
-                    ]}
-                    onPress={() => setPriority(p.value)}
-                    activeOpacity={0.7}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        { color: isSelected ? colors.textPrimary : colors.textSecondary },
-                        isSelected && { fontWeight: '700' },
-                      ]}
-                    >
-                      {p.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            <TouchableOpacity
+              style={[styles.moreToggle, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
+              onPress={() => setShowMoreOptions((prev) => !prev)}
+              activeOpacity={0.7}
+            >
+              {showMoreOptions ? (
+                <ChevronUp size={15} color={colors.primary} />
+              ) : (
+                <ChevronDown size={15} color={colors.primary} />
+              )}
+              <Text style={[styles.moreToggleText, { color: colors.primary }]}>
+                {showMoreOptions ? t('common.hideMoreOptions') : t('form.goal.moreOptions')}
+              </Text>
+            </TouchableOpacity>
 
-            {/* Status (if editing) */}
-            {isEdit && (
+            {showMoreOptions && (
               <>
-                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Goal Status</Text>
+                {/* Priority Selector */}
+                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('form.goal.priorityLabel')}</Text>
                 <View style={styles.chipRow}>
-                  {STATUSES.map((s) => {
-                    const isSelected = status === s.value;
+                  {PRIORITIES.map((p) => {
+                    const isSelected = priority === p.value;
                     return (
                       <TouchableOpacity
-                        key={s.value}
+                        key={p.value}
                         style={[
                           styles.chip,
                           {
@@ -285,7 +268,7 @@ export default function GoalFormModal() {
                             borderColor: isSelected ? colors.primary : colors.borderSubtle,
                           },
                         ]}
-                        onPress={() => setStatus(s.value)}
+                        onPress={() => setPriority(p.value)}
                         activeOpacity={0.7}
                       >
                         <Text
@@ -295,35 +278,69 @@ export default function GoalFormModal() {
                             isSelected && { fontWeight: '700' },
                           ]}
                         >
-                          {s.label}
+                          {p.label}
                         </Text>
                       </TouchableOpacity>
                     );
                   })}
                 </View>
+
+                {/* Status (if editing) */}
+                {isEdit && (
+                  <>
+                    <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Goal Status</Text>
+                    <View style={styles.chipRow}>
+                      {STATUSES.map((s) => {
+                        const isSelected = status === s.value;
+                        return (
+                          <TouchableOpacity
+                            key={s.value}
+                            style={[
+                              styles.chip,
+                              {
+                                backgroundColor: isSelected ? `${colors.primary}15` : colors.surface,
+                                borderColor: isSelected ? colors.primary : colors.borderSubtle,
+                              },
+                            ]}
+                            onPress={() => setStatus(s.value)}
+                            activeOpacity={0.7}
+                          >
+                            <Text
+                              style={[
+                                styles.chipText,
+                                { color: isSelected ? colors.textPrimary : colors.textSecondary },
+                                isSelected && { fontWeight: '700' },
+                              ]}
+                            >
+                              {s.label}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </>
+                )}
+
+                <View style={{ marginTop: 12 }}>
+                  <Input
+                    label="Description (Optional)"
+                    placeholder="Milestone notes or purpose"
+                    value={description}
+                    onChangeText={setDescription}
+                    multiline
+                    numberOfLines={2}
+                  />
+                </View>
               </>
             )}
 
-            <View style={{ marginTop: 12 }}>
-              <Input
-                label="Description (Optional)"
-                placeholder="Milestone notes or purpose"
-                value={description}
-                onChangeText={setDescription}
-                multiline
-                numberOfLines={2}
-              />
-            </View>
-
             {/* Action Buttons */}
-            <OfflineEditNotice message="Saving a goal needs a connection. Your existing goals stay readable offline." />
-
             <View style={styles.buttonStack}>
               <Button
-                title={isEdit ? 'Save Goal Changes' : 'Create Savings Goal'}
+                title={isEdit ? t('form.goal.saveBtn') : t('form.goal.createBtn')}
                 onPress={handleSave}
                 loading={isSaving}
-                disabled={isSaving || isOffline}
+                disabled={isSaving}
                 variant="primary"
               />
 
@@ -332,15 +349,15 @@ export default function GoalFormModal() {
                   style={[
                     styles.deleteBtn,
                     { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
-                    (deleteGoal.isPending || isOffline) && { opacity: 0.5 },
+                    deleteGoal.isPending && { opacity: 0.5 },
                   ]}
                   onPress={handleDelete}
-                  disabled={deleteGoal.isPending || isOffline}
+                  disabled={deleteGoal.isPending}
                   activeOpacity={0.7}
                 >
                   <Trash2 size={15} color={colors.danger} />
                   <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
-                    {deleteGoal.isPending ? 'Removing...' : 'Delete Savings Goal'}
+                    {deleteGoal.isPending ? t('common.loading') : t('form.goal.deleteBtn')}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -356,6 +373,22 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 14,
     marginBottom: 8,
+  },
+  moreToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+    borderWidth: 1,
+    marginTop: 14,
+  },
+  moreToggleText: {
+    ...typography.body.sm,
+    fontSize: 12,
+    fontWeight: '600',
   },
   chipRow: {
     flexDirection: 'row',

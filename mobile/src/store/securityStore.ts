@@ -16,11 +16,14 @@ interface SecurityState {
   failedPinAttempts: number;
   pinLockedUntil: number | null;
   isMasked: boolean;
+  lastBackgroundAt: number | null;
   initializeSecurity: () => Promise<void>;
   refreshBiometricsSupport: () => Promise<boolean>;
   setBiometricsEnabled: (enabled: boolean) => Promise<void>;
   setUserPin: (pin: string | null) => Promise<void>;
   togglePrivacyMask: () => void;
+  markBackgrounded: () => void;
+  lockIfGraceExpired: (graceMs?: number) => void;
   lockApp: () => void;
   unlockApp: () => void;
   resetSecurity: () => Promise<void>;
@@ -191,6 +194,7 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
   failedPinAttempts: 0,
   pinLockedUntil: null,
   isMasked: false,
+  lastBackgroundAt: null,
 
   refreshBiometricsSupport: async () => {
     const supported = await checkBiometricAvailability();
@@ -277,6 +281,18 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
     const { isBiometricsEnabled, isBiometricsSupported, hasPin } = get();
     if ((isBiometricsEnabled && isBiometricsSupported) || hasPin) {
       set({ isAppLocked: true });
+    }
+  },
+
+  markBackgrounded: () => {
+    set({ lastBackgroundAt: Date.now() });
+  },
+
+  lockIfGraceExpired: (graceMs = 60_000) => {
+    const { lastBackgroundAt } = get();
+    set({ lastBackgroundAt: null });
+    if (lastBackgroundAt != null && Date.now() - lastBackgroundAt >= graceMs) {
+      get().lockApp();
     }
   },
 

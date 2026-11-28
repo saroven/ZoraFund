@@ -9,7 +9,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Clock, Flame, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { Flame, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react-native';
 import {
   useRecurringData,
   useRecurringAudit,
@@ -164,59 +164,34 @@ export function RecurringView() {
           ListHeaderComponent={
             <>
               {items.length > 0 && (
-                <Card
+                <View
                   style={[
-                    styles.summaryCard,
-                    {
-                      borderColor: colors.border,
-                      elevation: 1,
-                      shadowColor: '#000',
-                      shadowOffset: { width: 0, height: 1 },
-                      shadowOpacity: 0.06,
-                      shadowRadius: 2,
-                    },
+                    styles.summaryShelf,
+                    { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
                   ]}
                 >
-                  <View style={styles.summaryTopRow}>
-                    <View style={styles.summaryTitleGroup}>
-                      <Clock size={15} color={colors.primary} />
-                      <Text style={[styles.summaryTitle, { color: colors.textPrimary }]}>{t('plan.recurringSummary')}</Text>
-                    </View>
-                    <View
+                  <View style={styles.summaryItem}>
+                    <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>{t('plan.estMonthly')}</Text>
+                    <MoneyText value={totalMonthly} currency={currency} variant="sm" tone="expense" />
+                  </View>
+                  <View style={[styles.summaryDivider, { backgroundColor: colors.borderSubtle }]} />
+                  <View style={styles.summaryItem}>
+                    <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>{t('plan.active')}</Text>
+                    <Text style={[styles.summaryValue, { color: colors.primary }]}>{activeCount}</Text>
+                  </View>
+                  <View style={[styles.summaryDivider, { backgroundColor: colors.borderSubtle }]} />
+                  <View style={styles.summaryItem}>
+                    <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>{t('plan.paused')}</Text>
+                    <Text
                       style={[
-                        styles.summaryBadge,
-                        { borderColor: `${colors.expense}40`, backgroundColor: `${colors.expense}15` },
+                        styles.summaryValue,
+                        { color: pausedCount > 0 ? colors.warning : colors.textPrimary },
                       ]}
                     >
-                      <MoneyText value={totalMonthly} currency={currency} variant="sm" tone="expense" />
-                      <Text style={[styles.summaryBadgeSub, { color: colors.expense }]}> / mo</Text>
-                    </View>
+                      {pausedCount}
+                    </Text>
                   </View>
-
-                  <View style={styles.summaryMetricsGrid}>
-                    <View style={styles.metricCol}>
-                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.estMonthly')}</Text>
-                      <MoneyText value={totalMonthly} currency={currency} variant="sm" tone="expense" />
-                    </View>
-                    <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
-                    <View style={styles.metricCol}>
-                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.active')}</Text>
-                      <Text style={[styles.metricValue, { color: colors.primary }]}>{activeCount}</Text>
-                    </View>
-                    <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
-                    <View style={styles.metricCol}>
-                      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.paused')}</Text>
-                      <Text
-                        style={[
-                          styles.metricValue,
-                          { color: pausedCount > 0 ? colors.warning : colors.textPrimary },
-                        ]}
-                      >
-                        {pausedCount}
-                      </Text>
-                    </View>
-                  </View>
-                </Card>
+                </View>
               )}
 
               {audit && audit.subscription_count > 0 && (
@@ -401,28 +376,36 @@ export function RecurringView() {
               </View>
             </>
           }
-          renderItem={({ item }) => (
-            <Card
-              style={[
-                styles.cardWrapper,
-                {
-                  borderColor: colors.border,
-                  elevation: 1,
-                  shadowColor: '#000',
-                  shadowOffset: { width: 0, height: 1 },
-                  shadowOpacity: 0.05,
-                  shadowRadius: 2,
-                },
-              ]}
-            >
-              <RecurringItem
-                item={item}
-                currency={currency}
-                isLast={true}
-                onHistory={handleHistory}
-              />
-            </Card>
-          )}
+          renderItem={({ item, index }) => {
+            const isFirst = index === 0;
+            const isLast = index === filteredItems.length - 1;
+            return (
+              <View
+                style={[
+                  styles.rowWrapper,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.borderSubtle,
+                    borderTopLeftRadius: isFirst ? 6 : 0,
+                    borderTopRightRadius: isFirst ? 6 : 0,
+                    borderBottomLeftRadius: isLast ? 6 : 0,
+                    borderBottomRightRadius: isLast ? 6 : 0,
+                    borderTopWidth: isFirst ? 1 : 0,
+                    borderBottomWidth: isLast ? 1 : 0,
+                    borderLeftWidth: 1,
+                    borderRightWidth: 1,
+                  },
+                ]}
+              >
+                <RecurringItem
+                  item={item}
+                  currency={currency}
+                  isLast={isLast}
+                  onHistory={handleHistory}
+                />
+              </View>
+            );
+          }}
           ListEmptyComponent={
             <EmptyState
               title="No Recurring Rules"
@@ -694,6 +677,40 @@ const styles = StyleSheet.create({
   },
   auditSubPaid: {
     ...typography.body.xs,
+  },
+  summaryShelf: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingVertical: 11,
+    paddingHorizontal: 8,
+    marginBottom: 12,
+  },
+  summaryItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  summaryLabel: {
+    ...typography.body.xs,
+    fontSize: 10,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
+  summaryValue: {
+    ...typography.tabular.sm,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  summaryDivider: {
+    width: 1,
+    height: 26,
+  },
+  rowWrapper: {
+    overflow: 'hidden',
+    paddingHorizontal: 14,
   },
   cardWrapper: {
     marginBottom: 8,

@@ -11,11 +11,13 @@ import { useForgotPassword, useResetPassword } from '../../src/api/hooks/useAuth
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   const [step, setStep] = useState<'request' | 'reset'>('request');
   const [email, setEmail] = useState('');
@@ -122,13 +124,13 @@ export default function ForgotPasswordScreen() {
 
   return (
     <AuthLayout
-      title={step === 'request' ? 'Reset password' : 'Enter 6-digit code'}
+      title={step === 'request' ? t('auth.forgotTitle') : 'Enter 6-digit code'}
       subtitle={
         step === 'request'
-          ? "We'll email you a one-time code to reset your password."
+          ? t('auth.forgotSubtitle')
           : `We sent a code to ${email}. Enter it below with your new password.`
       }
-      backLabel={step === 'reset' ? 'Back to request' : 'Back to sign in'}
+      backLabel={step === 'reset' ? 'Back to request' : t('auth.backToLogin')}
       onBack={() => (step === 'reset' ? setStep('request') : router.back())}
       showBrand
     >
@@ -137,7 +139,7 @@ export default function ForgotPasswordScreen() {
       {step === 'request' ? (
         <>
           <Input
-            label="Account Email"
+            label={t('auth.email')}
             placeholder="you@example.com"
             autoCapitalize="none"
             keyboardType="email-address"

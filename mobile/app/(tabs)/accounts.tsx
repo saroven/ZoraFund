@@ -9,10 +9,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Plus, ArrowLeftRight, Wallet } from 'lucide-react-native';
+import { Plus, ArrowLeftRight } from 'lucide-react-native';
 import { useAccounts, useTrashedAccounts } from '../../src/api/hooks/useAccounts';
 import type { Account } from '../../src/api/client';
-import { Card } from '../../src/components/ui/Card';
 import { AccountRow } from '../../src/components/ui/AccountRow';
 import { MoneyText } from '../../src/components/ui/MoneyText';
 import { ErrorState, EmptyState } from '../../src/components/ui/QueryState';
@@ -97,24 +96,32 @@ export default function AccountsScreen() {
   );
 
   const renderAccount = useCallback(
-    ({ item }: { item: Account }) => (
-      <Card
-        style={[
-          styles.cardWrapper,
-          {
-            borderColor: colors.border,
-            elevation: 1,
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 1 },
-            shadowOpacity: 0.05,
-            shadowRadius: 2,
-          },
-        ]}
-      >
-        <AccountRow account={item} isLast={true} onPress={openAccount} currency={currency} />
-      </Card>
-    ),
-    [openAccount, currency, colors.border]
+    ({ item, index }: { item: Account; index: number }) => {
+      const isFirst = index === 0;
+      const isLast = index === filteredAccounts.length - 1;
+      return (
+        <View
+          style={[
+            styles.rowWrapper,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.borderSubtle,
+              borderTopLeftRadius: isFirst ? 6 : 0,
+              borderTopRightRadius: isFirst ? 6 : 0,
+              borderBottomLeftRadius: isLast ? 6 : 0,
+              borderBottomRightRadius: isLast ? 6 : 0,
+              borderTopWidth: isFirst ? 1 : 0,
+              borderBottomWidth: isLast ? 1 : 0,
+              borderLeftWidth: 1,
+              borderRightWidth: 1,
+            },
+          ]}
+        >
+          <AccountRow account={item} isLast={isLast} onPress={openAccount} currency={currency} />
+        </View>
+      );
+    },
+    [openAccount, currency, colors.surface, colors.borderSubtle, filteredAccounts.length]
   );
 
   const filterTabs = [
@@ -235,87 +242,39 @@ export default function AccountsScreen() {
           }
           ListHeaderComponent={
             !isTrashedView ? (
-              <>
-                <Card
-                  style={[
-                    styles.summaryCard,
-                    {
-                      borderColor: colors.border,
-                      elevation: 1,
-                      shadowColor: '#000',
-                      shadowOffset: { width: 0, height: 1 },
-                      shadowOpacity: 0.06,
-                      shadowRadius: 2,
-                    },
-                  ]}
-                >
-                  <View style={styles.summaryTopRow}>
-                    <View style={styles.summaryTitleGroup}>
-                      <Wallet size={15} color={colors.textSecondary} />
-                      <Text
-                        style={[styles.summaryTitle, { color: colors.textSecondary }]}
-                        numberOfLines={1}
-                      >
-                        {t('accounts.totalBalance')}
-                      </Text>
-                    </View>
-                    <MoneyText
-                      value={totalBalance}
-                      currency={currency}
-                      variant="lg"
-                      tone={totalBalance < 0 ? 'expense' : 'neutral'}
-                      adjustsFontSizeToFit={true}
-                      style={{ flexShrink: 0 }}
-                    />
-                  </View>
-
-                  {accounts.length > 0 ? (
-                    <View style={styles.distributionBox}>
-                      <View style={styles.distributionTrack}>
-                        {bankTotal > 0 && (
-                          <View
-                            style={{
-                              flex: Math.max(1, bankTotal),
-                              backgroundColor: colors.primary,
-                              height: '100%',
-                            }}
-                          />
-                        )}
-                        {walletTotal > 0 && (
-                          <View
-                            style={{
-                              flex: Math.max(1, walletTotal),
-                              backgroundColor: colors.secondary,
-                              height: '100%',
-                            }}
-                          />
-                        )}
-                        {cashTotal > 0 && (
-                          <View
-                            style={{
-                              flex: Math.max(1, cashTotal),
-                              backgroundColor: colors.textPrimary,
-                              height: '100%',
-                            }}
-                          />
-                        )}
-                      </View>
-
-                      <View style={styles.distributionLegend}>
-                        <Text style={[styles.legendItem, { color: colors.textMuted }]}>
-                          <Text style={{ color: colors.primary }}>■</Text> {t('accounts.filterBank')}
-                        </Text>
-                        <Text style={[styles.legendItem, { color: colors.textMuted }]}>
-                          <Text style={{ color: colors.secondary }}>■</Text> {t('accounts.filterWallet')}
-                        </Text>
-                        <Text style={[styles.legendItem, { color: colors.textMuted }]}>
-                          <Text style={{ color: colors.textPrimary }}>■</Text> {t('accounts.filterCash')}
-                        </Text>
-                      </View>
-                    </View>
-                  ) : null}
-                </Card>
-              </>
+              <View
+                style={[
+                  styles.summaryShelf,
+                  { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+                ]}
+              >
+                <View style={styles.summaryItem}>
+                  <Text style={[styles.summaryShelfLabel, { color: colors.textMuted }]} numberOfLines={1}>
+                    {t('accounts.totalBalance')}
+                  </Text>
+                  <MoneyText
+                    value={totalBalance}
+                    currency={currency}
+                    variant="sm"
+                    tone={totalBalance < 0 ? 'expense' : 'neutral'}
+                    adjustsFontSizeToFit={true}
+                  />
+                </View>
+                <View style={[styles.summaryDivider, { backgroundColor: colors.borderSubtle }]} />
+                <View style={styles.summaryItem}>
+                  <Text style={[styles.summaryShelfLabel, { color: colors.textMuted }]} numberOfLines={1}>
+                    {t('accounts.filterBank')}
+                  </Text>
+                  <MoneyText value={bankTotal} currency={currency} variant="sm" tone="neutral" adjustsFontSizeToFit={true} />
+                </View>
+                <View style={[styles.summaryDivider, { backgroundColor: colors.borderSubtle }]} />
+                <View style={styles.summaryItem}>
+                  <Text style={[styles.summaryShelfLabel, { color: colors.textMuted }]} numberOfLines={1}>
+                    {t('accounts.filterWallet')} / {t('accounts.filterCash')}
+                  </Text>
+                  <MoneyText value={walletTotal + cashTotal} currency={currency} variant="sm" tone="neutral" adjustsFontSizeToFit={true} />
+                </View>
+              </View>
             ) : null
           }
           renderItem={renderAccount}
@@ -462,6 +421,34 @@ const styles = StyleSheet.create({
   legendItem: {
     ...typography.body.sm,
     fontSize: 11,
+  },
+  summaryShelf: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingVertical: 11,
+    paddingHorizontal: 8,
+    marginBottom: 12,
+  },
+  summaryItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  summaryShelfLabel: {
+    ...typography.body.xs,
+    fontSize: 10,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
+  summaryDivider: {
+    width: 1,
+    height: 26,
+  },
+  rowWrapper: {
+    overflow: 'hidden',
   },
   cardWrapper: {
     marginBottom: 8,

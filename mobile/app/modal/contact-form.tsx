@@ -7,10 +7,12 @@ import { Button } from '../../src/components/ui/Button';
 import { FormModalShell } from '../../src/components/ui/FormModalShell';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage } from '../../src/utils/errorMessage';
+import { useTranslation } from '../../src/store/languageStore';
 
 export default function ContactFormModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEdit = Boolean(id);
 
@@ -75,14 +77,14 @@ export default function ContactFormModal() {
 
   return (
     <FormModalShell
-      title={isEdit ? 'Edit Person' : 'Add Person / Lender'}
+      title={isEdit ? t('form.contact.editTitle') : t('form.contact.addTitle')}
       subtitle="Keep track of everyone you lend to or borrow from"
       onClose={() => router.back()}
       isLoading={isEdit && isLoading && !existing}
       insetsBottom={insets.bottom}
     >
       <Input
-        label="Name"
+        label={t('form.contact.nameLabel')}
         placeholder="e.g. Rahim, Cousin Karim, City Bank"
         value={name}
         onChangeText={(v) => {
@@ -93,7 +95,7 @@ export default function ContactFormModal() {
         autoFocus={!isEdit}
       />
       <Input
-        label="Phone (Optional)"
+        label={t('form.contact.phoneLabel')}
         placeholder="e.g. 017xxxxxxxx"
         value={phone}
         onChangeText={setPhone}
@@ -112,7 +114,7 @@ export default function ContactFormModal() {
         onChangeText={setEmail}
       />
       <Input
-        label="Notes (Optional)"
+        label={t('common.notesOptional')}
         placeholder="Any extra note..."
         value={notes}
         onChangeText={setNotes}
@@ -120,7 +122,7 @@ export default function ContactFormModal() {
       />
 
       <Button
-        title={isEdit ? 'Save Changes' : 'Save Person'}
+        title={isEdit ? t('form.contact.saveBtn') : t('form.contact.createBtn')}
         onPress={handleSubmit}
         loading={createContact.isPending || updateContact.isPending}
         style={{ marginTop: 12 }}

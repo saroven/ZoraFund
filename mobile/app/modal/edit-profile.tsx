@@ -19,6 +19,7 @@ import { Button } from "../../src/components/ui/Button";
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { SearchableDropdown, type SearchableDropdownOption } from "../../src/components/ui/SearchableDropdown";
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { radii } from "../../src/theme/tokens";
 import { useToastStore } from "../../src/store/toastStore";
 import { getGroupedCurrencies } from "../../src/utils/currency";
@@ -43,6 +44,7 @@ export default function EditProfileModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const updateMutation = useUpdateProfile();
   const uploadAvatarMutation = useUploadAvatar();
@@ -210,7 +212,7 @@ export default function EditProfileModal() {
       >
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Edit Profile</Text>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{t('utility.editProfileTitle')}</Text>
             <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
               Name, currency & account details
             </Text>

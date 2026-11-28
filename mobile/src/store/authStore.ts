@@ -10,6 +10,7 @@ import { clearAllReceipts } from '../services/receiptStore';
 import { runSessionResetters } from './sessionReset';
 import { extractUser } from '../utils/extractUser';
 import { flushOutbox } from '../sync/outbox';
+import { useToastStore } from './toastStore';
 
 export type User = components['schemas']['UserResource'] & {
   email_verified_at?: string | null;
@@ -31,20 +32,31 @@ export type User = components['schemas']['UserResource'] & {
   };
 };
 
+export interface LastAccount {
+  email: string;
+  name?: string | null;
+  avatar_url?: string | null;
+}
+
 interface AuthState {
   user: User | null;
   token: string | null;
+  lastAccount: LastAccount | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   setSession: (token: string, user: User) => Promise<void>;
   updateUser: (user: Partial<User>) => void;
   refreshProfile: () => Promise<void>;
+  clearLastAccount: () => Promise<void>;
   logout: () => Promise<void>;
   initializeAuth: () => Promise<void>;
 }
 
 const TOKEN_KEY = 'zorafund_auth_token';
 const USER_KEY = 'zorafund_auth_user';
+const LAST_ACCOUNT_KEY = 'zorafund_last_account';
+const TOKEN_ISSUED_AT_KEY = 'zorafund_token_issued_at';
+const TOKEN_REFRESH_THRESHOLD_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 const storage = {
   async getItem(key: string): Promise<string | null> {
@@ -105,14 +117,22 @@ const storage = {
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   token: null,
+  lastAccount: null,
   isLoading: true,
   isAuthenticated: false,
 
   setSession: async (token: string, user: User) => {
+    const lastAccount: LastAccount = {
+      email: user.email ?? '',
+      name: user.name ?? null,
+      avatar_url: user.avatar_url ?? null,
+    };
+
     // 1. Update in-memory Zustand state immediately to prevent navigation race conditions
     set({
       token,
       user,
+      lastAccount: lastAccount.email ? lastAccount : get().lastAccount,
       isAuthenticated: true,
       isLoading: false,
     });
@@ -120,6 +140,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // 2. Persist to storage
     await storage.setItem(TOKEN_KEY, token);
     await storage.setItem(USER_KEY, JSON.stringify(user));
+    await storage.setItem(TOKEN_ISSUED_AT_KEY, String(Date.now()));
+    if (lastAccount.email) {
+      await storage.setItem(LAST_ACCOUNT_KEY, JSON.stringify(lastAccount));
+    }
+  },
+
+  clearLastAccount: async () => {
+    set({ lastAccount: null });
+    await storage.deleteItem(LAST_ACCOUNT_KEY);
   },
 
   updateUser: (updatedFields: Partial<User>) => {
@@ -171,6 +200,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     await storage.deleteItem(TOKEN_KEY);
     await storage.deleteItem(USER_KEY);
+    await storage.deleteItem(TOKEN_ISSUED_AT_KEY);
 
     // Wipe app-lock state: PIN + biometric flag are stored under
     // device-global keys, otherwise the old account's lock password
@@ -198,21 +228,47 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   initializeAuth: async () => {
+    let restoredLastAccount: LastAccount | null = null;
+    try {
+      const lastJson = await storage.getItem(LAST_ACCOUNT_KEY);
+      if (lastJson) {
+        restoredLastAccount = JSON.parse(lastJson) as LastAccount;
+      }
+    } catch {}
+
     try {
       const token = await storage.getItem(TOKEN_KEY);
       const userJson = await storage.getItem(USER_KEY);
 
       if (token && userJson) {
         const user = JSON.parse(userJson) as User;
+        const lastAccount: LastAccount | null =
+          restoredLastAccount ??
+          (user.email ? { email: user.email, name: user.name ?? null, avatar_url: user.avatar_url ?? null } : null);
         set({
           token,
           user,
+          lastAccount,
           isAuthenticated: true,
           isLoading: false,
         });
 
-        // Silently refresh permissions & feature flags from API in background
+        // Silently refresh profile and rotate token if older than 7 days
         get().refreshProfile().catch(() => {});
+        storage.getItem(TOKEN_ISSUED_AT_KEY).then((issuedStr) => {
+          const issuedAt = Number(issuedStr || 0);
+          if (!issuedAt || Date.now() - issuedAt > TOKEN_REFRESH_THRESHOLD_MS) {
+            api.refreshToken()
+              .then((res) => {
+                const nextToken = res?.data?.token;
+                const nextUser = (res?.data?.user as User | undefined) ?? get().user;
+                if (nextToken && nextUser) {
+                  void get().setSession(nextToken, nextUser);
+                }
+              })
+              .catch(() => {});
+          }
+        }).catch(() => {});
         return;
       }
     } catch (e) {
@@ -222,6 +278,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({
       user: null,
       token: null,
+      lastAccount: restoredLastAccount,
       isAuthenticated: false,
       isLoading: false,
     });
@@ -232,6 +289,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 // the store through these registered accessors instead of importing it.
 setAuthTokenProvider(() => useAuthStore.getState().token);
 setUnauthorizedHandler(() => {
+  useToastStore.getState().showToast({
+    type: 'warning',
+    title: 'Session Expired',
+    message: 'Your session expired. Please sign in again.',
+  });
   useAuthStore.getState().logout();
 });
 // Too many failed PIN attempts ends the session outright — the user must sign

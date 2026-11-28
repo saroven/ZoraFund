@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Landmark, PiggyBank, CreditCard, Briefcase, Wallet, TrendingUp } from 'lucide-react-native';
 import { useTheme } from '../../theme/useTheme';
 import { typography } from '../../theme/typography';
 import { MoneyText } from './MoneyText';
@@ -25,36 +24,6 @@ export function AccountRowBase({
 }: AccountRowProps) {
   const { colors } = useTheme();
 
-  const getAccountIcon = (type?: string) => {
-    switch (type) {
-      case 'bank':
-        return <Landmark size={14} color={colors.textSecondary} />;
-      case 'wallet':
-        return <PiggyBank size={14} color={colors.textSecondary} />;
-      case 'credit_card':
-        return <CreditCard size={14} color={colors.textSecondary} />;
-      case 'investment':
-        return <TrendingUp size={14} color={colors.textSecondary} />;
-      case 'cash':
-        return <Briefcase size={14} color={colors.textSecondary} />;
-      default:
-        return <Wallet size={14} color={colors.textSecondary} />;
-    }
-  };
-
-  const getBadgeContent = () => {
-    const inst = account.institution_name || account.provider || '';
-    const clean = inst.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-    if (clean.length >= 2) {
-      return (
-        <Text style={[styles.badgeText, { color: colors.textSecondary }]}>
-          {clean.slice(0, 2)}
-        </Text>
-      );
-    }
-    return getAccountIcon(account.type);
-  };
-
   const accountType = (account.type || 'account').replace('_', ' ');
   const providerOrType = account.institution_name || account.provider || accountType.toUpperCase();
   const balanceNum = typeof account.balance === 'number' ? account.balance : Number(account.balance || 0);
@@ -72,20 +41,6 @@ export function AccountRowBase({
       accessibilityLabel={`${account.name || 'Account'}, ${providerOrType}`}
       accessibilityHint="Opens account details"
     >
-      <View
-        style={[
-          styles.iconCircle,
-          {
-            backgroundColor: colors.surfaceElevated,
-            borderColor: colors.borderSubtle,
-            borderWidth: 1,
-          },
-        ]}
-        accessible={false}
-      >
-        {getBadgeContent()}
-      </View>
-
       <View style={styles.detailsCol}>
         <Text
           style={[styles.accountName, { color: colors.textPrimary }]}
@@ -124,22 +79,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 13,
+    paddingHorizontal: 14,
     borderBottomWidth: 1,
     minHeight: 52,
     gap: 12,
-  },
-  iconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: {
-    ...typography.tabular.sm,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
   },
   detailsCol: {
     flex: 1,

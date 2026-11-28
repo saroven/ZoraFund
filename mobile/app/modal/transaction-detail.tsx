@@ -32,6 +32,7 @@ import {
   Edit2,
 } from 'lucide-react-native';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
+import { useTranslation } from '../../src/store/languageStore';
 import { useEntitlements } from '../../src/hooks/useEntitlements';
 import { promptReceiptPicker, discardLocalReceipt } from '../../src/utils/receiptPicker';
 import {
@@ -214,7 +215,7 @@ export default function TransactionDetailModal() {
       {/* ── Header ────────────────────────────────────────────────────── */}
       <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Transaction Details</Text>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{useTranslation().t('detail.transaction')}</Text>
         </View>
         <View style={styles.headerActions}>
           <TouchableOpacity
@@ -228,7 +229,7 @@ export default function TransactionDetailModal() {
             accessibilityLabel="Edit transaction"
           >
             <Edit2 size={13} color={colors.textPrimary} />
-            <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>Edit</Text>
+            <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>{useTranslation().t('common.edit')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => router.back()}

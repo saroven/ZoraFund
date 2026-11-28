@@ -22,6 +22,7 @@ Route::prefix('v1')->group(function () {
         Route::delete('/auth/me', [AuthApiController::class, 'deleteAccount'])->middleware('throttle:api.mutations')->name('api.v1.auth.delete-account');
         Route::post('/auth/email/resend', [AuthApiController::class, 'resendVerificationEmail'])->middleware('throttle:api.auth')->name('api.v1.auth.email.resend');
         Route::post('/auth/email/verify', [AuthApiController::class, 'verifyEmail'])->middleware('throttle:api.auth')->name('api.v1.auth.email.verify');
+        Route::post('/auth/refresh', [AuthApiController::class, 'refresh'])->name('api.v1.auth.refresh');
         Route::post('/auth/logout', [AuthApiController::class, 'logout'])->name('api.v1.auth.logout');
         Route::post('/auth/logout-all', [AuthApiController::class, 'logoutAll'])->name('api.v1.auth.logout-all');
         Route::post('/auth/devices', [AuthApiController::class, 'registerDevice'])->name('api.v1.auth.devices');

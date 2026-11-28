@@ -38,7 +38,7 @@ export default function FinancialPositionReport() {
         </TouchableOpacity>
 
         <View style={styles.headerTitleCol}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>Statement of Financial Position</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>Balance Summary</Text>
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>
             Balance Sheet • {data?.as_of_date || new Date().toISOString().split('T')[0]}
           </Text>
@@ -171,7 +171,7 @@ export default function FinancialPositionReport() {
 
             <Card style={styles.groupCard}>
               <View style={styles.groupHeaderRow}>
-                <Text style={[styles.groupTitle, { color: colors.textPrimary }]} numberOfLines={1}>Outstanding Obligations</Text>
+                <Text style={[styles.groupTitle, { color: colors.textPrimary }]} numberOfLines={1}>What You Owe</Text>
                 <MoneyText
                   value={data?.total_liabilities ?? 0}
                   variant="md"

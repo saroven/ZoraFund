@@ -70,6 +70,23 @@ class AuthService
     }
 
     /**
+     * Issue a fresh access token and revoke the current one (sliding session refresh).
+     */
+    public function refreshToken(User $user, ?string $deviceName = null): array
+    {
+        $currentToken = $user->currentAccessToken();
+        $resolvedName = $deviceName ?? $currentToken?->name ?? 'Android Device';
+        $currentToken?->delete();
+
+        $token = $user->createToken($resolvedName)->plainTextToken;
+
+        return [
+            'user' => $user,
+            'token' => $token,
+        ];
+    }
+
+    /**
      * Revoke the current access token.
      */
     public function logout(User $user): void

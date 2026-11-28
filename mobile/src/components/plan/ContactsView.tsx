@@ -13,7 +13,6 @@ import { Users, Search, X } from 'lucide-react-native';
 import { useContacts } from '../../api/hooks/useContacts';
 import { useLendings } from '../../api/hooks/useLendings';
 import { useDebts } from '../../api/hooks/useDebts';
-import { Card } from '../ui/Card';
 import { MoneyText } from '../ui/MoneyText';
 import { ErrorState, EmptyState } from '../ui/QueryState';
 import { Skeleton } from '../ui/Skeleton';
@@ -113,52 +112,33 @@ export function ContactsView() {
       ListHeaderComponent={
         <>
           {contacts.length > 0 && (
-            <Card
+            <View
               style={[
-                styles.summaryCard,
-                {
-                  borderColor: colors.border,
-                  elevation: 1,
-                  shadowColor: '#000',
-                  shadowOffset: { width: 0, height: 1 },
-                  shadowOpacity: 0.06,
-                  shadowRadius: 2,
-                },
+                styles.summaryShelf,
+                { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
               ]}
             >
-              <View style={styles.summaryTopRow}>
-                <View style={styles.summaryTitleGroup}>
-                  <Users size={15} color={colors.primary} />
-                  <Text style={[styles.summaryTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {t('plan.peopleSummary')}
-                  </Text>
-                </View>
-                <MoneyText
-                  value={totals.net}
-                  currency={currency}
-                  variant="md"
-                  tone={totals.net >= 0 ? 'income' : 'expense'}
-                  style={{ flexShrink: 0 }}
-                />
+              <View style={styles.summaryItem}>
+                <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>
+                  {t('plan.theyOweYou')}
+                </Text>
+                <MoneyText value={totals.theyOwe} currency={currency} variant="sm" tone="income" />
               </View>
-
-              <View style={styles.summaryMetricsGrid}>
-                <View style={styles.metricCol}>
-                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.theyOweYou')}</Text>
-                  <MoneyText value={totals.theyOwe} currency={currency} variant="sm" tone="income" />
-                </View>
-                <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
-                <View style={styles.metricCol}>
-                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.youOweThem')}</Text>
-                  <MoneyText value={totals.youOwe} currency={currency} variant="sm" tone="expense" />
-                </View>
-                <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
-                <View style={styles.metricCol}>
-                  <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.people')}</Text>
-                  <Text style={[styles.metricValue, { color: colors.textPrimary }]}>{contacts.length}</Text>
-                </View>
+              <View style={[styles.summaryDivider, { backgroundColor: colors.borderSubtle }]} />
+              <View style={styles.summaryItem}>
+                <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>
+                  {t('plan.youOweThem')}
+                </Text>
+                <MoneyText value={totals.youOwe} currency={currency} variant="sm" tone="expense" />
               </View>
-            </Card>
+              <View style={[styles.summaryDivider, { backgroundColor: colors.borderSubtle }]} />
+              <View style={styles.summaryItem}>
+                <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>
+                  {t('plan.people')}
+                </Text>
+                <Text style={[styles.summaryValue, { color: colors.textPrimary }]}>{contacts.length}</Text>
+              </View>
+            </View>
           )}
 
           <View
@@ -267,6 +247,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
+  },
+  summaryShelf: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingVertical: 11,
+    paddingHorizontal: 8,
+    marginBottom: 10,
+  },
+  summaryItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  summaryLabel: {
+    ...typography.body.xs,
+    fontSize: 10,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
+  summaryValue: {
+    ...typography.tabular.sm,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  summaryDivider: {
+    width: 1,
+    height: 26,
   },
   summaryCard: {
     padding: 14,

@@ -6,13 +6,12 @@ import { Landmark, Wallet, Banknote, CreditCard } from 'lucide-react-native';
 import { useCreateAccount } from '../../src/api/hooks/useAccounts';
 import type { Schemas } from '../../src/api/client';
 import { useAuthStore } from '../../src/store/authStore';
-import { useNetworkStore } from '../../src/store/networkStore';
-import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import { Input } from '../../src/components/ui/Input';
 import { AmountInput } from '../../src/components/ui/AmountInput';
 import { Button } from '../../src/components/ui/Button';
 import { FormModalShell } from '../../src/components/ui/FormModalShell';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { validateAmountText, parseValidatedAmount } from '../../src/utils/moneyValidation';
@@ -30,8 +29,8 @@ export default function AccountQuickAddModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
-  const isOffline = useNetworkStore((state) => !state.isConnected);
   const createMutation = useCreateAccount();
 
   const [name, setName] = useState('');
@@ -42,7 +41,7 @@ export default function AccountQuickAddModal() {
   const currency = user?.currency ?? 'BDT';
 
   const handleSave = () => {
-    if (isOffline || createMutation.isPending) return;
+    if (createMutation.isPending) return;
     if (!name.trim()) {
       setFormError('Give the account a name.');
       return;
@@ -86,14 +85,12 @@ export default function AccountQuickAddModal() {
 
   return (
     <FormModalShell
-      title="Quick Add Account"
-      subtitle="Name, type and opening balance — details later"
+      title={t('form.account.quickTitle')}
+      subtitle={t('form.account.quickSubtitle')}
       onClose={() => router.back()}
       insetsBottom={insets.bottom}
     >
-      {isOffline && <OfflineEditNotice message="Adding accounts needs a connection. Your existing records stay readable offline." />}
-
-      <Text style={[styles.label, { color: colors.textSecondary }]}>Account Type</Text>
+      <Text style={[styles.label, { color: colors.textSecondary }]}>{t('form.account.quickType')}</Text>
       <View style={styles.typeRow}>
         {QUICK_TYPES.map(({ label, value, Icon }) => {
           const selected = type === value;
@@ -146,17 +143,16 @@ export default function AccountQuickAddModal() {
 
       <View style={styles.actions}>
         <Button
-          title="Add Account"
+          title={t('form.account.addAccountBtn')}
           onPress={handleSave}
           loading={createMutation.isPending}
-          disabled={isOffline}
         />
         <Button
-          title="Full Form Instead"
+          title={t('form.account.fullFormBtn')}
           variant="outline"
           onPress={() => router.replace('/modal/account-form')}
         />
-        <Button title="Cancel" variant="ghost" onPress={() => router.back()} />
+        <Button title={t('common.cancel')} variant="ghost" onPress={() => router.back()} />
       </View>
     </FormModalShell>
   );

@@ -62,7 +62,8 @@ function RootNavigation() {
   const queryClient = useQueryClient();
   const initializeNetworkListener = useNetworkStore((state) => state.initializeNetworkListener);
   const initializeSecurity = useSecurityStore((state) => state.initializeSecurity);
-  const lockApp = useSecurityStore((state) => state.lockApp);
+  const markBackgrounded = useSecurityStore((state) => state.markBackgrounded);
+  const lockIfGraceExpired = useSecurityStore((state) => state.lockIfGraceExpired);
   const [appReady, setAppReady] = useState(false);
   const [forceUpdateUrl, setForceUpdateUrl] = useState<string | null>(null);
   const [dbReady, setDbReady] = useState(false);
@@ -93,7 +94,9 @@ function RootNavigation() {
     // the scanner, so the fingerprint prompt appears to never open.
     const appStateSub = AppState.addEventListener('change', (nextAppState: AppStateStatus) => {
       if (nextAppState === 'background') {
-        lockApp();
+        markBackgrounded();
+      } else if (nextAppState === 'active') {
+        lockIfGraceExpired(60_000);
       }
     });
 
@@ -118,7 +121,7 @@ function RootNavigation() {
       unsubNet();
       appStateSub.remove();
     };
-  }, [initializeNetworkListener, initializeSecurity, initializeAuth, lockApp]);
+  }, [initializeNetworkListener, initializeSecurity, initializeAuth, markBackgrounded, lockIfGraceExpired]);
 
   const segKey = segments.join('/');
 
@@ -168,7 +171,8 @@ function RootNavigation() {
   }, [appReady, isLoading, dbReady, isAuthenticated, userId]);
 
   useEffect(() => {
-    if (!appReady || isLoading) return;
+    if (!appReady || isLoading || !dbReady) return;
+    if (isAuthenticated && !bootstrapDone) return;
 
     const inAuthGroup = rootSegment === '(auth)';
     const isVerified = Boolean(user?.email_verified_at || user?.is_email_verified);
@@ -185,21 +189,11 @@ function RootNavigation() {
     } else if (isAuthenticated && isVerified && inAuthGroup) {
       router.replace('/(tabs)');
     }
-  }, [isAuthenticated, user?.email_verified_at, user?.is_email_verified, isLoading, appReady, rootSegment, segKey, router]);
+  }, [isAuthenticated, user?.email_verified_at, user?.is_email_verified, isLoading, appReady, dbReady, bootstrapDone, rootSegment, segKey, router]);
 
   const { colors, isDark } = useTheme();
-
-  if (!appReady || isLoading || !dbReady) {
-    return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
-
-  if (isAuthenticated && !bootstrapDone) {
-    return <BootstrapScreen />;
-  }
+  const showInitOverlay = !appReady || isLoading || !dbReady;
+  const showBootstrapOverlay = !showInitOverlay && isAuthenticated && !bootstrapDone;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -211,6 +205,16 @@ function RootNavigation() {
         <Stack.Screen name="modal" options={{ headerShown: false }} />
         <Stack.Screen name="reports" options={{ headerShown: false }} />
       </Stack>
+      {showInitOverlay && (
+        <View style={[StyleSheet.absoluteFill, styles.loadingContainer, { backgroundColor: colors.background }]}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      )}
+      {showBootstrapOverlay && (
+        <View style={StyleSheet.absoluteFill}>
+          <BootstrapScreen />
+        </View>
+      )}
       <AppLockScreen />
       <ToastContainer />
       <ForceUpdateModal url={forceUpdateUrl} />

@@ -29,6 +29,7 @@ import { ErrorState } from '../../src/components/ui/QueryState';
 import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage } from '../../src/utils/errorMessage';
@@ -139,7 +140,7 @@ export default function AccountDetailModal() {
       {/* ── Header ────────────────────────────────────────────────────── */}
       <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Account Details</Text>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{useTranslation().t('detail.account')}</Text>
         </View>
         <View style={styles.headerActions}>
           <TouchableOpacity
@@ -153,7 +154,7 @@ export default function AccountDetailModal() {
             accessibilityLabel="Edit account"
           >
             <Edit2 size={13} color={colors.textPrimary} />
-            <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>Edit</Text>
+            <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>{useTranslation().t('common.edit')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => router.back()}

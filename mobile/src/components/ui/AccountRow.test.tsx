@@ -1,15 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { darkPalette } from '../../theme/colors';
 
-vi.mock('lucide-react-native', () => ({
-  Landmark: 'Landmark',
-  PiggyBank: 'PiggyBank',
-  CreditCard: 'CreditCard',
-  TrendingUp: 'TrendingUp',
-  Briefcase: 'Briefcase',
-  Wallet: 'Wallet',
-}));
-
 vi.mock('../../theme/useTheme', () => ({
   useTheme: () => ({
     colors: darkPalette,
@@ -33,7 +24,7 @@ describe('AccountRow — balance presentation semantics', () => {
     };
 
     const elem = AccountRowBase({ account, currency: 'BDT' });
-    const trailingCol = elem.props.children[2];
+    const trailingCol = elem.props.children[1];
     const moneyTextProps = trailingCol.props.children.props;
     expect(moneyTextProps.tone).toBe('neutral');
     expect(moneyTextProps.value).toBe(325285.0);
@@ -49,7 +40,7 @@ describe('AccountRow — balance presentation semantics', () => {
     };
 
     const elem = AccountRowBase({ account, currency: 'BDT' });
-    const trailingCol = elem.props.children[2];
+    const trailingCol = elem.props.children[1];
     const moneyTextProps = trailingCol.props.children.props;
     expect(moneyTextProps.tone).toBe('neutral');
     expect(moneyTextProps.value).toBe(0);
@@ -66,7 +57,7 @@ describe('AccountRow — balance presentation semantics', () => {
     };
 
     const elem = AccountRowBase({ account, currency: 'BDT' });
-    const trailingCol = elem.props.children[2];
+    const trailingCol = elem.props.children[1];
     const moneyTextProps = trailingCol.props.children.props;
     expect(moneyTextProps.tone).toBe('expense');
     expect(moneyTextProps.value).toBe(-23691.0);
@@ -82,7 +73,7 @@ describe('AccountRow — balance presentation semantics', () => {
     };
 
     const elem = AccountRowBase({ account, currency: 'USD' });
-    const trailingCol = elem.props.children[2];
+    const trailingCol = elem.props.children[1];
     const moneyTextProps = trailingCol.props.children.props;
     expect(moneyTextProps.tone).toBe('expense');
   });

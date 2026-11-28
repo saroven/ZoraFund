@@ -31,6 +31,7 @@ import { ErrorState } from '../../src/components/ui/QueryState';
 import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { useCurrency } from '../../src/hooks/useCurrency';
 import { useToastStore } from '../../src/store/toastStore';
@@ -196,7 +197,7 @@ export default function BudgetDetailModal() {
       <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-            Budget Details
+            {useTranslation().t('detail.budget')}
           </Text>
         </View>
         <View style={styles.headerActions}>
@@ -212,7 +213,7 @@ export default function BudgetDetailModal() {
           >
             <Edit2 size={13} color={colors.textPrimary} />
             <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>
-              {hasBudget ? 'Edit' : 'Set Limit'}
+              {hasBudget ? useTranslation().t('common.edit') : 'Set Limit'}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -234,8 +235,8 @@ export default function BudgetDetailModal() {
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        {/* ── Hero Consumption Card ─────────────────────────────────── */}
-        <Card style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+        {/* ── Unboxed Centered Hero ─────────────────────────────────── */}
+        <View style={[styles.heroSection, { borderBottomColor: colors.borderSubtle }]}>
           <View style={styles.heroTopRow}>
             <View style={[styles.categoryColorDot, { backgroundColor: categoryColor }]} />
             <Text style={[styles.categoryName, { color: colors.textPrimary }]} numberOfLines={1}>
@@ -262,7 +263,7 @@ export default function BudgetDetailModal() {
                     { color: isOver ? colors.expense : colors.income },
                   ]}
                 >
-                  {isOver ? 'Over Budget' : 'On Track'}
+                  {isOver ? useTranslation().t('detail.overBudget') : useTranslation().t('detail.onTrack')}
                 </Text>
               </View>
             )}
@@ -270,7 +271,7 @@ export default function BudgetDetailModal() {
 
           <View style={styles.amountDisplay}>
             <Text style={[styles.amountLabel, { color: colors.textMuted }]}>
-              {hasBudget ? 'Spent this Month' : 'Total Spent (Unbudgeted)'}
+              {hasBudget ? useTranslation().t('detail.spentThisMonth') : useTranslation().t('detail.totalSpent')}
             </Text>
             <MoneyText
               value={spent}
@@ -326,7 +327,7 @@ export default function BudgetDetailModal() {
               />
             </View>
           )}
-        </Card>
+        </View>
 
         {/* ── Monthly Pacing & Safe Spend Shelf ─────────────────────── */}
         {hasBudget && (
@@ -530,9 +531,10 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 16,
   },
-  heroCard: {
-    padding: 16,
-    borderRadius: 8,
+  heroSection: {
+    paddingVertical: 8,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
   },
   heroTopRow: {
     flexDirection: 'row',

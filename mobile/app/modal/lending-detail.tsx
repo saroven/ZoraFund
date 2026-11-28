@@ -24,6 +24,7 @@ import {
   Clock,
 } from 'lucide-react-native';
 import { formatDate } from '../../src/utils/dates';
+import { useTranslation } from '../../src/store/languageStore';
 import { useNetworkStore } from '../../src/store/networkStore';
 import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import {
@@ -187,7 +188,7 @@ export default function LendingDetailModal() {
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-              Loan Details
+              {useTranslation().t('detail.lending')}
             </Text>
           </View>
           <View style={styles.headerActions}>
@@ -199,7 +200,7 @@ export default function LendingDetailModal() {
               accessibilityLabel="Edit loan"
             >
               <Edit2 size={13} color={colors.textPrimary} />
-              <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>Edit</Text>
+              <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>{useTranslation().t('common.edit')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => router.back()}

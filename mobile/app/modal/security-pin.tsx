@@ -17,6 +17,7 @@ import { useSecurityStore } from '../../src/store/securityStore';
 import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { useToastStore } from '../../src/store/toastStore';
 
@@ -26,6 +27,7 @@ export default function SecurityPinModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { hasPin, setUserPin, verifyPin } = useSecurityStore();
   const inputRef = useRef<TextInput>(null);
 
@@ -125,7 +127,7 @@ export default function SecurityPinModal() {
       >
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{title}</Text>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{phase === 'set' ? t('utility.pinTitle') : title}</Text>
             <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
           </View>
           <TouchableOpacity

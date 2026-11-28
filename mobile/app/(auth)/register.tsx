@@ -11,6 +11,7 @@ import { useRegister } from '../../src/api/hooks/useAuth';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { spacing } from '../../src/theme/tokens';
 import { getGroupedCurrencies } from '../../src/utils/currency';
@@ -43,6 +44,7 @@ function detectTimezone(): string {
 export default function RegisterScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -125,16 +127,16 @@ export default function RegisterScreen() {
 
   return (
     <AuthLayout
-      title="Create account"
-      subtitle="A private ledger that works offline and syncs when you're back."
-      backLabel="Back to sign in"
+      title={t('auth.registerTitle')}
+      subtitle={t('auth.registerSubtitle')}
+      backLabel={t('auth.backToLogin')}
       onBack={() => router.back()}
       showBrand
     >
       {generalError ? <AuthBanner tone="error" message={generalError} /> : null}
 
       <Input
-        label="Full Name"
+        label={t('auth.fullName')}
         placeholder="John Doe"
         value={name}
         onChangeText={setName}
@@ -142,7 +144,7 @@ export default function RegisterScreen() {
       />
 
       <Input
-        label="Email Address"
+        label={t('auth.email')}
         placeholder="you@example.com"
         autoCapitalize="none"
         keyboardType="email-address"
@@ -152,7 +154,7 @@ export default function RegisterScreen() {
       />
 
       <Input
-        label="Password"
+        label={t('auth.password')}
         placeholder="Minimum 8 characters"
         secureTextEntry={!showPassword}
         value={password}

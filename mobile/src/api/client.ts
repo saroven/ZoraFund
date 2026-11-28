@@ -607,6 +607,13 @@ export class ZoraFundApiClient {
     });
   }
 
+  refreshToken(deviceName?: string) {
+    return this.request<{ data?: { token?: string; user?: Schemas['UserResource'] } }>('/api/v1/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify(deviceName ? { device_name: deviceName } : {}),
+    });
+  }
+
   logoutAll() {
     return this.request<Schemas['BaseApiResponse']>('/api/v1/auth/logout-all', {
       method: 'POST',

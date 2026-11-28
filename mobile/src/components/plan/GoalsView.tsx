@@ -10,10 +10,8 @@ import {
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Target } from 'lucide-react-native';
 import { useGoals } from '../../api/hooks/useGoals';
-import { GoalCard } from '../goals/GoalCard';
-import { Card } from '../ui/Card';
+import { LoanRow } from './LoanRow';
 import { MoneyText } from '../ui/MoneyText';
-import { Progress } from '../ui/Progress';
 import { ErrorState, EmptyState } from '../ui/QueryState';
 import { Skeleton } from '../ui/Skeleton';
 import { useTheme } from '../../theme/useTheme';
@@ -40,12 +38,6 @@ export function GoalsView() {
   const totalTarget = goals.reduce((s, g) => s + Number(g.target_amount ?? 0), 0);
   const totalSaved = goals.reduce((s, g) => s + Number(g.current_amount ?? 0), 0);
   const overallPct = totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 100)) : 0;
-
-  const completed = goals.filter((g) => {
-    const cur = Number(g.current_amount ?? 0);
-    const tgt = Number(g.target_amount ?? 1);
-    return (cur / tgt) >= 1 || Number(g.progress_percentage ?? 0) >= 100;
-  }).length;
 
   const handlePress = (goal: Goal) => {
     router.push({ pathname: '/modal/goal-detail', params: { id: goal.id } });
@@ -81,74 +73,81 @@ export function GoalsView() {
           }
           ListHeaderComponent={
             goals && goals.length > 0 ? (
-              <Card
+              <View
                 style={[
-                  styles.summaryCard,
+                  styles.summaryShelf,
+                  { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+                ]}
+              >
+                <View style={styles.summaryItem}>
+                  <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>{t('plan.currentSaved')}</Text>
+                  <MoneyText value={totalSaved} currency={currency} variant="sm" tone="income" />
+                </View>
+                <View style={[styles.summaryDivider, { backgroundColor: colors.borderSubtle }]} />
+                <View style={styles.summaryItem}>
+                  <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>{t('plan.targetPool')}</Text>
+                  <MoneyText value={totalTarget} currency={currency} variant="sm" tone="neutral" />
+                </View>
+                <View style={[styles.summaryDivider, { backgroundColor: colors.borderSubtle }]} />
+                <View style={styles.summaryItem}>
+                  <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>{t('plan.saved')}</Text>
+                  <Text style={[styles.summaryValue, { color: colors.primary }]}>{overallPct}%</Text>
+                </View>
+              </View>
+            ) : null
+          }
+          renderItem={({ item: goal, index }) => {
+            const saved = Number(goal.current_amount ?? 0);
+            const target = Number(goal.target_amount ?? 1);
+            const pct = Math.min(100, Math.round((saved / Math.max(target, 1)) * 100));
+            const isCompleted = pct >= 100 || goal.status === 'completed';
+            const isFirst = index === 0;
+            const isLast = index === goals.length - 1;
+            const subtitle = [
+              goal.target_date ? goal.target_date.split('T')[0] : null,
+              goal.priority ? `${goal.priority}` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ') || `${pct}%`;
+
+            return (
+              <View
+                style={[
+                  styles.rowWrapper,
                   {
-                    borderColor: colors.border,
-                    elevation: 1,
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 1 },
-                    shadowOpacity: 0.06,
-                    shadowRadius: 2,
+                    backgroundColor: colors.surface,
+                    borderColor: colors.borderSubtle,
+                    borderTopLeftRadius: isFirst ? 6 : 0,
+                    borderTopRightRadius: isFirst ? 6 : 0,
+                    borderBottomLeftRadius: isLast ? 6 : 0,
+                    borderBottomRightRadius: isLast ? 6 : 0,
+                    borderTopWidth: isFirst ? 1 : 0,
+                    borderBottomWidth: isLast ? 1 : 0,
+                    borderLeftWidth: 1,
+                    borderRightWidth: 1,
                   },
                 ]}
               >
-                <View style={styles.summaryTopRow}>
-                  <View style={styles.summaryTitleGroup}>
-                    <Target size={15} color={colors.primary} />
-                    <Text style={[styles.summaryTitle, { color: colors.textPrimary }]}>
-                      {t('plan.goalsProgress')}
-                    </Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.summaryBadge,
-                      { borderColor: `${colors.primary}40`, backgroundColor: `${colors.primary}15` },
-                    ]}
-                  >
-                    <Text style={[styles.summaryBadgeText, { color: colors.primary }]}>
-                      {overallPct}% {t('plan.saved')}
-                    </Text>
-                  </View>
-                </View>
-
-                <Progress
-                  value={totalSaved}
-                  max={totalTarget}
+                <LoanRow
+                  title={goal.name ?? 'Goal'}
+                  subtitle={subtitle}
+                  amount={saved}
+                  currency={currency}
                   tone="income"
-                  height={6}
-                  style={styles.poolProgress}
+                  icon={Target}
+                  iconBg={colors.incomeMuted}
+                  iconColor={isCompleted ? colors.income : colors.primary}
+                  progress={saved}
+                  progressMax={Math.max(target, 1)}
+                  progressTone="income"
+                  statusText={`${pct}%`}
+                  statusColor={isCompleted ? colors.income : colors.primary}
+                  isLast={isLast}
+                  onPress={() => handlePress(goal)}
                 />
-
-                <View style={styles.summaryMetricsGrid}>
-                  <View style={styles.metricCol}>
-                    <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.currentSaved')}</Text>
-                    <MoneyText value={totalSaved} currency={currency} variant="sm" tone="income" />
-                  </View>
-                  <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
-                  <View style={styles.metricCol}>
-                    <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{t('plan.targetPool')}</Text>
-                    <MoneyText value={totalTarget} currency={currency} variant="sm" tone="neutral" />
-                  </View>
-                  <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
-                  <View style={styles.metricCol}>
-                    <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>Completed</Text>
-                    <Text style={[styles.metricValue, { color: colors.textPrimary }]}>
-                      {completed} / {goals.length}
-                    </Text>
-                  </View>
-                </View>
-              </Card>
-            ) : null
-          }
-          renderItem={({ item: goal }) => (
-            <GoalCard
-              goal={goal}
-              currency={currency}
-              onPress={handlePress}
-            />
-          )}
+              </View>
+            );
+          }}
           ListEmptyComponent={
             <EmptyState
               title="No Savings Goals"
@@ -210,6 +209,39 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
     paddingBottom: TAB_SCROLL_PADDING_BOTTOM,
+  },
+  summaryShelf: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingVertical: 11,
+    paddingHorizontal: 8,
+    marginBottom: 12,
+  },
+  summaryItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  summaryLabel: {
+    ...typography.body.xs,
+    fontSize: 10,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
+  summaryValue: {
+    ...typography.tabular.sm,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  summaryDivider: {
+    width: 1,
+    height: 26,
+  },
+  rowWrapper: {
+    overflow: 'hidden',
   },
   summaryCard: {
     padding: 14,

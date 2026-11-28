@@ -1,10 +1,8 @@
 import { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useNetworkStore } from '../../src/store/networkStore';
-import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Trash2 } from 'lucide-react-native';
+import { Trash2, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useAccounts, useCreateAccount, useUpdateAccount, useDeleteAccount } from '../../src/api/hooks/useAccounts';
 import type { Schemas } from '../../src/api/client';
 import { useAuthStore } from '../../src/store/authStore';
@@ -12,6 +10,7 @@ import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { FormModalShell } from '../../src/components/ui/FormModalShell';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { validateAmountText, parseValidatedAmount } from '../../src/utils/moneyValidation';
@@ -31,11 +30,12 @@ const ACCOUNT_TYPES: Array<{ label: string; value: AccountType }> = [
 
 export default function AccountFormModal() {
   const router = useRouter();
-  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEdit = Boolean(id);
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
 
   const user = useAuthStore((state) => state.user);
   const { data: accountsData, isLoading: accountsLoading } = useAccounts();
@@ -191,15 +191,15 @@ export default function AccountFormModal() {
 
   return (
     <FormModalShell
-      title={isEdit ? 'Edit Account' : 'New Account'}
-      subtitle="Asset & liability ledger connection"
+      title={isEdit ? t('form.account.editTitle') : t('form.account.newTitle')}
+      subtitle={t('form.account.subtitle')}
       onClose={() => router.back()}
       isLoading={isEdit && accountsLoading && !existing}
-      loadingText="Loading account..."
+      loadingText={t('common.loading')}
       insetsBottom={insets.bottom}
     >
             <Input
-              label="Account Name"
+              label={t('form.account.name')}
               placeholder="e.g. Chase Total Checking, Main Vault"
               value={name}
               onChangeText={(v) => {
@@ -211,7 +211,7 @@ export default function AccountFormModal() {
             />
 
             {/* Account Type Selector */}
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Account Classification</Text>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('form.account.type')}</Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -249,7 +249,7 @@ export default function AccountFormModal() {
             {!isEdit && (
               <View style={{ marginTop: 8 }}>
                 <Input
-                  label="Opening Balance"
+                  label={t('form.account.openingBalance')}
                   placeholder="0.00"
                   value={initialBalance}
                   onChangeText={(v) => {
@@ -262,61 +262,78 @@ export default function AccountFormModal() {
               </View>
             )}
 
-            <View style={{ marginTop: 12 }}>
-              <Input
-                label="Financial Institution (Optional)"
-                placeholder="e.g. JPMorgan Chase, Standard Chartered"
-                value={institution}
-                onChangeText={setInstitution}
-              />
-            </View>
+            <TouchableOpacity
+              style={[styles.moreToggle, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
+              onPress={() => setShowMoreOptions((prev) => !prev)}
+              activeOpacity={0.7}
+            >
+              {showMoreOptions ? (
+                <ChevronUp size={15} color={colors.primary} />
+              ) : (
+                <ChevronDown size={15} color={colors.primary} />
+              )}
+              <Text style={[styles.moreToggleText, { color: colors.primary }]}>
+                {showMoreOptions ? t('common.hideMoreOptions') : t('form.account.moreOptions')}
+              </Text>
+            </TouchableOpacity>
 
-            <View style={{ marginTop: 12 }}>
-              <Input
-                label="Masked Account Number (Optional)"
-                placeholder="e.g. 4821"
-                value={accountNumberMasked}
-                onChangeText={setAccountNumberMasked}
-                maxLength={8}
-              />
-            </View>
+            {showMoreOptions && (
+              <>
+                <View style={{ marginTop: 12 }}>
+                  <Input
+                    label={t('form.account.institution')}
+                    placeholder="e.g. JPMorgan Chase, Standard Chartered"
+                    value={institution}
+                    onChangeText={setInstitution}
+                  />
+                </View>
 
-            {/* Net Worth Inclusion Switch */}
-            <View style={[styles.switchRow, { borderBottomColor: colors.borderSubtle }]}>
-              <View style={styles.switchInfo}>
-                <Text style={[styles.switchTitle, { color: colors.textPrimary }]}>
-                  Include in Net Worth
-                </Text>
-                <Text style={[styles.switchSubtitle, { color: colors.textSecondary }]}>
-                  Factor this account balance into total net asset calculation
-                </Text>
-              </View>
-              <Switch
-                value={includeInNetWorth}
-                onValueChange={setIncludeInNetWorth}
-                trackColor={{ false: colors.surfaceElevated, true: colors.primary }}
-                thumbColor={colors.white}
-              />
-            </View>
+                <View style={{ marginTop: 12 }}>
+                  <Input
+                    label={t('form.account.maskedNumber')}
+                    placeholder="e.g. 4821"
+                    value={accountNumberMasked}
+                    onChangeText={setAccountNumberMasked}
+                    maxLength={8}
+                  />
+                </View>
 
-            <View style={{ marginTop: 12 }}>
-              <Input
-                label="Notes (Optional)"
-                placeholder="Internal account notes"
-                value={notes}
-                onChangeText={setNotes}
-              />
-            </View>
+                {/* Net Worth Inclusion Switch */}
+                <View style={[styles.switchRow, { borderBottomColor: colors.borderSubtle }]}>
+                  <View style={styles.switchInfo}>
+                    <Text style={[styles.switchTitle, { color: colors.textPrimary }]}>
+                      {t('form.account.includeNetWorth')}
+                    </Text>
+                    <Text style={[styles.switchSubtitle, { color: colors.textSecondary }]}>
+                      {t('form.account.includeNetWorthDesc')}
+                    </Text>
+                  </View>
+                  <Switch
+                    value={includeInNetWorth}
+                    onValueChange={setIncludeInNetWorth}
+                    trackColor={{ false: colors.surfaceElevated, true: colors.primary }}
+                    thumbColor={colors.white}
+                  />
+                </View>
+
+                <View style={{ marginTop: 12 }}>
+                  <Input
+                    label={t('common.notesOptional')}
+                    placeholder="Internal account notes"
+                    value={notes}
+                    onChangeText={setNotes}
+                  />
+                </View>
+              </>
+            )}
 
             {/* Actions */}
-            <OfflineEditNotice message="Saving an account needs a connection. Your existing accounts stay readable offline." />
-
             <View style={styles.buttonStack}>
               <Button
-                title={isEdit ? 'Save Account Changes' : 'Create Account'}
+                title={isEdit ? t('form.account.saveBtn') : t('form.account.createBtn')}
                 onPress={handleSave}
                 loading={isPending}
-                disabled={isPending || isOffline}
+                disabled={isPending}
                 variant="primary"
               />
 
@@ -325,15 +342,15 @@ export default function AccountFormModal() {
                   style={[
                     styles.deleteBtn,
                     { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
-                    (deleteAccountMutation.isPending || isOffline) && { opacity: 0.5 },
+                    deleteAccountMutation.isPending && { opacity: 0.5 },
                   ]}
                   onPress={handleDelete}
-                  disabled={deleteAccountMutation.isPending || isOffline}
+                  disabled={deleteAccountMutation.isPending}
                   activeOpacity={0.7}
                 >
                   <Trash2 size={15} color={colors.danger} />
                   <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
-                    {deleteAccountMutation.isPending ? 'Moving to trash...' : 'Move Account to Trash'}
+                    {deleteAccountMutation.isPending ? t('common.loading') : t('form.account.moveToTrash')}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -349,6 +366,22 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 14,
     marginBottom: 8,
+  },
+  moreToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+    borderWidth: 1,
+    marginTop: 14,
+  },
+  moreToggleText: {
+    ...typography.body.sm,
+    fontSize: 12,
+    fontWeight: '600',
   },
   typePillRow: {
     flexDirection: 'row',

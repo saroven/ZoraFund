@@ -9,15 +9,12 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useNetworkStore } from '../../src/store/networkStore';
-import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import {
   X,
   Target,
   Calendar,
   TrendingUp,
   Trash2,
-  CheckCircle2,
   Wallet,
   Edit2,
 } from 'lucide-react-native';
@@ -36,6 +33,7 @@ import { ErrorState } from '../../src/components/ui/QueryState';
 import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { useCurrency } from '../../src/hooks/useCurrency';
 import { formatDate } from '../../src/utils/dates';
@@ -43,9 +41,9 @@ import { useToastStore } from '../../src/store/toastStore';
 
 export default function GoalDetailModal() {
   const router = useRouter();
-  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { format: formatBase, resolveCurrency } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [depositAmount, setDepositAmount] = useState('');
@@ -235,7 +233,7 @@ export default function GoalDetailModal() {
               accessibilityLabel="Edit goal"
             >
               <Edit2 size={13} color={colors.textPrimary} />
-              <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>Edit</Text>
+              <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>{t('common.edit')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => router.back()}
@@ -256,68 +254,70 @@ export default function GoalDetailModal() {
           ]}
           keyboardShouldPersistTaps="handled"
         >
-          {/* ── Hero Savings Progress Card ────────────────────────────── */}
-          <Card style={[styles.heroCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
-            <View style={styles.heroTopRow}>
-              <View style={[styles.heroIconBox, { backgroundColor: colors.surfaceElevated }]}>
-                <Target size={20} color={colors.primary} />
-              </View>
-              <View style={styles.heroTitleGroup}>
-                <Text style={[styles.goalName, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {title}
-                </Text>
-                <Text style={[styles.heroSubtitle, { color: colors.textSecondary }]}>
-                  {percentage}% saved · {format(remaining)} remaining
-                </Text>
-              </View>
+          {/* ── Unboxed Hero Section ──────────────────────────────────── */}
+          <View style={styles.heroSection}>
+            <View
+              style={[
+                styles.typeIconBox,
+                {
+                  backgroundColor: isCompleted ? `${colors.income}15` : `${colors.primary}15`,
+                  borderColor: isCompleted ? `${colors.income}30` : `${colors.primary}30`,
+                },
+              ]}
+            >
+              <Target size={24} color={isCompleted ? colors.income : colors.primary} />
+            </View>
 
-              <View style={styles.badgeStack}>
+            <MoneyText
+              value={current}
+              currency={goalCurrency}
+              variant="hero"
+              tone="income"
+              showSign={false}
+            />
+
+            <Text style={[styles.heroTitleText, { color: colors.textPrimary }]} numberOfLines={2}>
+              {title}
+            </Text>
+
+            <View style={styles.badgeRow}>
+              <View
+                style={[
+                  styles.priorityBadge,
+                  { borderColor: priorityColor, backgroundColor: `${priorityColor}15` },
+                ]}
+              >
+                <Text style={[styles.priorityBadgeText, { color: priorityColor }]}>
+                  {priority.charAt(0).toUpperCase() + priority.slice(1)}
+                </Text>
+              </View>
+              {isCompleted && (
                 <View
                   style={[
-                    styles.priorityBadge,
-                    { borderColor: priorityColor, backgroundColor: `${priorityColor}15` },
+                    styles.completedBadge,
+                    { borderColor: `${colors.income}40`, backgroundColor: `${colors.income}15` },
                   ]}
                 >
-                  <Text style={[styles.priorityBadgeText, { color: priorityColor }]}>
-                    {priority.charAt(0).toUpperCase() + priority.slice(1)}
-                  </Text>
+                  <Text style={[styles.completedBadgeText, { color: colors.income }]}>Done</Text>
                 </View>
-
-                {isCompleted && (
-                  <View
-                    style={[
-                      styles.completedBadge,
-                      { borderColor: `${colors.income}40`, backgroundColor: `${colors.income}15` },
-                    ]}
-                  >
-                    <CheckCircle2 size={10} color={colors.income} style={{ marginRight: 3 }} />
-                    <Text style={[styles.completedBadgeText, { color: colors.income }]}>Done</Text>
-                  </View>
-                )}
-              </View>
+              )}
             </View>
+          </View>
 
-            <View style={styles.balanceDisplay}>
-              <Text style={[styles.balanceLabel, { color: colors.textMuted }]}>Current Saved Amount</Text>
-              <MoneyText
-                value={current}
-                currency={goalCurrency}
-                variant="hero"
-                tone="income"
-                showSign={false}
-              />
-              <Text style={[styles.targetSubtext, { color: colors.textMuted }]}>
-                Target: {format(target)}
+          {/* ── Savings Progress Card ─────────────────────────────────── */}
+          <Card style={[styles.depositCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+            <View style={styles.progressHeaderRow}>
+              <Text style={[styles.balanceLabel, { color: colors.textMuted }]}>
+                {percentage}% saved · Target {format(target)}
               </Text>
+              <Text style={[styles.progressPctText, { color: colors.income }]}>{format(remaining)} left</Text>
             </View>
-
-            {/* Savings Progress Bar */}
             <Progress
               value={current}
               max={target}
               tone="income"
               height={6}
-              style={{ marginVertical: 10 }}
+              style={{ marginTop: 8 }}
             />
           </Card>
 
@@ -384,7 +384,7 @@ export default function GoalDetailModal() {
                       const currentVal = Number(depositAmount) || 0;
                       setDepositAmount(String(currentVal + preset));
                     }}
-                    disabled={isPending || isOffline}
+                    disabled={isPending}
                   >
                     <Text style={[styles.presetChipText, { color: colors.textPrimary }]}>
                       +{format(preset).replace('.00', '')}
@@ -393,19 +393,15 @@ export default function GoalDetailModal() {
                 ))}
               </View>
 
-              <OfflineEditNotice message="Logging a deposit needs a connection." />
-
               <Button
                 title={
                   depositMutation.isPending
-                    ? 'Logging Deposit...'
-                    : isOffline
-                    ? 'Needs a Connection'
-                    : 'Deposit Funds'
+                    ? t('common.loading')
+                    : t('detail.depositFunds')
                 }
                 onPress={handleDeposit}
                 loading={depositMutation.isPending}
-                disabled={depositMutation.isPending || isOffline}
+                disabled={depositMutation.isPending}
                 variant="primary"
                 style={{ marginTop: 12 }}
               />
@@ -467,21 +463,17 @@ export default function GoalDetailModal() {
             style={[
               styles.deleteBtn,
               { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
-              (deleteMutation.isPending || isOffline) && { opacity: 0.5 },
+              deleteMutation.isPending && { opacity: 0.5 },
             ]}
             onPress={handleDelete}
-            disabled={deleteMutation.isPending || isOffline}
+            disabled={deleteMutation.isPending}
             activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel="Delete savings goal"
           >
             <Trash2 size={15} color={colors.danger} />
             <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
-              {deleteMutation.isPending
-                ? 'Deleting...'
-                : isOffline
-                ? 'Needs a Connection'
-                : 'Delete Savings Goal'}
+              {deleteMutation.isPending ? t('common.loading') : t('detail.deleteGoal')}
             </Text>
           </TouchableOpacity>
         </ScrollView>
@@ -604,8 +596,43 @@ const styles = StyleSheet.create({
   },
   balanceLabel: {
     ...typography.body.xs,
-    fontSize: 11,
-    letterSpacing: 0.5,
+    fontSize: 12,
+  },
+  heroSection: {
+    alignItems: 'center',
+    paddingVertical: 18,
+    gap: 8,
+  },
+  typeIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  heroTitleText: {
+    ...typography.heading.sm,
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+    maxWidth: '85%',
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 2,
+  },
+  progressHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  progressPctText: {
+    ...typography.body.sm,
+    fontSize: 12,
+    fontWeight: '700',
   },
   targetSubtext: {
     ...typography.body.xs,

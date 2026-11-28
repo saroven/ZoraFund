@@ -1,27 +1,38 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, Platform, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Eye, EyeOff, Zap } from 'lucide-react-native';
+import { Eye, EyeOff, Zap, UserCheck, X } from 'lucide-react-native';
 import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { AuthLayout } from '../../src/components/auth/AuthLayout';
 import { AuthBanner } from '../../src/components/auth/AuthBanner';
 import { useLogin } from '../../src/api/hooks/useAuth';
+import { useAuthStore } from '../../src/store/authStore';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { radii, borderWidth } from '../../src/theme/tokens';
 
 export default function LoginScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useTranslation();
+  const lastAccount = useAuthStore((s) => s.lastAccount);
+  const clearLastAccount = useAuthStore((s) => s.clearLastAccount);
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(lastAccount?.email ?? '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (lastAccount?.email && !email) {
+      setEmail(lastAccount.email);
+    }
+  }, [lastAccount?.email]);
 
   const loginMutation = useLogin();
 
@@ -68,11 +79,48 @@ export default function LoginScreen() {
   };
 
   return (
-    <AuthLayout title="Sign in" subtitle="Your ledger's right where you left it." showBrand>
+    <AuthLayout title={t('auth.signIn')} subtitle={t('auth.signInSubtitle')} showBrand>
       {generalError ? <AuthBanner tone="error" message={generalError} /> : null}
 
+      {lastAccount?.email ? (
+        <View
+          style={[
+            styles.lastAccountCard,
+            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+          ]}
+        >
+          <View style={[styles.lastAccountIcon, { backgroundColor: `${colors.primary}15` }]}>
+            <UserCheck size={16} color={colors.primary} />
+          </View>
+          <View style={styles.lastAccountInfo}>
+            <Text style={[styles.lastAccountLabel, { color: colors.textMuted }]}>
+              {t('auth.continuingAs')}
+            </Text>
+            <Text style={[styles.lastAccountValue, { color: colors.textPrimary }]} numberOfLines={1}>
+              {lastAccount.name ? `${lastAccount.name} · ${lastAccount.email}` : lastAccount.email}
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => {
+              void clearLastAccount();
+              setEmail('');
+              setPassword('');
+            }}
+            style={styles.switchAccountBtn}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={t('auth.switchAccount')}
+          >
+            <X size={14} color={colors.textMuted} />
+            <Text style={[styles.switchAccountText, { color: colors.textSecondary }]}>
+              {t('auth.switchAccount')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
       <Input
-        label="Email Address"
+        label={t('auth.email')}
         placeholder="you@example.com"
         autoCapitalize="none"
         keyboardType="email-address"
@@ -83,7 +131,7 @@ export default function LoginScreen() {
       />
 
       <Input
-        label="Password"
+        label={t('auth.password')}
         placeholder="••••••••"
         secureTextEntry={!showPassword}
         autoComplete="password"
@@ -110,11 +158,11 @@ export default function LoginScreen() {
         style={styles.forgotButton}
         onPress={() => router.push('/(auth)/forgot-password')}
       >
-        <Text style={[styles.forgotText, { color: colors.primary }]}>Forgot password?</Text>
+        <Text style={[styles.forgotText, { color: colors.primary }]}>{t('auth.forgotPassword')}</Text>
       </TouchableOpacity>
 
       <Button
-        title="Sign In"
+        title={t('auth.signIn')}
         onPress={handleLogin}
         loading={loginMutation.isPending}
         style={styles.submitButton}
@@ -148,10 +196,10 @@ export default function LoginScreen() {
 
       <View style={styles.registerRow}>
         <Text style={[styles.registerPrompt, { color: colors.textSecondary }]}>
-          Don&apos;t have an account?{' '}
+          {t('auth.noAccount')}{' '}
         </Text>
         <TouchableOpacity onPress={() => router.push('/(auth)/register')}>
-          <Text style={[styles.registerLinkText, { color: colors.primary }]}>Create account</Text>
+          <Text style={[styles.registerLinkText, { color: colors.primary }]}>{t('auth.createAccount')}</Text>
         </TouchableOpacity>
       </View>
     </AuthLayout>
@@ -159,6 +207,50 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  lastAccountCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: radii.sm,
+    borderWidth: borderWidth.hairline,
+    marginBottom: 14,
+  },
+  lastAccountIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lastAccountInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+  lastAccountLabel: {
+    ...typography.body.xs,
+    fontSize: 10,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  lastAccountValue: {
+    ...typography.body.sm,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  switchAccountBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+  },
+  switchAccountText: {
+    ...typography.body.xs,
+    fontSize: 11,
+    fontWeight: '600',
+  },
   forgotButton: {
     alignSelf: 'flex-end',
     marginTop: -4,

@@ -508,7 +508,7 @@ export default function DebtSimulatorModal() {
 
                           <View style={{ flex: 1 }}>
                             <Text style={[styles.debtName, { color: colors.textPrimary }]} numberOfLines={1}>
-                              {item.name ?? 'Liability'}
+                              {item.name ?? 'Loan'}
                             </Text>
                             <Text style={[styles.payoffTimeline, { color: colors.textMuted }]}>
                               {item.payoff_month != null

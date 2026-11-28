@@ -43,6 +43,7 @@ import {
 
 import { useEntitlements } from '../../src/hooks/useEntitlements';
 import { useReceiptCaptureStore } from '../../src/store/receiptCaptureStore';
+import { useTranslation } from '../../src/store/languageStore';
 import { usePendingSelectionStore } from '../../src/store/pendingSelectionStore';
 import { useNetworkStore } from '../../src/store/networkStore';
 import { useToastStore } from '../../src/store/toastStore';
@@ -73,6 +74,7 @@ export default function AddTransactionModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const idempotencyKeyRef = useRef<string>(generateUuid());
   const params = useLocalSearchParams<{ id?: string; type?: string }>();
   const isEdit = !!params.id;
@@ -411,9 +413,9 @@ export default function AddTransactionModal() {
           <View style={styles.typeSelector}>
             {(
               [
-                { key: 'expense', label: 'Expense', Icon: ArrowUpRight },
-                { key: 'income', label: 'Income', Icon: ArrowDownLeft },
-                { key: 'transfer', label: 'Transfer', Icon: ArrowLeftRight },
+                { key: 'expense', label: t('form.tx.expense'), Icon: ArrowUpRight },
+                { key: 'income', label: t('form.tx.income'), Icon: ArrowDownLeft },
+                { key: 'transfer', label: t('form.tx.transfer'), Icon: ArrowLeftRight },
               ] as const
             ).map(({ key, label, Icon }) => {
               const active = type === key;
@@ -581,7 +583,7 @@ export default function AddTransactionModal() {
           {type !== 'transfer' && (
             <>
               <View style={styles.categoryHeaderRow}>
-                <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginBottom: 0 }]}>Category</Text>
+                <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginBottom: 0 }]}>{t('form.tx.category')}</Text>
                 <TouchableOpacity
                   onPress={() => router.push({ pathname: '/modal/category-quick-add', params: { type } })}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -603,7 +605,7 @@ export default function AddTransactionModal() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.accountName, { color: colors.textPrimary }]} numberOfLines={1}>
-                    {selectedCategory?.name || (isCategoriesLoading ? 'Loading categories...' : 'Select Category')}
+                    {selectedCategory?.name || (isCategoriesLoading ? t('common.loading') : t('form.tx.selectCategory'))}
                   </Text>
                   <Text style={[styles.accountSubtext, { color: colors.textMuted }]} numberOfLines={1}>
                     {type === 'expense' ? 'Expense' : 'Income'} • Tap to change
@@ -615,7 +617,7 @@ export default function AddTransactionModal() {
           )}
 
           <Input
-            label="Description / Merchant"
+            label={t('form.tx.description')}
             placeholder="e.g. Starburst Supermarket, Uber, Rent"
             value={description}
             onChangeText={setDescription}
@@ -629,7 +631,7 @@ export default function AddTransactionModal() {
           >
             {showMoreDetails ? <ChevronUp size={14} color={colors.primary} /> : <ChevronDown size={14} color={colors.primary} />}
             <Text style={[styles.moreDetailsText, { color: colors.primary }]}>
-              {showMoreDetails ? 'Hide optional details' : '+ More details (date, notes, tags)'}
+              {showMoreDetails ? t('form.tx.hideDetails') : t('form.tx.moreDetails')}
             </Text>
           </TouchableOpacity>
 
@@ -643,7 +645,7 @@ export default function AddTransactionModal() {
               />
 
               <Input
-                label="Payee / Merchant"
+                label={t('form.tx.payee')}
                 placeholder="e.g. Starburst Supermarket, Uber, Amazon"
                 value={payee}
                 onChangeText={setPayee}
@@ -651,7 +653,7 @@ export default function AddTransactionModal() {
               />
 
               <Input
-                label="Reference Number"
+                label={t('form.tx.reference')}
                 placeholder="e.g. TXN-984210"
                 value={reference}
                 onChangeText={setReference}
@@ -659,7 +661,7 @@ export default function AddTransactionModal() {
               />
 
               <Input
-                label="Notes"
+                label={t('form.tx.notes')}
                 placeholder="Additional comments or context..."
                 value={notes}
                 onChangeText={setNotes}
@@ -669,7 +671,7 @@ export default function AddTransactionModal() {
               />
 
               <Input
-                label="Tags (comma separated)"
+                label={t('form.tx.tags')}
                 placeholder="food, grocery, essential"
                 value={tags}
                 onChangeText={setTags}

@@ -20,6 +20,7 @@ import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { formatDate } from '../../src/utils/dates';
 import { useToastStore } from '../../src/store/toastStore';
@@ -29,6 +30,7 @@ export default function InsightsModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [filterSeverity, setFilterSeverity] = useState<string>('all');
 
   const { data, isLoading, refetch, isRefetching } = useInsights();
@@ -124,7 +126,7 @@ export default function InsightsModal() {
           <Sparkles size={18} color={colors.primary} />
           <View>
             <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Intelligence & Analytics</Text>
-            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Financial Insights</Text>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{t('utility.insightsTitle')}</Text>
           </View>
           {unreadCount > 0 && (
             <View style={[styles.unreadBadge, { backgroundColor: `${colors.primary}20`, borderColor: `${colors.primary}40` }]}>
@@ -140,7 +142,7 @@ export default function InsightsModal() {
               disabled={markAllReadMutation.isPending}
             >
               <CheckCheck size={16} color={colors.primary} />
-              <Text style={[styles.markAllText, { color: colors.primary }]}>Mark read</Text>
+              <Text style={[styles.markAllText, { color: colors.primary }]}>{t('utility.markAllRead')}</Text>
             </TouchableOpacity>
           )}
           <TouchableOpacity

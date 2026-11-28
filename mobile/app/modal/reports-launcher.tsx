@@ -2,6 +2,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-nati
 import { useRouter } from 'expo-router';
 import { X, FileSpreadsheet, Scale, Download, ChevronRight } from 'lucide-react-native';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { Card } from '../../src/components/ui/Card';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
@@ -10,6 +11,7 @@ import { downloadTransactionsExport } from '../../src/utils/reportExport';
 export default function ReportsLauncherModal() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   const handleExportCsv = () => {
     downloadTransactionsExport({
@@ -21,9 +23,9 @@ export default function ReportsLauncherModal() {
     <ModalSheet style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={[styles.header, { paddingTop: 8 }]}>
         <View>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>Financial Reports</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>{t('reports.title')}</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Balance summary, tax reports & CSV export
+            {t('reports.subtitle')}
           </Text>
         </View>
         <TouchableOpacity
@@ -39,7 +41,7 @@ export default function ReportsLauncherModal() {
       <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Report 1: Statement of Financial Position */}
+        {/* Report 1: Balance Summary */}
         <Card style={styles.reportCard}>
           <TouchableOpacity
             style={styles.reportRow}
@@ -48,7 +50,7 @@ export default function ReportsLauncherModal() {
               router.push('/reports/financial-position');
             }}
             activeOpacity={0.7}
-            accessibilityLabel="Open Statement of Financial Position"
+            accessibilityLabel="Open Balance Summary"
             accessibilityRole="button"
           >
             <View style={[styles.iconCircle, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
@@ -56,10 +58,10 @@ export default function ReportsLauncherModal() {
             </View>
             <View style={styles.reportTextCol}>
               <Text style={[styles.reportTitle, { color: colors.textPrimary }]}>
-                Statement of Financial Position
+                {t('reports.balanceSummary')}
               </Text>
               <Text style={[styles.reportDesc, { color: colors.textMuted }]}>
-                Comprehensive balance sheet: assets by classification, outstanding liabilities & net position.
+                {t('reports.balanceSummaryDesc')}
               </Text>
             </View>
             <ChevronRight size={18} color={colors.textMuted} />

@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNetworkStore } from '../../src/store/networkStore';
-import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
+import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useCreateLending, useUpdateLending, useLendings } from '../../src/api/hooks/useLendings';
 import { useContacts } from '../../src/api/hooks/useContacts';
 import { useAccounts } from '../../src/api/hooks/useAccounts';
@@ -14,15 +13,17 @@ import { DatePicker } from '../../src/components/ui/DatePicker';
 import { Button } from '../../src/components/ui/Button';
 import { FormModalShell } from '../../src/components/ui/FormModalShell';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { useToastStore } from '../../src/store/toastStore';
 
 export default function LendingFormModal() {
   const router = useRouter();
-  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { id, contact_id: paramContactId } = useLocalSearchParams<{ id?: string; contact_id?: string }>();
   const isEdit = Boolean(id);
+  const [showMore, setShowMore] = useState(isEdit);
 
   const { data: lendings = [], isLoading } = useLendings();
   const { data: contacts = [] } = useContacts();
@@ -118,15 +119,6 @@ export default function LendingFormModal() {
       return;
     }
 
-    if (isOffline) {
-      useToastStore.getState().showToast({
-        type: 'error',
-        title: 'Internet Required',
-        message: 'Connect to the internet to record a new loan and update your account balance.',
-      });
-      return;
-    }
-
     createLending.mutate(
       {
         contact_id: contactId || null,
@@ -154,17 +146,15 @@ export default function LendingFormModal() {
 
   return (
     <FormModalShell
-      title={isEdit ? 'Edit Loan Details' : 'Lend Money'}
-      subtitle="Track money you lent to someone"
+      title={isEdit ? t('form.lending.editTitle') : t('form.lending.addTitle')}
+      subtitle={t('form.lending.subtitle')}
       onClose={() => router.back()}
       isLoading={isEdit && isLoading && !existing}
       insetsBottom={insets.bottom}
     >
-      {!isEdit && isOffline && <OfflineEditNotice />}
-
       {contacts.length > 0 && (
         <View style={{ marginBottom: 12 }}>
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Pick from People (Optional)</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('form.lending.pickFromPeople')}</Text>
           <View style={styles.chipRow}>
             {contacts.slice(0, 8).map((c) => {
               const selected = contactId === c.id;
@@ -199,7 +189,7 @@ export default function LendingFormModal() {
       )}
 
       <Input
-        label="Who Borrowed? (Name)"
+        label={t('form.lending.whoBorrowed')}
         placeholder="e.g. Rahim, Cousin Karim"
         value={borrowerName}
         onChangeText={(v) => {
@@ -221,7 +211,7 @@ export default function LendingFormModal() {
       {!isEdit && (
         <>
           <Input
-            label="How Much Did You Give?"
+            label={t('form.lending.howMuchGiven')}
             placeholder="0.00"
             keyboardType="decimal-pad"
             value={amount}
@@ -232,7 +222,7 @@ export default function LendingFormModal() {
             error={errors.amount}
           />
 
-          <Text style={[styles.label, { color: colors.textSecondary }]}>Give From Account</Text>
+          <Text style={[styles.label, { color: colors.textSecondary }]}>{t('form.lending.giveFromAccount')}</Text>
           <View style={styles.chipRow}>
             <TouchableOpacity
               onPress={() => setAccountId('')}
@@ -272,43 +262,73 @@ export default function LendingFormModal() {
         </>
       )}
 
-      <DatePicker label="Date Given" value={lentOn} onChange={setLentOn} />
-      <DatePicker label="Expected Return Date (Optional)" value={dueDate} onChange={setDueDate} />
+      <DatePicker label={t('form.lending.dateGiven')} value={lentOn} onChange={setLentOn} />
 
-      <Input
-        label="Reason (Optional)"
-        placeholder="e.g. Medical, House rent, Emergency"
-        value={purpose}
-        onChangeText={setPurpose}
-      />
+      <TouchableOpacity
+        style={[styles.moreToggle, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
+        onPress={() => setShowMore((prev) => !prev)}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showMore }}
+        accessibilityLabel="More options"
+      >
+        <Text style={[styles.moreToggleText, { color: colors.textSecondary }]}>
+          {showMore ? t('form.lending.hideMoreOptions') : t('form.lending.moreOptions')}
+        </Text>
+        {showMore ? (
+          <ChevronUp size={16} color={colors.textMuted} />
+        ) : (
+          <ChevronDown size={16} color={colors.textMuted} />
+        )}
+      </TouchableOpacity>
 
-      <View style={[styles.switchRow, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}>
-        <View style={{ flex: 1, paddingRight: 12 }}>
-          <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '600' }}>Count in my total balance</Text>
-          <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>
-            Turn this on only if you are sure you will get this money back.
-          </Text>
+      {showMore && (
+        <View style={{ marginTop: 10 }}>
+          <Input
+            label="Phone or Contact (Optional)"
+            placeholder="e.g. 017xxxxxxxx"
+            value={borrowerContact}
+            onChangeText={setBorrowerContact}
+          />
+
+          <DatePicker label="Expected Return Date (Optional)" value={dueDate} onChange={setDueDate} />
+
+          <Input
+            label="Reason (Optional)"
+            placeholder="e.g. Medical, House rent, Emergency"
+            value={purpose}
+            onChangeText={setPurpose}
+          />
+
+          <View style={[styles.switchRow, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: '600' }}>Count in my total balance</Text>
+              <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>
+                Turn this on only if you are sure you will get this money back.
+              </Text>
+            </View>
+            <Switch
+              value={includeInNetWorth}
+              onValueChange={setIncludeInNetWorth}
+              accessibilityLabel="Count in my total balance"
+            />
+          </View>
+
+          <Input
+            label="Notes (Optional)"
+            placeholder="Any extra note..."
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+          />
         </View>
-        <Switch
-          value={includeInNetWorth}
-          onValueChange={setIncludeInNetWorth}
-          accessibilityLabel="Count in my total balance"
-        />
-      </View>
-
-      <Input
-        label="Notes (Optional)"
-        placeholder="Any extra note..."
-        value={notes}
-        onChangeText={setNotes}
-        multiline
-      />
+      )}
 
       <Button
-        title={isEdit ? 'Save Changes' : 'Save Loan'}
+        title={isEdit ? t('form.lending.saveBtn') : t('form.lending.createBtn')}
         onPress={handleSubmit}
         loading={createLending.isPending || updateLending.isPending}
-        style={{ marginTop: 12 }}
+        style={{ marginTop: 14 }}
       />
     </FormModalShell>
   );
@@ -318,6 +338,21 @@ const styles = StyleSheet.create({
   label: { fontSize: 12, fontWeight: '600', marginBottom: 6, marginTop: 4 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, borderWidth: 1 },
+  moreToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginTop: 8,
+  },
+  moreToggleText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',

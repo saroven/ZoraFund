@@ -135,6 +135,22 @@ class AuthApiController extends BaseApiController
     }
 
     /**
+     * Refresh the current device access token (sliding 30-day session).
+     */
+    public function refresh(Request $request): JsonResponse
+    {
+        $result = $this->authService->refreshToken(
+            $request->user(),
+            $request->input('device_name')
+        );
+
+        return $this->respondSuccess([
+            'user' => new \App\Http\Resources\UserResource($result['user']),
+            'token' => $result['token'],
+        ], 'Token refreshed successfully.');
+    }
+
+    /**
      * Invalidate the current device access token.
      */
     public function logout(Request $request): JsonResponse

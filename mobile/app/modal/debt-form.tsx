@@ -1,10 +1,8 @@
 import { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useNetworkStore } from '../../src/store/networkStore';
-import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Trash2 } from 'lucide-react-native';
+import { Trash2, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useCreateDebt, useUpdateDebt, useDeleteDebt, useDebts } from '../../src/api/hooks/useDebts';
 import { useContacts } from '../../src/api/hooks/useContacts';
 import type { Schemas } from '../../src/api/client';
@@ -15,6 +13,7 @@ import { DatePicker } from '../../src/components/ui/DatePicker';
 import { Button } from '../../src/components/ui/Button';
 import { FormModalShell } from '../../src/components/ui/FormModalShell';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { useToastStore } from '../../src/store/toastStore';
 
@@ -35,11 +34,13 @@ const DEBT_STATUSES = [
 
 export default function DebtFormModal() {
   const router = useRouter();
-  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { id, contact_id: paramContactId } = useLocalSearchParams<{ id?: string; contact_id?: string }>();
   const isEdit = id != null && id !== '';
+  const [showMore, setShowMore] = useState(isEdit);
+  const [balanceTouched, setBalanceTouched] = useState(isEdit);
 
   const { data: debts = [], isLoading: debtsLoading } = useDebts();
   const { data: contacts = [] } = useContacts();
@@ -239,245 +240,265 @@ export default function DebtFormModal() {
 
   return (
     <FormModalShell
-      title={isEdit ? 'Edit Debt Liability' : 'New Debt Liability'}
-      subtitle="Amount borrowed, interest rate, and payments"
+      title={isEdit ? t('form.debt.editTitle') : t('form.debt.addTitle')}
+      subtitle={t('form.debt.subtitle')}
       onClose={() => router.back()}
       isLoading={isEdit && debtsLoading && !existing}
-      loadingText="Loading debt details..."
+      loadingText={t('common.loading')}
       insetsBottom={insets.bottom}
     >
-            <Input
-              label="Creditor / Debt Name"
-              placeholder="e.g. Standard Chartered Card, Student Loan"
-              value={name}
-              onChangeText={(v) => {
-                setName(v);
-                if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
-              }}
-              error={errors.name}
-              autoFocus={!isEdit}
-            />
+      <Input
+        label={t('form.debt.titleLabel')}
+        placeholder="e.g. Borrowed from Rahim, City Bank Card"
+        value={name}
+        onChangeText={(v) => {
+          setName(v);
+          if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+        }}
+        error={errors.name}
+        autoFocus={!isEdit}
+      />
 
-            {/* Debt Type Selector */}
-            <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Debt Type</Text>
-            <View style={styles.chipRow}>
-              {DEBT_TYPES.map((t) => {
-                const isSelected = type === t.value;
-                return (
-                  <TouchableOpacity
-                    key={t.value}
-                    style={[
-                      styles.chip,
-                      {
-                        backgroundColor: isSelected ? `${colors.primary}15` : colors.surface,
-                        borderColor: isSelected ? colors.primary : colors.borderSubtle,
-                      },
-                    ]}
-                    onPress={() => setType(t.value)}
-                    activeOpacity={0.7}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        { color: isSelected ? colors.textPrimary : colors.textSecondary },
-                        isSelected && { fontWeight: '700' },
-                      ]}
-                    >
-                      {t.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            <View style={{ marginTop: 12 }}>
-              {contacts.length > 0 && (
-                <View style={{ marginBottom: 8 }}>
-                  <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Pick from People (Optional)</Text>
-                  <View style={styles.chipRow}>
-                    {contacts.slice(0, 8).map((c) => {
-                      const selected = contactId === c.id;
-                      return (
-                        <TouchableOpacity
-                          key={c.id}
-                          style={[
-                            styles.chip,
-                            {
-                              backgroundColor: selected ? `${colors.primary}15` : colors.surface,
-                              borderColor: selected ? colors.primary : colors.borderSubtle,
-                            },
-                          ]}
-                          onPress={() => {
-                            if (selected) {
-                              setContactId('');
-                            } else {
-                              setContactId(c.id);
-                              setLenderName(c.name);
-                            }
-                          }}
-                        >
-                          <Text style={[styles.chipText, { color: selected ? colors.primary : colors.textSecondary }]}>
-                            {c.name}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-                </View>
-              )}
-              <Input
-                label="Lender / Person Name (Optional)"
-                placeholder="e.g. City Bank, Friend Rahim"
-                value={lenderName}
-                onChangeText={(v) => {
-                  setLenderName(v);
-                  const match = contacts.find((c) => c.id === contactId);
-                  if (match && match.name !== v) setContactId('');
-                }}
-              />
-            </View>
-
-            <View style={{ marginTop: 12 }}>
-              <Input
-                label="Original Principal / Total Loan"
-                placeholder="200000"
-                value={totalAmount}
-                onChangeText={(v) => {
-                  setTotalAmount(v);
-                  if (errors.totalAmount) setErrors((prev) => ({ ...prev, totalAmount: undefined }));
-                }}
-                error={errors.totalAmount}
-                keyboardType="decimal-pad"
-              />
-            </View>
-
-            <View style={{ marginTop: 12 }}>
-              <Input
-                label="Current Outstanding Balance"
-                placeholder="150000"
-                value={currentBalance}
-                onChangeText={(v) => {
-                  setCurrentBalance(v);
-                  if (errors.currentBalance) setErrors((prev) => ({ ...prev, currentBalance: undefined }));
-                }}
-                error={errors.currentBalance}
-                keyboardType="decimal-pad"
-              />
-            </View>
-
-            <View style={{ marginTop: 12 }}>
-              <Input
-                label="Interest Rate (%)"
-                placeholder="e.g. 18.5"
-                value={interestRate}
-                onChangeText={(v) => {
-                  setInterestRate(v);
-                  if (errors.interestRate) setErrors((prev) => ({ ...prev, interestRate: undefined }));
-                }}
-                error={errors.interestRate}
-                keyboardType="decimal-pad"
-              />
-            </View>
-
-            <View style={{ marginTop: 12 }}>
-              <Input
-                label="Minimum Monthly Payment"
-                placeholder="2500"
-                value={minimumPayment}
-                onChangeText={(v) => {
-                  setMinimumPayment(v);
-                  if (errors.minimumPayment) setErrors((prev) => ({ ...prev, minimumPayment: undefined }));
-                }}
-                error={errors.minimumPayment}
-                keyboardType="decimal-pad"
-              />
-            </View>
-
-            <View style={{ marginTop: 12 }}>
-              <DatePicker
-                label="Next Payment Due Date"
-                value={nextPaymentDate}
-                onChange={setNextPaymentDate}
-                allowClear
-              />
-            </View>
-
-            {isEdit && (
-              <>
-                <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Status</Text>
-                <View style={styles.chipRow}>
-                  {DEBT_STATUSES.map((s) => {
-                    const isSelected = status === s.value;
-                    return (
-                      <TouchableOpacity
-                        key={s.value}
-                        style={[
-                          styles.chip,
-                          {
-                            backgroundColor: isSelected ? `${colors.primary}15` : colors.surface,
-                            borderColor: isSelected ? colors.primary : colors.borderSubtle,
-                          },
-                        ]}
-                        onPress={() => setStatus(s.value)}
-                        activeOpacity={0.7}
-                      >
-                        <Text
-                          style={[
-                            styles.chipText,
-                            { color: isSelected ? colors.textPrimary : colors.textSecondary },
-                            isSelected && { fontWeight: '700' },
-                          ]}
-                        >
-                          {s.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </>
-            )}
-
-            <View style={{ marginTop: 12 }}>
-              <Input
-                label="Notes (Optional)"
-                placeholder="Account number, terms, or notes"
-                value={notes}
-                onChangeText={setNotes}
-                multiline
-                numberOfLines={2}
-              />
-            </View>
-
-            {/* Actions */}
-            <OfflineEditNotice message="Saving a debt needs a connection. Your existing debts stay readable offline." />
-
-            <View style={styles.buttonStack}>
-              <Button
-                title={isEdit ? 'Save Debt Changes' : 'Record Debt Obligation'}
-                onPress={handleSubmit}
-                loading={isPending}
-                disabled={isPending || isOffline}
-                variant="primary"
-              />
-
-              {isEdit && (
+      {contacts.length > 0 && (
+        <View style={{ marginBottom: 8 }}>
+          <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{t('form.debt.whoBorrowedFrom')}</Text>
+          <View style={styles.chipRow}>
+            {contacts.slice(0, 8).map((c) => {
+              const selected = contactId === c.id;
+              return (
                 <TouchableOpacity
+                  key={c.id}
                   style={[
-                    styles.deleteBtn,
-                    { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
-                    (isPending || isOffline) && { opacity: 0.5 },
+                    styles.chip,
+                    {
+                      backgroundColor: selected ? `${colors.primary}15` : colors.surface,
+                      borderColor: selected ? colors.primary : colors.borderSubtle,
+                    },
                   ]}
-                  onPress={handleDelete}
-                  disabled={isPending || isOffline}
-                  activeOpacity={0.7}
+                  onPress={() => {
+                    if (selected) {
+                      setContactId('');
+                    } else {
+                      setContactId(c.id);
+                      setLenderName(c.name);
+                      if (!name.trim()) setName(`Borrowed from ${c.name}`);
+                    }
+                  }}
                 >
-                  <Trash2 size={15} color={colors.danger} />
-                  <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
-                    {deleteDebt.isPending ? 'Removing...' : 'Delete Debt Record'}
+                  <Text style={[styles.chipText, { color: selected ? colors.primary : colors.textSecondary }]}>
+                    {c.name}
                   </Text>
                 </TouchableOpacity>
-              )}
-            </View>
+              );
+            })}
+          </View>
+        </View>
+      )}
+
+      <Input
+        label={t('form.debt.lenderLabel')}
+        placeholder="e.g. City Bank, Rahim"
+        value={lenderName}
+        onChangeText={(v) => {
+          setLenderName(v);
+          const match = contacts.find((c) => c.id === contactId);
+          if (match && match.name !== v) setContactId('');
+        }}
+      />
+
+      <View style={{ marginTop: 8 }}>
+        <Input
+          label={t('form.debt.amountBorrowed')}
+          placeholder="0.00"
+          value={totalAmount}
+          onChangeText={(v) => {
+            setTotalAmount(v);
+            if (!isEdit && !balanceTouched) {
+              setCurrentBalance(v);
+            }
+            if (errors.totalAmount) setErrors((prev) => ({ ...prev, totalAmount: undefined }));
+          }}
+          error={errors.totalAmount}
+          keyboardType="decimal-pad"
+        />
+      </View>
+
+      <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Type</Text>
+      <View style={styles.chipRow}>
+        {DEBT_TYPES.map((t) => {
+          const isSelected = type === t.value;
+          return (
+            <TouchableOpacity
+              key={t.value}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: isSelected ? `${colors.primary}15` : colors.surface,
+                  borderColor: isSelected ? colors.primary : colors.borderSubtle,
+                },
+              ]}
+              onPress={() => setType(t.value)}
+              activeOpacity={0.7}
+            >
+              <Text
+                style={[
+                  styles.chipText,
+                  { color: isSelected ? colors.textPrimary : colors.textSecondary },
+                  isSelected && { fontWeight: '700' },
+                ]}
+              >
+                {t.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      <TouchableOpacity
+        style={[styles.moreToggle, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
+        onPress={() => setShowMore((prev) => !prev)}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showMore }}
+        accessibilityLabel="More options"
+      >
+        <Text style={[styles.moreToggleText, { color: colors.textSecondary }]}>
+          {showMore ? 'Hide Extra Options' : 'More Options (Interest, Due Date, Notes)'}
+        </Text>
+        {showMore ? (
+          <ChevronUp size={16} color={colors.textMuted} />
+        ) : (
+          <ChevronDown size={16} color={colors.textMuted} />
+        )}
+      </TouchableOpacity>
+
+      {showMore && (
+        <View style={{ marginTop: 10 }}>
+          <Input
+            label="Still Left to Pay"
+            placeholder="0.00"
+            value={currentBalance}
+            onChangeText={(v) => {
+              setBalanceTouched(true);
+              setCurrentBalance(v);
+              if (errors.currentBalance) setErrors((prev) => ({ ...prev, currentBalance: undefined }));
+            }}
+            error={errors.currentBalance}
+            keyboardType="decimal-pad"
+          />
+
+          <View style={{ marginTop: 10 }}>
+            <Input
+              label="Interest Rate (%)"
+              placeholder="e.g. 10"
+              value={interestRate}
+              onChangeText={(v) => {
+                setInterestRate(v);
+                if (errors.interestRate) setErrors((prev) => ({ ...prev, interestRate: undefined }));
+              }}
+              error={errors.interestRate}
+              keyboardType="decimal-pad"
+            />
+          </View>
+
+          <View style={{ marginTop: 10 }}>
+            <Input
+              label="Monthly Payment"
+              placeholder="e.g. 2500"
+              value={minimumPayment}
+              onChangeText={(v) => {
+                setMinimumPayment(v);
+                if (errors.minimumPayment) setErrors((prev) => ({ ...prev, minimumPayment: undefined }));
+              }}
+              error={errors.minimumPayment}
+              keyboardType="decimal-pad"
+            />
+          </View>
+
+          <View style={{ marginTop: 10 }}>
+            <DatePicker
+              label="Next Due Date"
+              value={nextPaymentDate}
+              onChange={setNextPaymentDate}
+              allowClear
+            />
+          </View>
+
+          {isEdit && (
+            <>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Status</Text>
+              <View style={styles.chipRow}>
+                {DEBT_STATUSES.map((s) => {
+                  const isSelected = status === s.value;
+                  return (
+                    <TouchableOpacity
+                      key={s.value}
+                      style={[
+                        styles.chip,
+                        {
+                          backgroundColor: isSelected ? `${colors.primary}15` : colors.surface,
+                          borderColor: isSelected ? colors.primary : colors.borderSubtle,
+                        },
+                      ]}
+                      onPress={() => setStatus(s.value)}
+                      activeOpacity={0.7}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          { color: isSelected ? colors.textPrimary : colors.textSecondary },
+                          isSelected && { fontWeight: '700' },
+                        ]}
+                      >
+                        {s.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </>
+          )}
+
+          <View style={{ marginTop: 10 }}>
+            <Input
+              label="Notes (Optional)"
+              placeholder="Any extra note..."
+              value={notes}
+              onChangeText={setNotes}
+              multiline
+              numberOfLines={2}
+            />
+          </View>
+        </View>
+      )}
+
+      <View style={styles.buttonStack}>
+        <Button
+          title={isEdit ? 'Save Changes' : 'Save Borrowed'}
+          onPress={handleSubmit}
+          loading={isPending}
+          disabled={isPending}
+          variant="primary"
+        />
+
+        {isEdit && (
+          <TouchableOpacity
+            style={[
+              styles.deleteBtn,
+              { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
+              isPending && { opacity: 0.5 },
+            ]}
+            onPress={handleDelete}
+            disabled={isPending}
+            activeOpacity={0.7}
+          >
+            <Trash2 size={15} color={colors.danger} />
+            <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
+              {deleteDebt.isPending ? 'Removing...' : 'Delete Borrowed Record'}
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
     </FormModalShell>
   );
 }
@@ -489,6 +510,22 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginTop: 14,
     marginBottom: 8,
+  },
+  moreToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginTop: 12,
+  },
+  moreToggleText: {
+    ...typography.body.sm,
+    fontSize: 12,
+    fontWeight: '600',
   },
   chipRow: {
     flexDirection: 'row',

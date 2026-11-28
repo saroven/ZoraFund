@@ -9,9 +9,8 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { AlertCircle, CheckCircle2, Wallet, ChevronRight } from 'lucide-react-native';
+import { AlertCircle, CheckCircle2, ChevronRight } from 'lucide-react-native';
 import { useBudgets } from '../../api/hooks/useBudgets';
-import { Card } from '../ui/Card';
 import { MoneyText } from '../ui/MoneyText';
 import { Progress } from '../ui/Progress';
 import { Skeleton } from '../ui/Skeleton';
@@ -57,7 +56,6 @@ export function BudgetsView() {
     () => categories.reduce((sum, b) => sum + Number(b.budget_amount ?? 0), 0),
     [categories]
   );
-  const totalRemaining = Math.max(0, totalLimit - totalSpent);
   const overallPercentage = totalLimit > 0 ? Math.min(100, Math.round((totalSpent / totalLimit) * 100)) : 0;
   const isOverallOver = totalSpent > totalLimit && totalLimit > 0;
 
@@ -95,89 +93,37 @@ export function BudgetsView() {
           }
           ListHeaderComponent={
             categories.length > 0 ? (
-              <Card
+              <View
                 style={[
-                  styles.summaryCard,
-                  {
-                    borderColor: colors.border,
-                    elevation: 1,
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 1 },
-                    shadowOpacity: 0.06,
-                    shadowRadius: 2,
-                  },
+                  styles.summaryShelf,
+                  { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
                 ]}
               >
-                <View style={styles.summaryTopRow}>
-                  <View style={styles.summaryTitleGroup}>
-                    <Wallet size={15} color={colors.textSecondary} />
-                    <Text style={[styles.summaryTitle, { color: colors.textSecondary }]}>
-                      {t('plan.budgetsBurn')}
-                    </Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.summaryBadge,
-                      {
-                        backgroundColor: isOverallOver ? colors.expenseMuted : colors.incomeMuted,
-                        borderColor: isOverallOver ? colors.danger : colors.primary,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.summaryBadgeText,
-                        { color: isOverallOver ? colors.danger : colors.primary },
-                      ]}
-                    >
-                      {overallPercentage}% {t('plan.used')}
-                    </Text>
-                  </View>
+                <View style={styles.summaryItem}>
+                  <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>{t('plan.totalSpent')}</Text>
+                  <MoneyText
+                    value={totalSpent}
+                    currency={currency}
+                    variant="sm"
+                    tone={isOverallOver ? 'expense' : 'neutral'}
+                  />
                 </View>
-
-                <Progress
-                  value={totalSpent}
-                  max={totalLimit}
-                  tone="auto"
-                  height={6}
-                  style={{ marginVertical: 12 }}
-                />
-
-                <View style={styles.summaryMetricsGrid}>
-                  <View style={styles.metricCol}>
-                    <Text style={[styles.metricLabel, { color: colors.textMuted }]}>{t('plan.totalSpent')}</Text>
-                    <MoneyText
-                      value={totalSpent}
-                      currency={currency}
-                      variant="md"
-                      tone={isOverallOver ? 'expense' : 'neutral'}
-                    />
-                  </View>
-                  <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
-                  <View style={styles.metricCol}>
-                    <Text style={[styles.metricLabel, { color: colors.textMuted }]}>{t('plan.budgetPool')}</Text>
-                    <MoneyText
-                      value={totalLimit}
-                      currency={currency}
-                      variant="md"
-                      tone="neutral"
-                    />
-                  </View>
-                  <View style={[styles.metricDivider, { backgroundColor: colors.borderSubtle }]} />
-                  <View style={styles.metricCol}>
-                    <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Remaining</Text>
-                    <MoneyText
-                      value={totalRemaining}
-                      currency={currency}
-                      variant="md"
-                      tone={totalRemaining === 0 ? 'expense' : 'income'}
-                    />
-                  </View>
+                <View style={[styles.summaryDivider, { backgroundColor: colors.borderSubtle }]} />
+                <View style={styles.summaryItem}>
+                  <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>{t('plan.budgetPool')}</Text>
+                  <MoneyText value={totalLimit} currency={currency} variant="sm" tone="neutral" />
                 </View>
-              </Card>
+                <View style={[styles.summaryDivider, { backgroundColor: colors.borderSubtle }]} />
+                <View style={styles.summaryItem}>
+                  <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>{t('plan.used')}</Text>
+                  <Text style={[styles.summaryValue, { color: isOverallOver ? colors.danger : colors.primary }]}>
+                    {overallPercentage}%
+                  </Text>
+                </View>
+              </View>
             ) : null
           }
-          renderItem={({ item }) => {
+          renderItem={({ item, index }) => {
             const spent = Number(item.spent_amount ?? 0);
             const limit = Number(item.budget_amount ?? 0);
             const hasBudget = limit > 0;
@@ -186,18 +132,24 @@ export function BudgetsView() {
             const isOver = hasBudget ? spent > limit : isExplicitZero ? spent > 0 : false;
             const pct = hasBudget ? Math.round((spent / limit) * 100) : 0;
             const remaining = hasBudget ? Math.max(0, limit - spent) : 0;
+            const isFirst = index === 0;
+            const isLast = index === categories.length - 1;
 
             return (
-              <Card
+              <View
                 style={[
-                  styles.budgetItemCard,
+                  styles.budgetRowWrapper,
                   {
-                    borderColor: colors.border,
-                    elevation: 1,
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 1 },
-                    shadowOpacity: 0.05,
-                    shadowRadius: 2,
+                    backgroundColor: colors.surface,
+                    borderColor: colors.borderSubtle,
+                    borderTopLeftRadius: isFirst ? 6 : 0,
+                    borderTopRightRadius: isFirst ? 6 : 0,
+                    borderBottomLeftRadius: isLast ? 6 : 0,
+                    borderBottomRightRadius: isLast ? 6 : 0,
+                    borderTopWidth: isFirst ? 1 : 0,
+                    borderBottomWidth: 1,
+                    borderLeftWidth: 1,
+                    borderRightWidth: 1,
                   },
                 ]}
               >
@@ -333,7 +285,7 @@ export function BudgetsView() {
                   )}
                 </View>
               </TouchableOpacity>
-            </Card>
+            </View>
           );
           }}
           ListEmptyComponent={
@@ -353,6 +305,41 @@ export function BudgetsView() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  summaryShelf: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingVertical: 11,
+    paddingHorizontal: 8,
+    marginBottom: 12,
+  },
+  summaryItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  summaryLabel: {
+    ...typography.body.xs,
+    fontSize: 10,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
+  summaryValue: {
+    ...typography.tabular.sm,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  summaryDivider: {
+    width: 1,
+    height: 26,
+  },
+  budgetRowWrapper: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',

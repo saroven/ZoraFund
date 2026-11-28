@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useNetworkStore } from '../../src/store/networkStore';
-import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Trash2 } from 'lucide-react-native';
 import { useBudgets, useSetBudget, useDeleteBudget } from '../../src/api/hooks/useBudgets';
@@ -11,6 +9,7 @@ import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { FormModalShell } from '../../src/components/ui/FormModalShell';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { validateAmountText, parseValidatedAmount } from '../../src/utils/moneyValidation';
@@ -18,9 +17,9 @@ import { useToastStore } from '../../src/store/toastStore';
 
 export default function BudgetFormModal() {
   const router = useRouter();
-  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{
     id?: string;
     categoryId?: string;
@@ -230,7 +229,7 @@ export default function BudgetFormModal() {
             {/* Notes */}
             <View style={{ marginTop: 12 }}>
               <Input
-                label="Notes (Optional)"
+                label={t('common.notesOptional')}
                 placeholder="Purpose or spending guidelines for this category"
                 value={notes}
                 onChangeText={setNotes}
@@ -240,14 +239,12 @@ export default function BudgetFormModal() {
             </View>
 
             {/* Actions */}
-            <OfflineEditNotice message="Saving a budget needs a connection. Your existing budgets stay readable offline." />
-
             <View style={styles.buttonStack}>
               <Button
-                title={isEdit ? 'Save Budget Changes' : 'Create Budget Target'}
+                title={isEdit ? t('form.budget.saveBtn') : t('form.budget.createBtn')}
                 onPress={handleSave}
                 loading={setBudgetMutation.isPending}
-                disabled={setBudgetMutation.isPending || isOffline}
+                disabled={setBudgetMutation.isPending}
                 variant="primary"
               />
 
@@ -256,15 +253,15 @@ export default function BudgetFormModal() {
                   style={[
                     styles.deleteBtn,
                     { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
-                    (deleteBudgetMutation.isPending || isOffline) && { opacity: 0.5 },
+                    deleteBudgetMutation.isPending && { opacity: 0.5 },
                   ]}
                   onPress={handleDelete}
-                  disabled={deleteBudgetMutation.isPending || isOffline}
+                  disabled={deleteBudgetMutation.isPending}
                   activeOpacity={0.7}
                 >
                   <Trash2 size={15} color={colors.danger} />
                   <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
-                    {deleteBudgetMutation.isPending ? 'Removing...' : 'Remove Budget Limit'}
+                    {deleteBudgetMutation.isPending ? t('common.loading') : t('form.budget.deleteBtn')}
                   </Text>
                 </TouchableOpacity>
               )}

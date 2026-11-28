@@ -12,6 +12,7 @@ import { Button } from '../../src/components/ui/Button';
 import { ModalSheet } from '../../src/components/ui/ModalDragHandle';
 import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { useCurrency } from '../../src/hooks/useCurrency';
 import { typography } from '../../src/theme/typography';
 import { useToastStore } from '../../src/store/toastStore';
@@ -21,6 +22,7 @@ export default function ContactDetailModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { currency } = useCurrency();
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -74,7 +76,7 @@ export default function ContactDetailModal() {
       <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-            Person Details
+            {t('detail.person')}
           </Text>
         </View>
         <View style={styles.headerActions}>
@@ -86,7 +88,7 @@ export default function ContactDetailModal() {
             accessibilityLabel="Edit person"
           >
             <Edit2 size={13} color={colors.textPrimary} />
-            <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>Edit</Text>
+            <Text style={[styles.editBtnText, { color: colors.textPrimary }]}>{t('common.edit')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => router.back()}

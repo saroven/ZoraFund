@@ -9,13 +9,9 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useNetworkStore } from '../../src/store/networkStore';
-import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice';
 import {
   X,
-  TrendingDown,
   Trash2,
-  CheckCircle2,
   Wallet,
   Zap,
   Edit2,
@@ -36,15 +32,16 @@ import { ErrorState } from '../../src/components/ui/QueryState';
 import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { useCurrency } from '../../src/hooks/useCurrency';
 import { useToastStore } from '../../src/store/toastStore';
 
 export default function DebtDetailModal() {
   const router = useRouter();
-  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { format: formatBase, resolveCurrency } = useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [paymentAmount, setPaymentAmount] = useState('');
@@ -209,7 +206,7 @@ export default function DebtDetailModal() {
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-              Debt Details
+              Borrowed Details
             </Text>
           </View>
           <View style={styles.headerActions}>
@@ -245,30 +242,33 @@ export default function DebtDetailModal() {
           ]}
           keyboardShouldPersistTaps="handled"
         >
-          {/* ── Hero Balance Card ─────────────────────────────────────── */}
-          <Card
-            style={[
-              styles.heroCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: isHighInterest ? colors.warning : colors.borderSubtle,
-              },
-              isHighInterest && { backgroundColor: `${colors.warning}08` },
-            ]}
-          >
-            <View style={styles.heroTopRow}>
-              <View style={styles.heroIconBox}>
-                <Scale size={20} color={isHighInterest ? colors.warning : colors.secondary} />
-              </View>
-              <View style={styles.heroTitleGroup}>
-                <Text style={[styles.debtName, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {debt.name}
-                </Text>
-                <Text style={[styles.heroSubtitle, { color: colors.textSecondary }]}>
-                  {interestRate.toFixed(1)}% Interest
-                  {isHighInterest ? ' · High Interest' : ''}
-                </Text>
-              </View>
+          {/* ── Unboxed Hero Section ──────────────────────────────────── */}
+          <View style={styles.heroSection}>
+            <View
+              style={[
+                styles.typeIconBox,
+                {
+                  backgroundColor: isPaidOff ? `${colors.income}15` : isHighInterest ? `${colors.warning}15` : `${colors.expense}15`,
+                  borderColor: isPaidOff ? `${colors.income}30` : isHighInterest ? `${colors.warning}30` : `${colors.expense}30`,
+                },
+              ]}
+            >
+              <Scale size={24} color={isPaidOff ? colors.income : isHighInterest ? colors.warning : colors.expense} />
+            </View>
+
+            <MoneyText
+              value={currentBalance}
+              currency={debtCurrency}
+              variant="hero"
+              tone={isPaidOff ? 'income' : 'expense'}
+              showSign={false}
+            />
+
+            <Text style={[styles.heroTitleText, { color: colors.textPrimary }]} numberOfLines={2}>
+              {debt.name}
+            </Text>
+
+            <View style={styles.badgeRow}>
               <View
                 style={[
                   styles.statusBadge,
@@ -277,47 +277,34 @@ export default function DebtDetailModal() {
                     : { borderColor: `${colors.expense}40`, backgroundColor: `${colors.expense}15` },
                 ]}
               >
-                {isPaidOff ? (
-                  <CheckCircle2 size={10} color={colors.income} style={{ marginRight: 3 }} />
-                ) : (
-                  <TrendingDown size={10} color={colors.expense} style={{ marginRight: 3 }} />
-                )}
-                <Text
-                  style={[
-                    styles.statusBadgeText,
-                    { color: isPaidOff ? colors.income : colors.expense },
-                  ]}
-                >
+                <Text style={[styles.statusBadgeText, { color: isPaidOff ? colors.income : colors.expense }]}>
                   {isPaidOff ? 'Paid Off' : 'Active'}
                 </Text>
               </View>
+              <View style={[styles.rateBadge, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
+                <Text style={[styles.rateBadgeText, { color: isHighInterest ? colors.warning : colors.textSecondary }]}>
+                  {interestRate.toFixed(1)}% Interest
+                </Text>
+              </View>
             </View>
+          </View>
 
-            <View style={styles.balanceDisplay}>
-              <Text style={[styles.balanceLabel, { color: colors.textMuted }]}>Outstanding Balance</Text>
-              <MoneyText
-                value={currentBalance}
-                currency={debtCurrency}
-                variant="hero"
-                tone="expense"
-                showSign={false}
-              />
+          {/* ── Payoff Progress Card ──────────────────────────────────── */}
+          <Card style={[styles.repaymentCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}>
+            <View style={styles.progressHeaderRow}>
+              <Text style={[styles.balanceLabel, { color: colors.textMuted }]}>Payoff Progress</Text>
+              <Text style={[styles.progressPctText, { color: colors.income }]}>{pctPaid}%</Text>
             </View>
-
-            {/* Payoff Progress */}
             <Progress
               value={paidOff}
               max={originalBalance}
               tone="income"
               height={6}
-              style={{ marginVertical: 10 }}
+              style={{ marginVertical: 8 }}
             />
-
-            <View style={styles.progressFooter}>
-              <Text style={[styles.progressFooterText, { color: colors.textMuted }]}>
-                {format(paidOff)} paid of {format(originalBalance)} ({pctPaid}%)
-              </Text>
-            </View>
+            <Text style={[styles.progressFooterText, { color: colors.textMuted }]}>
+              {format(paidOff)} paid of {format(originalBalance)}
+            </Text>
           </Card>
 
           {/* ── Repayment Card ────────────────────────────────────────── */}
@@ -383,7 +370,7 @@ export default function DebtDetailModal() {
                       const currentVal = Number(paymentAmount) || 0;
                       setPaymentAmount(String(currentVal + preset));
                     }}
-                    disabled={isPending || isOffline}
+                    disabled={isPending}
                   >
                     <Text style={[styles.presetChipText, { color: colors.textPrimary }]}>
                       +{format(preset).replace('.00', '')}
@@ -398,7 +385,7 @@ export default function DebtDetailModal() {
                       { backgroundColor: `${colors.primary}15`, borderColor: colors.primary },
                     ]}
                     onPress={() => setPaymentAmount(String(minPayment))}
-                    disabled={isPending || isOffline}
+                    disabled={isPending}
                   >
                     <Text style={[styles.presetChipMinText, { color: colors.primary }]}>
                       Min ({format(minPayment).replace('.00', '')})
@@ -407,19 +394,15 @@ export default function DebtDetailModal() {
                 ) : null}
               </View>
 
-              <OfflineEditNotice message="Recording a repayment needs a connection." />
-
               <Button
                 title={
                   paymentMutation.isPending
-                    ? 'Applying Payment...'
-                    : isOffline
-                    ? 'Needs a Connection'
-                    : 'Apply Repayment'
+                    ? t('common.loading')
+                    : t('detail.applyRepayment')
                 }
                 onPress={handleRepayment}
                 loading={paymentMutation.isPending}
-                disabled={paymentMutation.isPending || isOffline}
+                disabled={paymentMutation.isPending}
                 variant="primary"
                 style={{ marginTop: 12 }}
               />
@@ -467,21 +450,17 @@ export default function DebtDetailModal() {
             style={[
               styles.deleteBtn,
               { borderColor: `${colors.danger}30`, backgroundColor: `${colors.danger}0A` },
-              (deleteMutation.isPending || isOffline) && { opacity: 0.5 },
+              deleteMutation.isPending && { opacity: 0.5 },
             ]}
             onPress={handleDelete}
-            disabled={deleteMutation.isPending || isOffline}
+            disabled={deleteMutation.isPending}
             activeOpacity={0.7}
             accessibilityRole="button"
             accessibilityLabel="Delete debt record"
           >
             <Trash2 size={15} color={colors.danger} />
             <Text style={[styles.deleteBtnText, { color: colors.danger }]}>
-              {deleteMutation.isPending
-                ? 'Deleting...'
-                : isOffline
-                ? 'Needs a Connection'
-                : 'Delete Debt Record'}
+              {deleteMutation.isPending ? t('common.loading') : t('detail.deleteLoan')}
             </Text>
           </TouchableOpacity>
         </ScrollView>
@@ -589,8 +568,53 @@ const styles = StyleSheet.create({
   },
   balanceLabel: {
     ...typography.body.xs,
-    fontSize: 11,
-    letterSpacing: 0.5,
+    fontSize: 12,
+  },
+  heroSection: {
+    alignItems: 'center',
+    paddingVertical: 18,
+    gap: 8,
+  },
+  typeIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  heroTitleText: {
+    ...typography.heading.sm,
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+    maxWidth: '85%',
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 2,
+  },
+  rateBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+    borderWidth: 1,
+  },
+  rateBadgeText: {
+    ...typography.body.xs,
+    fontWeight: '600',
+  },
+  progressHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  progressPctText: {
+    ...typography.body.sm,
+    fontSize: 12,
+    fontWeight: '700',
   },
   progressFooter: {
     flexDirection: 'row',

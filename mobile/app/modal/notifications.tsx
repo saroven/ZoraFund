@@ -32,6 +32,7 @@ import { Skeleton } from '../../src/components/ui/Skeleton';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { useTheme } from '../../src/theme/useTheme';
+import { useTranslation } from '../../src/store/languageStore';
 import { typography } from '../../src/theme/typography';
 import { formatDate } from '../../src/utils/dates';
 
@@ -39,6 +40,7 @@ export default function NotificationsModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
 
   const { data, isLoading, isError, error, refetch, isRefetching } = useNotifications();
   const markReadMutation = useMarkNotificationRead();
@@ -124,7 +126,7 @@ export default function NotificationsModal() {
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
             <Text style={[styles.headerTitle, { color: colors.textPrimary }]} numberOfLines={1}>
-              Notifications
+              {t('utility.notificationsTitle')}
             </Text>
             {unreadCount > 0 && (
               <View style={[styles.unreadCountBadge, { backgroundColor: `${colors.primary}15`, borderColor: `${colors.primary}40` }]}>
@@ -153,7 +155,7 @@ export default function NotificationsModal() {
               accessibilityLabel="Mark all notifications as read"
             >
               <CheckCheck size={13} color={colors.textPrimary} />
-              <Text style={[styles.markAllText, { color: colors.textPrimary }]}>Mark all read</Text>
+              <Text style={[styles.markAllText, { color: colors.textPrimary }]}>{t('utility.markAllRead')}</Text>
             </TouchableOpacity>
           )}
           <TouchableOpacity

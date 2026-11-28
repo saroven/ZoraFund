@@ -4,8 +4,6 @@ import {
   TouchableOpacity, Switch,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { useNetworkStore } from "../../src/store/networkStore";
-import { OfflineEditNotice } from "../../src/components/common/OfflineEditNotice";
 import { Trash2, Bell, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ChevronDown, ChevronUp, Wallet } from "lucide-react-native";
 import { useCreateRecurring, useUpdateRecurring, useDeleteRecurring, useRecurring } from "../../src/api/hooks/useRecurring";
 import { useAccounts } from "../../src/api/hooks/useAccounts";
@@ -23,6 +21,7 @@ import { FormModalShell } from "../../src/components/ui/FormModalShell";
 import { TransactionPickerModal } from "../../src/components/transactions/TransactionPickerModal";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../../src/theme/useTheme";
+import { useTranslation } from "../../src/store/languageStore";
 import { typography } from "../../src/theme/typography";
 import { formatDate, todayYMD } from "../../src/utils/dates";
 import { useToastStore } from "../../src/store/toastStore";
@@ -45,9 +44,9 @@ const DEFAULT_CHANNELS = ["database", "mail", "fcm"];
 
 export default function RecurringFormModal() {
   const router = useRouter();
-  const isOffline = useNetworkStore((state) => !state.isConnected);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEdit = id != null && id !== "";
 
@@ -294,35 +293,35 @@ export default function RecurringFormModal() {
         subtitle="Automated schedule & subscription cadence"
         onClose={() => router.back()}
         isLoading={isEdit && recurringLoading && !existing}
-        loadingText="Loading recurring rule..."
+        loadingText={t('common.loading')}
         insetsBottom={insets.bottom}
         footer={
           <>
             <Button
-              title={isEdit ? "Save Changes" : "Create Recurring Rule"}
+              title={isEdit ? t('form.recurring.saveBtn') : t('form.recurring.createBtn')}
               onPress={handleSubmit}
               loading={isPending}
-              disabled={isPending || isOffline}
+              disabled={isPending}
             />
             {isEdit && (
               <TouchableOpacity
                 style={[
                   styles.deleteBtn,
                   { borderColor: `${colors.danger}40`, backgroundColor: `${colors.danger}15` },
-                  (isPending || isOffline) && { opacity: 0.5 },
+                  isPending && { opacity: 0.5 },
                 ]}
                 onPress={handleDelete}
-                disabled={isPending || isOffline}
+                disabled={isPending}
               >
                 <Trash2 size={14} color={colors.danger} />
-                <Text style={[styles.deleteBtnText, { color: colors.danger }]}>Delete Recurring Rule</Text>
+                <Text style={[styles.deleteBtnText, { color: colors.danger }]}>{t('form.recurring.deleteBtn')}</Text>
               </TouchableOpacity>
             )}
           </>
         }
       >
         <Input
-          label="Rule / Subcription Name"
+          label={t('form.recurring.nameLabel')}
           placeholder="e.g. Netflix, Apartment Rent, Salary"
           value={name}
           onChangeText={setName}
@@ -504,7 +503,7 @@ export default function RecurringFormModal() {
         >
           {showMoreDetails ? <ChevronUp size={14} color={colors.primary} /> : <ChevronDown size={14} color={colors.primary} />}
           <Text style={[styles.moreDetailsText, { color: colors.primary }]}>
-            {showMoreDetails ? 'Hide optional details' : '+ More details (end date, reminders, cycles)'}
+            {showMoreDetails ? t('form.tx.hideDetails') : '+ More details (end date, reminders, cycles)'}
           </Text>
         </TouchableOpacity>
 
@@ -624,7 +623,6 @@ export default function RecurringFormModal() {
           </View>
         )}
 
-        <OfflineEditNotice message="Saving a recurring rule needs a connection. Your existing rules stay readable offline." />
       </FormModalShell>
 
       <TransactionPickerModal
