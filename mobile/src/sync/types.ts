@@ -49,6 +49,8 @@ export interface DeltaResponse {
   categories: DeltaEntitySection;
   goals: DeltaEntitySection;
   debts: DeltaEntitySection;
+  contacts: DeltaEntitySection;
+  lendings: DeltaEntitySection;
   budgets: DeltaEntitySection;
   recurring: DeltaEntitySection;
   insights: DeltaEntitySection;

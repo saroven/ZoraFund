@@ -5,10 +5,12 @@ import {
   accounts,
   budgets,
   categories,
+  contacts,
   debts,
   entityTables,
   goals,
   insights,
+  lendings,
   notifications,
   recurring,
   transactions,
@@ -63,6 +65,7 @@ const mappings: Record<EntityKind, Mapping> = {
       to_account_id: (r.to_account_id as string) ?? null,
       category_id: (r.category_id as string) ?? null,
       debt_id: (r.debt_id as string) ?? null,
+      lending_id: (r.lending_id as string) ?? null,
       type: (r.type as string) ?? 'debit',
       amount: Number(r.amount ?? 0),
       transaction_date: (r.transaction_date as string) ?? '',
@@ -131,6 +134,7 @@ const mappings: Record<EntityKind, Mapping> = {
       name: r.name as string,
       type: (r.type as string) ?? null,
       lender_name: (r.lender_name as string) ?? (r.lender as string) ?? null,
+      contact_id: (r.contact_id as string) ?? null,
       total_amount: Number(r.total_amount ?? 0),
       current_balance: Number(r.current_balance ?? 0),
       interest_rate: Number(r.interest_rate ?? 0),
@@ -139,6 +143,42 @@ const mappings: Record<EntityKind, Mapping> = {
       start_date: (r.start_date as string) ?? null,
       tenure_months: r.tenure_months == null ? null : Number(r.tenure_months),
       status: (r.status as string) ?? 'active',
+      color: (r.color as string) ?? null,
+      notes: (r.notes as string) ?? null,
+    }),
+  },
+  contact: {
+    table: contacts,
+    idColumn: contacts.id,
+    map: (r, fallbackUserId) => ({
+      id: r.id as string,
+      user_id: (r.user_id as string) || fallbackUserId || '',
+      name: (r.name as string) ?? '',
+      phone: (r.phone as string) ?? null,
+      email: (r.email as string) ?? null,
+      relationship: (r.relationship as string) ?? null,
+      notes: (r.notes as string) ?? null,
+    }),
+  },
+  lending: {
+    table: lendings,
+    idColumn: lendings.id,
+    map: (r, fallbackUserId) => ({
+      id: r.id as string,
+      user_id: (r.user_id as string) || fallbackUserId || '',
+      contact_id: (r.contact_id as string) ?? null,
+      linked_account_id: (r.linked_account_id as string) ?? null,
+      borrower_name: (r.borrower_name as string) ?? '',
+      borrower_contact: (r.borrower_contact as string) ?? null,
+      purpose: (r.purpose as string) ?? null,
+      principal_amount: Number(r.principal_amount ?? 0),
+      outstanding_balance: Number(r.outstanding_balance ?? 0),
+      lent_on: (r.lent_on as string) ?? '',
+      due_date: (r.due_date as string) ?? null,
+      last_repaid_at: (r.last_repaid_at as string) ?? null,
+      last_disbursed_at: (r.last_disbursed_at as string) ?? null,
+      status: (r.status as string) ?? 'active',
+      include_in_net_worth: bool(r.include_in_net_worth, 0),
       color: (r.color as string) ?? null,
       notes: (r.notes as string) ?? null,
     }),
@@ -212,6 +252,8 @@ export async function repairOrphanedUserIds(userId: string): Promise<void> {
   await db.run(sql`UPDATE transactions SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);
   await db.run(sql`UPDATE budgets SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);
   await db.run(sql`UPDATE debts SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);
+  await db.run(sql`UPDATE contacts SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);
+  await db.run(sql`UPDATE lendings SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);
   await db.run(sql`UPDATE goals SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);
   await db.run(sql`UPDATE recurring SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);
   await db.run(sql`UPDATE insights SET user_id = ${userId} WHERE user_id = '' OR user_id IS NULL;`);

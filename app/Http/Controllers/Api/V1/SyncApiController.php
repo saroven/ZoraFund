@@ -35,7 +35,7 @@ class SyncApiController extends BaseApiController
         $validated = $request->validate([
             'mutations' => ['required', 'array', 'min:1', 'max:100'],
             'mutations.*.client_id' => ['required', 'uuid'],
-            'mutations.*.entity' => ['required', 'string', 'in:account,transaction,category,budget,goal,debt,recurring,insight'],
+            'mutations.*.entity' => ['required', 'string', 'in:account,transaction,category,budget,goal,debt,contact,lending,recurring,insight'],
             'mutations.*.action' => ['required', 'string', 'in:create,update,delete'],
             'mutations.*.entity_id' => ['required', 'uuid'],
             'mutations.*.client_updated_at' => ['required', 'date'],

@@ -12,6 +12,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
+import LoansSubNav from '@/Components/LoansSubNav';
 import PayoffSimulator from './Components/PayoffSimulator';
 import { useCurrency } from '@/hooks/useCurrency';
 
@@ -470,6 +471,8 @@ export default function Index({ debts = [], summary, accounts: propAccounts, con
             <Head title="Liabilities & Debts" />
 
             <div className="space-y-6 font-sans">
+                <LoansSubNav active="debts" />
+
                 {/* Header Title Bar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>

@@ -7,12 +7,16 @@ use App\Modules\Account\Models\Account;
 use App\Modules\Account\Resources\V1\AccountResource;
 use App\Modules\Budget\Models\Budget;
 use App\Modules\Budget\Resources\V1\BudgetResource;
+use App\Modules\Contact\Models\Contact;
+use App\Modules\Contact\Resources\V1\ContactResource;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Debt\Resources\V1\DebtResource;
 use App\Modules\Goal\Models\Goal;
 use App\Modules\Goal\Resources\V1\GoalResource;
 use App\Modules\Insight\Models\Insight;
 use App\Modules\Insight\Resources\V1\InsightResource;
+use App\Modules\Lending\Models\Lending;
+use App\Modules\Lending\Resources\V1\LendingResource;
 use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Recurring\Resources\V1\RecurringResource;
 use App\Modules\Transaction\Models\Category;
@@ -77,6 +81,14 @@ class SyncService
             Debt::withTrashed()->where('user_id', $user->id)
         )->get();
 
+        $contacts = $applySince(
+            Contact::withTrashed()->where('user_id', $user->id)
+        )->get();
+
+        $lendings = $applySince(
+            Lending::withTrashed()->where('user_id', $user->id)
+        )->get();
+
         $budgets = $applySince(
             Budget::withTrashed()->where('user_id', $user->id)
         )->get();
@@ -118,6 +130,14 @@ class SyncService
             'debts' => [
                 'upserted' => DebtResource::collection($debts->whereNull('deleted_at')),
                 'deleted_ids' => $debts->whereNotNull('deleted_at')->pluck('id')->values(),
+            ],
+            'contacts' => [
+                'upserted' => ContactResource::collection($contacts->whereNull('deleted_at')),
+                'deleted_ids' => $contacts->whereNotNull('deleted_at')->pluck('id')->values(),
+            ],
+            'lendings' => [
+                'upserted' => LendingResource::collection($lendings->whereNull('deleted_at')),
+                'deleted_ids' => $lendings->whereNotNull('deleted_at')->pluck('id')->values(),
             ],
             'budgets' => [
                 'upserted' => BudgetResource::collection($budgets->whereNull('deleted_at')),
@@ -285,7 +305,7 @@ class SyncService
 
     private function sanitizePayload(array $payload): array
     {
-        foreach (['account_id', 'to_account_id', 'category_id', 'debt_id', 'linked_account_id'] as $fk) {
+        foreach (['account_id', 'to_account_id', 'category_id', 'debt_id', 'lending_id', 'contact_id', 'linked_account_id'] as $fk) {
             if (array_key_exists($fk, $payload) && $payload[$fk] === '') {
                 $payload[$fk] = null;
             }
@@ -311,6 +331,8 @@ class SyncService
             'budget' => Budget::class,
             'goal' => Goal::class,
             'debt' => Debt::class,
+            'contact' => Contact::class,
+            'lending' => Lending::class,
             'recurring' => RecurringTransaction::class,
             'insight' => Insight::class,
             default => null,
@@ -326,6 +348,8 @@ class SyncService
             'budget' => (new BudgetResource($record))->toArray(request()),
             'goal' => (new GoalResource($record))->toArray(request()),
             'debt' => (new DebtResource($record))->toArray(request()),
+            'contact' => (new ContactResource($record))->toArray(request()),
+            'lending' => (new LendingResource($record))->toArray(request()),
             'recurring' => (new RecurringResource($record->load(['account', 'toAccount', 'category'])))->toArray(request()),
             'insight' => (new InsightResource($record))->toArray(request()),
             default => [],

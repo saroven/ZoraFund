@@ -12,7 +12,6 @@ import {
     Plus,
     CreditCard,
     Handshake,
-    Users,
     RefreshCw,
     X
 } from 'lucide-react';
@@ -41,66 +40,72 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
         return url.startsWith(pathPrefix);
     };
 
-    const navigation = [
+    const navGroups = [
         {
-            name: 'Dashboard',
-            href: route('dashboard'),
-            icon: LayoutDashboard,
-            active: isRouteActive('dashboard', '/dashboard')
+            title: 'My Money',
+            items: [
+                {
+                    name: 'Home',
+                    href: route('dashboard'),
+                    icon: LayoutDashboard,
+                    active: isRouteActive('dashboard', '/dashboard'),
+                },
+                {
+                    name: 'Accounts',
+                    href: route('accounts.index'),
+                    icon: Wallet,
+                    active: isRouteActive('accounts.*', '/accounts'),
+                },
+                {
+                    name: 'Transactions',
+                    href: route('transactions.index'),
+                    icon: ArrowLeftRight,
+                    active: isRouteActive('transactions.*', '/transactions'),
+                },
+                {
+                    name: 'Bills & Auto-Pay',
+                    href: route('recurring.index'),
+                    icon: RefreshCw,
+                    active: isRouteActive('recurring.*', '/recurring'),
+                },
+            ],
         },
         {
-            name: 'Accounts',
-            href: route('accounts.index'),
-            icon: Wallet,
-            active: isRouteActive('accounts.*', '/accounts')
+            title: 'Planning',
+            items: [
+                {
+                    name: 'Budgets',
+                    href: route('budgets.index'),
+                    icon: PieChart,
+                    active: isRouteActive('budgets.*', '/budgets'),
+                },
+                {
+                    name: 'Savings Goals',
+                    href: route('goals.index'),
+                    icon: Target,
+                    active: isRouteActive('goals.*', '/goals'),
+                },
+                {
+                    name: 'Reports',
+                    href: route('reports.index'),
+                    icon: BarChart3,
+                    active: isRouteActive('reports.*', '/reports'),
+                },
+            ],
         },
         {
-            name: 'Transactions',
-            href: route('transactions.index'),
-            icon: ArrowLeftRight,
-            active: isRouteActive('transactions.*', '/transactions')
-        },
-        {
-            name: 'Budgets',
-            href: route('budgets.index'),
-            icon: PieChart,
-            active: isRouteActive('budgets.*', '/budgets')
-        },
-        {
-            name: 'Goals',
-            href: route('goals.index'),
-            icon: Target,
-            active: isRouteActive('goals.*', '/goals')
-        },
-        {
-            name: 'Liabilities',
-            href: route('debts.index'),
-            icon: CreditCard,
-            active: isRouteActive('debts.*', '/debts')
-        },
-        {
-            name: 'Loans Given',
-            href: route('lendings.index'),
-            icon: Handshake,
-            active: isRouteActive('lendings.*', '/lendings')
-        },
-        {
-            name: 'People & Lenders',
-            href: route('contacts.index'),
-            icon: Users,
-            active: isRouteActive('contacts.*', '/contacts')
-        },
-        {
-            name: 'Recurring',
-            href: route('recurring.index'),
-            icon: RefreshCw,
-            active: isRouteActive('recurring.*', '/recurring')
-        },
-        {
-            name: 'Reports',
-            href: route('reports.index'),
-            icon: BarChart3,
-            active: isRouteActive('reports.*', '/reports')
+            title: 'Loans & People',
+            items: [
+                {
+                    name: 'Loans & People',
+                    href: route('debts.index'),
+                    icon: Handshake,
+                    active:
+                        isRouteActive('debts.*', '/debts') ||
+                        isRouteActive('lendings.*', '/lendings') ||
+                        isRouteActive('contacts.*', '/contacts'),
+                },
+            ],
         },
     ];
 
@@ -130,34 +135,38 @@ export default function SidebarDock({ onOpenQuickAction = () => {}, isMobileOpen
             </div>
 
             {/* Main Navigation */}
-            <div className="flex-1 px-4 py-6 space-y-6 overflow-y-auto no-scrollbar font-mono">
-                <div className="space-y-1">
-                    <p className="px-2 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest mb-3">Navigation</p>
-                    {navigation.map((item) => (
-                        <Link
-                            key={item.name}
-                            href={item.href}
-                            onClick={onMobileClose}
-                            className={`group flex items-center justify-between px-3 py-2.5 text-xs transition-colors ${
-                                item.active
-                                    ? 'bg-white/10 text-white font-bold border-l-2 border-white pl-2.5'
-                                    : 'text-slate-400 font-medium hover:bg-slate-800/80 hover:text-white'
-                            }`}
-                        >
-                            <div className="flex items-center gap-3 font-sans">
-                                <item.icon
-                                    className={`h-4 w-4 shrink-0 transition-colors ${
-                                        item.active ? 'text-white' : 'text-slate-400 group-hover:text-white'
-                                    }`}
-                                />
-                                <span>{item.name}</span>
-                            </div>
-                            {item.active && (
-                                <div className="h-1.5 w-1.5 bg-emerald-400" />
-                            )}
-                        </Link>
-                    ))}
-                </div>
+            <div className="flex-1 px-4 py-6 space-y-5 overflow-y-auto no-scrollbar font-mono">
+                {navGroups.map((group, idx) => (
+                    <div key={group.title} className={`space-y-1 ${idx > 0 ? 'pt-4 border-t border-slate-800' : ''}`}>
+                        <p className="px-2 text-[10px] font-mono font-bold text-slate-400 uppercase tracking-widest mb-2.5">
+                            {group.title}
+                        </p>
+                        {group.items.map((item) => (
+                            <Link
+                                key={item.name}
+                                href={item.href}
+                                onClick={onMobileClose}
+                                className={`group flex items-center justify-between px-3 py-2.5 text-xs transition-colors ${
+                                    item.active
+                                        ? 'bg-white/10 text-white font-bold border-l-2 border-white pl-2.5'
+                                        : 'text-slate-400 font-medium hover:bg-slate-800/80 hover:text-white'
+                                }`}
+                            >
+                                <div className="flex items-center gap-3 font-sans">
+                                    <item.icon
+                                        className={`h-4 w-4 shrink-0 transition-colors ${
+                                            item.active ? 'text-white' : 'text-slate-400 group-hover:text-white'
+                                        }`}
+                                    />
+                                    <span>{item.name}</span>
+                                </div>
+                                {item.active && (
+                                    <div className="h-1.5 w-1.5 bg-emerald-400" />
+                                )}
+                            </Link>
+                        ))}
+                    </div>
+                ))}
 
                 {/* Account / Profile links */}
                 <div className="space-y-1 pt-4 border-t border-slate-800">

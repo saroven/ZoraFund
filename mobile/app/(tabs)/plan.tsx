@@ -6,13 +6,13 @@ import {
   Plus,
   Repeat,
   PieChart,
-  TrendingDown,
+  Handshake,
   Target,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useTheme } from '../../src/theme/useTheme';
 import { typography } from '../../src/theme/typography';
-import { BudgetsView, DebtsView, GoalsView, RecurringView } from '../../src/components/plan';
+import { BudgetsView, GoalsView, RecurringView, LoansHubView, type LoansSubTab } from '../../src/components/plan';
 import { useBudgets } from '../../src/api/hooks/useBudgets';
 import { useDebts } from '../../src/api/hooks/useDebts';
 import { MoneyText } from '../../src/components/ui/MoneyText';
@@ -20,7 +20,7 @@ import { Progress } from '../../src/components/ui/Progress';
 import { useCurrency } from '../../src/hooks/useCurrency';
 import type { ThemeColors } from '../../src/theme/colors';
 
-type PlanSegment = 'recurring' | 'budgets' | 'debts' | 'goals';
+type PlanSegment = 'recurring' | 'budgets' | 'loans' | 'goals';
 type PlanCategory = 'cash' | 'wealth';
 
 interface SegmentDef {
@@ -31,18 +31,15 @@ interface SegmentDef {
 }
 
 const SEGMENTS: Record<PlanSegment, SegmentDef> = {
-  recurring: { key: 'recurring', label: 'Recurring', icon: Repeat, tint: (c) => c.primary },
+  recurring: { key: 'recurring', label: 'Bills & Auto-Pay', icon: Repeat, tint: (c) => c.primary },
   budgets: { key: 'budgets', label: 'Budgets', icon: PieChart, tint: (c) => c.primary },
-  debts: { key: 'debts', label: 'Debts', icon: TrendingDown, tint: (c) => c.expense },
+  loans: { key: 'loans', label: 'Loans & People', icon: Handshake, tint: (c) => c.primary },
   goals: { key: 'goals', label: 'Goals', icon: Target, tint: (c) => c.primary },
 };
 
-// Stable outer shell: these two categories don't grow as new planning
-// features (investments, lending, ...) ship — new features join a
-// category's segment list instead of widening this row.
 const CATEGORIES: { key: PlanCategory; label: string; segments: PlanSegment[] }[] = [
   { key: 'cash', label: 'Cash Flow', segments: ['recurring', 'budgets'] },
-  { key: 'wealth', label: 'Wealth & Obligations', segments: ['debts', 'goals'] },
+  { key: 'wealth', label: 'Loans & Goals', segments: ['loans', 'goals'] },
 ];
 
 function categoryFor(segment: PlanSegment): PlanCategory {
@@ -57,10 +54,15 @@ export default function PlanScreen() {
   const params = useLocalSearchParams<{ segment?: string }>();
 
   const [activeSegment, setActiveSegment] = useState<PlanSegment>('recurring');
+  const [loansSubTab, setLoansSubTab] = useState<LoansSubTab>('debts');
   const activeCategory = categoryFor(activeSegment);
 
   useEffect(() => {
-    if (params.segment && params.segment in SEGMENTS) {
+    if (!params.segment) return;
+    if (params.segment === 'debts' || params.segment === 'lendings' || params.segment === 'contacts') {
+      setActiveSegment('loans');
+      setLoansSubTab(params.segment);
+    } else if (params.segment in SEGMENTS) {
       setActiveSegment(params.segment as PlanSegment);
     }
   }, [params.segment]);
@@ -100,8 +102,10 @@ export default function PlanScreen() {
       case 'budgets':
         router.push('/modal/budget-form');
         break;
-      case 'debts':
-        router.push('/modal/debt-form');
+      case 'loans':
+        if (loansSubTab === 'lendings') router.push('/modal/lending-form');
+        else if (loansSubTab === 'contacts') router.push('/modal/contact-form');
+        else router.push('/modal/debt-form');
         break;
       case 'goals':
         router.push('/modal/goal-form');
@@ -115,8 +119,10 @@ export default function PlanScreen() {
         return 'Rule';
       case 'budgets':
         return 'Budget';
-      case 'debts':
-        return 'Debt';
+      case 'loans':
+        if (loansSubTab === 'lendings') return 'Lend Money';
+        if (loansSubTab === 'contacts') return 'Person';
+        return 'Loan';
       case 'goals':
         return 'Goal';
     }
@@ -174,12 +180,15 @@ export default function PlanScreen() {
 
         <TouchableOpacity
           style={[styles.pinnedCard, { backgroundColor: colors.surface, borderColor: colors.borderSubtle }]}
-          onPress={() => setActiveSegment('debts')}
+          onPress={() => {
+            setActiveSegment('loans');
+            setLoansSubTab('debts');
+          }}
           activeOpacity={0.8}
           accessibilityRole="button"
-          accessibilityLabel="Jump to Debts"
+          accessibilityLabel="Jump to Loans"
         >
-          <Text style={[styles.pinnedLabel, { color: colors.textMuted }]}>Debts</Text>
+          <Text style={[styles.pinnedLabel, { color: colors.textMuted }]}>Money I Owe</Text>
           <MoneyText value={totalDebt} currency={currency} variant="sm" tone={totalDebt > 0 ? 'expense' : 'neutral'} />
           <Text style={[styles.pinnedSubtext, { color: colors.textMuted }]}>
             {debts.length} account{debts.length === 1 ? '' : 's'}
@@ -272,7 +281,9 @@ export default function PlanScreen() {
       <View style={styles.contentArea}>
         {activeSegment === 'recurring' && <RecurringView hideHeader />}
         {activeSegment === 'budgets' && <BudgetsView hideHeader />}
-        {activeSegment === 'debts' && <DebtsView hideHeader />}
+        {activeSegment === 'loans' && (
+          <LoansHubView activeSubTab={loansSubTab} onChangeSubTab={setLoansSubTab} />
+        )}
         {activeSegment === 'goals' && <GoalsView hideHeader />}
       </View>
     </View>

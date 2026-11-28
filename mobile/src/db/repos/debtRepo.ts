@@ -11,6 +11,7 @@ export interface CreateDebtInput {
   name: string;
   type?: string | null;
   lender_name?: string | null;
+  contact_id?: string | null;
   total_amount: number;
   current_balance: number;
   interest_rate?: number;
@@ -44,6 +45,7 @@ export async function createDebt(input: CreateDebtInput): Promise<string> {
       name: input.name,
       type: input.type ?? null,
       lender_name: input.lender_name ?? null,
+      contact_id: input.contact_id ?? null,
       total_amount: input.total_amount,
       current_balance: input.current_balance,
       interest_rate: input.interest_rate ?? 0,

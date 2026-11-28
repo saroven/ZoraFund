@@ -20,6 +20,7 @@ import DataView, { Column } from '@/Components/DataView';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import StatusPill from '@/Components/StatusPill';
+import LoansSubNav from '@/Components/LoansSubNav';
 import { useCurrency } from '@/hooks/useCurrency';
 
 interface ContactLending {
@@ -320,6 +321,8 @@ export default function Index({ contacts = [], summary }: Props) {
             <Head title="People & Lenders" />
 
             <div className="space-y-6 font-sans">
+                <LoansSubNav active="contacts" />
+
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>

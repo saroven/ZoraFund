@@ -57,6 +57,7 @@ export type Transaction = Omit<Schemas['TransactionResource'], 'type' | 'account
   account_id?: string | null;
   to_account_id?: string | null;
   category_id?: string | null;
+  lending_id?: string | null;
   account?: { id?: string; name?: string; type?: string; currency?: string | null } | null;
   to_account?: { id?: string; name?: string; type?: string } | null;
 };
@@ -64,11 +65,58 @@ export type Category = Schemas['CategoryResource'];
 export type Budget = Schemas['BudgetResource'];
 export type Debt = Schemas['DebtResource'] & {
   lender_name?: string | null;
+  contact_id?: string | null;
   balance?: number | null;
   currency?: string | null;
   linked_account_id?: string | null;
   account_id?: string | null;
   account?: { id?: string; name?: string; currency?: string | null } | null;
+};
+
+export type Contact = {
+  id: string;
+  user_id: string;
+  name: string;
+  phone?: string | null;
+  email?: string | null;
+  relationship?: string | null;
+  notes?: string | null;
+  they_owe_you?: number;
+  you_owe_them?: number;
+  net_balance?: number;
+};
+
+export type Lending = {
+  id: string;
+  user_id: string;
+  contact_id?: string | null;
+  linked_account_id?: string | null;
+  borrower_name: string;
+  borrower_contact?: string | null;
+  purpose?: string | null;
+  principal_amount: number;
+  outstanding_balance: number;
+  recovered_amount?: number;
+  recovery_percentage?: number;
+  lent_on: string;
+  due_date?: string | null;
+  last_repaid_at?: string | null;
+  last_disbursed_at?: string | null;
+  status: 'active' | 'settled' | 'written_off' | string;
+  include_in_net_worth?: boolean | number;
+  is_overdue?: boolean;
+  days_until_due?: number | null;
+  color?: string | null;
+  notes?: string | null;
+  transactions?: Array<{
+    id: string;
+    type: string;
+    action?: string;
+    amount: number;
+    transaction_date: string;
+    account_name?: string | null;
+    description?: string | null;
+  }>;
 };
 export type Goal = Schemas['GoalResource'] & {
   description?: string | null;
@@ -872,6 +920,91 @@ export class ZoraFundApiClient {
         avalanche: Schemas['DebtSimulationResponse']['data'];
       };
     }>(`/api/v1/debts/simulation${query}`);
+  }
+
+  // ============================================================================
+  // Lendings (Loans Given)
+  // ============================================================================
+
+  getLendings() {
+    return this.request<{ success: boolean; data: { lendings: Lending[]; summary: Record<string, number> } }>('/api/v1/lendings');
+  }
+
+  getLending(lendingId: string) {
+    return this.request<{ success: boolean; data: Lending }>(`/api/v1/lendings/${lendingId}`);
+  }
+
+  createLending(payload: Record<string, unknown>) {
+    return this.request<{ success: boolean; data: Lending }>(
+      '/api/v1/lendings',
+      { method: 'POST', body: JSON.stringify(payload) },
+      true
+    );
+  }
+
+  updateLending(lendingId: string, payload: Record<string, unknown>) {
+    return this.request<{ success: boolean; data: Lending }>(`/api/v1/lendings/${lendingId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  topUpLending(lendingId: string, payload: { amount: number; account_id: string; date?: string; notes?: string }) {
+    return this.request<{ success: boolean; data: Lending }>(
+      `/api/v1/lendings/${lendingId}/top-up`,
+      { method: 'POST', body: JSON.stringify(payload) },
+      true
+    );
+  }
+
+  recordRepayment(lendingId: string, payload: { amount: number; account_id: string; date?: string }) {
+    return this.request<{ success: boolean; data: { lending: Lending; amount_received: number } }>(
+      `/api/v1/lendings/${lendingId}/repayments`,
+      { method: 'POST', body: JSON.stringify(payload) },
+      true
+    );
+  }
+
+  writeOffLending(lendingId: string, payload: { reason?: string }) {
+    return this.request<{ success: boolean; data: Lending }>(
+      `/api/v1/lendings/${lendingId}/write-off`,
+      { method: 'POST', body: JSON.stringify(payload) }
+    );
+  }
+
+  deleteLending(lendingId: string) {
+    return this.request<{ success: boolean }>(`/api/v1/lendings/${lendingId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // ============================================================================
+  // Contacts (People & Lenders)
+  // ============================================================================
+
+  getContacts() {
+    return this.request<{ success: boolean; data: { contacts: Contact[]; summary: Record<string, number> } }>('/api/v1/contacts');
+  }
+
+  createContact(payload: Record<string, unknown>) {
+    return this.request<{ success: boolean; data: Contact }>(
+      '/api/v1/contacts',
+      { method: 'POST', body: JSON.stringify(payload) },
+      true
+    );
+  }
+
+  updateContact(contactId: string, payload: Record<string, unknown>) {
+    return this.request<{ success: boolean; data: Contact }>(`/api/v1/contacts/${contactId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  deleteContact(contactId: string) {
+    return this.request<{ success: boolean }>(`/api/v1/contacts/${contactId}`, {
+      method: 'DELETE',
+    });
   }
 
   // ============================================================================

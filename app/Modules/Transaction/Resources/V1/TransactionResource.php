@@ -19,6 +19,7 @@ class TransactionResource extends BaseApiResource
             'to_account_id' => $this->to_account_id,
             'category_id' => $this->category_id,
             'debt_id' => $this->debt_id,
+            'lending_id' => $this->lending_id,
             'type' => $this->type,
             'amount' => $this->formatAmount($this->amount),
             'transaction_date' => $this->transaction_date?->format('Y-m-d') ?? $this->formatDate($this->transaction_date),

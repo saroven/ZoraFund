@@ -45,6 +45,7 @@ export const transactions = sqliteTable(
     to_account_id: text('to_account_id'),
     category_id: text('category_id'),
     debt_id: text('debt_id'),
+    lending_id: text('lending_id'),
     type: text('type').notNull(),
     amount: real('amount').notNull(),
     transaction_date: text('transaction_date').notNull(),
@@ -121,6 +122,7 @@ export const debts = sqliteTable('debts', {
   name: text('name').notNull(),
   type: text('type'),
   lender_name: text('lender_name'),
+  contact_id: text('contact_id'),
   total_amount: real('total_amount').notNull(),
   current_balance: real('current_balance').notNull(),
   interest_rate: real('interest_rate').notNull().default(0),
@@ -134,6 +136,53 @@ export const debts = sqliteTable('debts', {
   notes: text('notes'),
   ...envelope(),
 });
+
+export const contacts = sqliteTable(
+  'contacts',
+  {
+    id: text('id').primaryKey(),
+    user_id: text('user_id').notNull(),
+    name: text('name').notNull(),
+    phone: text('phone'),
+    email: text('email'),
+    relationship: text('relationship'),
+    notes: text('notes'),
+    ...envelope(),
+  },
+  (t) => ({
+    contactsNameIdx: index('contacts_name_idx').on(t.name),
+    contactsDirtyIdx: index('contacts_dirty_idx').on(t.dirty),
+  })
+);
+
+export const lendings = sqliteTable(
+  'lendings',
+  {
+    id: text('id').primaryKey(),
+    user_id: text('user_id').notNull(),
+    contact_id: text('contact_id'),
+    linked_account_id: text('linked_account_id'),
+    borrower_name: text('borrower_name').notNull(),
+    borrower_contact: text('borrower_contact'),
+    purpose: text('purpose'),
+    principal_amount: real('principal_amount').notNull(),
+    outstanding_balance: real('outstanding_balance').notNull(),
+    lent_on: text('lent_on').notNull(),
+    due_date: text('due_date'),
+    last_repaid_at: text('last_repaid_at'),
+    last_disbursed_at: text('last_disbursed_at'),
+    status: text('status').notNull().default('active'),
+    include_in_net_worth: integer('include_in_net_worth').notNull().default(0),
+    color: text('color'),
+    notes: text('notes'),
+    ...envelope(),
+  },
+  (t) => ({
+    lendingsStatusIdx: index('lendings_status_idx').on(t.status),
+    lendingsContactIdx: index('lendings_contact_idx').on(t.contact_id),
+    lendingsDirtyIdx: index('lendings_dirty_idx').on(t.dirty),
+  })
+);
 
 export const recurring = sqliteTable(
   'recurring',
@@ -228,6 +277,8 @@ export const entityTables = {
   budget: budgets,
   goal: goals,
   debt: debts,
+  contact: contacts,
+  lending: lendings,
   recurring,
   notification: notifications,
   insight: insights,

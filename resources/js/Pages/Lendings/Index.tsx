@@ -24,6 +24,7 @@ import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
 import StatusPill from '@/Components/StatusPill';
 import ProgressBar from '@/Components/ProgressBar';
+import LoansSubNav from '@/Components/LoansSubNav';
 import { useCurrency } from '@/hooks/useCurrency';
 
 interface LendingTransaction {
@@ -568,6 +569,8 @@ export default function Index({ lendings = [], summary, accounts: propAccounts, 
             <Head title="Money You Lent" />
 
             <div className="space-y-6 font-sans">
+                <LoansSubNav active="lendings" />
+
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
                     <div>

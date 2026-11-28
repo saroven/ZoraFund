@@ -53,6 +53,7 @@ class AppConfigController extends BaseApiController
                 'offline_sync' => true,
                 'financial_health_scoring' => true,
                 'debt_payoff_simulator' => true,
+                'lending_and_contacts' => true,
                 'fcm_push_notifications' => true,
             ],
         ]);

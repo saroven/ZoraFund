@@ -6,6 +6,7 @@ import { OfflineEditNotice } from '../../src/components/common/OfflineEditNotice
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Trash2 } from 'lucide-react-native';
 import { useCreateDebt, useUpdateDebt, useDeleteDebt, useDebts } from '../../src/api/hooks/useDebts';
+import { useContacts } from '../../src/api/hooks/useContacts';
 import type { Schemas } from '../../src/api/client';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { validateAmountText, validateIntText, parseValidatedAmount } from '../../src/utils/moneyValidation';
@@ -41,10 +42,12 @@ export default function DebtFormModal() {
   const isEdit = id != null && id !== '';
 
   const { data: debts = [], isLoading: debtsLoading } = useDebts();
+  const { data: contacts = [] } = useContacts();
   const existing = debts.find((d) => d.id === id);
 
   const [name, setName] = useState(existing?.name ?? '');
   const [type, setType] = useState<string>(existing?.type ?? 'credit_card');
+  const [contactId, setContactId] = useState<string>(existing?.contact_id ?? '');
   const [lenderName, setLenderName] = useState(existing?.lender_name ?? '');
   const [totalAmount, setTotalAmount] = useState(String(existing?.total_amount ?? existing?.original_balance ?? ''));
   const [currentBalance, setCurrentBalance] = useState(String(existing?.current_balance ?? existing?.original_balance ?? existing?.balance ?? ''));
@@ -71,6 +74,7 @@ export default function DebtFormModal() {
     if (existing) {
       setName(existing?.name ?? '');
       setType(existing?.type ?? 'credit_card');
+      setContactId(existing?.contact_id ?? '');
       setLenderName(existing?.lender_name ?? '');
       if (existing?.total_amount != null) setTotalAmount(String(existing.total_amount));
       if (existing?.current_balance != null) setCurrentBalance(String(existing.current_balance));
@@ -140,6 +144,7 @@ export default function DebtFormModal() {
     const payload = {
       name: name.trim(),
       type: type as Schemas['StoreDebtRequest']['type'],
+      contact_id: contactId || undefined,
       lender_name: lenderName.trim() || undefined,
       total_amount: parseValidatedAmount(totalAmount) ?? 0,
       current_balance: parseValidatedAmount(currentBalance) ?? 0,
@@ -276,11 +281,49 @@ export default function DebtFormModal() {
             </View>
 
             <View style={{ marginTop: 12 }}>
+              {contacts.length > 0 && (
+                <View style={{ marginBottom: 8 }}>
+                  <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Pick from People (Optional)</Text>
+                  <View style={styles.chipRow}>
+                    {contacts.slice(0, 8).map((c) => {
+                      const selected = contactId === c.id;
+                      return (
+                        <TouchableOpacity
+                          key={c.id}
+                          style={[
+                            styles.chip,
+                            {
+                              backgroundColor: selected ? `${colors.primary}15` : colors.surface,
+                              borderColor: selected ? colors.primary : colors.borderSubtle,
+                            },
+                          ]}
+                          onPress={() => {
+                            if (selected) {
+                              setContactId('');
+                            } else {
+                              setContactId(c.id);
+                              setLenderName(c.name);
+                            }
+                          }}
+                        >
+                          <Text style={[styles.chipText, { color: selected ? colors.primary : colors.textSecondary }]}>
+                            {c.name}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+              )}
               <Input
-                label="Lender / Institution (Optional)"
-                placeholder="e.g. Chase, City Bank, Navient"
+                label="Lender / Person Name (Optional)"
+                placeholder="e.g. City Bank, Friend Rahim"
                 value={lenderName}
-                onChangeText={setLenderName}
+                onChangeText={(v) => {
+                  setLenderName(v);
+                  const match = contacts.find((c) => c.id === contactId);
+                  if (match && match.name !== v) setContactId('');
+                }}
               />
             </View>
 

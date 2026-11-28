@@ -54,6 +54,7 @@ export function useCreateDebt() {
         name: String(p.name ?? ''),
         type: (p.type as string) ?? null,
         lender_name: (p.lender_name as string) ?? (p.lender as string) ?? null,
+        contact_id: (p.contact_id as string) ?? null,
         total_amount: Number(p.total_amount ?? 0),
         current_balance: Number(p.current_balance ?? p.total_amount ?? 0),
         interest_rate: Number(p.interest_rate ?? 0),
