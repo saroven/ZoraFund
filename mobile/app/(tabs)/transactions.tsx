@@ -210,11 +210,11 @@ export default function TransactionsScreen() {
             style={[styles.addButton, { backgroundColor: colors.brandPrimary }]}
             onPress={() => router.push('/modal/add-transaction')}
             activeOpacity={0.8}
-            accessibilityLabel="Record new entry"
+            accessibilityLabel="Add transaction"
             accessibilityRole="button"
           >
             <Plus size={15} color={colors.brandPrimaryText} strokeWidth={2.5} />
-            <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>Record Entry</Text>
+            <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>Add Transaction</Text>
           </TouchableOpacity>
         </View>
 
@@ -481,12 +481,12 @@ export default function TransactionsScreen() {
               message={
                 searching || selectedType !== 'all' || datePreset !== 'all'
                   ? 'No records match your active search filters.'
-                  : 'Tap Record Entry above to record your first transaction.'
+                  : 'Tap Add Transaction above to record your first transaction.'
               }
               actionText={
                 searching || selectedType !== 'all' || datePreset !== 'all'
                   ? 'Reset Filters'
-                  : 'Record Entry'
+                  : 'Add Transaction'
               }
               onAction={
                 searching || selectedType !== 'all' || datePreset !== 'all'

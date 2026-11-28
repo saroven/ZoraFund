@@ -23,6 +23,8 @@ import {
   SlidersHorizontal,
   Eye,
   Trash2,
+  FileText,
+  Sparkles,
 } from 'lucide-react-native';
 import { useAuthStore } from '../../src/store/authStore';
 import { useSecurityStore } from '../../src/store/securityStore';
@@ -362,6 +364,52 @@ export default function SettingsScreen() {
           </TouchableOpacity>
         </Card>
 
+        {/* Section: Tools & Reports */}
+        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>TOOLS & REPORTS</Text>
+        <Card style={styles.settingsGroup}>
+          <TouchableOpacity
+            style={styles.settingRowWithBorder}
+            onPress={() => router.push('/modal/reports-launcher')}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Financial Reports & Export"
+          >
+            <View style={styles.settingIconWrapper}>
+              <FileText size={17} color={colors.textSecondary} />
+            </View>
+            <View style={styles.settingTextCol}>
+              <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
+                Reports & CSV Export
+              </Text>
+              <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
+                Balance summary, tax reports & transaction CSV
+              </Text>
+            </View>
+            <ChevronRight size={16} color={colors.textMuted} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.settingRow}
+            onPress={() => router.push('/modal/insights')}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Smart Insights"
+          >
+            <View style={styles.settingIconWrapper}>
+              <Sparkles size={17} color={colors.textSecondary} />
+            </View>
+            <View style={styles.settingTextCol}>
+              <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>
+                Smart Insights
+              </Text>
+              <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
+                Spending alerts, trends & recommendations
+              </Text>
+            </View>
+            <ChevronRight size={16} color={colors.textMuted} />
+          </TouchableOpacity>
+        </Card>
+
         {/* Section: System & Data */}
         <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>SYSTEM & DATA</Text>
         <Card style={styles.settingsGroup}>
@@ -436,7 +484,7 @@ export default function SettingsScreen() {
         </Card>
 
         <Text style={[styles.versionText, { color: colors.textMuted }]}>
-          ZoraFund Mobile v1.0.0 • Institutional PWMS
+          ZoraFund v1.0.0
         </Text>
       </ScrollView>
     </View>

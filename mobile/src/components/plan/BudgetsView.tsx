@@ -8,9 +8,8 @@ import {
   TouchableOpacity,
   Platform,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Plus, AlertCircle, CheckCircle2, Wallet, ChevronRight } from 'lucide-react-native';
+import { AlertCircle, CheckCircle2, Wallet, ChevronRight } from 'lucide-react-native';
 import { useBudgets } from '../../api/hooks/useBudgets';
 import { Card } from '../ui/Card';
 import { MoneyText } from '../ui/MoneyText';
@@ -24,9 +23,8 @@ import { useCurrency } from '../../hooks/useCurrency';
 import { getErrorMessage } from '../../utils/errorMessage';
 import type { BudgetCategoryItem } from '../../api/client';
 
-export function BudgetsView({ hideHeader = true }: { hideHeader?: boolean } = {}) {
+export function BudgetsView() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { currency, format } = useCurrency();
 
@@ -63,30 +61,6 @@ export function BudgetsView({ hideHeader = true }: { hideHeader?: boolean } = {}
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {!hideHeader && (
-        <>
-          <View style={[styles.header, { paddingTop: insets.top + 14 }]}>
-            <View style={styles.headerLeft}>
-              <Text style={[styles.title, { color: colors.textPrimary }]}>Category Budgets</Text>
-              <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{currentMonthLabel}</Text>
-            </View>
-
-            <TouchableOpacity
-              style={[styles.addButton, { backgroundColor: colors.brandPrimary }]}
-              onPress={() => router.push('/modal/budget-form')}
-              activeOpacity={0.8}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityLabel="Add new budget"
-              accessibilityRole="button"
-            >
-              <Plus size={14} color={colors.brandPrimaryText} strokeWidth={2.5} />
-              <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>Add Budget</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
-        </>
-      )}
 
       {isLoading && !overview ? (
         <View style={{ paddingHorizontal: 16, paddingTop: 16 }}>

@@ -11,8 +11,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Bell, ChevronRight } from 'lucide-react-native';
+import { Bell, ChevronRight, Sparkles } from 'lucide-react-native';
 import { useDashboard } from '../../src/api/hooks/useDashboard';
+import { useInsights } from '../../src/api/hooks/useInsights';
 import { runSync } from '../../src/sync/engine';
 import { useAuthStore } from '../../src/store/authStore';
 import { useCurrency } from '../../src/hooks/useCurrency';
@@ -44,6 +45,8 @@ export default function DashboardScreen() {
   const user = useAuthStore((state) => state.user);
   const { currency } = useCurrency();
   const { data: dashboard, isLoading, isError, error, refetch, isRefetching, dataUpdatedAt } = useDashboard();
+  const { data: insightsData } = useInsights();
+  const unreadInsights = insightsData?.summary?.unread || 0;
   const [isSyncRefreshing, setIsSyncRefreshing] = React.useState(false);
 
   const handleRefresh = React.useCallback(async () => {
@@ -80,7 +83,7 @@ export default function DashboardScreen() {
       return (
         <EmptyState
           title="No transactions yet"
-          message="Tap Record Entry above to log your first transaction."
+          message="Tap Add Transaction above to log your first transaction."
         />
       );
     }
@@ -115,7 +118,7 @@ export default function DashboardScreen() {
               <Text style={[styles.logoLetter, { color: colors.brandPrimaryText }]}>Z</Text>
             </View>
             <View>
-              <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>Financial Summary</Text>
+              <Text style={[styles.pageTitle, { color: colors.textPrimary }]}>Overview</Text>
               {dashboard && dataUpdatedAt > 0 ? (
                 <Text style={[styles.freshnessText, { color: colors.textMuted }]}>
                   Synced {formatFreshness(dataUpdatedAt)}
@@ -124,24 +127,45 @@ export default function DashboardScreen() {
             </View>
           </View>
 
-          <TouchableOpacity
-            style={[
-              styles.bellButton,
-              { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
-            ]}
-            onPress={() => router.push('/modal/notifications')}
-            accessibilityLabel="Open notifications"
-            accessibilityRole="button"
-          >
-            <Bell size={16} color={colors.textSecondary} />
-            {(dashboard?.unread_notifications_count || 0) > 0 && (
-              <View style={[styles.notificationBadge, { backgroundColor: colors.income, borderColor: colors.background }]}>
-                <Text style={styles.notificationBadgeText}>
-                  {dashboard!.unread_notifications_count}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            <TouchableOpacity
+              style={[
+                styles.bellButton,
+                { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+              ]}
+              onPress={() => router.push('/modal/insights')}
+              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              accessibilityLabel="Open smart insights"
+              accessibilityRole="button"
+            >
+              <Sparkles size={16} color={colors.textSecondary} />
+              {unreadInsights > 0 && (
+                <View style={[styles.notificationBadge, { backgroundColor: colors.primary, borderColor: colors.background }]}>
+                  <Text style={styles.notificationBadgeText}>{unreadInsights}</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.bellButton,
+                { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+              ]}
+              onPress={() => router.push('/modal/notifications')}
+              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              accessibilityLabel="Open notifications"
+              accessibilityRole="button"
+            >
+              <Bell size={16} color={colors.textSecondary} />
+              {(dashboard?.unread_notifications_count || 0) > 0 && (
+                <View style={[styles.notificationBadge, { backgroundColor: colors.income, borderColor: colors.background }]}>
+                  <Text style={styles.notificationBadgeText}>
+                    {dashboard!.unread_notifications_count}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
@@ -269,6 +293,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   logoMark: {
     width: 32,

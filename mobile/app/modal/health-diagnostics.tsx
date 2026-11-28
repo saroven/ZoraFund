@@ -35,7 +35,7 @@ function getHealthStatus(score: number): {
       tone: 'good',
       badgeBg: 'rgba(16, 185, 129, 0.12)',
       badgeText: '#10B981',
-      description: 'Institutional grade liquidity reserve and healthy debt metrics.',
+      description: 'Strong emergency cash reserve and healthy debt levels.',
     };
   }
   if (score >= 60) {

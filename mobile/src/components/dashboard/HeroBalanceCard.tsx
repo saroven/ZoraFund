@@ -79,11 +79,15 @@ export function HeroBalanceCard({
           style={styles.heroMoneyText}
         />
 
-        {/* Health Score — quiet inline text link, not a neon game badge */}
+        {/* Health Score — tappable diagnostics pill */}
         <TouchableOpacity
-          style={styles.healthChip}
+          style={[
+            styles.healthChip,
+            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
+          ]}
           onPress={() => router.push('/modal/health-diagnostics')}
-          activeOpacity={0.6}
+          activeOpacity={0.7}
+          accessibilityRole="button"
           accessibilityLabel="View financial health diagnostics"
         >
           <Shield size={12} color={scoreColor} />
@@ -108,7 +112,7 @@ export function HeroBalanceCard({
       >
         <View style={styles.cashflowItem}>
           <Text style={[styles.cashflowLabel, { color: colors.textMuted }]}>
-            Inflow
+            Money In
           </Text>
           <MoneyText
             value={monthlyIncome}
@@ -124,7 +128,7 @@ export function HeroBalanceCard({
 
         <View style={styles.cashflowItem}>
           <Text style={[styles.cashflowLabel, { color: colors.textMuted }]}>
-            Outflow
+            Money Out
           </Text>
           <MoneyText
             value={monthlyExpenses}
@@ -140,7 +144,7 @@ export function HeroBalanceCard({
 
         <View style={styles.cashflowItem}>
           <Text style={[styles.cashflowLabel, { color: colors.textMuted }]}>
-            Liquid Assets
+            Available Cash
           </Text>
           <MoneyText
             value={liquidAssets}
@@ -159,11 +163,11 @@ export function HeroBalanceCard({
           onPress={() => router.push('/modal/add-transaction')}
           activeOpacity={0.8}
           accessibilityRole="button"
-          accessibilityLabel="Record transaction entry"
+          accessibilityLabel="Add transaction"
         >
           <Plus size={15} color={colors.brandPrimaryText} strokeWidth={2.5} />
           <Text style={[styles.actionBtnPrimaryText, { color: colors.brandPrimaryText }]}>
-            Record Entry
+            Add Transaction
           </Text>
         </TouchableOpacity>
 
@@ -232,7 +236,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingVertical: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1,
   },
   healthChipText: {
     ...typography.tabular.sm,

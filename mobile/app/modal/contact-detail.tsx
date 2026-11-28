@@ -3,7 +3,6 @@ import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-nati
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X, Edit2, Trash2, Users, Phone, Mail, FileText, Tag, ArrowUpRight, ArrowDownLeft } from 'lucide-react-native';
-import { formatDate } from '../../src/utils/dates';
 import { useContact, useDeleteContact } from '../../src/api/hooks/useContacts';
 import { useLendings } from '../../src/api/hooks/useLendings';
 import { useDebts } from '../../src/api/hooks/useDebts';

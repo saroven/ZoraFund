@@ -132,7 +132,7 @@ export default function AccountsScreen() {
           <View>
             <Text style={[styles.title, { color: colors.textPrimary }]}>Accounts</Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Balance Sheet & Holdings
+              Bank, wallet & cash accounts
             </Text>
           </View>
 

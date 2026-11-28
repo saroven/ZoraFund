@@ -8,9 +8,8 @@ import {
   TouchableOpacity,
   RefreshControl,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Plus, AlertTriangle, TrendingDown, Calculator } from 'lucide-react-native';
+import { AlertTriangle, TrendingDown, Calculator } from 'lucide-react-native';
 import { useDebts } from '../../api/hooks/useDebts';
 import { DebtCard } from '../debts/DebtCard';
 import { Card } from '../ui/Card';
@@ -24,9 +23,8 @@ import { useCurrency } from '../../hooks/useCurrency';
 import { getErrorMessage } from '../../utils/errorMessage';
 import type { Debt } from '../../api/client';
 
-export function DebtsView({ hideHeader = true }: { hideHeader?: boolean } = {}) {
+export function DebtsView() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { currency } = useCurrency();
   const { data: debts = [], isLoading, isError, error, refetch, isRefetching } = useDebts();
@@ -49,42 +47,6 @@ export function DebtsView({ hideHeader = true }: { hideHeader?: boolean } = {}) 
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Header */}
-      {!hideHeader && (
-        <>
-          <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-            <View style={styles.headerLeft}>
-              <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Debt Obligations</Text>
-              <Text style={[styles.title, { color: colors.textPrimary }]}>Debts</Text>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <TouchableOpacity
-                style={[styles.simBtn, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
-                onPress={() => router.push('/modal/debt-simulator')}
-                activeOpacity={0.8}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityLabel="Open payoff simulator"
-                accessibilityRole="button"
-              >
-                <Calculator size={14} color={colors.primary} strokeWidth={2} />
-                <Text style={[styles.simBtnText, { color: colors.primary }]}>Simulator</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.addBtn, { backgroundColor: colors.brandPrimary }]}
-                onPress={() => router.push('/modal/debt-form')}
-                activeOpacity={0.8}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                accessibilityLabel="Add new debt"
-                accessibilityRole="button"
-              >
-                <Plus size={14} color={colors.brandPrimaryText} strokeWidth={2.5} />
-                <Text style={[styles.addBtnText, { color: colors.brandPrimaryText }]}>New Debt</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-          <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
-        </>
-      )}
 
       {isLoading && debts.length === 0 ? (
         <View style={styles.content}>

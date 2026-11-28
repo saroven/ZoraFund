@@ -61,7 +61,7 @@ function TabBarButton({
 const TAB_CONFIG: { name: string; label: string; icon: LucideIcon }[] = [
   { name: 'index', label: 'Overview', icon: LayoutDashboard },
   { name: 'accounts', label: 'Accounts', icon: Wallet },
-  { name: 'transactions', label: 'Ledger', icon: Receipt },
+  { name: 'transactions', label: 'Transactions', icon: Receipt },
   { name: 'plan', label: 'Plan', icon: PieChart },
   { name: 'settings', label: 'Settings', icon: SlidersHorizontal },
 ];

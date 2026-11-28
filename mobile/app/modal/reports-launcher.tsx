@@ -23,7 +23,7 @@ export default function ReportsLauncherModal() {
         <View>
           <Text style={[styles.title, { color: colors.textPrimary }]}>Financial Reports</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Institutional balance sheet, tax statements & exports
+            Balance summary, tax reports & CSV export
           </Text>
         </View>
         <TouchableOpacity

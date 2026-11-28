@@ -8,9 +8,8 @@ import {
   TouchableOpacity,
   RefreshControl,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Plus, Clock, Flame, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react-native';
+import { Clock, Flame, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react-native';
 import {
   useRecurringData,
   useRecurringAudit,
@@ -43,9 +42,8 @@ function monthlyAmount(item: Recurring): number {
   return Number(item.amount ?? 0) * (MULTIPLIERS[item.frequency ?? 'monthly'] ?? 1);
 }
 
-export function RecurringView({ hideHeader = true }: { hideHeader?: boolean } = {}) {
+export function RecurringView() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { currency } = useCurrency();
   const [selectedFilter, setSelectedFilter] = React.useState<string>('all');
@@ -132,60 +130,6 @@ export function RecurringView({ hideHeader = true }: { hideHeader?: boolean } = 
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {!hideHeader ? (
-        <>
-          <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-            <View style={styles.headerTopRow}>
-              <View>
-                <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Automated Schedules</Text>
-                <Text style={[styles.title, { color: colors.textPrimary }]}>Recurring</Text>
-              </View>
-              <TouchableOpacity
-                style={[styles.addButton, { backgroundColor: colors.brandPrimary }]}
-                onPress={() => router.push('/modal/recurring-form')}
-                activeOpacity={0.8}
-                accessibilityLabel="Add new recurring rule"
-                accessibilityRole="button"
-              >
-                <Plus size={15} color={colors.brandPrimaryText} />
-                <Text style={[styles.addButtonText, { color: colors.brandPrimaryText }]}>New Rule</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.filterRow}>
-              {filterTabs.map((tab) => {
-                const isActive = selectedFilter === tab.value;
-                return (
-                  <TouchableOpacity
-                    key={tab.value}
-                    style={[
-                      styles.filterPill,
-                      {
-                        backgroundColor: isActive ? colors.surfaceElevated : colors.surface,
-                        borderColor: isActive ? colors.primary : colors.borderSubtle,
-                      },
-                    ]}
-                    onPress={() => setSelectedFilter(tab.value)}
-                    activeOpacity={0.8}
-                  >
-                    <Text
-                      style={[
-                        styles.filterPillText,
-                        { color: isActive ? colors.textPrimary : colors.textMuted },
-                        isActive && { fontWeight: '600' },
-                      ]}
-                    >
-                      {tab.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-
-          <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
-        </>
-      ) : null}
 
       {isLoading && items.length === 0 ? (
         <View style={styles.listContent}>

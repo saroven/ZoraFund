@@ -5,12 +5,10 @@ import {
   FlatList,
   StyleSheet,
   Platform,
-  TouchableOpacity,
   RefreshControl,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Plus, Target } from 'lucide-react-native';
+import { Target } from 'lucide-react-native';
 import { useGoals } from '../../api/hooks/useGoals';
 import { GoalCard } from '../goals/GoalCard';
 import { Card } from '../ui/Card';
@@ -25,9 +23,8 @@ import { useCurrency } from '../../hooks/useCurrency';
 import { getErrorMessage } from '../../utils/errorMessage';
 import type { Goal } from '../../api/client';
 
-export function GoalsView({ hideHeader = true }: { hideHeader?: boolean } = {}) {
+export function GoalsView() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { currency } = useCurrency();
   const { data: goals = [], isLoading, isError, error, refetch, isRefetching } = useGoals();
@@ -54,28 +51,6 @@ export function GoalsView({ hideHeader = true }: { hideHeader?: boolean } = {}) 
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {!hideHeader && (
-        <>
-          <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-            <View style={styles.headerLeft}>
-              <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Savings Targets</Text>
-              <Text style={[styles.title, { color: colors.textPrimary }]}>Goals</Text>
-            </View>
-            <TouchableOpacity
-              style={[styles.addBtn, { backgroundColor: colors.brandPrimary }]}
-              onPress={() => router.push('/modal/goal-form')}
-              activeOpacity={0.8}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityLabel="Add new savings goal"
-              accessibilityRole="button"
-            >
-              <Plus size={14} color={colors.brandPrimaryText} strokeWidth={2.5} />
-              <Text style={[styles.addBtnText, { color: colors.brandPrimaryText }]}>New Goal</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.headerRule, { backgroundColor: colors.borderSubtle }]} />
-        </>
-      )}
 
       {isLoading && goals.length === 0 ? (
         <View style={styles.content}>
