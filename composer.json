@@ -60,6 +60,7 @@
             "@php artisan test"
         ],
         "post-autoload-dump": [
+            "@php -r \"foreach (glob('bootstrap/cache/*.php') ?: [] as \\$f) { @unlink(\\$f); }\"",
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
         ],
