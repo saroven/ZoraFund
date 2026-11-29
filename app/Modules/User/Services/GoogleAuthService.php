@@ -5,6 +5,8 @@ namespace App\Modules\User\Services;
 use App\Models\User;
 use App\Modules\Admin\Services\SystemSettingService;
 use App\Modules\Billing\Services\SubscriptionService;
+use Firebase\JWT\JWK;
+use Firebase\JWT\JWT;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Events\Registered;
@@ -13,8 +15,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
-use Firebase\JWT\JWK;
-use Firebase\JWT\JWT;
 
 class GoogleAuthService
 {

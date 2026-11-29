@@ -39,7 +39,9 @@ $app = require_once $base.'/bootstrap/app.php';
 
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 header('Content-Type: text/plain; charset=utf-8');
@@ -50,9 +52,9 @@ $kernel->bootstrap();
 
 try {
     if ($action === 'diag') {
-        echo "PHP Version: ".PHP_VERSION."\n";
-        echo "Loaded Extensions: ".implode(', ', get_loaded_extensions())."\n";
-        echo "APP_ENV: ".env('APP_ENV')."\n";
+        echo 'PHP Version: '.PHP_VERSION."\n";
+        echo 'Loaded Extensions: '.implode(', ', get_loaded_extensions())."\n";
+        echo 'APP_ENV: '.env('APP_ENV')."\n";
         $rawKey = (string) config('app.key');
         if (empty($rawKey)) {
             echo "APP_KEY: MISSING!\n";
@@ -61,32 +63,32 @@ try {
         } else {
             $decoded = base64_decode(substr($rawKey, 7), true);
             if ($decoded === false || strlen($decoded) !== 32) {
-                echo "APP_KEY: INVALID LENGTH! Expected 32 decoded bytes, got ".(is_string($decoded) ? strlen($decoded) : 'invalid base64')."\n";
+                echo 'APP_KEY: INVALID LENGTH! Expected 32 decoded bytes, got '.(is_string($decoded) ? strlen($decoded) : 'invalid base64')."\n";
             } else {
                 echo "APP_KEY: VALID (32 bytes AES-256)\n";
             }
         }
-        echo "Vite manifest exists: ".(file_exists($base.'/public/build/manifest.json') ? 'YES' : 'NO (MISSING!)')."\n";
-        echo "Storage writable: ".(is_writable($base.'/storage') ? 'YES' : 'NO')."\n";
+        echo 'Vite manifest exists: '.(file_exists($base.'/public/build/manifest.json') ? 'YES' : 'NO (MISSING!)')."\n";
+        echo 'Storage writable: '.(is_writable($base.'/storage') ? 'YES' : 'NO')."\n";
         try {
-            echo "DB Connection: ".\Illuminate\Support\Facades\DB::connection()->getDatabaseName()."\n";
-        } catch (\Throwable $e) {
-            echo "DB Error: ".$e->getMessage()."\n";
+            echo 'DB Connection: '.DB::connection()->getDatabaseName()."\n";
+        } catch (Throwable $e) {
+            echo 'DB Error: '.$e->getMessage()."\n";
         }
 
         try {
             echo "Testing GET / ...\n";
-            $req = \Illuminate\Http\Request::create('/', 'GET');
+            $req = Request::create('/', 'GET');
             $res = $app->handle($req);
-            echo "Status Code: ".$res->getStatusCode()."\n";
+            echo 'Status Code: '.$res->getStatusCode()."\n";
             if (isset($res->exception) && $res->exception) {
-                echo "CAUGHT EXCEPTION: ".get_class($res->exception).': '.$res->exception->getMessage()."\n";
-                echo "File: ".$res->exception->getFile().':'.$res->exception->getLine()."\n";
+                echo 'CAUGHT EXCEPTION: '.get_class($res->exception).': '.$res->exception->getMessage()."\n";
+                echo 'File: '.$res->exception->getFile().':'.$res->exception->getLine()."\n";
                 echo "Trace:\n".$res->exception->getTraceAsString()."\n";
             } else {
                 echo "Response:\n".substr($res->getContent(), 0, 1000)."\n";
             }
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             echo "EXCEPTION OCCURRED:\n";
             echo get_class($e).': '.$e->getMessage()."\n";
             echo 'At '.$e->getFile().':'.$e->getLine()."\n\n";

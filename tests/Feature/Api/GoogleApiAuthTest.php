@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Modules\Admin\Models\SystemSetting;
 use Firebase\JWT\JWT;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Routing\Middleware\ThrottleRequestsWithRedis;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -23,8 +25,8 @@ class GoogleApiAuthTest extends TestCase
         parent::setUp();
 
         $this->withoutMiddleware([
-            \Illuminate\Routing\Middleware\ThrottleRequests::class,
-            \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class,
+            ThrottleRequests::class,
+            ThrottleRequestsWithRedis::class,
         ]);
 
         $resource = openssl_pkey_new([

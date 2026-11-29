@@ -10,6 +10,7 @@ use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Services\TransactionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class LendingTest extends TestCase
@@ -250,7 +251,7 @@ class LendingTest extends TestCase
 
         $tx = Transaction::where('user_id', $this->user->id)->whereNotNull('lending_id')->firstOrFail();
 
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->expectException(HttpException::class);
         app(TransactionService::class)->delete($tx);
     }
 

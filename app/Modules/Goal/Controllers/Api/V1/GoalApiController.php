@@ -108,7 +108,7 @@ class GoalApiController extends BaseApiController
     /**
      * Withdraw saved funds from a savings goal.
      */
-    public function withdraw(\Illuminate\Http\Request $request, Goal $goal): JsonResponse
+    public function withdraw(Request $request, Goal $goal): JsonResponse
     {
         Gate::authorize('update', $goal);
 
