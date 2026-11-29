@@ -1,4 +1,4 @@
-﻿name: Release
+name: Release
 
 on:
   push:
@@ -14,8 +14,8 @@ jobs:
     name: Backend Tests (pre-release gate)
     uses: ./.github/workflows/backend-ci.yml
 
-  eas-production:
-    name: EAS Production Build
+  android-apk:
+    name: Build Android Release APK
     runs-on: ubuntu-24.04
     needs: [backend-tests]
     defaults:
@@ -33,15 +33,17 @@ jobs:
           cache: 'npm'
           cache-dependency-path: mobile/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci --legacy-peer-deps
-
-      - name: Setup Expo + EAS
-        uses: expo/expo-github-action@v8
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
-          expo-version: latest
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install mobile dependencies
+        run: npm ci --legacy-peer-deps
 
       - name: Update app.json version from tag
         run: |
@@ -55,21 +57,27 @@ jobs:
             console.log('Version set to', '${VERSION}');
           "
 
-      - name: EAS Build - Android (production)
-        run: eas build --platform android --profile production --non-interactive
+      - name: Write mobile .env for release build
+        run: |
+          cat <<EOF > .env
+          EXPO_PUBLIC_API_URL=${{ vars.EXPO_PUBLIC_API_URL || 'https://zorafund.wasmer.app' }}
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=${{ secrets.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '' }}
+          EOF
 
-      - name: EAS Build - iOS (production)
-        run: eas build --platform ios --profile production --non-interactive
+      - name: Build Android APK
+        run: cd android && ./gradlew assembleRelease --no-daemon
 
-      - name: EAS Submit - Android to Google Play (internal track)
-        run: eas submit --platform android --non-interactive --latest
-        env:
-          GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zorafund-apk
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
 
   create-github-release:
     name: Create GitHub Release
     runs-on: ubuntu-24.04
-    needs: [eas-production]
+    needs: [android-apk]
     permissions:
       contents: write
 
@@ -78,6 +86,15 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: zorafund-apk
+          path: dist
+
+      - name: Rename APK for permanent latest URL
+        run: mv dist/app-release.apk dist/zorafund.apk
 
       - name: Generate changelog from git log
         id: changelog
@@ -97,12 +114,15 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: ZoraFund ${{ github.ref_name }}
+          files: dist/zorafund.apk
           body: |
             ## Changes in ${{ github.ref_name }}
 
             ${{ steps.changelog.outputs.changelog }}
 
             ---
-            **Android APK** and **iOS IPA** builds were submitted via EAS.
+            ### Downloads
+            - **Android App**: Download `zorafund.apk` below (or always get the latest release at `https://github.com/saroven/ZoraFund/releases/latest/download/zorafund.apk`).
+            - **Web App (PWA)**: Open `https://zorafund.wasmer.app` and click **Install Web App** in your browser.
           draft: false
           prerelease: false

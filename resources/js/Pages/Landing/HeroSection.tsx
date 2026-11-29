@@ -1,8 +1,9 @@
 import { PageProps } from '@/types';
 import { Link } from '@inertiajs/react';
-import { ArrowDown, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { ArrowDown, ArrowRight, CheckCircle2, ShieldCheck, Smartphone } from 'lucide-react';
 import CurrencyTooltip from '@/Components/Landing/CurrencyTooltip';
 import DashboardMockup from '@/Components/Landing/DashboardMockup';
+import PwaInstallButton from '@/Components/PwaInstallButton';
 import { MotionFadeIn } from '@/Components/Motion/MotionPrimitives';
 
 interface HeroSectionProps {
@@ -41,7 +42,7 @@ export default function HeroSection({ auth }: HeroSectionProps) {
                         </p>
 
                         {/* Standardized CTA Buttons */}
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+                        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-2">
                             <Link
                                 href={auth.user ? route('dashboard') : route('register')}
                                 className="btn-editorial-primary w-full sm:w-auto"
@@ -56,6 +57,16 @@ export default function HeroSection({ auth }: HeroSectionProps) {
                                 <span>See How It Works</span>
                                 <ArrowDown className="h-3.5 w-3.5 text-slate-500" />
                             </a>
+                            <a
+                                href="https://github.com/saroven/ZoraFund/releases/latest/download/zorafund.apk"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn-editorial-outline w-full sm:w-auto"
+                            >
+                                <Smartphone className="h-4 w-4 text-slate-600" />
+                                <span>Android App (.apk)</span>
+                            </a>
+                            <PwaInstallButton />
                         </div>
 
                         {/* Trust & Privacy Micro-Copy */}

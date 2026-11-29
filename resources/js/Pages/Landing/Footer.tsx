@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck, Smartphone } from 'lucide-react';
+import PwaInstallButton from '@/Components/PwaInstallButton';
 
 interface FooterProps {
     onOpenSecurityModal: () => void;
@@ -35,6 +36,16 @@ export default function Footer({ onOpenSecurityModal }: FooterProps) {
                     >
                         Register
                     </Link>
+                    <a
+                        href="https://github.com/saroven/ZoraFund/releases/latest/download/zorafund.apk"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-slate-900 transition-colors inline-flex items-center gap-1.5 font-medium"
+                    >
+                        <Smartphone className="h-3.5 w-3.5" />
+                        <span>Download Android APK</span>
+                    </a>
+                    <PwaInstallButton variant="link" />
                     <button
                         type="button"
                         onClick={onOpenSecurityModal}
