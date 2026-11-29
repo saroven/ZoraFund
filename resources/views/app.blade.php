@@ -26,6 +26,12 @@
     <body class="font-sans antialiased">
         @inertia
         <script>
+            window.__zorafundInstallPrompt = null;
+            window.addEventListener('beforeinstallprompt', function (e) {
+                e.preventDefault();
+                window.__zorafundInstallPrompt = e;
+                window.dispatchEvent(new Event('zorafund:installprompt'));
+            });
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', function () {
                     navigator.serviceWorker.register('/sw.js').catch(function () {});

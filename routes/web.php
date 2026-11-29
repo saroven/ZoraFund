@@ -16,6 +16,10 @@ Route::get('/', function () {
     ]);
 });
 
+Route::get('/download', function () {
+    return Inertia::render('Download');
+})->name('download');
+
 // Dashboard route is registered via Report module routes
 
 Route::middleware(['auth', 'verified'])->group(function () {

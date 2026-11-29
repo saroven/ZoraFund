@@ -130,6 +130,12 @@ export default function Navbar({ auth }: NavbarProps) {
                         <ShieldCheck className="h-3.5 w-3.5" />
                         <span>Security</span>
                     </a>
+                    <Link
+                        href={route('download')}
+                        className="hover:text-slate-900 transition-colors py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 rounded-xs"
+                    >
+                        Download
+                    </Link>
                 </nav>
 
                 {/* Desktop Actions */}
@@ -280,6 +286,14 @@ export default function Navbar({ auth }: NavbarProps) {
                                 </span>
                                 <span className="text-xs font-mono text-emerald-700 font-bold uppercase tracking-wider">100% Private</span>
                             </a>
+                            <Link
+                                href={route('download')}
+                                onClick={closeMenu}
+                                className="py-3 px-4 border-b border-slate-200 text-slate-900 hover:bg-slate-100 font-medium transition-colors flex items-center justify-between focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-900"
+                            >
+                                <span>Download App</span>
+                                <span className="text-xs font-mono text-slate-500 uppercase tracking-wider">APK / PWA</span>
+                            </Link>
                         </nav>
 
                         <div className="mt-8 pt-6 border-t border-slate-200 flex flex-col gap-3">

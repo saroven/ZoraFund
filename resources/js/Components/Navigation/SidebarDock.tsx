@@ -16,6 +16,7 @@ import {
     X,
     PanelLeftClose,
     PanelLeftOpen,
+    Smartphone,
     type LucideIcon
 } from 'lucide-react';
 import ApplicationLogo from '@/Components/ApplicationLogo';
@@ -189,6 +190,19 @@ function SidebarContent({
                         {!isCompact && isBillingActive && (
                             <div className="relative z-10 h-1.5 w-1.5 rounded-full bg-emerald-400" />
                         )}
+                    </Link>
+                    <Link
+                        href={route('download')}
+                        onClick={onMobileClose}
+                        title={isCompact ? 'Download App' : undefined}
+                        className={`relative group flex items-center rounded-lg text-xs transition-colors text-slate-600 font-medium hover:bg-slate-100 hover:text-slate-900 ${
+                            isCompact ? 'justify-center p-2.5' : 'justify-between px-3 py-2.5'
+                        }`}
+                    >
+                        <div className="relative z-10 flex items-center gap-3">
+                            <Smartphone className="h-4 w-4 shrink-0 text-slate-500 group-hover:text-slate-900 transition-colors" />
+                            {!isCompact && <span>Download App</span>}
+                        </div>
                     </Link>
                 </div>
             </div>
