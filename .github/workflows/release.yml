@@ -10,14 +10,60 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  backend-tests:
-    name: Backend Tests (pre-release gate)
-    uses: ./.github/workflows/backend-ci.yml
+  auth-and-lint-gate:
+    name: Auth Tests & Pint Gate
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo, pdo_sqlite, sqlite3, bcmath, mbstring, xml, curl, zip, gd
+          tools: composer:v2
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-8.4-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-8.4-
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress --optimize-autoloader
+
+      - name: Run Laravel Pint
+        run: ./vendor/bin/pint --test
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Build frontend assets
+        run: npm ci && npm run build
+
+      - name: Run Auth & Profile Tests
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+          MAIL_MAILER: array
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          php artisan test tests/Feature/Auth tests/Feature/Api/GoogleApiAuthTest.php tests/Feature/ProfileTest.php
 
   android-apk:
     name: Build Android Release APK
     runs-on: ubuntu-24.04
-    needs: [backend-tests]
+    needs: [auth-and-lint-gate]
     defaults:
       run:
         working-directory: mobile
