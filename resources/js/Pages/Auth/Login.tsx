@@ -1,10 +1,11 @@
 import Checkbox from '@/Components/Checkbox';
+import GoogleAuthButton from '@/Components/GoogleAuthButton';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 import { ArrowRight } from 'lucide-react';
 
@@ -15,6 +16,7 @@ export default function Login({
     status?: string;
     canResetPassword: boolean;
 }) {
+    const { flash } = usePage().props as { flash?: { error?: string } };
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
         password: '',
@@ -46,6 +48,16 @@ export default function Login({
                     {status}
                 </div>
             )}
+
+            {flash?.error && (
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800 mb-4">
+                    {flash.error}
+                </div>
+            )}
+
+            <div className="mb-5">
+                <GoogleAuthButton label="Continue with Google" />
+            </div>
 
             {/* Quick Demo Login Credentials Card (Dev Only) */}
             {(import.meta.env.DEV || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname.endsWith('.test')))) && (

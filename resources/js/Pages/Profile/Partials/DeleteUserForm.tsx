@@ -4,15 +4,18 @@ import InputLabel from '@/Components/InputLabel';
 import Modal from '@/Components/Modal';
 import SecondaryButton from '@/Components/SecondaryButton';
 import TextInput from '@/Components/TextInput';
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import type { PageProps } from '@/types';
 
 export default function DeleteUserForm({
     className = '',
 }: {
     className?: string;
 }) {
+    const { auth } = usePage<PageProps>().props;
+    const hasPassword = auth.user?.has_password ?? true;
     const [confirmingUserDeletion, setConfirmingUserDeletion] = useState(false);
     const passwordInput = useRef<HTMLInputElement>(null);
 
@@ -26,6 +29,7 @@ export default function DeleteUserForm({
         clearErrors,
     } = useForm({
         password: '',
+        confirmation: '',
     });
 
     const confirmUserDeletion = () => {
@@ -85,32 +89,60 @@ export default function DeleteUserForm({
                     </div>
 
                     <p className="text-xs font-sans text-slate-600 leading-relaxed">
-                        Please enter your account password to confirm permanent deletion of your Personal Wealth Management profile.
+                        {hasPassword
+                            ? 'Please enter your account password to confirm permanent deletion of your Personal Wealth Management profile.'
+                            : 'Type DELETE below to confirm permanent deletion of your Personal Wealth Management profile.'}
                     </p>
 
-                    <div className="font-mono text-xs">
-                        <InputLabel
-                            htmlFor="password"
-                            value="Account Password"
-                        />
-                        <TextInput
-                            id="password"
-                            type="password"
-                            name="password"
-                            ref={passwordInput}
-                            value={data.password}
-                            onChange={(e) =>
-                                setData('password', e.target.value)
-                            }
-                            className="w-full mt-1"
-                            isFocused
-                            placeholder="Enter password to confirm"
-                        />
-                        <InputError
-                            message={errors.password}
-                            className="mt-1.5"
-                        />
-                    </div>
+                    {hasPassword ? (
+                        <div className="font-mono text-xs">
+                            <InputLabel
+                                htmlFor="password"
+                                value="Account Password"
+                            />
+                            <TextInput
+                                id="password"
+                                type="password"
+                                name="password"
+                                ref={passwordInput}
+                                value={data.password}
+                                onChange={(e) =>
+                                    setData('password', e.target.value)
+                                }
+                                className="w-full mt-1"
+                                isFocused
+                                placeholder="Enter password to confirm"
+                            />
+                            <InputError
+                                message={errors.password}
+                                className="mt-1.5"
+                            />
+                        </div>
+                    ) : (
+                        <div className="font-mono text-xs">
+                            <InputLabel
+                                htmlFor="confirmation"
+                                value="Type DELETE to confirm"
+                            />
+                            <TextInput
+                                id="confirmation"
+                                type="text"
+                                name="confirmation"
+                                ref={passwordInput}
+                                value={data.confirmation}
+                                onChange={(e) =>
+                                    setData('confirmation', e.target.value)
+                                }
+                                className="w-full mt-1"
+                                isFocused
+                                placeholder="DELETE"
+                            />
+                            <InputError
+                                message={errors.confirmation}
+                                className="mt-1.5"
+                            />
+                        </div>
+                    )}
 
                     <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-end gap-3 font-mono text-xs">
                         <SecondaryButton onClick={closeModal} type="button">

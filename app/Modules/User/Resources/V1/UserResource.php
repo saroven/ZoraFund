@@ -42,6 +42,8 @@ class UserResource extends BaseApiResource
             'timezone' => $this->timezone ?? 'Asia/Dhaka',
             'locale' => $this->locale ?? 'en',
             'avatar_url' => $avatarUrl,
+            'has_password' => $this->hasPassword(),
+            'auth_provider' => $this->auth_provider ?? 'email',
             'is_suspended' => (bool) $this->is_suspended,
             'subscription' => [
                 'plan' => $plan?->name ?? 'Free',

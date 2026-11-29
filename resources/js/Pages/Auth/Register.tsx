@@ -1,3 +1,4 @@
+import GoogleAuthButton from '@/Components/GoogleAuthButton';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -49,6 +50,13 @@ export default function Register() {
                     </p>
                 </div>
             )}
+
+            <div className="mb-5">
+                <GoogleAuthButton
+                    label="Sign up with Google"
+                    disabled={isRegistrationDisabled}
+                />
+            </div>
 
             <form onSubmit={submit} className="space-y-5 text-xs">
                 <div>

@@ -48,6 +48,7 @@ class HandleInertiaRequests extends Middleware
                     return array_merge(
                         $user->toArray(),
                         [
+                            'has_password' => $user->hasPassword(),
                             'roles' => $user->roles->pluck('name')->toArray(),
                             'permissions' => $user->getAllPermissions()->pluck('name')->toArray(),
                         ]

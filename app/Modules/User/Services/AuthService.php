@@ -124,9 +124,9 @@ class AuthService
     /**
      * Update user password.
      */
-    public function updatePassword(User $user, string $currentPassword, string $newPassword): void
+    public function updatePassword(User $user, ?string $currentPassword, string $newPassword): void
     {
-        if (! Hash::check($currentPassword, $user->password)) {
+        if ($user->hasPassword() && (! $currentPassword || ! Hash::check($currentPassword, $user->password))) {
             throw ValidationException::withMessages([
                 'current_password' => ['The provided password does not match your current password.'],
             ]);
@@ -142,7 +142,9 @@ class AuthService
      */
     public function updateAvatar(User $user, UploadedFile $file): User
     {
-        if (! empty($user->avatar_path) && Storage::disk('public')->exists($user->avatar_path)) {
+        if (! empty($user->avatar_path)
+            && ! str_starts_with($user->avatar_path, 'http')
+            && Storage::disk('public')->exists($user->avatar_path)) {
             Storage::disk('public')->delete($user->avatar_path);
         }
 
@@ -213,7 +215,9 @@ class AuthService
      */
     public function removeAvatar(User $user): User
     {
-        if (! empty($user->avatar_path) && Storage::disk('public')->exists($user->avatar_path)) {
+        if (! empty($user->avatar_path)
+            && ! str_starts_with($user->avatar_path, 'http')
+            && Storage::disk('public')->exists($user->avatar_path)) {
             Storage::disk('public')->delete($user->avatar_path);
         }
 
@@ -226,11 +230,17 @@ class AuthService
     /**
      * Delete user account and revoke all tokens (Google Play compliance).
      */
-    public function deleteAccount(User $user, string $password): void
+    public function deleteAccount(User $user, ?string $password): void
     {
-        if (! Hash::check($password, $user->password)) {
+        if ($user->hasPassword()) {
+            if (! $password || ! Hash::check($password, $user->password)) {
+                throw ValidationException::withMessages([
+                    'password' => ['The provided password does not match your current password.'],
+                ]);
+            }
+        } elseif ($password !== 'DELETE') {
             throw ValidationException::withMessages([
-                'password' => ['The provided password does not match your current password.'],
+                'confirmation' => ['Please type DELETE to confirm permanent account deletion.'],
             ]);
         }
 
@@ -241,7 +251,9 @@ class AuthService
         UserDevice::where('user_id', $user->id)->delete();
 
         // Remove profile photo
-        if (! empty($user->avatar_path) && Storage::disk('public')->exists($user->avatar_path)) {
+        if (! empty($user->avatar_path)
+            && ! str_starts_with($user->avatar_path, 'http')
+            && Storage::disk('public')->exists($user->avatar_path)) {
             Storage::disk('public')->delete($user->avatar_path);
         }
 

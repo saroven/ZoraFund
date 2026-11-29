@@ -8,6 +8,8 @@ export interface User {
     locale?: string;
     is_suspended?: boolean;
     avatar_url?: string | null;
+    has_password?: boolean;
+    auth_provider?: string;
 }
 
 export type PageProps<

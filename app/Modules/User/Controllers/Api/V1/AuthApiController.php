@@ -120,14 +120,18 @@ class AuthApiController extends BaseApiController
      */
     public function updatePassword(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'current_password' => ['required', 'string'],
+        $rules = [
             'password' => ['required', 'string', Password::defaults(), 'confirmed'],
-        ]);
+        ];
+        if ($request->user()->hasPassword()) {
+            $rules['current_password'] = ['required', 'string'];
+        }
+
+        $validated = $request->validate($rules);
 
         $this->authService->updatePassword(
             $request->user(),
-            $validated['current_password'],
+            $validated['current_password'] ?? null,
             $validated['password']
         );
 
@@ -197,11 +201,21 @@ class AuthApiController extends BaseApiController
      */
     public function deleteAccount(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'password' => ['required', 'string'],
-        ]);
+        $user = $request->user();
 
-        $this->authService->deleteAccount($request->user(), $validated['password']);
+        if ($user->hasPassword()) {
+            $validated = $request->validate([
+                'password' => ['required', 'string'],
+            ]);
+            $credential = $validated['password'];
+        } else {
+            $validated = $request->validate([
+                'confirmation' => ['required', 'string', 'in:DELETE'],
+            ]);
+            $credential = $validated['confirmation'];
+        }
+
+        $this->authService->deleteAccount($user, $credential);
 
         return $this->respondSuccess(null, 'Your account and personal data have been scheduled for permanent deletion.');
     }

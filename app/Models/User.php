@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'avatar_path', 'currency', 'timezone', 'locale', 'user_change_sequence', 'email_verified_at'])]
+#[Fillable(['name', 'email', 'password', 'google_id', 'auth_provider', 'avatar_path', 'currency', 'timezone', 'locale', 'user_change_sequence', 'email_verified_at'])]
 
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
@@ -51,6 +51,11 @@ class User extends Authenticatable implements MustVerifyEmail
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    public function hasPassword(): bool
+    {
+        return ! empty($this->password);
     }
 
     /**
