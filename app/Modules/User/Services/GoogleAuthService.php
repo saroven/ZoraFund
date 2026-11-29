@@ -8,16 +8,144 @@ use App\Modules\Billing\Services\SubscriptionService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
+use Firebase\JWT\JWK;
+use Firebase\JWT\JWT;
 
 class GoogleAuthService
 {
+    private const GOOGLE_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
+
+    private const GOOGLE_JWKS_CACHE_KEY = 'google_oauth_jwks_v3';
+
     public function __construct(
         private SystemSettingService $settingService,
         private SubscriptionService $subscriptionService
     ) {}
+
+    /**
+     * Verify a Google Sign-In ID token (RS256) against Google's JWKS and allowed client IDs.
+     *
+     * @return array{
+     *     google_id: string,
+     *     email: string,
+     *     email_verified: bool,
+     *     name: ?string,
+     *     avatar: ?string
+     * }
+     *
+     * @throws ValidationException
+     */
+    public function verifyIdToken(string $idToken): array
+    {
+        $allowedAudiences = array_values(array_filter(
+            (array) config('services.google.allowed_client_ids', [])
+        ));
+
+        if ($allowedAudiences === []) {
+            throw ValidationException::withMessages([
+                'id_token' => ['Google authentication is not configured on the server.'],
+            ]);
+        }
+
+        $payload = $this->decodeIdTokenWithJwks($idToken);
+
+        $issuer = (string) ($payload->iss ?? '');
+        if (! in_array($issuer, ['https://accounts.google.com', 'accounts.google.com'], true)) {
+            throw ValidationException::withMessages([
+                'id_token' => ['Invalid Google token issuer.'],
+            ]);
+        }
+
+        $audience = (string) ($payload->aud ?? '');
+        if ($audience === '' || ! in_array($audience, $allowedAudiences, true)) {
+            throw ValidationException::withMessages([
+                'id_token' => ['Google token audience does not match this application.'],
+            ]);
+        }
+
+        $googleId = trim((string) ($payload->sub ?? ''));
+        $email = strtolower(trim((string) ($payload->email ?? '')));
+        if ($googleId === '' || $email === '') {
+            throw ValidationException::withMessages([
+                'id_token' => ['Google token is missing required user claims.'],
+            ]);
+        }
+
+        return [
+            'google_id' => $googleId,
+            'email' => $email,
+            'email_verified' => (bool) ($payload->email_verified ?? false),
+            'name' => isset($payload->name) ? (string) $payload->name : null,
+            'avatar' => isset($payload->picture) ? (string) $payload->picture : null,
+        ];
+    }
+
+    /**
+     * Decode and verify an RS256 Google ID token, refreshing the JWKS cache once on key mismatch.
+     *
+     * @throws ValidationException
+     */
+    private function decodeIdTokenWithJwks(string $idToken): \stdClass
+    {
+        $previousLeeway = JWT::$leeway;
+        JWT::$leeway = 60;
+
+        try {
+            $jwks = $this->fetchGoogleJwks(forceRefresh: false);
+
+            try {
+                return JWT::decode($idToken, JWK::parseKeySet($jwks));
+            } catch (\Throwable $firstError) {
+                // Google rotates keys periodically; refresh JWKS once in case `kid` was rotated.
+                $freshJwks = $this->fetchGoogleJwks(forceRefresh: true);
+
+                try {
+                    return JWT::decode($idToken, JWK::parseKeySet($freshJwks));
+                } catch (\Throwable) {
+                    throw ValidationException::withMessages([
+                        'id_token' => ['Invalid or expired Google ID token.'],
+                    ]);
+                }
+            }
+        } finally {
+            JWT::$leeway = $previousLeeway;
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException
+     */
+    private function fetchGoogleJwks(bool $forceRefresh): array
+    {
+        if ($forceRefresh) {
+            Cache::forget(self::GOOGLE_JWKS_CACHE_KEY);
+        }
+
+        return Cache::remember(self::GOOGLE_JWKS_CACHE_KEY, 3600, function (): array {
+            $response = Http::timeout(5)->get(self::GOOGLE_JWKS_URL);
+            if (! $response->successful()) {
+                throw ValidationException::withMessages([
+                    'id_token' => ['Unable to fetch Google signing keys. Please try again.'],
+                ]);
+            }
+
+            $json = $response->json();
+            if (! is_array($json) || empty($json['keys'])) {
+                throw ValidationException::withMessages([
+                    'id_token' => ['Google signing key response was malformed.'],
+                ]);
+            }
+
+            return $json;
+        });
+    }
 
     /**
      * Find an existing user by Google ID or verified email, or register a new user.

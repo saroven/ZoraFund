@@ -15,6 +15,8 @@ import { useToastStore } from './toastStore';
 export type User = components['schemas']['UserResource'] & {
   email_verified_at?: string | null;
   is_email_verified?: boolean;
+  has_password?: boolean;
+  auth_provider?: string;
   permissions?: string[];
   features?: Record<string, boolean>;
   is_pro?: boolean;

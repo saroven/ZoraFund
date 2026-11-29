@@ -7,7 +7,9 @@ import { Button } from '../../src/components/ui/Button';
 import { SearchableDropdown, type SearchableDropdownOption } from '../../src/components/ui/SearchableDropdown';
 import { AuthLayout } from '../../src/components/auth/AuthLayout';
 import { AuthBanner } from '../../src/components/auth/AuthBanner';
-import { useRegister } from '../../src/api/hooks/useAuth';
+import { GoogleSignInButton } from '../../src/components/auth/GoogleSignInButton';
+import { useRegister, useGoogleLogin } from '../../src/api/hooks/useAuth';
+import { promptGoogleSignIn } from '../../src/services/googleAuth';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
 import { useTheme } from '../../src/theme/useTheme';
@@ -57,8 +59,48 @@ export default function RegisterScreen() {
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
+  const [googlePending, setGooglePending] = useState(false);
 
   const registerMutation = useRegister();
+  const googleLoginMutation = useGoogleLogin();
+
+  const handleGoogleRegister = async () => {
+    if (googlePending || googleLoginMutation.isPending || registerMutation.isPending) return;
+    setFieldErrors({});
+    setGeneralError(null);
+    setGooglePending(true);
+    try {
+      const result = await promptGoogleSignIn();
+      if (!result) return;
+      googleLoginMutation.mutate(
+        {
+          id_token: result.idToken,
+          currency,
+          timezone,
+          device_name: `${Platform.OS === 'android' ? 'Android' : Platform.OS === 'ios' ? 'iOS' : 'Web'} Mobile App`,
+        },
+        {
+          onSuccess: () => {
+            setGeneralError(null);
+            router.replace('/(tabs)');
+          },
+          onError: (error: unknown) => {
+            const msg = getErrorMessage(error, 'Could not sign up with Google.');
+            setGeneralError(msg);
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Registration Error',
+              message: msg,
+            });
+          },
+        }
+      );
+    } catch (error: unknown) {
+      setGeneralError(getErrorMessage(error, 'Could not sign up with Google.'));
+    } finally {
+      setGooglePending(false);
+    }
+  };
 
   const handleRegister = () => {
     if (registerMutation.isPending) return;
@@ -225,6 +267,13 @@ export default function RegisterScreen() {
         onPress={handleRegister}
         loading={registerMutation.isPending}
         style={styles.submitButton}
+      />
+
+      <GoogleSignInButton
+        label="Sign up with Google"
+        loading={googlePending || googleLoginMutation.isPending}
+        disabled={registerMutation.isPending}
+        onPress={handleGoogleRegister}
       />
 
       <View style={styles.loginRow}>

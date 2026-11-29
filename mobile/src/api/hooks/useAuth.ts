@@ -20,6 +20,28 @@ export function useLogin() {
   });
 }
 
+export function useGoogleLogin() {
+  const queryClient = useQueryClient();
+  const setSession = useAuthStore((state) => state.setSession);
+
+  return useMutation({
+    mutationFn: (payload: {
+      id_token: string;
+      device_name?: string;
+      currency?: string;
+      timezone?: string;
+      locale?: string;
+    }) => api.googleLogin(payload),
+    onSuccess: async (res) => {
+      if (res.data?.token && res.data?.user) {
+        await setSession(res.data.token, res.data.user);
+        void queryClient.invalidateQueries({ refetchType: 'active' });
+        registerDeviceToken().catch(() => {});
+      }
+    },
+  });
+}
+
 export function useRegister() {
   const queryClient = useQueryClient();
   const setSession = useAuthStore((state) => state.setSession);
@@ -98,7 +120,8 @@ export function useDeleteAccount() {
   const logout = useAuthStore((state) => state.logout);
 
   return useMutation({
-    mutationFn: (password: string) => api.deleteAccount(password),
+    mutationFn: (credential: string | { password?: string; confirmation?: string }) =>
+      api.deleteAccount(credential),
     onSuccess: async () => {
       await logout();
       queryClient.clear();

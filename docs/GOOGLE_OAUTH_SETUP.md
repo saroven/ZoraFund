@@ -73,9 +73,9 @@ GOOGLE_REDIRECT_URI="${APP_URL}/auth/google/callback"
 
 ---
 
-## 4. Create Mobile OAuth Credentials (Phase 2 — Future Mobile App)
+## 4. Create Mobile OAuth Credentials (Phase 2 — Mobile App)
 
-When you are ready to enable Google Sign-In in the Expo/React Native mobile app, create platform-specific OAuth Client IDs in the **same Google Cloud project**:
+To enable Google Sign-In in the Expo/React Native mobile app (`@react-native-google-signin/google-signin` + `POST /api/v1/auth/google`), create platform-specific OAuth Client IDs in the **same Google Cloud project**:
 
 ### A. Android OAuth Client ID
 1. Go to **Credentials → Create Credentials → OAuth client ID**.
@@ -93,7 +93,7 @@ When you are ready to enable Google Sign-In in the Expo/React Native mobile app,
 1. Select **Application type**: **iOS**.
 2. **Bundle ID**: `com.zorafund.app` (must match `expo.ios.bundleIdentifier` in `mobile/app.json`).
 
-### C. Future Environment Variables
+### C. Mobile & Backend Environment Variables
 - **Backend `.env`**:
   ```dotenv
   GOOGLE_ANDROID_CLIENT_ID="your-android-client-id.apps.googleusercontent.com"
@@ -101,6 +101,11 @@ When you are ready to enable Google Sign-In in the Expo/React Native mobile app,
   ```
 - **Mobile `mobile/.env`**:
   - Pass the **Web Client ID** (`GOOGLE_CLIENT_ID`) as `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` so Google issues an `idToken` that the Laravel backend can verify.
+  ```dotenv
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID="your-web-client-id.apps.googleusercontent.com"
+  EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID="your-ios-client-id.apps.googleusercontent.com"
+  ```
+- **Native Build Note**: `@react-native-google-signin/google-signin` requires a native build (`npm run mobile:android` / `npx expo prebuild` / EAS dev build) and does **not** run in Expo Go.
 
 ---
 

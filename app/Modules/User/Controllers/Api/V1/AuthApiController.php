@@ -5,6 +5,7 @@ namespace App\Modules\User\Controllers\Api\V1;
 use App\Http\Controllers\Api\BaseApiController;
 use App\Modules\User\Resources\V1\UserResource;
 use App\Modules\User\Services\AuthService;
+use App\Modules\User\Services\GoogleAuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rules\Password;
@@ -59,6 +60,36 @@ class AuthApiController extends BaseApiController
         return $this->respondSuccess([
             'user' => new UserResource($result['user']),
             'token' => $result['token'],
+            'token_type' => 'Bearer',
+        ], 'Login successful.');
+    }
+
+    /**
+     * Authenticate or register a mobile user via a verified Google Sign-In ID token.
+     */
+    public function googleLogin(Request $request, GoogleAuthService $googleAuth): JsonResponse
+    {
+        $validated = $request->validate([
+            'id_token' => ['required', 'string'],
+            'device_name' => ['nullable', 'string', 'max:100'],
+            'currency' => ['nullable', 'string', 'size:3'],
+            'timezone' => ['nullable', 'string', 'timezone'],
+            'locale' => ['nullable', 'string', 'max:10'],
+        ]);
+
+        $googlePayload = $googleAuth->verifyIdToken($validated['id_token']);
+
+        $user = $googleAuth->findOrCreateUser($googlePayload, [
+            'currency' => $validated['currency'] ?? null,
+            'timezone' => $validated['timezone'] ?? null,
+            'locale' => $validated['locale'] ?? null,
+        ]);
+
+        $token = $user->createToken($validated['device_name'] ?? 'Android Device')->plainTextToken;
+
+        return $this->respondSuccess([
+            'user' => new UserResource($user),
+            'token' => $token,
             'token_type' => 'Bearer',
         ], 'Login successful.');
     }

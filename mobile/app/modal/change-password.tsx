@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X, Eye, EyeOff } from "lucide-react-native";
 import { useChangePassword } from "../../src/api/hooks/useProfile";
+import { useAuthStore } from "../../src/store/authStore";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
@@ -31,6 +32,8 @@ export default function ChangePasswordModal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const changeMutation = useChangePassword();
+  const updateUser = useAuthStore((s) => s.updateUser);
+  const hasPassword = useAuthStore((s) => s.user?.has_password ?? true);
   const { colors } = useTheme();
   const { t } = useTranslation();
 
@@ -60,7 +63,7 @@ export default function ChangePasswordModal() {
 
   const handleSubmit = () => {
     setFormError(null);
-    if (!currentPassword) {
+    if (hasPassword && !currentPassword) {
       setFormError("Enter your current password.");
       return;
     }
@@ -72,23 +75,26 @@ export default function ChangePasswordModal() {
       setFormError("New passwords do not match.");
       return;
     }
-    if (newPassword === currentPassword) {
+    if (hasPassword && newPassword === currentPassword) {
       setFormError("New password must be different from the current one.");
       return;
     }
 
     changeMutation.mutate(
       {
-        current_password: currentPassword,
+        ...(hasPassword ? { current_password: currentPassword } : {}),
         password: newPassword,
         password_confirmation: confirmPassword,
       },
       {
         onSuccess: () => {
+          updateUser({ has_password: true });
           useToastStore.getState().showToast({
             type: "success",
-            title: "Password Changed",
-            message: "Your password has been updated successfully.",
+            title: hasPassword ? "Password Changed" : "Password Set",
+            message: hasPassword
+              ? "Your password has been updated successfully."
+              : "Your account password has been set.",
           });
           router.back();
         },
@@ -107,9 +113,13 @@ export default function ChangePasswordModal() {
       >
         <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>{t('utility.changePasswordTitle')}</Text>
+            <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+              {hasPassword ? t('utility.changePasswordTitle') : 'Set Account Password'}
+            </Text>
             <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
-              Your current password confirms it is really you
+              {hasPassword
+                ? 'Your current password confirms it is really you'
+                : 'Add a password so you can also sign in with email'}
             </Text>
           </View>
           <TouchableOpacity
@@ -140,15 +150,17 @@ export default function ChangePasswordModal() {
             </View>
           ) : null}
 
-          <Input
-            label="Current Password"
-            placeholder="Enter current password"
-            secureTextEntry={!showCurrent}
-            value={currentPassword}
-            onChangeText={(t) => { setCurrentPassword(t); setFormError(null); }}
-            autoCapitalize="none"
-            rightAccessory={eyeButton(showCurrent, () => setShowCurrent((v) => !v), "Show current password")}
-          />
+          {hasPassword && (
+            <Input
+              label="Current Password"
+              placeholder="Enter current password"
+              secureTextEntry={!showCurrent}
+              value={currentPassword}
+              onChangeText={(t) => { setCurrentPassword(t); setFormError(null); }}
+              autoCapitalize="none"
+              rightAccessory={eyeButton(showCurrent, () => setShowCurrent((v) => !v), "Show current password")}
+            />
+          )}
           <Input
             label="New Password"
             placeholder="At least 8 characters"

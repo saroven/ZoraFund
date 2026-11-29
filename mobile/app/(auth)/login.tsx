@@ -6,7 +6,9 @@ import { Input } from '../../src/components/ui/Input';
 import { Button } from '../../src/components/ui/Button';
 import { AuthLayout } from '../../src/components/auth/AuthLayout';
 import { AuthBanner } from '../../src/components/auth/AuthBanner';
-import { useLogin } from '../../src/api/hooks/useAuth';
+import { GoogleSignInButton } from '../../src/components/auth/GoogleSignInButton';
+import { useLogin, useGoogleLogin } from '../../src/api/hooks/useAuth';
+import { promptGoogleSignIn } from '../../src/services/googleAuth';
 import { useAuthStore } from '../../src/store/authStore';
 import { useToastStore } from '../../src/store/toastStore';
 import { getErrorMessage, getFieldErrors } from '../../src/utils/errorMessage';
@@ -34,7 +36,47 @@ export default function LoginScreen() {
     }
   }, [lastAccount?.email]);
 
+  const [googlePending, setGooglePending] = useState(false);
+
   const loginMutation = useLogin();
+  const googleLoginMutation = useGoogleLogin();
+
+  const handleGoogleLogin = async () => {
+    if (googlePending || googleLoginMutation.isPending || loginMutation.isPending) return;
+    setFieldErrors({});
+    setGeneralError(null);
+    setGooglePending(true);
+    try {
+      const result = await promptGoogleSignIn();
+      if (!result) return;
+      googleLoginMutation.mutate(
+        {
+          id_token: result.idToken,
+          device_name: `${Platform.OS === 'android' ? 'Android' : Platform.OS === 'ios' ? 'iOS' : 'Web'} Mobile App`,
+        },
+        {
+          onSuccess: () => {
+            setGeneralError(null);
+            router.replace('/(tabs)');
+          },
+          onError: (error: unknown) => {
+            const msg = getErrorMessage(error, 'Google sign-in failed.');
+            setGeneralError(msg);
+            useToastStore.getState().showToast({
+              type: 'error',
+              title: 'Authentication Failed',
+              message: msg,
+            });
+          },
+        }
+      );
+    } catch (error: unknown) {
+      const msg = getErrorMessage(error, 'Google sign-in failed.');
+      setGeneralError(msg);
+    } finally {
+      setGooglePending(false);
+    }
+  };
 
   const handleLogin = async () => {
     if (loginMutation.isPending) return;
@@ -168,6 +210,13 @@ export default function LoginScreen() {
         onPress={handleLogin}
         loading={loginMutation.isPending}
         style={styles.submitButton}
+      />
+
+      <GoogleSignInButton
+        label="Continue with Google"
+        loading={googlePending || googleLoginMutation.isPending}
+        disabled={loginMutation.isPending}
+        onPress={handleGoogleLogin}
       />
 
       {__DEV__ && (

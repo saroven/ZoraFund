@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X, Trash2, Eye, EyeOff, AlertTriangle } from "lucide-react-native";
 import { useDeleteAccount } from "../../src/api/hooks/useAuth";
+import { useAuthStore } from "../../src/store/authStore";
 import { getErrorMessage } from "../../src/utils/errorMessage";
 import { Input } from "../../src/components/ui/Input";
 import { Button } from "../../src/components/ui/Button";
@@ -19,24 +20,35 @@ export default function DeleteAccountModal() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const deleteMutation = useDeleteAccount();
+  const hasPassword = useAuthStore((s) => s.user?.has_password ?? true);
 
   const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const handleDelete = () => {
-    if (!password) {
-      setFormError("Enter your password to confirm deletion.");
+    if (hasPassword) {
+      if (!password) {
+        setFormError("Enter your password to confirm deletion.");
+        return;
+      }
+    } else if (confirmation.trim() !== "DELETE") {
+      setFormError("Type DELETE to confirm deletion.");
       return;
     }
+
     setFormError(null);
-    deleteMutation.mutate(password, {
-      onSuccess: () => {
-        router.replace("/(auth)/login");
-      },
-      onError: (e: unknown) =>
-        setFormError(getErrorMessage(e, "Incorrect password.")),
-    });
+    deleteMutation.mutate(
+      hasPassword ? { password } : { confirmation: confirmation.trim() },
+      {
+        onSuccess: () => {
+          router.replace("/(auth)/login");
+        },
+        onError: (e: unknown) =>
+          setFormError(getErrorMessage(e, hasPassword ? "Incorrect password." : "Confirmation failed.")),
+      }
+    );
   };
 
   return (
@@ -94,26 +106,36 @@ export default function DeleteAccountModal() {
             </View>
           ) : null}
 
-          <Input
-            label="Confirm Password"
-            placeholder="Enter your password"
-            secureTextEntry={!showPassword}
-            value={password}
-            onChangeText={(t) => { setPassword(t); setFormError(null); }}
-            autoCapitalize="none"
-            rightAccessory={
-              <TouchableOpacity
-                onPress={() => setShowPassword((v) => !v)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                accessibilityRole="button"
-                accessibilityLabel="Show password"
-              >
-                {showPassword
-                  ? <EyeOff size={17} color={colors.textMuted} />
-                  : <Eye size={17} color={colors.textMuted} />}
-              </TouchableOpacity>
-            }
-          />
+          {hasPassword ? (
+            <Input
+              label="Confirm Password"
+              placeholder="Enter your password"
+              secureTextEntry={!showPassword}
+              value={password}
+              onChangeText={(t) => { setPassword(t); setFormError(null); }}
+              autoCapitalize="none"
+              rightAccessory={
+                <TouchableOpacity
+                  onPress={() => setShowPassword((v) => !v)}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Show password"
+                >
+                  {showPassword
+                    ? <EyeOff size={17} color={colors.textMuted} />
+                    : <Eye size={17} color={colors.textMuted} />}
+                </TouchableOpacity>
+              }
+            />
+          ) : (
+            <Input
+              label="Type DELETE to confirm"
+              placeholder="DELETE"
+              value={confirmation}
+              onChangeText={(t) => { setConfirmation(t); setFormError(null); }}
+              autoCapitalize="characters"
+            />
+          )}
 
           <Button
             title="Delete Forever"

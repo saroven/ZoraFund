@@ -24,7 +24,7 @@ export function useUpdateProfile() {
 
 export function useChangePassword() {
   return useMutation({
-    mutationFn: (payload: { current_password: string; password: string; password_confirmation: string }) =>
+    mutationFn: (payload: { current_password?: string; password: string; password_confirmation: string }) =>
       api.changePassword(payload),
   });
 }

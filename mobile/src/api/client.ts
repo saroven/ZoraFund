@@ -495,6 +495,7 @@ export class ZoraFundApiClient {
       const isPublicAuthEndpoint =
         endpoint.startsWith('/api/v1/auth/login') ||
         endpoint.startsWith('/api/v1/auth/register') ||
+        endpoint.startsWith('/api/v1/auth/google') ||
         endpoint.startsWith('/api/v1/auth/forgot-password') ||
         endpoint.startsWith('/api/v1/auth/reset-password');
 
@@ -533,6 +534,19 @@ export class ZoraFundApiClient {
 
   login(payload: Schemas['LoginRequest']) {
     return this.request<Schemas['AuthTokenResponse']>('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  googleLogin(payload: {
+    id_token: string;
+    device_name?: string;
+    currency?: string;
+    timezone?: string;
+    locale?: string;
+  }) {
+    return this.request<Schemas['AuthTokenResponse']>('/api/v1/auth/google', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
@@ -583,11 +597,12 @@ export class ZoraFundApiClient {
     });
   }
 
-  // Auth: deletes the user account (requires password confirmation)
-  deleteAccount(password: string) {
+  // Auth: deletes the user account (requires password or DELETE confirmation for passwordless users)
+  deleteAccount(credential: string | { password?: string; confirmation?: string }) {
+    const body = typeof credential === 'string' ? { password: credential } : credential;
     return this.request<Schemas['BaseApiResponse']>('/api/v1/auth/me', {
       method: 'DELETE',
-      body: JSON.stringify({ password }),
+      body: JSON.stringify(body),
     });
   }
 
@@ -1156,7 +1171,7 @@ export class ZoraFundApiClient {
   // Profile & Security
   // ============================================================================
 
-  changePassword(payload: { current_password: string; password: string; password_confirmation: string }) {
+  changePassword(payload: { current_password?: string; password: string; password_confirmation: string }) {
     return this.request<Schemas['BaseApiResponse']>('/api/v1/auth/password', {
       method: 'PUT',
       body: JSON.stringify(payload),
