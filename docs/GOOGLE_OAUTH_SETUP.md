@@ -48,25 +48,35 @@ This guide explains how to obtain Google OAuth 2.0 credentials from Google Cloud
 3. Select **Application type**: **Web application**.
 4. Name it `ZoraFund Web`.
 5. Under **Authorized JavaScript origins**, add:
-   - Local development: `http://localhost:8000` (and `http://localhost` if running via Nginx on port 80)
-   - Production: `https://yourdomain.com`
+   - Local development (Docker Nginx): `http://localhost:8080`
+   - Production (Wasmer): `https://zorafund.wasmer.app`
 6. Under **Authorized redirect URIs**, add the exact callback URLs:
-   - Local development: `http://localhost:8000/auth/google/callback` (or `http://localhost/auth/google/callback`)
-   - Production: `https://yourdomain.com/auth/google/callback`
+   - Local development (Docker Nginx): `http://localhost:8080/auth/google/callback`
+   - Production (Wasmer): `https://zorafund.wasmer.app/auth/google/callback`
 7. Click **Create**.
 8. Copy the **Client ID** and **Client Secret**.
 
 ### Configure `.env`
 
-Add the credentials to your root `.env` file:
+Add the credentials to your local `.env` file (or Wasmer Environment Variables — **never commit `GOOGLE_CLIENT_SECRET` to git**):
 
+**Local (`.env`)**:
 ```dotenv
-GOOGLE_CLIENT_ID="your-web-client-id.apps.googleusercontent.com"
-GOOGLE_CLIENT_SECRET="your-web-client-secret"
+APP_URL=http://localhost:8080
+GOOGLE_CLIENT_ID="358993714228-quu8n69kcjqss6por3qu5bmotcf5eu1q.apps.googleusercontent.com"
+GOOGLE_CLIENT_SECRET="<your-google-client-secret>"
 GOOGLE_REDIRECT_URI="${APP_URL}/auth/google/callback"
 ```
 
-> **Note**: Make sure `APP_URL` in `.env` matches the exact scheme, host, and port you registered in **Authorized redirect URIs** (e.g. `http://localhost:8000` locally, `https://yourdomain.com` in production). After updating `.env`, clear config cache if needed:
+**Production (Wasmer Environment Variables)**:
+```dotenv
+APP_URL=https://zorafund.wasmer.app
+GOOGLE_CLIENT_ID="358993714228-quu8n69kcjqss6por3qu5bmotcf5eu1q.apps.googleusercontent.com"
+GOOGLE_CLIENT_SECRET="<your-google-client-secret>"
+GOOGLE_REDIRECT_URI="https://zorafund.wasmer.app/auth/google/callback"
+```
+
+> **Note**: In hosted dashboards like Wasmer, set `GOOGLE_REDIRECT_URI` to the **literal** `https://zorafund.wasmer.app/auth/google/callback` URL rather than `${APP_URL}/...`, as `${...}` interpolation is not always expanded outside `.env` files. After updating local `.env`, run:
 > ```bash
 > php artisan config:clear
 > ```
@@ -82,10 +92,12 @@ To enable Google Sign-In in the Expo/React Native mobile app (`@react-native-goo
 2. Select **Application type**: **Android**.
 3. **Package name**: `com.zorafund.app` (must match `expo.android.package` in `mobile/app.json`).
 4. **SHA-1 certificate fingerprint**:
-   - **Debug keystore**:
-     ```bash
-     keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep SHA1
-     ```
+   - **Debug keystore** (`mobile/android/app/debug.keystore`):
+     - Current SHA-1: `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`
+     - Command:
+       ```bash
+       keytool -list -v -keystore mobile/android/app/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep SHA1
+       ```
    - **Release / EAS keystore**: Obtain from `eas credentials` or your upload keystore, plus the **App signing key certificate** SHA-1 from **Google Play Console → Setup → App signing**.
    - Create separate Android OAuth Client IDs if you have both debug and release SHA-1s.
 
@@ -102,8 +114,8 @@ To enable Google Sign-In in the Expo/React Native mobile app (`@react-native-goo
 - **Mobile `mobile/.env`**:
   - Pass the **Web Client ID** (`GOOGLE_CLIENT_ID`) as `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` so Google issues an `idToken` that the Laravel backend can verify.
   ```dotenv
-  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID="your-web-client-id.apps.googleusercontent.com"
-  EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID="your-ios-client-id.apps.googleusercontent.com"
+  EXPO_PUBLIC_API_URL=https://zorafund.wasmer.app
+  EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID="358993714228-quu8n69kcjqss6por3qu5bmotcf5eu1q.apps.googleusercontent.com"
   ```
 - **Native Build Note**: `@react-native-google-signin/google-signin` requires a native build (`npm run mobile:android` / `npx expo prebuild` / EAS dev build) and does **not** run in Expo Go.
 
