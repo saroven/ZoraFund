@@ -169,13 +169,14 @@ describe('authStore — offline (guest) workspace', () => {
 
   it('bindGuestData pushes guest data under the server user id and clears pending state', async () => {
     await useAuthStore.getState().initializeAuth();
+    const guestWorkspace = useAuthStore.getState().workspaceId;
     await useAuthStore.getState().setSession('token-123', sampleUser);
     await useAuthStore.getState().markPendingBind();
     expect(useAuthStore.getState().hasPendingBind).toBe(true);
 
     const result = await useAuthStore.getState().bindGuestData();
 
-    expect(bindMocks.bindGuestWorkspace).toHaveBeenCalledWith('user-1');
+    expect(bindMocks.bindGuestWorkspace).toHaveBeenCalledWith('user-1', guestWorkspace);
     expect(result).toEqual({ pushed: 3, failed: 0, parked: 1 });
     expect(useAuthStore.getState().hasPendingBind).toBe(false);
     expect(secureStorage.has('zorafund_pending_bind')).toBe(false);
@@ -190,7 +191,7 @@ describe('authStore — offline (guest) workspace', () => {
 
     expect(result).toBeNull();
     expect(useAuthStore.getState().hasPendingBind).toBe(true);
-    expect(secureStorage.get('zorafund_pending_bind')).toBe('1');
+    expect(secureStorage.get('zorafund_pending_bind')).toBe('user-1');
   });
 
   it('enterOfflineMode keeps the same workspace and drops the token without wiping', async () => {

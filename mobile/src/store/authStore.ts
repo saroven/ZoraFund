@@ -56,6 +56,7 @@ interface AuthState {
   /** Local rows belong to a previous account whose token is gone; sign-in required to recover. */
   hasOrphanedData: boolean;
   hasPendingBind: boolean;
+  pendingBindUserId: string | null;
   setSession: (token: string, user: User) => Promise<void>;
   updateUser: (user: Partial<User>) => void;
   refreshProfile: () => Promise<void>;
@@ -64,7 +65,7 @@ interface AuthState {
   initializeAuth: () => Promise<void>;
   enterOfflineMode: () => Promise<void>;
   markOrphanedData: () => void;
-  markPendingBind: () => Promise<void>;
+  markPendingBind: (userId?: string) => Promise<void>;
   bindGuestData: () => Promise<BindResult | null>;
 }
 
@@ -142,6 +143,10 @@ const storage = {
   },
 };
 
+let bindInFlight: Promise<BindResult | null> | null = null;
+let bindRetryTimer: ReturnType<typeof setTimeout> | null = null;
+let bindAttempts = 0;
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   token: null,
@@ -152,6 +157,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isGuest: false,
   hasOrphanedData: false,
   hasPendingBind: false,
+  pendingBindUserId: null,
 
   setSession: async (token: string, user: User) => {
     const lastAccount: LastAccount = {
@@ -242,6 +248,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isGuest: true,
         isAuthenticated: true,
         hasPendingBind: false,
+        pendingBindUserId: null,
         hasOrphanedData: false,
         isLoading: false,
       });
@@ -313,6 +320,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isGuest: true,
       isAuthenticated: true,
       hasPendingBind: false,
+      pendingBindUserId: null,
       hasOrphanedData: false,
       isLoading: false,
     });
@@ -340,24 +348,53 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ hasOrphanedData: true, user: null, token: null, isAuthenticated: false, isGuest: false });
   },
 
-  markPendingBind: async () => {
-    set({ hasPendingBind: true });
-    await storage.setItem(PENDING_BIND_KEY, '1');
+  markPendingBind: async (userId?: string) => {
+    const target = userId ?? get().user?.id ?? null;
+    set({ hasPendingBind: true, pendingBindUserId: target });
+    await storage.setItem(PENDING_BIND_KEY, target ?? '1');
   },
 
   bindGuestData: async () => {
-    const { token, user, isGuest } = get();
+    const { token, user, isGuest, pendingBindUserId } = get();
     if (!token || !user?.id || isGuest) return null;
-    set({ hasPendingBind: false });
-    await storage.deleteItem(PENDING_BIND_KEY);
-    try {
-      return await bindGuestWorkspace(user.id);
-    } catch (e) {
-      console.warn('Guest bind failed, will retry:', e);
-      set({ hasPendingBind: true });
-      await storage.setItem(PENDING_BIND_KEY, '1');
+    const serverUserId = user.id;
+    if (pendingBindUserId && pendingBindUserId !== user.id) {
+      // Pending bind was scoped to a different account (e.g. registered
+      // then signed in as someone else) — drop it rather than merging
+      // this workspace into the wrong account.
+      set({ hasPendingBind: false, pendingBindUserId: null });
+      await storage.deleteItem(PENDING_BIND_KEY);
       return null;
     }
+    if (bindInFlight) return bindInFlight;
+    if (bindRetryTimer) return null;
+
+    bindInFlight = (async () => {
+      set({ hasPendingBind: false, pendingBindUserId: null });
+      await storage.deleteItem(PENDING_BIND_KEY);
+      try {
+        const workspaceId = get().workspaceId ?? serverUserId;
+        const result = await bindGuestWorkspace(serverUserId, workspaceId);
+        bindAttempts = 0;
+        return result;
+      } catch (e) {
+        console.warn('Guest bind failed, will retry:', e);
+        set({ hasPendingBind: true, pendingBindUserId: serverUserId });
+        await storage.setItem(PENDING_BIND_KEY, serverUserId);
+        bindAttempts++;
+        if (bindAttempts <= 5) {
+          const delay = Math.min(30_000 * 2 ** (bindAttempts - 1), 300_000);
+          bindRetryTimer = setTimeout(() => {
+            bindRetryTimer = null;
+            void get().bindGuestData();
+          }, delay);
+        }
+        return null;
+      } finally {
+        bindInFlight = null;
+      }
+    })();
+    return bindInFlight;
   },
 
   initializeAuth: async () => {
@@ -380,13 +417,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           (user.email ? { email: user.email, name: user.name ?? null, avatar_url: user.avatar_url ?? null } : null);
         const workspaceId = (await storage.getItem(WORKSPACE_KEY)) ?? user.id ?? generateUuid();
         await storage.setItem(WORKSPACE_KEY, workspaceId);
-        const pendingBind = (await storage.getItem(PENDING_BIND_KEY)) === '1';
+        const pendingRaw = await storage.getItem(PENDING_BIND_KEY);
+        const pendingBind = pendingRaw !== null && pendingRaw !== '';
         set({
           token,
           user,
           workspaceId,
           isGuest: false,
           hasPendingBind: pendingBind,
+          pendingBindUserId: pendingRaw && pendingRaw !== '1' ? pendingRaw : null,
           lastAccount,
           isAuthenticated: true,
           isLoading: false,
@@ -421,7 +460,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // No stored session: start in offline (guest) mode on a stable
     // device-local workspace id. Previous-account rows, if any survive a
     // lost token, stay invisible until sign-in (orphan check in _layout).
-    const pendingBind = (await storage.getItem(PENDING_BIND_KEY)) === '1';
+    const pendingRaw = await storage.getItem(PENDING_BIND_KEY);
+    const pendingBind = pendingRaw !== null && pendingRaw !== '';
     let workspaceId = await storage.getItem(WORKSPACE_KEY);
     if (!workspaceId) {
       workspaceId = generateUuid();
@@ -434,6 +474,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isGuest: true,
       isAuthenticated: true,
       hasPendingBind: pendingBind,
+      pendingBindUserId: pendingRaw && pendingRaw !== '1' ? pendingRaw : null,
       hasOrphanedData: false,
       lastAccount: restoredLastAccount,
       isLoading: false,

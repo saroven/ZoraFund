@@ -38,6 +38,7 @@ import { type ThemeMode } from '../../src/store/themeStore';
 import { useTheme } from '../../src/theme/useTheme';
 import { useLogout } from '../../src/api/hooks/useAuth';
 import { runSync } from '../../src/sync/engine';
+import { countParkedMutations, retryParkedMutations } from '../../src/sync/bind';
 import { useQueryClient } from '@tanstack/react-query';
 import { Card } from '../../src/components/ui/Card';
 import { SegmentedControl } from '../../src/components/ui/SegmentedControl';
@@ -81,10 +82,20 @@ export default function SettingsScreen() {
     togglePrivacyMask,
   } = useSecurityStore();
 
+  const [parkedCount, setParkedCount] = useState(0);
+  const loadParked = useCallback(async () => {
+    try {
+      setParkedCount(await countParkedMutations());
+    } catch {
+      setParkedCount(0);
+    }
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       void refreshBiometricsSupport();
-    }, [refreshBiometricsSupport])
+      void loadParked();
+    }, [refreshBiometricsSupport, loadParked])
   );
 
   const logoutMutation = useLogout();
@@ -104,6 +115,7 @@ export default function SettingsScreen() {
     setIsSyncing(true);
     try {
       await runSync();
+      await loadParked();
       await queryClient.invalidateQueries();
       setLastSyncTime(new Date().toISOString());
       useToastStore.getState().showToast({
@@ -135,6 +147,19 @@ export default function SettingsScreen() {
             router.replace('/(tabs)');
           },
         });
+      },
+    });
+  };
+
+  const handleEraseGuestData = () => {
+    useToastStore.getState().showConfirm({
+      title: 'Erase offline data',
+      message: 'Permanently delete everything stored on this device? Create an account first to back it up.',
+      confirmText: 'Erase',
+      isDestructive: true,
+      onConfirm: async () => {
+        await useAuthStore.getState().logout();
+        await loadParked();
       },
     });
   };
@@ -489,6 +514,31 @@ export default function SettingsScreen() {
               <ActivityIndicator size="small" color={colors.primary} />
             ) : null}
           </TouchableOpacity>
+          {parkedCount > 0 ? (
+            <View style={[styles.settingRow, { borderTopWidth: 1, borderTopColor: colors.borderSubtle }]}>
+              <View style={styles.settingIconWrapper}>
+                <RefreshCw size={17} color={colors.warning} />
+              </View>
+              <View style={styles.settingTextCol}>
+                <Text style={[styles.settingLabel, { color: colors.warning }]}>
+                  {parkedCount} item{parkedCount === 1 ? '' : 's'} couldn't sync
+                </Text>
+                <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
+                  They may exceed your plan limits. Retry after upgrading or freeing space.
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={async () => {
+                  await retryParkedMutations();
+                  await handleSync();
+                }}
+                accessibilityLabel="Retry syncing parked items"
+                hitSlop={8}
+              >
+                <Text style={[styles.settingLabel, { color: colors.primary }]}>Retry</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
         </Card>
 
         {/* Section: Account Actions */}
@@ -513,7 +563,7 @@ export default function SettingsScreen() {
               <ChevronRight size={16} color={colors.textMuted} />
             </TouchableOpacity>
             <TouchableOpacity
-              style={styles.settingRow}
+              style={styles.settingRowWithBorder}
               onPress={() => router.push('/(auth)/login')}
               activeOpacity={0.7}
               accessibilityRole="button"
@@ -529,6 +579,23 @@ export default function SettingsScreen() {
                 </Text>
               </View>
               <ChevronRight size={16} color={colors.textMuted} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.settingRow}
+              onPress={handleEraseGuestData}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Erase offline data"
+            >
+              <View style={styles.settingIconWrapper}>
+                <Trash2 size={17} color={colors.danger} />
+              </View>
+              <View style={styles.settingTextCol}>
+                <Text style={[styles.settingLabel, { color: colors.danger }]}>Erase offline data</Text>
+                <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
+                  Permanently delete everything stored on this device
+                </Text>
+              </View>
             </TouchableOpacity>
           </Card>
         ) : (

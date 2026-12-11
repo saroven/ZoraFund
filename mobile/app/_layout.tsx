@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet, TouchableOpacity, AppState, type AppStateStatus } from 'react-native';
 import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -8,6 +8,7 @@ import { useAuthStore } from '../src/store/authStore';
 import { useNetworkStore } from '../src/store/networkStore';
 import { useSecurityStore } from '../src/store/securityStore';
 import { registerSessionResetter } from '../src/store/sessionReset';
+import { useToastStore } from '../src/store/toastStore';
 import { api, type ApiError } from '../src/api/client';
 import { OfflineBanner } from '../src/components/common/OfflineBanner';
 import { AppLockScreen } from '../src/components/common/AppLockScreen';
@@ -168,6 +169,13 @@ function RootNavigation() {
       };
     }
 
+    if (hasPendingBind) {
+      // The pending-bind effect owns the bootstrap pull for this session;
+      // running our own bootstrap here would race it.
+      setBootstrapDone(true);
+      return;
+    }
+
     let cancelled = false;
     (async () => {
       try {
@@ -190,19 +198,31 @@ function RootNavigation() {
     return () => {
       cancelled = true;
     };
-  }, [appReady, isLoading, dbReady, isAuthenticated, userId, isGuest, workspaceId, markOrphanedData]);
+  }, [appReady, isLoading, dbReady, isAuthenticated, userId, isGuest, workspaceId, markOrphanedData, hasPendingBind]);
 
-  // After a guest registers, bind runs automatically once the account is
-  // email-verified (sync routes require verified accounts).
-  const pendingBindAttemptedFor = useRef<string | null>(null);
+  // After a guest links an account, bind runs automatically once verified
+  // (sync routes require verified accounts). bindGuestData serializes
+  // attempts and backs off on failure, so this effect cannot loop.
   const isVerifiedUser = Boolean(user?.email_verified_at || user?.is_email_verified);
   useEffect(() => {
     if (!isAuthenticated || isGuest || !hasPendingBind || !isVerifiedUser) return;
-    const uid = user?.id;
-    if (!uid || pendingBindAttemptedFor.current === uid) return;
-    pendingBindAttemptedFor.current = uid;
-    void bindGuestData().then(() => {
+    void bindGuestData().then((result) => {
       void queryClient.invalidateQueries();
+      if (result) {
+        if (result.parked > 0) {
+          useToastStore.getState().showToast({
+            type: 'warning',
+            title: 'Account linked',
+            message: `${result.pushed} item(s) synced. ${result.parked} couldn't sync yet — see Settings → Sync.`,
+          });
+        } else if (result.pushed > 0) {
+          useToastStore.getState().showToast({
+            type: 'success',
+            title: 'Account linked',
+            message: 'Your offline data has been synced to your account.',
+          });
+        }
+      }
     });
   }, [isAuthenticated, isGuest, hasPendingBind, isVerifiedUser, user?.id, bindGuestData, queryClient]);
 

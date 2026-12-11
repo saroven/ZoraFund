@@ -40,7 +40,25 @@ const RESPONSE_KEY: Record<EntityKind, keyof DeltaResponse> = {
  * false. Wipes the DB if a different user id owned it previously and pulls
  * every entity from `/api/v1/sync?since=` (empty = full lifetime).
  */
+let bootstrapInFlight: { userId: string; promise: Promise<void> } | null = null;
+
 export async function bootstrapSync(userId: string): Promise<void> {
+  // Concurrent callers (bootstrap gate + guest bind) share one pull instead
+  // of interleaving two upsert batches on the same local DB.
+  if (bootstrapInFlight) {
+    if (bootstrapInFlight.userId === userId) return bootstrapInFlight.promise;
+    await bootstrapInFlight.promise.catch(() => {});
+  }
+  const promise = bootstrapSyncInternal(userId);
+  bootstrapInFlight = { userId, promise };
+  try {
+    await promise;
+  } finally {
+    if (bootstrapInFlight?.promise === promise) bootstrapInFlight = null;
+  }
+}
+
+async function bootstrapSyncInternal(userId: string): Promise<void> {
   const progress = useSyncProgressStore.getState();
 
   const existingOwner = await getMeta('user_id');

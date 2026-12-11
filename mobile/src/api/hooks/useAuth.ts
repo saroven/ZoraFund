@@ -12,10 +12,11 @@ export function useLogin() {
     mutationFn: (payload: Schemas['LoginRequest']) => api.login(payload),
     onSuccess: async (res) => {
       if (res.data?.token && res.data?.user) {
-        const wasGuest = useAuthStore.getState().isGuest;
+        const state = useAuthStore.getState();
+        const shouldBind = state.isGuest || state.hasOrphanedData;
         await setSession(res.data.token, res.data.user);
-        if (wasGuest) {
-          await useAuthStore.getState().bindGuestData();
+        if (shouldBind) {
+          await useAuthStore.getState().markPendingBind(res.data.user.id);
         }
         void queryClient.invalidateQueries({ refetchType: 'active' });
         registerDeviceToken().catch(() => {});
@@ -38,10 +39,11 @@ export function useGoogleLogin() {
     }) => api.googleLogin(payload),
     onSuccess: async (res) => {
       if (res.data?.token && res.data?.user) {
-        const wasGuest = useAuthStore.getState().isGuest;
+        const state = useAuthStore.getState();
+        const shouldBind = state.isGuest || state.hasOrphanedData;
         await setSession(res.data.token, res.data.user);
-        if (wasGuest) {
-          await useAuthStore.getState().bindGuestData();
+        if (shouldBind) {
+          await useAuthStore.getState().markPendingBind(res.data.user.id);
         }
         void queryClient.invalidateQueries({ refetchType: 'active' });
         registerDeviceToken().catch(() => {});
@@ -63,7 +65,7 @@ export function useRegister() {
         // Sync routes require a verified account: defer the guest-data
         // bind until verification completes (see _layout pending-bind).
         if (wasGuest) {
-          await useAuthStore.getState().markPendingBind();
+          await useAuthStore.getState().markPendingBind(res.data.user.id);
         }
         void queryClient.invalidateQueries({ refetchType: 'active' });
         registerDeviceToken().catch(() => {});
@@ -121,10 +123,11 @@ export function useResetPassword() {
     mutationFn: (payload: Schemas['ResetPasswordRequest']) => api.resetPassword(payload),
     onSuccess: async (res) => {
       if (res.data?.token && res.data?.user) {
-        const wasGuest = useAuthStore.getState().isGuest;
+        const state = useAuthStore.getState();
+        const shouldBind = state.isGuest || state.hasOrphanedData;
         await setSession(res.data.token, res.data.user);
-        if (wasGuest) {
-          await useAuthStore.getState().bindGuestData();
+        if (shouldBind) {
+          await useAuthStore.getState().markPendingBind(res.data.user.id);
         }
         void queryClient.invalidateQueries({ refetchType: 'active' });
         registerDeviceToken().catch(() => {});
