@@ -12,6 +12,7 @@ use App\Modules\Debt\Services\PayoffSimulatorService;
 use App\Modules\Goal\Models\Goal;
 use App\Modules\Goal\Services\GoalService;
 use App\Modules\HealthScore\Services\HealthScoreService;
+use App\Modules\Insight\Models\Insight;
 use App\Modules\Lending\Models\Lending;
 use App\Modules\Lending\Services\LendingService;
 use App\Modules\Transaction\Models\Category;
@@ -624,5 +625,114 @@ class CrossLayerAlignmentTest extends TestCase
         $this->assertEquals(7000.0, app(AccountService::class)->getNetWorthFor($this->user->id));
         $summary = app(DebtService::class)->getSummary($this->user->id);
         $this->assertEquals(3000.0, $summary['total_liabilities']);
+    }
+
+    public function test_sync_account_balances_are_ledger_owned(): void
+    {
+        $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'account', 'action' => 'update',
+            'entity_id' => $this->account->id, 'client_updated_at' => now()->toIso8601String(),
+            'payload' => ['name' => 'Renamed', 'balance' => 999999, 'initial_balance' => 1],
+        ]]);
+        $this->account->refresh();
+        $this->assertSame('Renamed', $this->account->name);
+        $this->assertEquals(10000.0, (float) $this->account->balance);
+        $this->assertEquals(10000.0, (float) $this->account->initial_balance);
+
+        $newId = (string) Str::uuid();
+        $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'account', 'action' => 'create',
+            'entity_id' => $newId, 'client_updated_at' => now()->toIso8601String(),
+            'payload' => [
+                'name' => 'Created', 'type' => 'bank', 'currency' => 'BDT',
+                'initial_balance' => 5000, 'balance' => 999999,
+            ],
+        ]]);
+        $created = Account::findOrFail($newId);
+        $this->assertEquals(5000.0, (float) $created->balance);
+        $this->assertEquals(5000.0, (float) $created->initial_balance);
+    }
+
+    public function test_sync_goal_deposit_and_withdraw_route_through_service(): void
+    {
+        $goal = Goal::create([
+            'user_id' => $this->user->id, 'name' => 'Trip',
+            'target_amount' => 10000, 'current_amount' => 0, 'status' => 'active',
+        ]);
+        $goal->forceFill(['user_id' => $this->user->id])->save();
+
+        $update = fn (array $payload) => $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'goal', 'action' => 'update',
+            'entity_id' => $goal->id, 'client_updated_at' => now()->toIso8601String(),
+            'payload' => $payload,
+        ]]);
+
+        $update(['deposit_amount' => 2000, 'deposit_account_id' => $this->account->id]);
+        $this->assertEquals(2000.0, (float) $goal->fresh()->current_amount);
+        $this->assertSame(1, Transaction::where('metadata->goal_id', $goal->id)->count());
+        $this->assertEquals(10000.0, (float) $this->account->fresh()->balance);
+
+        $update(['current_amount' => 9999]);
+        $this->assertEquals(2000.0, (float) $goal->fresh()->current_amount);
+
+        $update(['withdraw_amount' => 500, 'withdraw_account_id' => $this->account->id]);
+        $this->assertEquals(1500.0, (float) $goal->fresh()->current_amount);
+    }
+
+    public function test_sync_insight_create_rejected_and_update_only_is_read(): void
+    {
+        $insight = new Insight;
+        $insight->forceFill([
+            'user_id' => $this->user->id, 'type' => 'high_spending', 'severity' => 'warning',
+            'title' => 'Real', 'description' => 'Real insight', 'is_read' => false,
+        ])->save();
+
+        $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'insight', 'action' => 'update',
+            'entity_id' => $insight->id, 'client_updated_at' => now()->toIso8601String(),
+            'payload' => ['is_read' => true, 'title' => 'Forged'],
+        ]]);
+        $insight->refresh();
+        $this->assertTrue((bool) $insight->is_read);
+        $this->assertSame('Real', $insight->title);
+
+        $results = $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'insight', 'action' => 'create',
+            'entity_id' => (string) Str::uuid(), 'client_updated_at' => now()->toIso8601String(),
+            'payload' => [
+                'type' => 'high_spending', 'severity' => 'warning',
+                'title' => 'Forged', 'description' => 'Nope',
+            ],
+        ]]);
+        $this->assertSame('validation_error', $results[0]['status'] ?? null);
+        $this->assertSame(1, Insight::where('user_id', $this->user->id)->count());
+    }
+
+    public function test_sync_category_cannot_become_system_and_goal_delete_cleans_allocations(): void
+    {
+        $this->actingAs($this->user);
+        $categoryId = (string) Str::uuid();
+        $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'category', 'action' => 'create',
+            'entity_id' => $categoryId, 'client_updated_at' => now()->toIso8601String(),
+            'payload' => ['name' => 'Mine', 'type' => 'expense', 'is_system' => true],
+        ]]);
+        $this->assertFalse((bool) Category::findOrFail($categoryId)->is_system);
+
+        $goal = Goal::create([
+            'user_id' => $this->user->id, 'name' => 'To Delete',
+            'target_amount' => 10000, 'current_amount' => 0, 'status' => 'active',
+        ]);
+        $goal->forceFill(['user_id' => $this->user->id])->save();
+        app(GoalService::class)->addDeposit($goal, 1000, $this->account->id);
+        $this->assertSame(1, Transaction::where('metadata->goal_id', $goal->id)->count());
+
+        $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'goal', 'action' => 'delete',
+            'entity_id' => $goal->id, 'client_updated_at' => now()->toIso8601String(),
+            'payload' => ['id' => $goal->id],
+        ]]);
+        $this->assertSoftDeleted('goals', ['id' => $goal->id]);
+        $this->assertSame(0, Transaction::where('metadata->goal_id', $goal->id)->count());
     }
 }

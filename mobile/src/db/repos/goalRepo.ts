@@ -69,18 +69,38 @@ export async function updateGoal(id: string, patch: Partial<CreateGoalInput>): P
   });
 }
 
-export async function depositGoal(id: string, amount: number): Promise<void> {
+export async function depositGoal(id: string, amount: number, accountId?: string | null): Promise<void> {
   const row = await getDb().select().from(goals).where(eq(goals.id, id)).get();
   if (!row) return;
-  const next = row.current_amount + amount;
-  await updateGoal(id, { current_amount: next });
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  const applied = round2(Math.min(Math.max(0, amount), Math.max(0, Number(row.target_amount || 0) - Number(row.current_amount || 0))));
+  const next = round2(Number(row.current_amount || 0) + applied);
+  await enqueueMutation({
+    entity: 'goal',
+    action: 'update',
+    entityId: id,
+    entityPayload: { current_amount: next },
+    serverPayload: { deposit_amount: applied, deposit_account_id: accountId ?? null },
+    table: goals,
+    idColumn: goals.id,
+  });
 }
 
-export async function withdrawGoal(id: string, amount: number): Promise<void> {
+export async function withdrawGoal(id: string, amount: number, accountId?: string | null): Promise<void> {
   const row = await getDb().select().from(goals).where(eq(goals.id, id)).get();
   if (!row) return;
-  const next = Math.max(0, row.current_amount - amount);
-  await updateGoal(id, { current_amount: next });
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  const applied = round2(Math.min(Math.max(0, amount), Math.max(0, Number(row.current_amount || 0))));
+  const next = round2(Math.max(0, Number(row.current_amount || 0) - applied));
+  await enqueueMutation({
+    entity: 'goal',
+    action: 'update',
+    entityId: id,
+    entityPayload: { current_amount: next },
+    serverPayload: { withdraw_amount: applied, withdraw_account_id: accountId ?? null },
+    table: goals,
+    idColumn: goals.id,
+  });
 }
 
 export async function deleteGoal(id: string): Promise<void> {

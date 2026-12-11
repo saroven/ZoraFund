@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use App\Modules\Account\Models\Account;
 use App\Modules\Account\Resources\V1\AccountResource;
+use App\Modules\Account\Services\AccountService;
 use App\Modules\Budget\Models\Budget;
 use App\Modules\Budget\Resources\V1\BudgetResource;
 use App\Modules\Contact\Models\Contact;
@@ -14,6 +15,7 @@ use App\Modules\Debt\Resources\V1\DebtResource;
 use App\Modules\Debt\Services\DebtService;
 use App\Modules\Goal\Models\Goal;
 use App\Modules\Goal\Resources\V1\GoalResource;
+use App\Modules\Goal\Services\GoalService;
 use App\Modules\Insight\Models\Insight;
 use App\Modules\Insight\Resources\V1\InsightResource;
 use App\Modules\Lending\Models\Lending;
@@ -288,6 +290,46 @@ class SyncService
                     if ($entity === 'lending') {
                         unset($payload['principal_amount'], $payload['outstanding_balance'], $payload['linked_account_id']);
                     }
+                    if ($entity === 'account') {
+                        unset($payload['balance'], $payload['initial_balance']);
+                    }
+                    if ($entity === 'recurring') {
+                        unset($payload['cycles_completed'], $payload['last_paid_date']);
+                    }
+                    if ($entity === 'category') {
+                        unset($payload['is_system']);
+                    }
+                    if ($entity === 'insight') {
+                        $payload = array_intersect_key($payload, ['is_read' => true]);
+                    }
+                    if ($entity === 'budget' && isset($payload['amount'])) {
+                        $payload['amount'] = round((float) $payload['amount'], 2);
+                        if ($payload['amount'] < 0) {
+                            return $this->result($clientId, 'validation_error', ['error' => 'Budget amount cannot be negative.']);
+                        }
+                    }
+                    if ($entity === 'goal') {
+                        $hasDeposit = array_key_exists('deposit_amount', $payload);
+                        $hasWithdraw = array_key_exists('withdraw_amount', $payload);
+                        $depositAmount = $hasDeposit ? (float) $payload['deposit_amount'] : 0.0;
+                        $depositAccountId = $hasDeposit ? ($payload['deposit_account_id'] ?? null) : null;
+                        $withdrawAmount = $hasWithdraw ? (float) $payload['withdraw_amount'] : 0.0;
+                        $withdrawAccountId = $hasWithdraw ? ($payload['withdraw_account_id'] ?? null) : null;
+                        unset($payload['current_amount'], $payload['deposit_amount'], $payload['deposit_account_id'], $payload['withdraw_amount'], $payload['withdraw_account_id']);
+
+                        $record->fill($payload)->save();
+
+                        if ($hasDeposit) {
+                            app(GoalService::class)->addDeposit($record->fresh(), $depositAmount, $depositAccountId);
+                        }
+                        if ($hasWithdraw) {
+                            app(GoalService::class)->withdraw($record->fresh(), $withdrawAmount, $withdrawAccountId);
+                        }
+
+                        return $this->result($clientId, 'success', [
+                            'entity_snapshot' => $this->snapshot($entity, $record->fresh()),
+                        ]);
+                    }
 
                     $record->fill($payload)->save();
 
@@ -313,7 +355,7 @@ class SyncService
                         $this->ledgerService->reverseTransaction($record);
                     }
 
-                    if ($entity === 'debt' || $entity === 'lending') {
+                    if (in_array($entity, ['debt', 'lending', 'goal', 'account'], true)) {
                         if ($record->deleted_at !== null) {
                             return $this->result($clientId, 'success', [
                                 'entity_id' => $entityId,
@@ -321,11 +363,12 @@ class SyncService
                             ]);
                         }
                         // Route through the services so reversal/guard rules apply.
-                        if ($entity === 'debt') {
-                            app(DebtService::class)->delete($record);
-                        } else {
-                            app(LendingService::class)->delete($record);
-                        }
+                        match ($entity) {
+                            'debt' => app(DebtService::class)->delete($record),
+                            'lending' => app(LendingService::class)->delete($record),
+                            'goal' => app(GoalService::class)->delete($record),
+                            default => app(AccountService::class)->delete($record),
+                        };
 
                         return $this->result($clientId, 'success', [
                             'entity_id' => $entityId,
@@ -373,6 +416,42 @@ class SyncService
 
         // Null foreign keys not owned by this user.
         $payload = $this->scopeForeignKeys($user, $entity, $payload);
+
+        if ($entity === 'insight') {
+            return $this->result($clientId, 'validation_error', [
+                'error' => 'Insights are generated by the server.',
+            ]);
+        }
+
+        if ($entity === 'account') {
+            $initial = round((float) ($payload['initial_balance'] ?? $payload['balance'] ?? 0), 2);
+            $payload['initial_balance'] = $initial;
+            $payload['balance'] = $initial;
+        }
+
+        if ($entity === 'goal') {
+            if (isset($payload['target_amount'])) {
+                $payload['target_amount'] = round((float) $payload['target_amount'], 2);
+            }
+            if (isset($payload['current_amount'])) {
+                $payload['current_amount'] = round((float) $payload['current_amount'], 2);
+            }
+        }
+
+        if ($entity === 'category') {
+            $payload['is_system'] = false;
+        }
+
+        if ($entity === 'recurring') {
+            unset($payload['cycles_completed'], $payload['last_paid_date']);
+        }
+
+        if ($entity === 'budget' && isset($payload['amount'])) {
+            $payload['amount'] = round((float) $payload['amount'], 2);
+            if ($payload['amount'] < 0) {
+                return $this->result($clientId, 'validation_error', ['error' => 'Budget amount cannot be negative.']);
+            }
+        }
 
         if ($entity === 'transaction') {
             $payload['debt_id'] = null;
@@ -444,7 +523,7 @@ class SyncService
 
     private function sanitizePayload(array $payload): array
     {
-        foreach (['account_id', 'to_account_id', 'category_id', 'debt_id', 'lending_id', 'contact_id', 'linked_account_id', 'payment_account_id'] as $fk) {
+        foreach (['account_id', 'to_account_id', 'category_id', 'debt_id', 'lending_id', 'contact_id', 'linked_account_id', 'payment_account_id', 'deposit_account_id', 'withdraw_account_id'] as $fk) {
             if (array_key_exists($fk, $payload) && $payload[$fk] === '') {
                 $payload[$fk] = null;
             }
@@ -501,6 +580,8 @@ class SyncService
         $fkMap = [
             'account_id' => Account::class,
             'payment_account_id' => Account::class,
+            'deposit_account_id' => Account::class,
+            'withdraw_account_id' => Account::class,
             'to_account_id' => Account::class,
             'linked_account_id' => Account::class,
             'category_id' => Category::class,
