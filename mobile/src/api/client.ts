@@ -502,6 +502,17 @@ export class ZoraFundApiClient {
       const now = Date.now();
       if (token && !isPublicAuthEndpoint && now - lastUnauthorizedAt > UNAUTHORIZED_DEDUPE_MS) {
         lastUnauthorizedAt = now;
+        try {
+          void fetch(`${this.baseUrl}/api/v1/auth/logout`, {
+            method: 'POST',
+            headers: {
+              Accept: 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+          }).catch(() => undefined);
+        } catch {
+          // Best-effort revocation; the token is already being rejected.
+        }
         unauthorizedHandler();
       }
       throw new Error('Your session has expired. Please log in again.');

@@ -67,22 +67,27 @@ export default function AccountsScreen() {
     return accounts.filter((a) => a.type === selectedFilter);
   }, [isTrashedView, selectedFilter, accounts, trashedAccounts]);
 
-  const totalBalance = useMemo(
-    () => accounts.reduce((sum, a) => sum + Number(a.balance || 0), 0),
+  const countedAccounts = useMemo(
+    () => accounts.filter((a) => a.is_active !== false && a.include_in_net_worth !== false),
     [accounts]
   );
 
+  const totalBalance = useMemo(
+    () => countedAccounts.reduce((sum, a) => sum + Number(a.balance || 0), 0),
+    [countedAccounts]
+  );
+
   const bankTotal = useMemo(
-    () => accounts.filter((a) => a.type === 'bank').reduce((sum, a) => sum + Number(a.balance || 0), 0),
-    [accounts]
+    () => countedAccounts.filter((a) => a.type === 'bank').reduce((sum, a) => sum + Number(a.balance || 0), 0),
+    [countedAccounts]
   );
   const walletTotal = useMemo(
-    () => accounts.filter((a) => a.type === 'wallet').reduce((sum, a) => sum + Number(a.balance || 0), 0),
-    [accounts]
+    () => countedAccounts.filter((a) => a.type === 'wallet').reduce((sum, a) => sum + Number(a.balance || 0), 0),
+    [countedAccounts]
   );
   const cashTotal = useMemo(
-    () => accounts.filter((a) => a.type === 'cash').reduce((sum, a) => sum + Number(a.balance || 0), 0),
-    [accounts]
+    () => countedAccounts.filter((a) => a.type === 'cash').reduce((sum, a) => sum + Number(a.balance || 0), 0),
+    [countedAccounts]
   );
 
   // Stable identities so the memoized AccountRow can bail out when the screen

@@ -11,6 +11,8 @@ import {
 } from '../../db/repos/accountRepo';
 import { applyDeletes, applyUpserts } from '../../sync/apply';
 import { runSync } from '../../sync/engine';
+import { listDebts } from '../../db/repos/debtRepo';
+import { listLendings } from '../../db/repos/lendingRepo';
 
 /** Map a Drizzle row to the loose `Account` shape screens consume. */
 function toAccount(row: Record<string, unknown>): Account {
@@ -22,16 +24,48 @@ function toAccount(row: Record<string, unknown>): Account {
 }
 
 async function fetchAccounts(userId: string) {
-  const rows = await listAccounts(userId);
+  const [rows, debtRows, lendingRows] = await Promise.all([
+    listAccounts(userId),
+    listDebts(userId),
+    listLendings(userId),
+  ]);
   const accounts = rows.map(toAccount);
-  const netWorth = accounts.reduce((sum, a) => {
-    const included = (a as unknown as { include_in_net_worth?: boolean }).include_in_net_worth !== false;
-    return included ? sum + Number((a as unknown as { balance?: number }).balance ?? 0) : sum;
-  }, 0);
-  const liquid = accounts.reduce((sum, a) => sum + Number((a as unknown as { balance?: number }).balance ?? 0), 0);
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  const isCounted = (a: Account) =>
+    (a as unknown as { is_active?: boolean }).is_active !== false &&
+    (a as unknown as { include_in_net_worth?: boolean }).include_in_net_worth !== false;
+
+  const counted = accounts.filter(isCounted);
+  const assets = counted.reduce((sum, a) => sum + Number(a.balance ?? 0), 0);
+  const lendingAssets = lendingRows.reduce(
+    (sum, l) =>
+      l.status === 'active' && l.include_in_net_worth === 1 ? sum + Number(l.outstanding_balance || 0) : sum,
+    0,
+  );
+  const liabilities = debtRows.reduce(
+    (sum, d) => (d.status !== 'paid_off' ? sum + Number(d.current_balance || 0) : sum),
+    0,
+  );
+  const netWorth = round2(assets + lendingAssets - liabilities);
+  const liquid = round2(
+    counted
+      .filter((a) => a.type === 'cash' || a.type === 'bank' || a.type === 'wallet')
+      .reduce((sum, a) => sum + Number(a.balance || 0), 0),
+  );
+
+  const summaryByType = new Map<string, { type: string; count: number; total_balance: number }>();
+  for (const a of accounts) {
+    if ((a as unknown as { is_active?: boolean }).is_active === false) continue;
+    const type = String(a.type ?? 'other');
+    const entry = summaryByType.get(type) ?? { type, count: 0, total_balance: 0 };
+    entry.count += 1;
+    entry.total_balance = round2(entry.total_balance + Number(a.balance || 0));
+    summaryByType.set(type, entry);
+  }
+
   return {
     accounts,
-    summary: null,
+    summary: [...summaryByType.values()],
     net_worth: netWorth,
     liquid_assets: liquid,
     meta: { total_accounts: accounts.length, net_worth: netWorth, liquid_balance: liquid },

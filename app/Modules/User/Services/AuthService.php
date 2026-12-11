@@ -76,11 +76,7 @@ class AuthService
     {
         $currentToken = $user->currentAccessToken();
         $resolvedName = $deviceName ?? $currentToken?->name ?? 'Android Device';
-        if ($currentToken) {
-            // Keep a short 5-minute grace window so concurrent in-flight requests
-            // using the previous token do not receive a false 401 Session Expired.
-            $currentToken->forceFill(['expires_at' => now()->addMinutes(5)])->save();
-        }
+        $currentToken?->delete();
 
         $token = $user->createToken($resolvedName)->plainTextToken;
 

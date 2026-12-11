@@ -443,6 +443,7 @@ export function useUpdateTransaction() {
         reference: (fields.reference as string) ?? undefined,
         tags: Array.isArray(fields.tags) ? (fields.tags as string[]) : undefined,
         metadata: (fields.metadata as Record<string, unknown>) ?? undefined,
+        fee_amount: (fields as { fee_amount?: unknown }).fee_amount == null ? undefined : Number((fields as { fee_amount?: unknown }).fee_amount),
       };
       if (staged) patch.receipt_local_uri = staged;
       await repoUpdate(id, patch);

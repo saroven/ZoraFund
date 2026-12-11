@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { getDb } from '../client';
 import { transactions } from '../schema';
 import { generateUuid } from '../../utils/uuid';
@@ -24,6 +24,7 @@ export interface CreateTransactionInput {
   tags?: string[] | null;
   metadata?: Record<string, unknown> | null;
   receipt_local_uri?: string | null;
+  fee_amount?: number | null;
 }
 
 export function listTransactions(userId: string) {
@@ -121,26 +122,39 @@ export async function applyTransactionBalanceImpact(
   }
 }
 
+async function findCompanionFeeTx(transferId: string): Promise<TxRow | undefined> {
+  return getDb()
+    .select()
+    .from(transactions)
+    .where(and(sql`json_extract(${transactions.metadata}, '$.transfer_id') = ${transferId}`, isNull(transactions.deleted_at)))
+    .get();
+}
+
 export async function updateTransaction(
   id: string,
   patch: Partial<CreateTransactionInput>
 ): Promise<void> {
   const existing = await getTransaction(id);
+  const feeTx = existing ? await findCompanionFeeTx(id) : undefined;
+  const { fee_amount: feeAmountRaw, ...columnPatch } = patch;
+
   if (existing) {
     await applyTransactionBalanceImpact(existing, -1);
   }
 
-  const targetAcc = patch.account_id ?? existing?.account_id;
-  const targetToAcc = patch.to_account_id ?? existing?.to_account_id;
-  const targetType = patch.type ?? existing?.type;
-  const targetAmount = patch.amount !== undefined ? Number(patch.amount) : Number(existing?.amount ?? 0);
+  const targetAcc = columnPatch.account_id ?? existing?.account_id;
+  const targetToAcc = columnPatch.to_account_id ?? existing?.to_account_id;
+  const targetType = columnPatch.type ?? existing?.type;
+  const targetAmount = columnPatch.amount !== undefined ? Number(columnPatch.amount) : Number(existing?.amount ?? 0);
+  const targetDate = columnPatch.transaction_date ?? existing?.transaction_date;
+  const targetDescription = columnPatch.description ?? existing?.description ?? null;
   await applyTransactionBalanceImpact(
     { account_id: targetAcc, to_account_id: targetToAcc, type: targetType, amount: targetAmount },
     1
   );
 
   const cleanPatch: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(patch)) {
+  for (const [k, v] of Object.entries(columnPatch)) {
     if (v === undefined) continue;
     if (k === 'tags' && Array.isArray(v)) cleanPatch[k] = JSON.stringify(v);
     else if (k === 'metadata' && v && typeof v === 'object') cleanPatch[k] = JSON.stringify(v);
@@ -152,10 +166,40 @@ export async function updateTransaction(
     action: 'update',
     entityId: id,
     entityPayload: cleanPatch,
-    serverPayload: serverPayloadFromInput(patch),
+    serverPayload: serverPayloadFromInput(columnPatch),
     table: transactions,
     idColumn: transactions.id,
   });
+
+  // Keep the companion fee debit in sync with the updated transfer.
+  const desiredFee =
+    feeAmountRaw !== undefined
+      ? Math.round(Number(feeAmountRaw ?? 0) * 100) / 100
+      : targetType === 'transfer' && feeTx
+        ? Number(feeTx.amount)
+        : 0;
+  if (feeTx) {
+    await deleteTransaction(feeTx.id);
+  }
+  if (targetType === 'transfer' && desiredFee > 0 && targetAcc) {
+    await createTransaction({
+      user_id: existing?.user_id ?? patch.user_id ?? '',
+      account_id: targetAcc,
+      to_account_id: null,
+      category_id: null,
+      debt_id: null,
+      type: 'debit',
+      amount: desiredFee,
+      transaction_date: targetDate ?? '',
+      description: `Transfer Fee: ${targetDescription || 'Internal Transfer'}`,
+      notes: null,
+      payee: null,
+      reference: null,
+      tags: null,
+      metadata: { transfer_id: id, is_fee: true },
+      receipt_local_uri: null,
+    });
+  }
 }
 
 export async function deleteTransaction(id: string): Promise<void> {

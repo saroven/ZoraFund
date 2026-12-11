@@ -198,7 +198,9 @@ class AuthApiTest extends TestCase
         $this->assertNotSame($oldToken, $newToken);
         $this->assertCount(1, $user->fresh()->tokens);
 
-        // Old token must no longer authenticate
+        // Old token must no longer authenticate (forget memoized guards:
+        // within one test app instance Sanctum would replay the cached user)
+        $this->app['auth']->forgetGuards();
         $this->withHeader('Authorization', 'Bearer '.$oldToken)
             ->getJson('/api/v1/auth/me')
             ->assertStatus(401);

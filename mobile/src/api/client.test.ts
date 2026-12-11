@@ -135,6 +135,10 @@ describe('ZoraFundApiClient.request', () => {
   });
 
   describe('401 handling', () => {
+    beforeEach(() => {
+      setAuthTokenProvider(() => 'token-abc');
+    });
+
     it('notifies the unauthorized handler and revokes the session server-side', async () => {
       const onUnauthorized = vi.fn();
       setUnauthorizedHandler(onUnauthorized);
