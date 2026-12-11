@@ -55,10 +55,18 @@ function NetWorthChartBase({
       for (let i = nets.length - 2; i >= 0; i--) {
         after[i] = after[i + 1] + nets[i + 1];
       }
-      return trend.map((t, i) => ({
+      const points = trend.map((t, i) => ({
         label: monthLabelFromKey(t.month),
-        value: Math.round(Math.max(0, netWorth - after[i])),
+        value: Math.round(netWorth - after[i]),
+        income: Number((t as { income?: number }).income ?? 0),
+        expense: Number((t as { expense?: number }).expense ?? 0),
+        net: nets[i],
       }));
+      // Months before the first recorded activity would be a manufactured
+      // flat line at the back-cast opening balance — start at first activity.
+      const firstActive = points.findIndex((p) => p.income !== 0 || p.expense !== 0 || p.net !== 0);
+      if (firstActive === -1) return [];
+      return points.slice(firstActive).map(({ label, value }) => ({ label, value }));
     }
 
     // Honest financial reporting: Do not synthesize fake historical curves
@@ -85,8 +93,14 @@ function NetWorthChartBase({
     if (!chartData || chartData.length < 2) return null;
 
     const values = chartData.map((d) => d.value);
-    const minVal = Math.min(...values) * 0.95;
-    const maxVal = Math.max(...values) * 1.05;
+    const rawMin = Math.min(...values);
+    const rawMax = Math.max(...values);
+    // Pad by data range, not by absolute value: ±5% of a large balance
+    // swamps normal monthly movement and renders the line flat.
+    const span = rawMax - rawMin;
+    const pad = span > 0 ? span * 0.15 : Math.max(Math.abs(rawMax) * 0.05, 1);
+    const minVal = rawMin - pad;
+    const maxVal = rawMax + pad;
     const range = maxVal - minVal || 1;
 
     const points = chartData.map((d, index) => {

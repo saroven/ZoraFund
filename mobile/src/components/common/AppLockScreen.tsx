@@ -61,6 +61,8 @@ export function AppLockScreen() {
 
     if (nextPin.length === 4) {
       verifying.current = true;
+      // Let the 4th dot paint before verifyPin's hashing work starts.
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       const ok = await verifyPin(nextPin).catch(() => false);
       verifying.current = false;
       if (ok) {

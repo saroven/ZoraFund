@@ -3,6 +3,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { useNetworkStore } from '../store/networkStore';
 import { useSyncProgressStore } from '../store/syncProgressStore';
 import { useAuthStore } from '../store/authStore';
+import { useSecurityStore } from '../store/securityStore';
 import { bootstrapSync } from './bootstrap';
 import { pullDelta } from './delta';
 import { flushOutbox } from './outbox';
@@ -65,6 +66,14 @@ async function executeSyncCycle(): Promise<void> {
 export async function runSync(): Promise<void> {
   if (!useNetworkStore.getState().isConnected) return;
 
+  // While the app lock is up, defer: sync + query invalidation on the JS
+  // thread competes with the unlock animation and freezes the reveal.
+  // The unlock subscription in startSyncEngine re-runs once unlocked.
+  if (useSecurityStore.getState().isAppLocked) {
+    resyncRequested = true;
+    return;
+  }
+
   if (inFlightSync) {
     resyncRequested = true;
     return inFlightSync;
@@ -81,7 +90,7 @@ export async function runSync(): Promise<void> {
       } finally {
         useSyncProgressStore.getState().setPhase('idle');
       }
-    } while (resyncRequested && useNetworkStore.getState().isConnected);
+    } while (resyncRequested && useNetworkStore.getState().isConnected && !useSecurityStore.getState().isAppLocked);
   })();
 
   try {
@@ -113,10 +122,18 @@ export function startSyncEngine(): () => void {
     if (AppState.currentState === 'active') void runSync();
   }, INTERVAL_MS);
 
+  // Run deferred syncs once the app is unlocked.
+  const unsubUnlock = useSecurityStore.subscribe((state, prevState) => {
+    if (prevState.isAppLocked && !state.isAppLocked) {
+      void runSync();
+    }
+  });
+
   // Kick once on start.
   void runSync();
 
   return () => {
+    unsubUnlock();
     appStateSub?.remove();
     appStateSub = null;
     netInfoUnsub?.();

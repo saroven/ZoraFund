@@ -4,10 +4,13 @@ User-visible behavior changes. Newest first.
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-12
+
 ### Added
 - Admin subscription management: edit plan tiers, activate/deactivate tiers, cancel subscriptions with mandatory reasons, and delete tiers with no history. Plan cards show live subscriber counts; price changes warn how many subscribers are affected.
 - Admin dashboard now shows revenue and operations (MRR, subscribers, failed jobs, system status) alongside user stats.
 - Audit activity log stats are cached; setting revision history is pre-filtered in the database.
+- PWA install prompt improvements and a dedicated `/download` page with mobile menu links.
 
 ### Fixed
 - Admin transaction KPI now counts system-wide instead of the logged-in admin's own rows.
@@ -16,6 +19,21 @@ User-visible behavior changes. Newest first.
 - User dashboard widgets tolerate missing data (empty forecast, unknown health grades, empty portfolios) instead of white-screening; the misleading AnalyticsHub timeframe selector was removed.
 - Audit log IP fallback no longer fabricates `127.0.0.1`; unknown IPs render as `N/A`.
 - Subscription MRR normalizes yearly (`/12`) and lifetime (one-time, non-recurring) tiers.
+- Mobile net-worth trend now reflects actual monthly movement (previously rendered as a flat line).
+- App unlock is noticeably faster: hashing no longer blocks the PIN dots, and sync no longer competes with the unlock animation.
+- Loan ledger stays in exact agreement with account balances for creation, payments, top-ups, repayments, write-offs, and deletions — including cash (no-account) payments and deleted linked accounts.
+- Cross-layer audit fixes: balance recalculation ignores virtual goal allocations and lending write-offs; net worth excludes soft-deleted accounts, debts, and lendings; soft-deleted budgets can be recreated for the same month; budget history includes last-day-of-month spending.
+- Recurring schedules settle without duplicates under concurrency, and deleted schedules no longer leave stale recurring badges on past transactions.
+- Transfer fees stay attached to their transfer when edited or deleted, on web, API, and offline mobile edits.
+- Goal withdrawals now write the matching allocation entry; deleting a goal cleans up its allocation history.
+- Payoff simulator rolls leftover monthly budget into the next debt instead of discarding it; monthly totals, category breakdowns, insights, snapshots, and tax exports no longer count loan movements or virtual allocations as income/expenses.
+- Mobile dashboard net worth, liquid assets, and monthly totals match server definitions; recurring summaries and tag filtering work in the mobile app; deleted accounts can be restored from the mobile trash view.
+- Health-score diagnostics section on the web dashboard loads correctly against the versioned API envelope.
+
+### Changed
+- Health score uses a trailing 30-day window instead of calendar month-to-date (no more 1st-of-month score cliff) and computes correctly in scheduled background jobs.
+- Paused debts are included in net worth and liability totals.
+- Creating a debt or lending with a linked account moves only the amount still owed/outstanding; the already-settled portion no longer touches the account.
 
 ### Security
 - Suspended users are blocked at login and logged out on their next request; soft-deleted sessions are terminated too.
@@ -28,6 +46,9 @@ User-visible behavior changes. Newest first.
 - Budget usage % is now scoped to budgeted categories only — overall rates may read lower than before for users with unbudgeted spend. This is the correct figure.
 - Editing an account no longer rewrites its opening balance baseline.
 - New registrations land on email verification before entering the app.
+- Offline sync payloads are validated per entity (amounts, enums, dates, transfer destinations); ledger-owned balances (account, goal, debt, lending) cannot be set directly by clients, and sync creates/deletes route through the same services as web/API.
+- Token refresh immediately revokes the previous access token.
+- Creating a loan against a deleted account is rejected instead of silently skipping the ledger entry.
 
 ### Security
 - Email verification is now enforced on all app routes.

@@ -15,6 +15,7 @@ use App\Modules\HealthScore\Services\HealthScoreService;
 use App\Modules\Insight\Models\Insight;
 use App\Modules\Lending\Models\Lending;
 use App\Modules\Lending\Services\LendingService;
+use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Transaction\Models\Category;
 use App\Modules\Transaction\Models\Transaction;
 use App\Modules\Transaction\Services\TransactionService;
@@ -788,6 +789,30 @@ class CrossLayerAlignmentTest extends TestCase
             'payload' => ['status' => 'written_off'],
         ]]);
         $this->assertSame('active', $lending->fresh()->status);
+    }
+
+    public function test_sync_legacy_recurring_and_account_types_are_normalized(): void
+    {
+        $now = now()->toIso8601String();
+
+        $create = $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'recurring', 'action' => 'create',
+            'entity_id' => (string) Str::uuid(), 'client_updated_at' => $now,
+            'payload' => [
+                'name' => 'Legacy Salary', 'type' => 'credit', 'amount' => 1000,
+                'frequency' => 'monthly', 'next_due_date' => now()->addDays(5)->toDateString(),
+                'account_id' => $this->account->id,
+            ],
+        ]]);
+        $this->assertSame('success', $create[0]['status'] ?? null);
+        $this->assertSame('income', RecurringTransaction::where('name', 'Legacy Salary')->value('type'));
+
+        $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'account', 'action' => 'update',
+            'entity_id' => $this->account->id, 'client_updated_at' => $now,
+            'payload' => ['type' => 'savings'],
+        ]]);
+        $this->assertSame('bank', $this->account->fresh()->type);
     }
 
     public function test_sync_category_cannot_become_system_and_goal_delete_cleans_allocations(): void

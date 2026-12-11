@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import { pbkdf2 } from '@noble/hashes/pbkdf2.js';
+import { hmac } from '@noble/hashes/hmac.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { generateUuid } from '../utils/uuid';
@@ -68,6 +69,34 @@ export function setForcedLogoutHandler(handler: ForcedLogoutHandler | null): voi
 
 function hashPin(pin: string, salt: string): string {
   const derived = pbkdf2(sha256, pin, salt, { c: PIN_PBKDF2_ITERATIONS, dkLen: 32 });
+  return `${PIN_HASH_PREFIX}$${salt}$${bytesToHex(derived)}`;
+}
+
+/**
+ * Same PBKDF2-HMAC-SHA256 output as hashPin (single 32-byte block), but
+ * yields to the event loop every chunk so the synchronous noble pbkdf2
+ * cannot starve rendering — interactive unlock must paint the 4th dot
+ * and stay responsive while hashing.
+ */
+async function hashPinAsync(pin: string, salt: string): Promise<string> {
+  const enc = new TextEncoder();
+  const password = enc.encode(pin);
+  const block = new Uint8Array(enc.encode(salt).length + 4);
+  block.set(enc.encode(salt), 0);
+  block.set([0, 0, 0, 1], enc.encode(salt).length);
+
+  let u = hmac(sha256, password, block);
+  const derived = new Uint8Array(u);
+  const CHUNK = 1000;
+  for (let i = 1; i < PIN_PBKDF2_ITERATIONS; i++) {
+    u = hmac(sha256, password, u);
+    for (let j = 0; j < derived.length; j++) {
+      derived[j] ^= u[j];
+    }
+    if (i % CHUNK === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  }
   return `${PIN_HASH_PREFIX}$${salt}$${bytesToHex(derived)}`;
 }
 
@@ -386,12 +415,13 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
     if (!credential || !isHashedCredential(credential)) return false;
 
     const [, salt, expectedDigest] = credential.split('$');
-    const [, , enteredDigest] = hashPin(enteredPin, salt).split('$');
+    const [, , enteredDigest] = (await hashPinAsync(enteredPin, salt)).split('$');
     const matched = enteredDigest === expectedDigest;
 
     if (matched) {
-      await clearPinThrottle();
+      // Unlock first; throttle cleanup is bookkeeping, not worth blocking on.
       set({ isAppLocked: false, failedPinAttempts: 0, pinLockedUntil: null });
+      void clearPinThrottle().catch(() => {});
       return true;
     }
 

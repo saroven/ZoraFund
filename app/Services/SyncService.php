@@ -268,6 +268,23 @@ class SyncService
 
                     $payload = $this->scopeForeignKeys($user, $entity, $payload);
 
+                    // Normalize legacy client type values before validation.
+                    if (isset($payload['type'])) {
+                        $payload['type'] = match ($entity) {
+                            'recurring' => match (strtolower((string) $payload['type'])) {
+                                'credit' => 'income',
+                                'debit' => 'expense',
+                                default => strtolower((string) $payload['type']),
+                            },
+                            'account' => match (strtolower((string) $payload['type'])) {
+                                'checking', 'savings' => 'bank',
+                                'loan' => 'other',
+                                default => strtolower((string) $payload['type']),
+                            },
+                            default => $payload['type'],
+                        };
+                    }
+
                     if ($error = $this->validateSyncUpdate($user, $entity, $payload)) {
                         return $this->result($clientId, 'validation_error', ['error' => $error]);
                     }
@@ -297,9 +314,24 @@ class SyncService
                     }
                     if ($entity === 'account') {
                         unset($payload['balance'], $payload['initial_balance']);
+                        if (isset($payload['type'])) {
+                            $payload['type'] = match (strtolower((string) $payload['type'])) {
+                                'checking', 'savings' => 'bank',
+                                'loan' => 'other',
+                                default => strtolower((string) $payload['type']),
+                            };
+                        }
                     }
                     if ($entity === 'recurring') {
                         unset($payload['cycles_completed'], $payload['last_paid_date']);
+                        if (isset($payload['type'])) {
+                            // Legacy clients used credit/debit for recurring.
+                            $payload['type'] = match (strtolower((string) $payload['type'])) {
+                                'credit' => 'income',
+                                'debit' => 'expense',
+                                default => strtolower((string) $payload['type']),
+                            };
+                        }
                     }
                     if ($entity === 'category') {
                         unset($payload['is_system']);
@@ -454,6 +486,13 @@ class SyncService
 
         if ($entity === 'recurring') {
             unset($payload['cycles_completed'], $payload['last_paid_date']);
+            if (isset($payload['type'])) {
+                $payload['type'] = match (strtolower((string) $payload['type'])) {
+                    'credit' => 'income',
+                    'debit' => 'expense',
+                    default => strtolower((string) $payload['type']),
+                };
+            }
         }
 
         if ($entity === 'budget' && isset($payload['amount'])) {

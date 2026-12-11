@@ -88,19 +88,19 @@ async function computeDashboard(userId: string): Promise<DashboardData | null> {
     .map(([category_id, v]) => ({ category_id, category_name: v.name, color: v.color, amount: v.amount, total: v.amount }));
 
   // 12-month trend by YYYY-MM from operating transactions.
-  const trend: { month: string; income: number; expense: number }[] = [];
+  const trend: { month: string; income: number; expense: number; net: number }[] = [];
   for (let i = 11; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    trend.push({ month: key, income: 0, expense: 0 });
+    trend.push({ month: key, income: 0, expense: 0, net: 0 });
   }
   const trendIdx = new Map(trend.map((t, i) => [t.month, i]));
   for (const t of operatingTx) {
     const key = typeof t.transaction_date === 'string' ? t.transaction_date.slice(0, 7) : '';
     const i = trendIdx.get(key);
     if (i === undefined) continue;
-    if (t.type === 'credit') trend[i].income += Number(t.amount);
-    if (t.type === 'debit') trend[i].expense += Number(t.amount);
+    if (t.type === 'credit') { trend[i].income += Number(t.amount); trend[i].net += Number(t.amount); }
+    if (t.type === 'debit') { trend[i].expense += Number(t.amount); trend[i].net -= Number(t.amount); }
   }
 
   const upcomingSoon = new Date(); upcomingSoon.setDate(upcomingSoon.getDate() + 7);

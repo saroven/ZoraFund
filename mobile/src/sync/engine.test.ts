@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   },
   setError: vi.fn(),
   setPhase: vi.fn(),
+  isAppLocked: false,
+  unlockListener: null as null | ((state: { isAppLocked: boolean }, prev: { isAppLocked: boolean }) => void),
 }));
 
 vi.mock('@react-native-community/netinfo', () => ({
@@ -37,6 +39,18 @@ vi.mock('../store/syncProgressStore', () => ({
 vi.mock('../store/authStore', () => ({
   useAuthStore: { getState: () => ({ user: { id: mocks.userId } }) },
 }));
+vi.mock('../store/securityStore', () => ({
+  useSecurityStore: Object.assign(
+    () => ({}),
+    {
+      getState: () => ({ isAppLocked: mocks.isAppLocked }),
+      subscribe: (listener: (state: { isAppLocked: boolean }, prev: { isAppLocked: boolean }) => void) => {
+        mocks.unlockListener = listener;
+        return () => {};
+      },
+    },
+  ),
+}));
 vi.mock('./outbox', () => ({ flushOutbox: () => mocks.flushImpl() }));
 vi.mock('./delta', () => ({ pullDelta: () => mocks.pullImpl() }));
 vi.mock('./bootstrap', () => ({ bootstrapSync: () => mocks.bootstrapImpl() }));
@@ -46,7 +60,7 @@ vi.mock('./meta', () => ({
 }));
 vi.mock('./lww', () => ({ loadClockOffset: vi.fn() }));
 
-import { runSync } from './engine';
+import { runSync, startSyncEngine } from './engine';
 
 describe('runSync orchestration', () => {
   beforeEach(() => {
@@ -54,6 +68,8 @@ describe('runSync orchestration', () => {
     mocks.isConnected = true;
     mocks.bootstrapped = true;
     mocks.userId = 'user-1';
+    mocks.isAppLocked = false;
+    mocks.unlockListener = null;
     mocks.setError.mockClear();
     mocks.setPhase.mockClear();
   });
@@ -90,5 +106,25 @@ describe('runSync orchestration', () => {
     await Promise.all([p1, p2]);
 
     expect(mocks.order).toEqual(['flush', 'pull', 'flush', 'pull']);
+  });
+
+  it('defers sync while the app is locked', async () => {
+    mocks.isAppLocked = true;
+    await runSync();
+    expect(mocks.order).toEqual([]);
+  });
+
+  it('runs the deferred sync once when the app unlocks', async () => {
+    mocks.isAppLocked = true;
+    const stop = startSyncEngine();
+    await runSync();
+    expect(mocks.order).toEqual([]);
+
+    mocks.isAppLocked = false;
+    mocks.unlockListener?.({ isAppLocked: false }, { isAppLocked: true });
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(mocks.order).toEqual(['flush', 'pull']);
+    stop();
   });
 });
