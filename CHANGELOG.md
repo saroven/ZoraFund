@@ -4,6 +4,11 @@ User-visible behavior changes. Newest first.
 
 ## Unreleased
 
+## 1.1.1 - 2026-12-12
+
+### Fixed
+- CI pipelines: backend tests exclude the deferred OpenAPI group, and the mobile EAS preview build skips gracefully when `EXPO_TOKEN` is not configured. No user-visible app changes in this release.
+
 ## 1.1.0 - 2026-12-12
 
 ### Added
