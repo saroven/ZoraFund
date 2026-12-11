@@ -32,6 +32,7 @@ import { validateAmountText, parseValidatedAmount } from '../../src/utils/moneyV
 import { safeAdd, safeSub } from '../../src/utils/currency';
 import { generateUuid } from '../../src/utils/uuid';
 import { useToastStore } from '../../src/store/toastStore';
+import { localDateYmd } from '../../src/sync/time';
 
 export default function AccountTransferModal() {
   const router = useRouter();
@@ -47,7 +48,7 @@ export default function AccountTransferModal() {
   const [toAccountId, setToAccountId] = useState<string>('');
   const [amount, setAmount] = useState<string>('');
   const [feeAmount, setFeeAmount] = useState<string>('');
-  const [transferDate, setTransferDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [transferDate, setTransferDate] = useState<string>(localDateYmd());
   const [description, setDescription] = useState<string>('');
 
   const [activePickerModal, setActivePickerModal] = useState<'from' | 'to' | null>(null);

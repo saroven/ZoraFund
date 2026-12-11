@@ -137,13 +137,15 @@ export default function HealthDiagnosticsPanel({ isOpen, onClose, enabled, hasDa
                 return res.json();
             }),
         ])
-            .then(([diagData, histData]) => {
-                setDiagnostics(diagData.diagnostics || []);
-                if (typeof diagData.has_data === 'boolean') {
+            .then(([diagRaw, histRaw]) => {
+                const diagData = diagRaw?.data ?? diagRaw;
+                const histData = histRaw?.data ?? histRaw;
+                setDiagnostics(diagData?.diagnostics || []);
+                if (typeof diagData?.has_data === 'boolean') {
                     setIsDataAvailable(diagData.has_data);
                 }
-                setHistory(histData.history || []);
-                setDelta(histData.delta || null);
+                setHistory(histData?.history || []);
+                setDelta(histData?.delta || null);
             })
             .catch((err) => setError(err.message))
             .finally(() => setLoading(false));

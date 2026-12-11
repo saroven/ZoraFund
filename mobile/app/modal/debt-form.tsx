@@ -73,6 +73,7 @@ export default function DebtFormModal() {
     interestRate?: string;
     minimumPayment?: string;
     tenureMonths?: string;
+    status?: string;
   }>({});
 
   useEffect(() => {
@@ -123,6 +124,17 @@ export default function DebtFormModal() {
     });
     if (balanceErr) nextErrors.currentBalance = balanceErr;
 
+    if (!totalErr && !balanceErr) {
+      const totalVal = parseValidatedAmount(totalAmount);
+      const balanceVal = parseValidatedAmount(currentBalance);
+      if (balanceVal > totalVal) {
+        nextErrors.currentBalance = 'Current balance cannot exceed the original balance.';
+      }
+      if (isEdit && status === 'paid_off' && balanceVal > 0) {
+        nextErrors.status = 'Record payments to settle the balance before marking this paid off.';
+      }
+    }
+
     if (interestRate.trim()) {
       const apr = Number(interestRate);
       if (isNaN(apr) || apr < 0 || apr > 100) {
@@ -163,7 +175,8 @@ export default function DebtFormModal() {
       lender_name: lenderName.trim() || undefined,
       account_id: !isEdit && accountId ? accountId : undefined,
       total_amount: parseValidatedAmount(totalAmount) ?? 0,
-      current_balance: parseValidatedAmount(currentBalance) ?? 0,
+      // Balance is ledger-owned on edit: omit so sync keeps the server value.
+      current_balance: isEdit ? undefined : (parseValidatedAmount(currentBalance) ?? 0),
       interest_rate: interestRate.trim() ? Number(interestRate) : undefined,
       minimum_payment: minimumPayment.trim() ? parseValidatedAmount(minimumPayment) ?? undefined : undefined,
       next_payment_date: nextPaymentDate || undefined,
@@ -511,6 +524,9 @@ export default function DebtFormModal() {
                   );
                 })}
               </View>
+              {errors.status ? (
+                <Text style={{ color: colors.danger, fontSize: 12, marginTop: 6 }}>{errors.status}</Text>
+              ) : null}
             </>
           )}
 

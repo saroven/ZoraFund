@@ -50,7 +50,7 @@ export function useCreateDebt() {
       const p = payload as unknown as Record<string, unknown>;
       const id = await repoCreate({
         user_id: userId,
-        linked_account_id: (p.linked_account_id as string) ?? null,
+        linked_account_id: ((p.linked_account_id ?? p.account_id) as string) ?? null,
         name: String(p.name ?? ''),
         type: (p.type as string) ?? null,
         lender_name: (p.lender_name as string) ?? (p.lender as string) ?? null,
@@ -101,7 +101,7 @@ export function useRecordDebtPayment() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: { amount: number; account_id?: string | null } }) => {
-      await repoPayment(id, payload.amount);
+      await repoPayment(id, payload.amount, payload.account_id ?? null);
       await runSync();
       return { id };
     },

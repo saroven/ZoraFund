@@ -172,14 +172,19 @@ export function useDeleteAccount() {
 export function useRestoreAccount() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (_id: string) => {
-      // Restore is a server-only action; queue an update that clears deleted_at
-      // on next successful pull. For now, fall through to network path if needed.
-      return { restored: false };
+    mutationFn: async (id: string) => {
+      const res = await api.restoreAccount(id);
+      const restored = (res as unknown as { data?: unknown })?.data;
+      if (restored && typeof restored === 'object') {
+        await applyUpserts('account', [restored as Record<string, unknown>], '');
+      }
+      void runSync();
+      return { restored: true };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
       queryClient.invalidateQueries({ queryKey: ['trashed-accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });
 }
@@ -189,7 +194,12 @@ export function useTrashedAccounts(enabled = false) {
 
   return useQuery({
     queryKey: ['trashed-accounts'],
-    queryFn: async (): Promise<Account[]> => [],
+    queryFn: async (): Promise<Account[]> => {
+      const res = await api.getTrashedAccounts();
+      const data = (res as unknown as { data?: { accounts?: unknown } })?.data;
+      const rows = Array.isArray(data?.accounts) ? data.accounts : [];
+      return rows as unknown as Account[];
+    },
     enabled: isAuthenticated && enabled,
     staleTime: 0,
   });

@@ -46,7 +46,7 @@ function safeJson(v: string): unknown { try { return JSON.parse(v); } catch { re
 function computeSummary(rows: Recurring[]): RecurringSummary {
   const today = localDateYmd();
   const soonLimit = new Date(); soonLimit.setDate(soonLimit.getDate() + 7);
-  const soonYmd = soonLimit.toISOString().slice(0, 10);
+  const soonYmd = localDateYmd(soonLimit);
 
   const summary: RecurringSummary = {
     active_count: 0, overdue_count: 0, due_soon_count: 0,
@@ -65,8 +65,8 @@ function computeSummary(rows: Recurring[]): RecurringSummary {
     if (status === 'active') summary.active_count++;
     if (status === 'paused') summary.paused_count++;
     if (status === 'completed') summary.completed_count++;
-    if (type === 'credit') { summary.income_count++; summary.monthly_inflow += amt; }
-    if (type === 'debit') { summary.expense_count++; summary.monthly_outflow += amt; summary.monthly_expense += amt; }
+    if (type === 'income' || type === 'credit') { summary.income_count++; summary.monthly_inflow += amt; }
+    if (type === 'expense' || type === 'debit') { summary.expense_count++; summary.monthly_outflow += amt; summary.monthly_expense += amt; }
     if (type === 'transfer') { summary.transfer_count++; summary.monthly_transfer += amt; }
     if (nextDue) {
       if (nextDue < today) summary.overdue_count++;
@@ -87,7 +87,7 @@ export function useRecurringData() {
       const rows = (await listRecurring(userId)).map((r) => rowToRecurring(r as unknown as Record<string, unknown>));
       const today = localDateYmd();
       const soon = new Date(); soon.setDate(soon.getDate() + 7);
-      const soonYmd = soon.toISOString().slice(0, 10);
+      const soonYmd = localDateYmd(soon);
       const upcoming = rows.filter((r) => {
         const d = (r as unknown as { next_due_date?: string | null }).next_due_date;
         return d && d >= today && d <= soonYmd;
@@ -133,7 +133,7 @@ export function useCreateRecurring() {
         category_id: (p.category_id as string) ?? null,
         name: String(p.name ?? ''),
         description: (p.description as string) ?? null,
-        type: String(p.type ?? 'debit'),
+        type: String(p.type ?? 'expense'),
         amount: Number(p.amount ?? 0),
         frequency: String(p.frequency ?? 'monthly'),
         billing_day: p.billing_day == null ? null : Number(p.billing_day),

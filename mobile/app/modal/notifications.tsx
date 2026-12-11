@@ -64,7 +64,7 @@ export default function NotificationsModal() {
 
   const deepLinkFor = (
     item: InAppNotification
-  ): { pathname: '/modal/settlement-history' | '/modal/debt-detail'; params: { id: string } } | null => {
+  ): { pathname: '/modal/settlement-history' | '/modal/debt-detail' | '/modal/lending-detail'; params: { id: string } } | null => {
     const payableType = item.data?.payable_type;
     const payableId = item.data?.payable_id;
     if (!payableType || payableId == null || String(payableId) === '') return null;
@@ -73,6 +73,9 @@ export default function NotificationsModal() {
     }
     if (payableType === 'debt') {
       return { pathname: '/modal/debt-detail', params: { id: String(payableId) } };
+    }
+    if (payableType === 'lending') {
+      return { pathname: '/modal/lending-detail', params: { id: String(payableId) } };
     }
     return null;
   };

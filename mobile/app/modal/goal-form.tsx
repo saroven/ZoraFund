@@ -88,6 +88,10 @@ export default function GoalFormModal() {
     if (parsedTarget == null) return;
 
     if (isEdit && id) {
+      const extraFields = {
+        priority: (priority as Schemas['StoreGoalRequest']['priority']) || undefined,
+        status: status || undefined,
+      };
       updateGoal.mutate(
         {
           id,
@@ -96,6 +100,7 @@ export default function GoalFormModal() {
             description: description.trim() || undefined,
             target_amount: parsedTarget,
             target_date: targetDate || undefined,
+            ...extraFields,
           },
         },
         {

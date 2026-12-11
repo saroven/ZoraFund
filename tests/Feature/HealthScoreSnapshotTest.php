@@ -84,8 +84,11 @@ class HealthScoreSnapshotTest extends TestCase
 
         $response->assertOk()
             ->assertJsonStructure([
-                'history',
-                'delta' => ['points', 'direction'],
+                'success',
+                'data' => [
+                    'history',
+                    'delta' => ['points', 'direction'],
+                ],
             ]);
     }
 }

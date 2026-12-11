@@ -100,7 +100,7 @@ export async function adjustAccountBalance(accountId: string, delta: number): Pr
   const db = getDb();
   const acc = await getAccount(accountId);
   if (!acc) return;
-  const newBalance = Number(acc.balance || 0) + delta;
+  const newBalance = Math.round((Number(acc.balance || 0) + delta) * 100) / 100;
   await db
     .update(accounts)
     .set({ balance: newBalance })

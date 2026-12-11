@@ -76,16 +76,27 @@ export async function updateDebt(id: string, patch: Partial<CreateDebtInput>): P
   });
 }
 
-export async function recordDebtPayment(id: string, amount: number): Promise<void> {
+export async function recordDebtPayment(id: string, amount: number, accountId?: string | null): Promise<void> {
   const row = await getDb().select().from(debts).where(eq(debts.id, id)).get();
   if (!row) return;
-  const nextBalance = Math.max(0, row.current_balance - amount);
-  await updateDebt(id, {
-    current_balance: nextBalance,
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  const applied = round2(Math.min(Math.max(0, amount), Math.max(0, Number(row.current_balance || 0))));
+  const nextBalance = round2(Math.max(0, Number(row.current_balance || 0) - applied));
+  // Local row only stores the balance; payment fields ride the server
+  // payload so SyncService can route through DebtService (account debit).
+  await enqueueMutation({
+    entity: 'debt',
+    action: 'update',
+    entityId: id,
+    entityPayload: { current_balance: nextBalance },
+    serverPayload: {
+      current_balance: nextBalance,
+      payment_amount: applied,
+      payment_account_id: accountId ?? null,
+    },
+    table: debts,
+    idColumn: debts.id,
   });
-  // Server records the payment as a linked transaction; mobile relies on the
-  // subsequent delta to reconcile.  We stamp last_paid_at locally so the UI
-  // reflects the intent before the server round-trip.
   await getDb()
     .update(debts)
     .set({ last_paid_at: localDateYmd() })

@@ -48,6 +48,10 @@ class LendingService
                 $data['outstanding_balance'] = $data['principal_amount'];
             }
 
+            $data['principal_amount'] = round((float) $data['principal_amount'], 2);
+            $data['outstanding_balance'] = round((float) $data['outstanding_balance'], 2);
+            abort_if($data['outstanding_balance'] > $data['principal_amount'], 422, 'Outstanding balance cannot exceed the principal amount.');
+
             if ((float) $data['outstanding_balance'] <= 0) {
                 $data['status'] = 'settled';
             }
@@ -82,13 +86,15 @@ class LendingService
             $lending->user_id = $lending->user_id ?: $ownerId;
             $lending->save();
 
-            if ($accountId) {
+            // Debit only the amount still out: the already-recovered portion
+            // never leaves the account today, so it must not be debited.
+            if ($accountId && $data['outstanding_balance'] > 0) {
                 $account = Account::where('user_id', $lending->user_id)->find($accountId);
                 if ($account) {
                     $this->ledgerService->recordLendingDisbursement(
                         $account,
                         $lending,
-                        (float) $data['principal_amount'],
+                        $data['outstanding_balance'],
                         'disbursement',
                         $lending->lent_on?->toDateString()
                     );
@@ -134,12 +140,17 @@ class LendingService
 
             $disbursementDate = $date ?? now()->toDateString();
 
+            $amount = round($amount, 2);
             $updatePayload = [
-                'principal_amount' => (float) $lending->principal_amount + $amount,
-                'outstanding_balance' => (float) $lending->outstanding_balance + $amount,
+                'principal_amount' => round((float) $lending->principal_amount + $amount, 2),
+                'outstanding_balance' => round((float) $lending->outstanding_balance + $amount, 2),
                 'last_disbursed_at' => $disbursementDate,
                 'status' => 'active',
             ];
+
+            if ($accountId && empty($lending->linked_account_id)) {
+                $updatePayload['linked_account_id'] = $accountId;
+            }
 
             if (! empty($notes)) {
                 $updatePayload['notes'] = trim(($lending->notes ? $lending->notes."\n" : '')."[Top-up {$disbursementDate}] {$notes}");

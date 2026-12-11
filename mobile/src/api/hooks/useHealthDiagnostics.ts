@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { api } from '../client';
+import { api, type HealthDiagnosticsResponse } from '../client';
 import { useAuthStore } from '../../store/authStore';
 
 export function useHealthDiagnostics() {
@@ -7,9 +7,10 @@ export function useHealthDiagnostics() {
 
   return useQuery({
     queryKey: ['health-score-diagnostics'],
-    queryFn: async () => {
+    queryFn: async (): Promise<HealthDiagnosticsResponse> => {
       const response = await api.getHealthDiagnostics();
-      return response;
+      const wrapped = response as unknown as { data?: HealthDiagnosticsResponse };
+      return wrapped?.data ?? response;
     },
     enabled: isAuthenticated,
   });

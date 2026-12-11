@@ -93,7 +93,7 @@ export function validateAmountText(raw: string, rule: AmountRule = {}): string |
 export function parseValidatedAmount(raw: string): number {
   const text = raw.trim();
   if (!text) return 0;
-  return parseCurrencyString(text);
+  return Math.round(parseCurrencyString(text) * 100) / 100;
 }
 
 export interface IntRule {

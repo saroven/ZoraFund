@@ -435,4 +435,194 @@ class CrossLayerAlignmentTest extends TestCase
         $this->assertEquals(80.0, (float) $result['series'][1]['balance']);
         $this->assertEquals(2, $result['months']);
     }
+
+    // ─── Loan money integrity ─────────────────────────────────
+
+    public function test_debt_create_with_account_credits_only_current_balance(): void
+    {
+        $this->actingAs($this->user);
+        $debt = app(DebtService::class)->create([
+            'name' => 'Imported Loan', 'type' => 'personal_loan',
+            'total_amount' => 800000, 'current_balance' => 600000, 'status' => 'active',
+        ], $this->account->id);
+
+        $this->assertEquals(610000.0, (float) $this->account->fresh()->balance);
+        $this->assertEquals(10000.0, app(AccountService::class)->getNetWorthFor($this->user->id));
+
+        app(DebtService::class)->delete($debt->fresh());
+        $this->assertEquals(10000.0, (float) $this->account->fresh()->balance);
+    }
+
+    public function test_debt_create_rejects_current_above_total_and_update_below_current(): void
+    {
+        $this->actingAs($this->user);
+        $service = app(DebtService::class);
+        $this->expect422(fn () => $service->create([
+            'name' => 'Bad', 'type' => 'personal_loan',
+            'total_amount' => 1000, 'current_balance' => 2000,
+        ]));
+
+        $debt = Debt::create([
+            'user_id' => $this->user->id, 'name' => 'Ok', 'type' => 'personal_loan',
+            'total_amount' => 5000, 'current_balance' => 4000, 'status' => 'active',
+        ]);
+        $debt->forceFill(['user_id' => $this->user->id])->save();
+        $this->expect422(fn () => $service->update($debt, ['total_amount' => 3000]));
+    }
+
+    public function test_lending_create_with_account_debits_only_outstanding(): void
+    {
+        $this->actingAs($this->user);
+        app(LendingService::class)->create([
+            'borrower_name' => 'Partially Repaid',
+            'principal_amount' => 5000, 'outstanding_balance' => 3500,
+        ], $this->account->id);
+
+        $this->assertEquals(6500.0, (float) $this->account->fresh()->balance);
+    }
+
+    public function test_sync_debt_payment_routes_through_ledger_and_caps_overpay(): void
+    {
+        $debt = Debt::create([
+            'user_id' => $this->user->id, 'name' => 'Sync Loan', 'type' => 'personal_loan',
+            'total_amount' => 20000, 'current_balance' => 20000, 'status' => 'active',
+            'linked_account_id' => $this->account->id,
+        ]);
+        $debt->forceFill(['user_id' => $this->user->id])->save();
+
+        $pay = fn (float $amount) => $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'debt', 'action' => 'update',
+            'entity_id' => $debt->id, 'client_updated_at' => now()->toIso8601String(),
+            'payload' => [
+                'current_balance' => max(0, (float) $debt->fresh()->current_balance - $amount),
+                'payment_amount' => $amount,
+                'payment_account_id' => $this->account->id,
+            ],
+        ]]);
+
+        $results = $pay(5000);
+        $this->assertSame('success', $results[0]['status'] ?? null);
+        $this->assertEquals(15000.0, (float) $debt->fresh()->current_balance);
+        $this->assertEquals(5000.0, (float) $this->account->fresh()->balance);
+
+        $pay(99999);
+        $this->assertEquals(0.0, (float) $debt->fresh()->current_balance);
+        $this->assertSame('paid_off', $debt->fresh()->status);
+        $this->assertEquals(-10000.0, (float) $this->account->fresh()->balance);
+    }
+
+    public function test_sync_debt_update_cannot_set_balance_or_paid_off_directly(): void
+    {
+        $debt = Debt::create([
+            'user_id' => $this->user->id, 'name' => 'Guarded', 'type' => 'personal_loan',
+            'total_amount' => 20000, 'current_balance' => 20000, 'status' => 'active',
+        ]);
+        $debt->forceFill(['user_id' => $this->user->id])->save();
+
+        $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'debt', 'action' => 'update',
+            'entity_id' => $debt->id, 'client_updated_at' => now()->toIso8601String(),
+            'payload' => ['name' => 'Renamed', 'current_balance' => 1, 'status' => 'paid_off'],
+        ]]);
+
+        $debt->refresh();
+        $this->assertSame('Renamed', $debt->name);
+        $this->assertEquals(20000.0, (float) $debt->current_balance);
+        $this->assertSame('active', $debt->status);
+    }
+
+    public function test_sync_create_and_delete_debt_moves_linked_account_money(): void
+    {
+        $debtId = (string) Str::uuid();
+        $now = now()->toIso8601String();
+
+        $created = $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'debt', 'action' => 'create',
+            'entity_id' => $debtId, 'client_updated_at' => $now,
+            'payload' => [
+                'name' => 'Synced', 'type' => 'personal_loan',
+                'total_amount' => 7000, 'current_balance' => 7000,
+                'linked_account_id' => $this->account->id, 'status' => 'active',
+            ],
+        ]]);
+        $this->assertSame('success', $created[0]['status'] ?? null);
+        $this->assertEquals(17000.0, (float) $this->account->fresh()->balance);
+
+        $deleted = $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'debt', 'action' => 'delete',
+            'entity_id' => $debtId, 'client_updated_at' => now()->toIso8601String(),
+            'payload' => ['id' => $debtId],
+        ]]);
+        $this->assertSame('success', $deleted[0]['status'] ?? null);
+        $this->assertEquals(10000.0, (float) $this->account->fresh()->balance);
+        $this->assertSoftDeleted('debts', ['id' => $debtId]);
+    }
+
+    public function test_sync_transaction_debt_id_is_stripped_and_lending_balances_are_guarded(): void
+    {
+        $debt = Debt::create([
+            'user_id' => $this->user->id, 'name' => 'Untouched', 'type' => 'personal_loan',
+            'total_amount' => 9000, 'current_balance' => 9000, 'status' => 'active',
+        ]);
+        $debt->forceFill(['user_id' => $this->user->id])->save();
+
+        $txId = (string) Str::uuid();
+        $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'transaction', 'action' => 'create',
+            'entity_id' => $txId, 'client_updated_at' => now()->toIso8601String(),
+            'payload' => [
+                'account_id' => $this->account->id, 'debt_id' => $debt->id,
+                'type' => 'debit', 'amount' => 400, 'transaction_date' => now()->toDateString(),
+            ],
+        ]]);
+        $this->assertDatabaseHas('transactions', ['id' => $txId, 'debt_id' => null]);
+        $this->assertEquals(9000.0, (float) $debt->fresh()->current_balance);
+
+        $lending = Lending::create([
+            'user_id' => $this->user->id, 'borrower_name' => 'Borrower',
+            'principal_amount' => 1000, 'outstanding_balance' => 1000,
+            'lent_on' => now()->toDateString(), 'status' => 'active',
+        ]);
+        $lending->forceFill(['user_id' => $this->user->id])->save();
+        $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'lending', 'action' => 'update',
+            'entity_id' => $lending->id, 'client_updated_at' => now()->toIso8601String(),
+            'payload' => ['principal_amount' => 1, 'outstanding_balance' => 1],
+        ]]);
+        $this->assertEquals(1000.0, (float) $lending->fresh()->outstanding_balance);
+        $this->assertEquals(1000.0, (float) $lending->fresh()->principal_amount);
+    }
+
+    public function test_debt_transactions_do_not_pollute_income_expense_or_budget_totals(): void
+    {
+        $this->actingAs($this->user);
+        $debt = app(DebtService::class)->create([
+            'name' => 'Clean Loan', 'type' => 'personal_loan',
+            'total_amount' => 20000, 'current_balance' => 20000, 'status' => 'active',
+        ], $this->account->id);
+        app(DebtService::class)->recordPayment($debt, 5000, $this->account->id);
+
+        $totals = app(TransactionService::class)
+            ->getMonthlyTotals(now()->year, now()->month, $this->user->id);
+        $this->assertEquals(0.0, $totals['income']);
+        $this->assertEquals(0.0, $totals['expense']);
+
+        $overview = app(BudgetService::class)
+            ->getMonthlyBudgetOverview($this->user->id, now()->format('Y-m'));
+        $this->assertEquals(0.0, $overview['uncategorized_spent']);
+        $this->assertEquals(0.0, $overview['total_spent']);
+    }
+
+    public function test_paused_debt_counts_in_net_worth_and_summary(): void
+    {
+        $debt = Debt::create([
+            'user_id' => $this->user->id, 'name' => 'Paused Loan', 'type' => 'personal_loan',
+            'total_amount' => 3000, 'current_balance' => 3000, 'status' => 'paused',
+        ]);
+        $debt->forceFill(['user_id' => $this->user->id])->save();
+
+        $this->assertEquals(7000.0, app(AccountService::class)->getNetWorthFor($this->user->id));
+        $summary = app(DebtService::class)->getSummary($this->user->id);
+        $this->assertEquals(3000.0, $summary['total_liabilities']);
+    }
 }

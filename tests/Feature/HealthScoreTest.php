@@ -58,13 +58,16 @@ class HealthScoreTest extends TestCase
 
         $response->assertOk()
             ->assertJsonStructure([
-                'composite',
-                'grade',
-                'subs' => [
-                    'savings_rate',
-                    'emergency_fund',
-                    'debt_to_income',
-                    'goal_progress',
+                'success',
+                'data' => [
+                    'composite',
+                    'grade',
+                    'subs' => [
+                        'savings_rate',
+                        'emergency_fund',
+                        'debt_to_income',
+                        'goal_progress',
+                    ],
                 ],
             ]);
     }
@@ -78,9 +81,12 @@ class HealthScoreTest extends TestCase
 
         $response->assertOk()
             ->assertJsonStructure([
-                'has_data',
-                'diagnostics' => [
-                    '*' => ['key', 'label', 'value', 'score', 'recommendation'],
+                'success',
+                'data' => [
+                    'has_data',
+                    'diagnostics' => [
+                        '*' => ['key', 'label', 'value', 'score', 'recommendation'],
+                    ],
                 ],
             ]);
     }
@@ -92,10 +98,12 @@ class HealthScoreTest extends TestCase
 
         $response->assertOk()
             ->assertJson([
-                'has_data' => false,
+                'data' => [
+                    'has_data' => false,
+                ],
             ]);
 
-        $dti = collect($response->json('diagnostics'))->firstWhere('key', 'debt_to_income');
+        $dti = collect($response->json('data.diagnostics'))->firstWhere('key', 'debt_to_income');
         $this->assertSame(0, $dti['score']);
         $this->assertSame('No records', $dti['value']);
     }

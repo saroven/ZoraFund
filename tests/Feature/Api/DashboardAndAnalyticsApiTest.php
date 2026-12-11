@@ -148,8 +148,11 @@ class DashboardAndAnalyticsApiTest extends TestCase
 
         $healthResponse->assertStatus(200)
             ->assertJsonStructure([
-                'composite',
-                'grade',
+                'success',
+                'data' => [
+                    'composite',
+                    'grade',
+                ],
             ]);
 
         // Insights list

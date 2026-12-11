@@ -16,6 +16,7 @@ import { useToastStore } from '../../src/store/toastStore';
 import { useQueryClient } from '@tanstack/react-query';
 import { getErrorMessage } from '../../src/utils/errorMessage';
 import { useNetworkStore } from '../../src/store/networkStore';
+import { localDateYmd } from '../../src/sync/time';
 
 export default function ReconcileAccountModal() {
   const router = useRouter();
@@ -29,6 +30,7 @@ export default function ReconcileAccountModal() {
   const account = accounts.find((a) => a.id === id);
 
   const recordedBalance = Number(account?.balance ?? 0);
+  const currency = account?.currency ?? 'BDT';
   const [statementBalanceStr, setStatementBalanceStr] = useState<string>('');
   const [reason, setReason] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -71,8 +73,8 @@ export default function ReconcileAccountModal() {
       title: 'Confirm Reconciliation',
       message:
         delta === 0
-          ? `Verify account "${account.name}" with balance ${enteredStatementBalance.toLocaleString()} BDT? No adjustment transaction is needed.`
-          : `Reconcile account "${account.name}" to ${enteredStatementBalance.toLocaleString()} BDT? An adjustment transaction of ${Math.abs(delta).toLocaleString()} BDT will be recorded.`,
+          ? `Verify account "${account.name}" with balance ${enteredStatementBalance.toLocaleString()} ${currency}? No adjustment transaction is needed.`
+          : `Reconcile account "${account.name}" to ${enteredStatementBalance.toLocaleString()} ${currency}? An adjustment transaction of ${Math.abs(delta).toLocaleString()} ${currency} will be recorded.`,
       confirmText: 'Confirm Reconciliation',
       isDestructive: false,
       onConfirm: async () => {
@@ -81,7 +83,7 @@ export default function ReconcileAccountModal() {
           await api.reconcileAccount(accountId, {
             actual_balance: enteredStatementBalance,
             reason: reason.trim() || 'Periodic Statement Reconciliation',
-            reconciliation_date: new Date().toISOString().split('T')[0],
+            reconciliation_date: localDateYmd(),
           });
 
           await queryClient.invalidateQueries({ queryKey: ['accounts'] });
@@ -145,7 +147,7 @@ export default function ReconcileAccountModal() {
         {/* Actual Statement Balance Input */}
         <Card style={styles.inputCard}>
           <Text style={[styles.inputLabel, { color: colors.textSecondary }]}>
-            Actual Statement Balance (BDT) *
+            Actual Statement Balance ({currency}) *
           </Text>
           <TextInput
             style={[

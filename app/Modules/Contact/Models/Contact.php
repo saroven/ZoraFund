@@ -56,8 +56,8 @@ class Contact extends Model
     public function getYouOweThemAttribute(): float
     {
         $debts = $this->relationLoaded('debts')
-            ? $this->debts->where('status', 'active')
-            : $this->debts()->where('status', 'active')->get();
+            ? $this->debts->where('status', '!=', 'paid_off')
+            : $this->debts()->where('status', '!=', 'paid_off')->get();
 
         return round((float) $debts->sum('current_balance'), 2);
     }

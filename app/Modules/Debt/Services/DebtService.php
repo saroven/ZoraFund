@@ -49,6 +49,10 @@ class DebtService
                 $data['current_balance'] = $data['total_amount'];
             }
 
+            $data['total_amount'] = round((float) $data['total_amount'], 2);
+            $data['current_balance'] = round((float) $data['current_balance'], 2);
+            abort_if($data['current_balance'] > $data['total_amount'], 422, 'Current balance cannot exceed the total amount.');
+
             if ((float) $data['current_balance'] <= 0) {
                 $data['status'] = 'paid_off';
             }
@@ -72,11 +76,12 @@ class DebtService
             $debt->user_id = $debt->user_id ?: $ownerId;
             $debt->save();
 
-            // Credit loan amount to selected account
-            if ($accountId) {
+            // Credit only the amount still owed: the already-paid portion
+            // never passes through the account, so it must not be credited.
+            if ($accountId && $data['current_balance'] > 0) {
                 $account = Account::where('user_id', $debt->user_id)->find($accountId);
                 if ($account) {
-                    $this->ledgerService->recordDebtIssuance($account, $debt, (float) $data['total_amount']);
+                    $this->ledgerService->recordDebtIssuance($account, $debt, $data['current_balance']);
                 }
             }
 
@@ -89,6 +94,11 @@ class DebtService
         // current_balance is ledger-owned (recordPayment only). Strip defensively
         // in case a caller bypasses controller validation.
         unset($data['current_balance'], $data['account_id'], $data['linked_account_id']);
+
+        if (isset($data['total_amount'])) {
+            $data['total_amount'] = round((float) $data['total_amount'], 2);
+            abort_if($data['total_amount'] < round((float) $debt->current_balance, 2), 422, 'Total amount cannot be less than the current balance.');
+        }
 
         $debt->update($data);
 
@@ -168,15 +178,17 @@ class DebtService
         $targetUserId = $userId ?? auth()->id();
         $debts = Debt::where('user_id', $targetUserId)->get();
         $activeDebts = $debts->where('status', 'active');
+        // Paused debts still owe money: include them in liability totals.
+        $liabilityDebts = $debts->where('status', '!=', 'paid_off');
 
-        $totalLiabilities = $activeDebts->sum('current_balance');
-        $totalOriginalPrincipal = $activeDebts->sum('total_amount');
+        $totalLiabilities = $liabilityDebts->sum('current_balance');
+        $totalOriginalPrincipal = $liabilityDebts->sum('total_amount');
         $totalPaidPrincipal = max(0, $totalOriginalPrincipal - $totalLiabilities);
-        $monthlyMinimums = $activeDebts->sum('minimum_payment');
+        $monthlyMinimums = $liabilityDebts->sum('minimum_payment');
 
         // Weighted APR calculation
         $weightedAprSum = 0;
-        foreach ($activeDebts as $d) {
+        foreach ($liabilityDebts as $d) {
             if ($d->interest_rate && $d->current_balance > 0) {
                 $weightedAprSum += ($d->current_balance * $d->interest_rate);
             }

@@ -23,8 +23,8 @@ function parseMetadata(raw: unknown): Record<string, unknown> | null {
   return null;
 }
 
-function isOperatingTransaction(t: { lending_id?: unknown; metadata?: unknown }): boolean {
-  if (t.lending_id) return false;
+function isOperatingTransaction(t: { lending_id?: unknown; debt_id?: unknown; metadata?: unknown }): boolean {
+  if (t.lending_id || t.debt_id) return false;
   const meta = parseMetadata(t.metadata);
   if (meta?.is_allocation === true || meta?.is_allocation === 1 || meta?.is_allocation === 'true') {
     return false;
@@ -60,7 +60,7 @@ async function computeDashboard(userId: string): Promise<DashboardData | null> {
       : sum;
   }, 0);
   const debtLiabilities = debts.reduce((sum, d) => {
-    return d.status === 'active' ? sum + Number(d.current_balance || 0) : sum;
+    return d.status !== 'paid_off' ? sum + Number(d.current_balance || 0) : sum;
   }, 0);
   const netWorth = accountAssets + lendingAssets - debtLiabilities;
 

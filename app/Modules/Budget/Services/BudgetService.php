@@ -47,6 +47,8 @@ class BudgetService
         // vocabulary, never a transaction type).
         $spentByCategory = Transaction::where('user_id', $userId)
             ->where('type', 'debit')
+            ->whereNull('lending_id')->whereNull('debt_id')
+            ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->whereYear('transaction_date', $date->year)
             ->whereMonth('transaction_date', $date->month)
             ->selectRaw('category_id, SUM(amount) as total_spent')
@@ -57,6 +59,8 @@ class BudgetService
         // loop iteration — count them toward the month total explicitly.
         $uncategorizedSpent = (float) Transaction::where('user_id', $userId)
             ->where('type', 'debit')
+            ->whereNull('lending_id')->whereNull('debt_id')
+            ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->whereNull('category_id')
             ->whereYear('transaction_date', $date->year)
             ->whereMonth('transaction_date', $date->month)
@@ -185,6 +189,8 @@ class BudgetService
         $spentAmount = (float) Transaction::where('user_id', $userId)
             ->where('category_id', $categoryId)
             ->where('type', 'debit')
+            ->whereNull('lending_id')->whereNull('debt_id')
+            ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->whereYear('transaction_date', $date->year)
             ->whereMonth('transaction_date', $date->month)
             ->sum('amount');
@@ -249,7 +255,7 @@ class BudgetService
         $historicalTxs = Transaction::where('user_id', $userId)
             ->where('category_id', $categoryId)
             ->where('type', 'debit')
-            ->whereNull('lending_id')
+            ->whereNull('lending_id')->whereNull('debt_id')
             ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->where('transaction_date', '>=', $startDate)
             ->where('transaction_date', '<', Carbon::parse($endDate)->addDay()->format('Y-m-d'))

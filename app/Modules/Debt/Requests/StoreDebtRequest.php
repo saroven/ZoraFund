@@ -38,7 +38,7 @@ class StoreDebtRequest extends FormRequest
             'lender_name' => ['nullable', 'string', 'max:255'],
             'contact_id' => ['nullable', Rule::exists('contacts', 'id')->where('user_id', auth()->id())],
             'total_amount' => ['required', 'numeric', 'min:0.01'],
-            'current_balance' => ['nullable', 'numeric', 'min:0'],
+            'current_balance' => ['nullable', 'numeric', 'min:0', 'lte:total_amount'],
             'interest_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'minimum_payment' => ['nullable', 'numeric', 'min:0'],
             'next_payment_date' => ['nullable', 'date'],

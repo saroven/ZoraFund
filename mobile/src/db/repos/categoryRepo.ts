@@ -1,4 +1,4 @@
-import { asc, eq, or } from 'drizzle-orm';
+import { and, asc, eq, isNull, or } from 'drizzle-orm';
 import { getDb } from '../client';
 import { categories } from '../schema';
 import { generateUuid } from '../../utils/uuid';
@@ -83,8 +83,11 @@ export async function deleteCategory(id: string): Promise<void> {
  * Use this helper for pickers/dropdowns where the deleted rows would confuse users.
  */
 export function listCategoriesActive(userId: string) {
-  const q = listCategories(userId) as unknown as ReturnType<typeof listCategories>;
-  return q;
+  return getDb()
+    .select()
+    .from(categories)
+    .where(and(or(eq(categories.user_id, userId), eq(categories.is_system, 1)), isNull(categories.deleted_at)))
+    .orderBy(asc(categories.sort_order), asc(categories.name));
 }
 
 export { categories };

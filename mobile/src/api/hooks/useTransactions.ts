@@ -128,6 +128,24 @@ function matchesFilters(row: Record<string, unknown>, params?: QueryParams): boo
       .join(' ');
     if (!hay.includes(q)) return false;
   }
+  if (p.tags) {
+    const wanted = (Array.isArray(p.tags) ? p.tags : [p.tags])
+      .map((t) => String(t).toLowerCase())
+      .filter(Boolean);
+    if (wanted.length > 0) {
+      let rowTags: string[] = [];
+      if (Array.isArray(row.tags)) rowTags = row.tags.map((t) => String(t).toLowerCase());
+      else if (typeof row.tags === 'string') {
+        try {
+          const parsed = JSON.parse(row.tags);
+          if (Array.isArray(parsed)) rowTags = parsed.map((t) => String(t).toLowerCase());
+        } catch {
+          rowTags = row.tags.toLowerCase().split(',').map((t) => t.trim()).filter(Boolean);
+        }
+      }
+      if (!wanted.some((t) => rowTags.includes(t))) return false;
+    }
+  }
   return true;
 }
 
@@ -299,6 +317,28 @@ export function useCreateTransaction() {
         metadata: (fields.metadata as Record<string, unknown>) ?? null,
         receipt_local_uri: staged,
       });
+
+      // Offline transfer fees need a companion debit, mirroring the server.
+      const feeAmount = Number((fields as { fee_amount?: unknown }).fee_amount ?? 0);
+      if (String(fields.type) === 'transfer' && feeAmount > 0) {
+        await repoCreate({
+          user_id: userId,
+          account_id: String(fields.account_id ?? ''),
+          to_account_id: null,
+          category_id: null,
+          debt_id: null,
+          type: 'debit',
+          amount: feeAmount,
+          transaction_date: String(fields.transaction_date ?? localDateYmd()),
+          description: `Transfer Fee: ${String(fields.description ?? 'Internal Transfer')}`,
+          notes: null,
+          payee: null,
+          reference: null,
+          tags: null,
+          metadata: { transfer_id: id, is_fee: true },
+          receipt_local_uri: null,
+        });
+      }
 
       void runSync();
       return { data: { id, ...fields } as unknown as Transaction };

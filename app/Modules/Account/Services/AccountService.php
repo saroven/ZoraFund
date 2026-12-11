@@ -156,7 +156,7 @@ class AccountService
         $liabilities = (float) Debt::withoutGlobalScope('user')
             ->where('user_id', $userId)
             ->whereNull('deleted_at')
-            ->active()
+            ->where('status', '!=', 'paid_off')
             ->sum('current_balance');
 
         $lendingAssets = (float) Lending::withoutGlobalScope('user')

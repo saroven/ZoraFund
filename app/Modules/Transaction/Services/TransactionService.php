@@ -214,7 +214,7 @@ class TransactionService
         }
 
         $typeTotals = (clone $baseQuery)
-            ->whereNull('lending_id')
+            ->whereNull('lending_id')->whereNull('debt_id')
             ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->selectRaw('type, SUM(amount) as total')
             ->groupBy('type')
@@ -476,7 +476,7 @@ class TransactionService
                 SUM(amount) as total
             ')
             ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
-            ->whereNull('lending_id')
+            ->whereNull('lending_id')->whereNull('debt_id')
             ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false));
 
         if ($from && $to) {
@@ -528,7 +528,7 @@ class TransactionService
             ->selectRaw('SUM(amount) as total')
             ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
             ->where('type', 'debit')
-            ->whereNull('lending_id')
+            ->whereNull('lending_id')->whereNull('debt_id')
             ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->where('transaction_date', '>=', Carbon::parse($from)->toDateString())
             ->where('transaction_date', '<', Carbon::parse($to)->addDay()->toDateString())
@@ -595,7 +595,7 @@ class TransactionService
                 SUM(amount) as total
             ")
             ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
-            ->whereNull('lending_id')
+            ->whereNull('lending_id')->whereNull('debt_id')
             ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->where('transaction_date', '>=', $startDate)
             ->where('transaction_date', '<=', $endDate)

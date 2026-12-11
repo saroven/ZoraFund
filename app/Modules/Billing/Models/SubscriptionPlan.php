@@ -24,7 +24,7 @@ class SubscriptionPlan extends Model
     ];
 
     protected $casts = [
-        'price' => 'float',
+        'price' => 'decimal:2',
         'entitlements' => 'array',
         'is_active' => 'boolean',
         'is_default' => 'boolean',

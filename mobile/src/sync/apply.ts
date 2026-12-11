@@ -194,7 +194,7 @@ const mappings: Record<EntityKind, Mapping> = {
       category_id: (r.category_id as string) ?? null,
       name: r.name as string,
       description: (r.description as string) ?? null,
-      type: (r.type as string) ?? 'debit',
+      type: (r.type as string) ?? 'expense',
       amount: Number(r.amount ?? 0),
       frequency: (r.frequency as string) ?? 'monthly',
       billing_day: r.billing_day == null ? null : Number(r.billing_day),

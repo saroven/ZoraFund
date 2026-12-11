@@ -15,9 +15,7 @@ class UpdateTransactionRequest extends FormRequest
 
     public function rules(): array
     {
-        // "Today" in the viewer's timezone, not server UTC.
         $tz = $this->user()?->timezone ?? config('app.timezone');
-        $today = Carbon::now($tz)->toDateString();
 
         return [
             'account_id' => ['sometimes', 'required', 'uuid', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
@@ -30,7 +28,9 @@ class UpdateTransactionRequest extends FormRequest
                 }),
             ],
             'type' => ['sometimes', 'required', 'in:credit,debit,transfer'],
-            'debt_id' => ['nullable', 'uuid'],
+            'debt_id' => ['prohibited'],
+            'lending_id' => ['prohibited'],
+            'fee_amount' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'amount' => ['sometimes', 'required', 'numeric', 'min:0.01', 'max:9999999999.99'],
             'description' => ['nullable', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:2000'],

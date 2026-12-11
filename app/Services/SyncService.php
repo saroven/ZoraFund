@@ -11,12 +11,14 @@ use App\Modules\Contact\Models\Contact;
 use App\Modules\Contact\Resources\V1\ContactResource;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Debt\Resources\V1\DebtResource;
+use App\Modules\Debt\Services\DebtService;
 use App\Modules\Goal\Models\Goal;
 use App\Modules\Goal\Resources\V1\GoalResource;
 use App\Modules\Insight\Models\Insight;
 use App\Modules\Insight\Resources\V1\InsightResource;
 use App\Modules\Lending\Models\Lending;
 use App\Modules\Lending\Resources\V1\LendingResource;
+use App\Modules\Lending\Services\LendingService;
 use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Recurring\Resources\V1\RecurringResource;
 use App\Modules\Transaction\Models\Category;
@@ -239,6 +241,16 @@ class SyncService
                             ]);
                         }
 
+                        if ($record->debt_id !== null || $record->lending_id !== null || ! empty($record->metadata['is_allocation'])) {
+                            return $this->result($clientId, 'validation_error', [
+                                'error' => 'Loan-linked and allocation transactions are managed via their own modules.',
+                            ]);
+                        }
+
+                        unset($payload['debt_id'], $payload['lending_id']);
+                        if (isset($payload['metadata']['is_allocation'])) {
+                            unset($payload['metadata']['is_allocation']);
+                        }
                         $payload = $this->scopeForeignKeys($user, $entity, $payload);
 
                         // Keep ledger in sync: reverse old effect, apply new.
@@ -252,6 +264,31 @@ class SyncService
                     }
 
                     $payload = $this->scopeForeignKeys($user, $entity, $payload);
+
+                    if ($entity === 'debt' && array_key_exists('payment_amount', $payload)) {
+                        // Offline payment: route through DebtService so the
+                        // account is debited and only the applied amount counts.
+                        $paymentAmount = (float) $payload['payment_amount'];
+                        $paymentAccountId = $payload['payment_account_id'] ?? null;
+                        unset($payload['payment_amount'], $payload['payment_account_id'], $payload['current_balance'], $payload['status']);
+                        $record->fill($payload)->save();
+                        app(DebtService::class)->recordPayment($record->fresh(), $paymentAmount, $paymentAccountId);
+
+                        return $this->result($clientId, 'success', [
+                            'entity_snapshot' => $this->snapshot($entity, $record->fresh()),
+                        ]);
+                    }
+
+                    if ($entity === 'debt') {
+                        unset($payload['current_balance']);
+                        if (($payload['status'] ?? null) === 'paid_off' && (float) $record->current_balance > 0) {
+                            unset($payload['status']);
+                        }
+                    }
+                    if ($entity === 'lending') {
+                        unset($payload['principal_amount'], $payload['outstanding_balance'], $payload['linked_account_id']);
+                    }
+
                     $record->fill($payload)->save();
 
                     return $this->result($clientId, 'success', [
@@ -268,8 +305,34 @@ class SyncService
                                 'deleted_at' => $record->deleted_at->toIso8601String(),
                             ]);
                         }
+                        if ($record->debt_id !== null || $record->lending_id !== null || ! empty($record->metadata['is_allocation'])) {
+                            return $this->result($clientId, 'validation_error', [
+                                'error' => 'Loan-linked and allocation transactions are managed via their own modules.',
+                            ]);
+                        }
                         $this->ledgerService->reverseTransaction($record);
                     }
+
+                    if ($entity === 'debt' || $entity === 'lending') {
+                        if ($record->deleted_at !== null) {
+                            return $this->result($clientId, 'success', [
+                                'entity_id' => $entityId,
+                                'deleted_at' => $record->deleted_at->toIso8601String(),
+                            ]);
+                        }
+                        // Route through the services so reversal/guard rules apply.
+                        if ($entity === 'debt') {
+                            app(DebtService::class)->delete($record);
+                        } else {
+                            app(LendingService::class)->delete($record);
+                        }
+
+                        return $this->result($clientId, 'success', [
+                            'entity_id' => $entityId,
+                            'deleted_at' => now()->toIso8601String(),
+                        ]);
+                    }
+
                     $record->delete();
 
                     return $this->result($clientId, 'success', [
@@ -311,6 +374,38 @@ class SyncService
         // Null foreign keys not owned by this user.
         $payload = $this->scopeForeignKeys($user, $entity, $payload);
 
+        if ($entity === 'transaction') {
+            $payload['debt_id'] = null;
+            $payload['lending_id'] = null;
+            if (isset($payload['metadata']['is_allocation'])) {
+                unset($payload['metadata']['is_allocation']);
+            }
+        }
+
+        if ($entity === 'debt') {
+            $total = round((float) ($payload['total_amount'] ?? $payload['current_balance'] ?? 0), 2);
+            $current = round((float) ($payload['current_balance'] ?? $total), 2);
+            if ($current > $total) {
+                return $this->result($clientId, 'validation_error', [
+                    'error' => 'Current balance cannot exceed the total amount.',
+                ]);
+            }
+            $payload['total_amount'] = $total;
+            $payload['current_balance'] = $current;
+        }
+
+        if ($entity === 'lending') {
+            $principal = round((float) ($payload['principal_amount'] ?? 0), 2);
+            $outstanding = round((float) ($payload['outstanding_balance'] ?? $principal), 2);
+            if ($outstanding > $principal) {
+                return $this->result($clientId, 'validation_error', [
+                    'error' => 'Outstanding balance cannot exceed the principal amount.',
+                ]);
+            }
+            $payload['principal_amount'] = $principal;
+            $payload['outstanding_balance'] = $outstanding;
+        }
+
         $record = new $modelClass;
         $record->id = $entityId;
         $record->user_id = $user->id;
@@ -319,6 +414,20 @@ class SyncService
 
         if ($entity === 'transaction') {
             $this->ledgerService->applyTransaction($record->fresh());
+        }
+
+        if ($entity === 'debt' && ! empty($record->linked_account_id) && (float) $record->current_balance > 0) {
+            $account = Account::where('user_id', $user->id)->find($record->linked_account_id);
+            if ($account) {
+                $this->ledgerService->recordDebtIssuance($account, $record, (float) $record->current_balance);
+            }
+        }
+
+        if ($entity === 'lending' && ! empty($record->linked_account_id) && (float) $record->outstanding_balance > 0) {
+            $account = Account::where('user_id', $user->id)->find($record->linked_account_id);
+            if ($account) {
+                $this->ledgerService->recordLendingDisbursement($account, $record, (float) $record->outstanding_balance);
+            }
         }
 
         return $this->result($clientId, 'success', [
@@ -335,7 +444,7 @@ class SyncService
 
     private function sanitizePayload(array $payload): array
     {
-        foreach (['account_id', 'to_account_id', 'category_id', 'debt_id', 'lending_id', 'contact_id', 'linked_account_id'] as $fk) {
+        foreach (['account_id', 'to_account_id', 'category_id', 'debt_id', 'lending_id', 'contact_id', 'linked_account_id', 'payment_account_id'] as $fk) {
             if (array_key_exists($fk, $payload) && $payload[$fk] === '') {
                 $payload[$fk] = null;
             }
@@ -391,6 +500,7 @@ class SyncService
     {
         $fkMap = [
             'account_id' => Account::class,
+            'payment_account_id' => Account::class,
             'to_account_id' => Account::class,
             'linked_account_id' => Account::class,
             'category_id' => Category::class,

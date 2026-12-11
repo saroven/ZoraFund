@@ -46,10 +46,13 @@ export function DebtsView() {
 
   const totalBalance = debts.reduce((s, d) => s + Number(d.current_balance ?? 0), 0);
   const activeCount = debts.filter((d) => d.status === 'active').length;
-  const avgRate =
-    debts.length > 0
-      ? debts.reduce((s, d) => s + Number(d.interest_rate ?? 0), 0) / debts.length
+  const avgRate = (() => {
+    const owing = debts.filter((d) => d.status !== 'paid_off' && Number(d.current_balance ?? 0) > 0);
+    const total = owing.reduce((s, d) => s + Number(d.current_balance ?? 0), 0);
+    return total > 0
+      ? owing.reduce((s, d) => s + Number(d.current_balance ?? 0) * Number(d.interest_rate ?? 0), 0) / total
       : 0;
+  })();
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
