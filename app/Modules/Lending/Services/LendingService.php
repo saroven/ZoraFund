@@ -88,9 +88,10 @@ class LendingService
 
             // Debit only the amount still out: the already-recovered portion
             // never leaves the account today, so it must not be debited.
-            if ($accountId && $data['outstanding_balance'] > 0) {
+            if ($accountId) {
                 $account = Account::where('user_id', $lending->user_id)->find($accountId);
-                if ($account) {
+                abort_if(! $account, 422, 'Selected account not found.');
+                if ($data['outstanding_balance'] > 0) {
                     $this->ledgerService->recordLendingDisbursement(
                         $account,
                         $lending,
@@ -218,7 +219,7 @@ class LendingService
             $remaining = (float) $lending->outstanding_balance;
 
             if ($remaining > 0 && $lending->linked_account_id) {
-                $account = Account::where('user_id', $lending->user_id)->find($lending->linked_account_id);
+                $account = Account::withTrashed()->where('user_id', $lending->user_id)->find($lending->linked_account_id);
                 if ($account) {
                     $this->ledgerService->recordLendingWriteOff($account, $lending, $remaining);
                 }
@@ -261,10 +262,21 @@ class LendingService
                     ->where('account_id', '!=', $lending->linked_account_id)
                     ->exists();
                 abort_if($foreignDisbursements, 422, 'Loan has money given from multiple accounts; mark it as lost instead of deleting.');
+
+                // Cash disbursements/repayments (no account) leave no
+                // transaction. Derive the expected outstanding from the
+                // ledger so the reversal below cannot mint or burn money.
+                $disbursed = (float) $lending->transactions()
+                    ->whereIn('metadata->lending_action', ['disbursement', 'top_up'])->sum('amount');
+                $repaid = (float) $lending->transactions()
+                    ->where('metadata->lending_action', 'repayment')->sum('amount');
+                $expected = round(max(0, $disbursed - $repaid), 2);
+                // Only block when a reversal would actually move money.
+                abort_if((float) $lending->outstanding_balance > 0 && abs($expected - round((float) $lending->outstanding_balance, 2)) > 0.005, 422, 'Loan has movements made outside the linked account; mark it as lost instead of deleting.');
             }
 
             if ($lending->linked_account_id && (float) $lending->outstanding_balance > 0) {
-                $account = Account::where('user_id', $lending->user_id)->find($lending->linked_account_id);
+                $account = Account::withTrashed()->where('user_id', $lending->user_id)->find($lending->linked_account_id);
                 if ($account) {
                     $this->ledgerService->recordLendingReversal($account, $lending, (float) $lending->outstanding_balance);
                 }

@@ -78,9 +78,10 @@ class DebtService
 
             // Credit only the amount still owed: the already-paid portion
             // never passes through the account, so it must not be credited.
-            if ($accountId && $data['current_balance'] > 0) {
+            if ($accountId) {
                 $account = Account::where('user_id', $debt->user_id)->find($accountId);
-                if ($account) {
+                abort_if(! $account, 422, 'Selected account not found.');
+                if ($data['current_balance'] > 0) {
                     $this->ledgerService->recordDebtIssuance($account, $debt, $data['current_balance']);
                 }
             }
@@ -115,10 +116,22 @@ class DebtService
             // would stay out while the liability vanishes — require explicit
             // write-off instead of silently deleting.
             $foreignPayments = $debt->payments()->where('account_id', '!=', $debt->linked_account_id)->exists();
-            abort_if($foreignPayments, 422, 'Debt has payments from other accounts; write it off explicitly.');
+            abort_if($foreignPayments && (float) $debt->current_balance > 0, 422, 'Debt has payments from other accounts; settle it before deleting.');
+
+            if ($debt->linked_account_id) {
+                // Cash payments (no account) leave no transaction, so they are
+                // invisible above. Derive the expected balance from the ledger:
+                // issued - paid-through-account must equal current_balance,
+                // otherwise the reversal below would mint or burn money.
+                $issued = (float) $debt->payments()->where('type', 'credit')->sum('amount');
+                $paidThroughAccount = (float) $debt->payments()->where('type', 'debit')->sum('amount');
+                $expected = round(max(0, $issued - $paidThroughAccount), 2);
+                // Only block when a reversal would actually move money.
+                abort_if((float) $debt->current_balance > 0 && abs($expected - round((float) $debt->current_balance, 2)) > 0.005, 422, 'Debt has payments made outside the linked account; settle it before deleting.');
+            }
 
             if ($debt->linked_account_id && (float) $debt->current_balance > 0) {
-                $account = Account::where('user_id', $debt->user_id)->find($debt->linked_account_id);
+                $account = Account::withTrashed()->where('user_id', $debt->user_id)->find($debt->linked_account_id);
                 if ($account) {
                     // Reverse remaining unpaid balance from bank account
                     $reversalAmount = (float) $debt->current_balance;

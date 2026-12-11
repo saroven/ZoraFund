@@ -161,7 +161,7 @@ class LedgerService
      */
     public function recordDebtReversal(Account $account, Debt $debt, float $reversalAmount): Transaction
     {
-        $lockedAccount = Account::where('user_id', $debt->user_id)
+        $lockedAccount = Account::withTrashed()->where('user_id', $debt->user_id)
             ->lockForUpdate()
             ->findOrFail($account->id);
 
@@ -335,7 +335,7 @@ class LedgerService
      */
     public function recordLendingReversal(Account $account, Lending $lending, float $reversalAmount): Transaction
     {
-        $lockedAccount = Account::where('user_id', $lending->user_id)
+        $lockedAccount = Account::withTrashed()->where('user_id', $lending->user_id)
             ->lockForUpdate()
             ->findOrFail($account->id);
 
