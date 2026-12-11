@@ -708,6 +708,88 @@ class CrossLayerAlignmentTest extends TestCase
         $this->assertSame(1, Insight::where('user_id', $this->user->id)->count());
     }
 
+    public function test_sync_create_validation_rejects_invalid_money_payloads(): void
+    {
+        $now = now()->toIso8601String();
+        $create = fn (string $entity, array $payload) => $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => $entity, 'action' => 'create',
+            'entity_id' => (string) Str::uuid(), 'client_updated_at' => $now,
+            'payload' => $payload,
+        ]]);
+
+        // Transaction: non-positive amount, and transfer without destination.
+        $r = $create('transaction', [
+            'account_id' => $this->account->id, 'type' => 'debit',
+            'amount' => -5, 'transaction_date' => now()->toDateString(),
+        ]);
+        $this->assertSame('validation_error', $r[0]['status'] ?? null);
+
+        $r = $create('transaction', [
+            'account_id' => $this->account->id, 'type' => 'transfer',
+            'amount' => 100, 'transaction_date' => now()->toDateString(),
+        ]);
+        $this->assertSame('validation_error', $r[0]['status'] ?? null);
+        $this->assertEquals(10000.0, (float) $this->account->fresh()->balance);
+
+        // Budget: malformed month and zero amount.
+        $category = Category::create(['user_id' => $this->user->id, 'name' => 'Food', 'type' => 'expense']);
+        $category->forceFill(['user_id' => $this->user->id])->save();
+        $r = $create('budget', ['category_id' => $category->id, 'amount' => 1000, 'month' => '2026/01']);
+        $this->assertSame('validation_error', $r[0]['status'] ?? null);
+        $r = $create('budget', ['category_id' => $category->id, 'amount' => 0, 'month' => now()->format('Y-m')]);
+        $this->assertSame('validation_error', $r[0]['status'] ?? null);
+
+        // Recurring: unknown frequency and missing due date.
+        $r = $create('recurring', [
+            'name' => 'Hourly', 'type' => 'expense', 'amount' => 100,
+            'frequency' => 'hourly', 'next_due_date' => now()->addDay()->toDateString(),
+            'account_id' => $this->account->id,
+        ]);
+        $this->assertSame('validation_error', $r[0]['status'] ?? null);
+        $r = $create('recurring', [
+            'name' => 'No Date', 'type' => 'expense', 'amount' => 100,
+            'frequency' => 'monthly', 'account_id' => $this->account->id,
+        ]);
+        $this->assertSame('validation_error', $r[0]['status'] ?? null);
+
+        // Goal: target below minimum. Account: unknown type.
+        $r = $create('goal', ['name' => 'Tiny', 'target_amount' => 0]);
+        $this->assertSame('validation_error', $r[0]['status'] ?? null);
+        $r = $create('account', ['name' => 'Odd', 'type' => 'spaceship', 'initial_balance' => 100]);
+        $this->assertSame('validation_error', $r[0]['status'] ?? null);
+
+        // Debt: current above total (existing guard) through sync as well.
+        $r = $create('debt', [
+            'name' => 'Over', 'type' => 'personal_loan',
+            'total_amount' => 1000, 'current_balance' => 2000,
+        ]);
+        $this->assertSame('validation_error', $r[0]['status'] ?? null);
+    }
+
+    public function test_sync_update_validation_rejects_invalid_enums_and_strips_lending_status(): void
+    {
+        $r = $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'account', 'action' => 'update',
+            'entity_id' => $this->account->id, 'client_updated_at' => now()->toIso8601String(),
+            'payload' => ['type' => 'spaceship'],
+        ]]);
+        $this->assertSame('validation_error', $r[0]['status'] ?? null);
+        $this->assertSame('bank', $this->account->fresh()->type);
+
+        $lending = Lending::create([
+            'user_id' => $this->user->id, 'borrower_name' => 'Status Guard',
+            'principal_amount' => 1000, 'outstanding_balance' => 1000,
+            'lent_on' => now()->toDateString(), 'status' => 'active',
+        ]);
+        $lending->forceFill(['user_id' => $this->user->id])->save();
+        $this->syncBatch($this->user, [[
+            'client_id' => (string) Str::uuid(), 'entity' => 'lending', 'action' => 'update',
+            'entity_id' => $lending->id, 'client_updated_at' => now()->toIso8601String(),
+            'payload' => ['status' => 'written_off'],
+        ]]);
+        $this->assertSame('active', $lending->fresh()->status);
+    }
+
     public function test_sync_category_cannot_become_system_and_goal_delete_cleans_allocations(): void
     {
         $this->actingAs($this->user);

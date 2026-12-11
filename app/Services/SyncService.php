@@ -32,6 +32,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class SyncService
@@ -267,6 +268,10 @@ class SyncService
 
                     $payload = $this->scopeForeignKeys($user, $entity, $payload);
 
+                    if ($error = $this->validateSyncUpdate($user, $entity, $payload)) {
+                        return $this->result($clientId, 'validation_error', ['error' => $error]);
+                    }
+
                     if ($entity === 'debt' && array_key_exists('payment_amount', $payload)) {
                         // Offline payment: route through DebtService so the
                         // account is debited and only the applied amount counts.
@@ -288,7 +293,7 @@ class SyncService
                         }
                     }
                     if ($entity === 'lending') {
-                        unset($payload['principal_amount'], $payload['outstanding_balance'], $payload['linked_account_id']);
+                        unset($payload['principal_amount'], $payload['outstanding_balance'], $payload['linked_account_id'], $payload['status']);
                     }
                     if ($entity === 'account') {
                         unset($payload['balance'], $payload['initial_balance']);
@@ -427,6 +432,11 @@ class SyncService
             $initial = round((float) ($payload['initial_balance'] ?? $payload['balance'] ?? 0), 2);
             $payload['initial_balance'] = $initial;
             $payload['balance'] = $initial;
+            $payload['type'] = match (strtolower((string) ($payload['type'] ?? ''))) {
+                'checking', 'savings' => 'bank',
+                'loan' => 'other',
+                default => strtolower((string) ($payload['type'] ?? '')),
+            };
         }
 
         if ($entity === 'goal') {
@@ -485,6 +495,10 @@ class SyncService
             $payload['outstanding_balance'] = $outstanding;
         }
 
+        if ($error = $this->validateSyncCreate($user, $entity, $payload)) {
+            return $this->result($clientId, 'validation_error', ['error' => $error]);
+        }
+
         $record = new $modelClass;
         $record->id = $entityId;
         $record->user_id = $user->id;
@@ -530,6 +544,184 @@ class SyncService
         }
 
         return $payload;
+    }
+
+    /** Mirror of the FormRequest rules for sync creates; runs after FK scoping. */
+    private function validateSyncCreate(User $user, string $entity, array $payload): ?string
+    {
+        $tz = $user->timezone ?? config('app.timezone');
+
+        $rules = match ($entity) {
+            'account' => [
+                'name' => ['required', 'string', 'max:255'],
+                'type' => ['required', 'in:cash,bank,wallet,credit_card,investment,other,checking,savings,loan'],
+                'initial_balance' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+                'currency' => ['nullable', 'string', 'size:3'],
+                'provider' => ['nullable', 'string', 'max:255'],
+                'account_number' => ['nullable', 'string', 'max:255'],
+                'notes' => ['nullable', 'string', 'max:1000'],
+            ],
+            'goal' => [
+                'name' => ['required', 'string', 'max:255'],
+                'description' => ['nullable', 'string', 'max:1000'],
+                'target_amount' => ['required', 'numeric', 'min:1'],
+                'current_amount' => ['nullable', 'numeric', 'min:0'],
+                'target_date' => ['nullable', 'date'],
+                'priority' => ['nullable', 'in:low,medium,high'],
+            ],
+            'budget' => [
+                'category_id' => ['required', 'uuid'],
+                'amount' => ['required', 'numeric', 'min:0.01'],
+                'month' => ['required', 'string', 'regex:/^\d{4}-\d{2}$/'],
+                'notes' => ['nullable', 'string', 'max:500'],
+            ],
+            'recurring' => [
+                'type' => ['required', 'in:expense,income,transfer'],
+                'name' => ['required', 'string', 'max:255'],
+                'description' => ['nullable', 'string', 'max:1000'],
+                'amount' => ['required', 'numeric', 'min:0.01'],
+                'frequency' => ['required', 'in:daily,weekly,biweekly,fortnightly,monthly,quarterly,yearly'],
+                'billing_day' => ['nullable', 'integer', 'min:1', 'max:31'],
+                'next_due_date' => ['required', 'date'],
+                'end_date' => ['nullable', 'date', 'after_or_equal:next_due_date'],
+                'total_cycles' => ['nullable', 'integer', 'min:1'],
+                'reminder_days' => ['nullable', 'integer', 'min:0', 'max:30'],
+                'auto_record' => ['nullable', 'boolean'],
+                'to_account_id' => ['nullable', 'different:account_id'],
+            ],
+            'category' => [
+                'name' => ['required', 'string', 'max:255'],
+                'type' => ['required', 'in:credit,debit,income,expense,transfer'],
+                'color' => ['nullable', 'string', 'max:50'],
+            ],
+            'contact' => [
+                'name' => ['required', 'string', 'max:255'],
+                'phone' => ['nullable', 'string', 'max:100'],
+                'email' => ['nullable', 'email', 'max:255'],
+                'relationship' => ['nullable', 'string', 'max:100'],
+                'notes' => ['nullable', 'string', 'max:1000'],
+            ],
+            'debt' => [
+                'name' => ['required', 'string', 'max:255'],
+                'type' => ['required', 'in:credit_card,personal_loan,mortgage,car_loan,student_loan,other'],
+                'total_amount' => ['required', 'numeric', 'min:0.01'],
+                'current_balance' => ['nullable', 'numeric', 'min:0'],
+                'interest_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+                'minimum_payment' => ['nullable', 'numeric', 'min:0'],
+                'tenure_months' => ['nullable', 'integer', 'min:1', 'max:360'],
+                'next_payment_date' => ['nullable', 'date'],
+                'start_date' => ['nullable', 'date'],
+            ],
+            'lending' => [
+                'borrower_name' => ['required_without:contact_id', 'nullable', 'string', 'max:255'],
+                'principal_amount' => ['required', 'numeric', 'min:0.01'],
+                'outstanding_balance' => ['nullable', 'numeric', 'min:0'],
+                'lent_on' => ['nullable', 'date'],
+                'due_date' => ['nullable', 'date'],
+                'purpose' => ['nullable', 'string', 'max:255'],
+                'borrower_contact' => ['nullable', 'string', 'max:255'],
+                'notes' => ['nullable', 'string', 'max:1000'],
+                'include_in_net_worth' => ['nullable', 'boolean'],
+            ],
+            'transaction' => [
+                'account_id' => ['required', 'uuid'],
+                'to_account_id' => ['nullable', 'required_if:type,transfer', 'uuid', 'different:account_id'],
+                'category_id' => ['nullable', 'uuid'],
+                'type' => ['required', 'in:credit,debit,transfer'],
+                'amount' => ['required', 'numeric', 'min:0.01', 'max:9999999999.99'],
+                'transaction_date' => ['required', 'date', 'before_or_equal:'.Carbon::now($tz)->addDay()->toDateString()],
+                'description' => ['nullable', 'string', 'max:500'],
+                'notes' => ['nullable', 'string', 'max:2000'],
+                'payee' => ['nullable', 'string', 'max:255'],
+                'reference' => ['nullable', 'string', 'max:255'],
+            ],
+            default => [],
+        };
+
+        if ($rules === []) {
+            return null;
+        }
+
+        $validator = Validator::make($payload, $rules);
+
+        return $validator->fails() ? $validator->errors()->first() : null;
+    }
+
+    /** Mirror of the update rules for sync edits of non-ledger fields. */
+    private function validateSyncUpdate(User $user, string $entity, array $payload): ?string
+    {
+        $rules = match ($entity) {
+            'account' => [
+                'name' => ['sometimes', 'string', 'max:255'],
+                'type' => ['sometimes', 'in:cash,bank,wallet,credit_card,investment,other,checking,savings,loan'],
+                'currency' => ['nullable', 'string', 'size:3'],
+                'provider' => ['nullable', 'string', 'max:255'],
+                'account_number' => ['nullable', 'string', 'max:255'],
+                'notes' => ['nullable', 'string', 'max:1000'],
+            ],
+            'goal' => [
+                'name' => ['sometimes', 'string', 'max:255'],
+                'target_amount' => ['sometimes', 'numeric', 'min:1'],
+                'target_date' => ['nullable', 'date'],
+                'priority' => ['nullable', 'in:low,medium,high'],
+                'status' => ['nullable', 'in:active,completed,paused,cancelled'],
+            ],
+            'budget' => [
+                'amount' => ['sometimes', 'numeric', 'min:0.01'],
+                'month' => ['sometimes', 'string', 'regex:/^\d{4}-\d{2}$/'],
+            ],
+            'recurring' => [
+                'type' => ['sometimes', 'in:expense,income,transfer'],
+                'name' => ['sometimes', 'string', 'max:255'],
+                'amount' => ['sometimes', 'numeric', 'min:0.01'],
+                'frequency' => ['sometimes', 'in:daily,weekly,biweekly,fortnightly,monthly,quarterly,yearly'],
+                'next_due_date' => ['sometimes', 'date'],
+                'end_date' => ['nullable', 'date'],
+                'billing_day' => ['nullable', 'integer', 'min:1', 'max:31'],
+                'to_account_id' => ['nullable', 'different:account_id'],
+            ],
+            'category' => [
+                'name' => ['sometimes', 'string', 'max:255'],
+                'type' => ['sometimes', 'in:credit,debit,income,expense,transfer'],
+                'color' => ['nullable', 'string', 'max:50'],
+            ],
+            'contact' => [
+                'name' => ['sometimes', 'string', 'max:255'],
+                'email' => ['nullable', 'email', 'max:255'],
+                'phone' => ['nullable', 'string', 'max:100'],
+            ],
+            'debt' => [
+                'name' => ['sometimes', 'string', 'max:255'],
+                'type' => ['sometimes', 'in:credit_card,personal_loan,mortgage,car_loan,student_loan,other'],
+                'total_amount' => ['sometimes', 'numeric', 'min:0.01'],
+                'interest_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+                'minimum_payment' => ['nullable', 'numeric', 'min:0'],
+                'tenure_months' => ['nullable', 'integer', 'min:1', 'max:360'],
+                'next_payment_date' => ['nullable', 'date'],
+                'start_date' => ['nullable', 'date'],
+                'status' => ['nullable', 'in:active,paid_off,paused'],
+            ],
+            'lending' => [
+                'borrower_name' => ['sometimes', 'string', 'max:255'],
+                'lent_on' => ['nullable', 'date'],
+                'due_date' => ['nullable', 'date'],
+            ],
+            'transaction' => [
+                'type' => ['sometimes', 'in:credit,debit,transfer'],
+                'amount' => ['sometimes', 'numeric', 'min:0.01', 'max:9999999999.99'],
+                'transaction_date' => ['sometimes', 'date'],
+                'to_account_id' => ['nullable', 'different:account_id'],
+            ],
+            default => [],
+        };
+
+        if ($rules === []) {
+            return null;
+        }
+
+        $validator = Validator::make($payload, $rules);
+
+        return $validator->fails() ? $validator->errors()->first() : null;
     }
 
     /** Entitlement error for a blocked sync create, or null when allowed. */
