@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "ZoraFund Mobile API",
-        "version": "1.0.0",
+        "version": "1.1.1",
         "description": "Production-grade, offline-first REST API for ZoraFund Personal Wealth Management System (PWMS SaaS).\nDesigned for high performance and seamless client generation in React Native, Android (Retrofit/Ktor), and iOS (Swift).",
         "contact": {
             "name": "ZoraFund Engineering Team",
@@ -4297,7 +4297,7 @@
                             },
                             "version": {
                                 "type": "string",
-                                "example": "1.0.0"
+                                "example": "1.1.1"
                             },
                             "api_version": {
                                 "type": "string",
@@ -4330,11 +4330,11 @@
                                 "properties": {
                                     "min_supported_version": {
                                         "type": "string",
-                                        "example": "1.0.0"
+                                        "example": "1.1.1"
                                     },
                                     "latest_version": {
                                         "type": "string",
-                                        "example": "1.0.0"
+                                        "example": "1.1.1"
                                     },
                                     "force_update": {
                                         "type": "boolean",

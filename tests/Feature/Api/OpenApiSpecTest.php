@@ -21,7 +21,7 @@ class OpenApiSpecTest extends TestCase
                 'openapi' => '3.1.0',
                 'info' => [
                     'title' => 'ZoraFund Mobile API',
-                    'version' => '1.0.0',
+                    'version' => '1.1.1',
                 ],
             ]);
 

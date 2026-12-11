@@ -20,7 +20,7 @@ class OpenApiSpecBuilder
     {
         return [
             'title' => 'ZoraFund Mobile API',
-            'version' => '1.0.0',
+            'version' => '1.1.1',
             'description' => "Production-grade, offline-first REST API for ZoraFund Personal Wealth Management System (PWMS SaaS).\nDesigned for high performance and seamless client generation in React Native, Android (Retrofit/Ktor), and iOS (Swift).",
             'contact' => [
                 'name' => 'ZoraFund Engineering Team',
@@ -2142,7 +2142,7 @@ class OpenApiSpecBuilder
                         'type' => 'object',
                         'properties' => [
                             'app' => ['type' => 'string', 'example' => 'ZoraFund'],
-                            'version' => ['type' => 'string', 'example' => '1.0.0'],
+                            'version' => ['type' => 'string', 'example' => '1.1.1'],
                             'api_version' => ['type' => 'string', 'example' => 'v1'],
                             'time' => ['type' => 'string', 'format' => 'date-time'],
                         ],
@@ -2160,8 +2160,8 @@ class OpenApiSpecBuilder
                             'versioning' => [
                                 'type' => 'object',
                                 'properties' => [
-                                    'min_supported_version' => ['type' => 'string', 'example' => '1.0.0'],
-                                    'latest_version' => ['type' => 'string', 'example' => '1.0.0'],
+                                    'min_supported_version' => ['type' => 'string', 'example' => '1.1.1'],
+                                    'latest_version' => ['type' => 'string', 'example' => '1.1.1'],
                                     'force_update' => ['type' => 'boolean', 'example' => false],
                                     'play_store_url' => ['type' => 'string'],
                                     'app_store_url' => ['type' => 'string'],

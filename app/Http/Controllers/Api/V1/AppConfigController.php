@@ -23,7 +23,7 @@ class AppConfigController extends BaseApiController
         $maintenanceMessage = $this->settingService->get('maintenance_message', 'System is undergoing scheduled maintenance.');
 
         $minVersion = (string) $this->settingService->get('app_min_version', '1.0.0');
-        $latestVersion = (string) $this->settingService->get('app_latest_version', '1.0.0');
+        $latestVersion = (string) $this->settingService->get('app_latest_version', '1.1.1');
 
         $clientVersion = $request->header('X-App-Version') ?? $request->query('app_version', '1.0.0');
         $forceUpdate = version_compare($clientVersion, $minVersion, '<');
