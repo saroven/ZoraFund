@@ -97,7 +97,6 @@ class PayoffSimulatorService
                 $pay = min($balances[$id], $remaining);
                 $balances[$id] = round(max(0, $balances[$id] - $pay), 2);
                 $remaining = round($remaining - $pay, 2);
-                break;
             }
 
             $closingTotal = round(array_sum($balances), 2);

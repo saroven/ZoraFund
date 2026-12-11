@@ -249,7 +249,10 @@ class BudgetService
         $historicalTxs = Transaction::where('user_id', $userId)
             ->where('category_id', $categoryId)
             ->where('type', 'debit')
-            ->whereBetween('transaction_date', [$startDate, $endDate])
+            ->whereNull('lending_id')
+            ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
+            ->where('transaction_date', '>=', $startDate)
+            ->where('transaction_date', '<', Carbon::parse($endDate)->addDay()->format('Y-m-d'))
             ->get(['amount', 'transaction_date']);
 
         $history = [];

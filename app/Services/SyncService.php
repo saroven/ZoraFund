@@ -217,6 +217,7 @@ class SyncService
 
                 $record = $this->newQueryFor($modelClass)
                     ->where('user_id', $user->id)
+                    ->lockForUpdate()
                     ->find($entityId);
 
                 if ($record === null) {
@@ -231,6 +232,15 @@ class SyncService
 
                 if ($action === 'update') {
                     if ($entity === 'transaction') {
+                        // Already-deleted transactions are immutable.
+                        if ($record->deleted_at !== null) {
+                            return $this->result($clientId, 'stale', [
+                                'entity_snapshot' => $this->snapshot($entity, $record),
+                            ]);
+                        }
+
+                        $payload = $this->scopeForeignKeys($user, $entity, $payload);
+
                         // Keep ledger in sync: reverse old effect, apply new.
                         $this->ledgerService->reverseTransaction($record);
                         $record->fill($payload)->save();
@@ -241,6 +251,7 @@ class SyncService
                         ]);
                     }
 
+                    $payload = $this->scopeForeignKeys($user, $entity, $payload);
                     $record->fill($payload)->save();
 
                     return $this->result($clientId, 'success', [
@@ -250,6 +261,13 @@ class SyncService
 
                 if ($action === 'delete') {
                     if ($entity === 'transaction') {
+                        // Avoid double-reversing an already-deleted transaction.
+                        if ($record->deleted_at !== null) {
+                            return $this->result($clientId, 'success', [
+                                'entity_id' => $entityId,
+                                'deleted_at' => $record->deleted_at->toIso8601String(),
+                            ]);
+                        }
                         $this->ledgerService->reverseTransaction($record);
                     }
                     $record->delete();
@@ -269,7 +287,11 @@ class SyncService
 
     private function applyCreate(User $user, string $modelClass, string $entity, ?string $clientId, ?string $entityId, array $payload): array
     {
-        $existing = $this->newQueryFor($modelClass)->find($entityId);
+        // Scope the idempotency lookup to this user.
+        $existing = $this->newQueryFor($modelClass)
+            ->where('user_id', $user->id)
+            ->find($entityId);
+
         if ($existing !== null) {
             return $this->result($clientId, 'success', [
                 'entity_snapshot' => $this->snapshot($entity, $existing),
@@ -277,9 +299,17 @@ class SyncService
             ]);
         }
 
+        // Enforce plan limits on offline creates.
+        if ($entitlementError = $this->checkEntitlementForCreate($user, $entity, $payload)) {
+            return $this->result($clientId, 'validation_error', ['error' => $entitlementError]);
+        }
+
         if ($entity === 'transaction' && array_key_exists('tags', $payload)) {
             $payload['tags'] = TransactionService::normalizeTags($payload['tags']);
         }
+
+        // Null foreign keys not owned by this user.
+        $payload = $this->scopeForeignKeys($user, $entity, $payload);
 
         $record = new $modelClass;
         $record->id = $entityId;
@@ -307,6 +337,85 @@ class SyncService
     {
         foreach (['account_id', 'to_account_id', 'category_id', 'debt_id', 'lending_id', 'contact_id', 'linked_account_id'] as $fk) {
             if (array_key_exists($fk, $payload) && $payload[$fk] === '') {
+                $payload[$fk] = null;
+            }
+        }
+
+        return $payload;
+    }
+
+    /** Entitlement error for a blocked sync create, or null when allowed. */
+    private function checkEntitlementForCreate(User $user, string $entity, array $payload): ?string
+    {
+        $limitMap = [
+            'account' => ['key' => 'max_accounts', 'default' => 3, 'label' => 'accounts'],
+            'goal' => ['key' => 'max_goals', 'default' => 3, 'label' => 'savings goals'],
+            'debt' => ['key' => 'max_debts', 'default' => 3, 'label' => 'active debt liabilities'],
+            'recurring' => ['key' => 'max_recurring', 'default' => 5, 'label' => 'active recurring schedules'],
+            'budget' => ['key' => 'max_budgets', 'default' => 2, 'label' => 'budget targets per month'],
+        ];
+
+        if (! isset($limitMap[$entity])) {
+            return null;
+        }
+
+        $cfg = $limitMap[$entity];
+        $limit = $user->getEntitlementLimit($cfg['key'], $cfg['default']);
+        if ($limit === -1) {
+            return null;
+        }
+
+        $count = match ($entity) {
+            'account' => Account::withoutGlobalScope('user')->where('user_id', $user->id)->count(),
+            'goal' => Goal::withoutGlobalScope('user')->where('user_id', $user->id)->count(),
+            'debt' => Debt::withoutGlobalScope('user')->where('user_id', $user->id)->active()->count(),
+            'recurring' => RecurringTransaction::withoutGlobalScope('user')->where('user_id', $user->id)->where('status', 'active')->count(),
+            'budget' => Budget::withoutGlobalScope('user')
+                ->where('user_id', $user->id)
+                ->where('month', $payload['month'] ?? now()->format('Y-m'))
+                ->count(),
+            default => 0,
+        };
+
+        if ($count >= $limit) {
+            $planName = $user->currentPlan()?->name ?? 'Free';
+
+            return "Your current plan ({$planName}) is limited to {$limit} {$cfg['label']}. Please upgrade your subscription.";
+        }
+
+        return null;
+    }
+
+    /** Null out FK values that do not belong to $user. */
+    private function scopeForeignKeys(User $user, string $entity, array $payload): array
+    {
+        $fkMap = [
+            'account_id' => Account::class,
+            'to_account_id' => Account::class,
+            'linked_account_id' => Account::class,
+            'category_id' => Category::class,
+            'debt_id' => Debt::class,
+            'lending_id' => Lending::class,
+            'contact_id' => Contact::class,
+        ];
+
+        foreach ($fkMap as $fk => $modelClass) {
+            if (! array_key_exists($fk, $payload) || $payload[$fk] === null) {
+                continue;
+            }
+
+            if ($modelClass === Category::class) {
+                $owned = Category::userCategories($user->id)
+                    ->where('id', $payload[$fk])
+                    ->exists();
+            } else {
+                $owned = $modelClass::withoutGlobalScope('user')
+                    ->where('user_id', $user->id)
+                    ->where('id', $payload[$fk])
+                    ->exists();
+            }
+
+            if (! $owned) {
                 $payload[$fk] = null;
             }
         }

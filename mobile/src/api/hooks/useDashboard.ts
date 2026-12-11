@@ -4,9 +4,33 @@ import { useAuthStore } from '../../store/authStore';
 import { listAccounts } from '../../db/repos/accountRepo';
 import { listCategories } from '../../db/repos/categoryRepo';
 import { listDebts } from '../../db/repos/debtRepo';
+import { listLendings } from '../../db/repos/lendingRepo';
 import { listRecurring } from '../../db/repos/recurringRepo';
 import { listTransactions } from '../../db/repos/transactionRepo';
 import { localDateYmd } from '../../sync/time';
+
+function parseMetadata(raw: unknown): Record<string, unknown> | null {
+  if (!raw) return null;
+  if (typeof raw === 'object') return raw as Record<string, unknown>;
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function isOperatingTransaction(t: { lending_id?: unknown; metadata?: unknown }): boolean {
+  if (t.lending_id) return false;
+  const meta = parseMetadata(t.metadata);
+  if (meta?.is_allocation === true || meta?.is_allocation === 1 || meta?.is_allocation === 'true') {
+    return false;
+  }
+  return true;
+}
 
 /**
  * Fully client-computed dashboard from local Drizzle. Server dashboard is
@@ -14,11 +38,12 @@ import { localDateYmd } from '../../sync/time';
  */
 async function computeDashboard(userId: string): Promise<DashboardData | null> {
   if (!userId) return null;
-  const [accounts, txRows, categories, debts, recurringRows] = await Promise.all([
+  const [accounts, txRows, categories, debts, lendings, recurringRows] = await Promise.all([
     listAccounts(userId),
     listTransactions(userId),
     listCategories(userId),
     listDebts(userId),
+    listLendings(userId),
     listRecurring(userId),
   ]);
 
@@ -26,11 +51,21 @@ async function computeDashboard(userId: string): Promise<DashboardData | null> {
   const now = new Date();
   const monthPrefix = today.slice(0, 7);
 
-  const netWorth = accounts.reduce((sum, a) => {
+  const accountAssets = accounts.reduce((sum, a) => {
     return a.include_in_net_worth === 1 && a.is_active !== 0 ? sum + Number(a.balance) : sum;
   }, 0);
+  const lendingAssets = lendings.reduce((sum, l) => {
+    return l.status === 'active' && l.include_in_net_worth === 1
+      ? sum + Number(l.outstanding_balance || 0)
+      : sum;
+  }, 0);
+  const debtLiabilities = debts.reduce((sum, d) => {
+    return d.status === 'active' ? sum + Number(d.current_balance || 0) : sum;
+  }, 0);
+  const netWorth = accountAssets + lendingAssets - debtLiabilities;
 
-  const monthTx = txRows.filter((t) => typeof t.transaction_date === 'string' && t.transaction_date.startsWith(monthPrefix));
+  const operatingTx = txRows.filter((t) => isOperatingTransaction(t));
+  const monthTx = operatingTx.filter((t) => typeof t.transaction_date === 'string' && t.transaction_date.startsWith(monthPrefix));
   const income = monthTx.filter((t) => t.type === 'credit').reduce((s, t) => s + Number(t.amount), 0);
   const expense = monthTx.filter((t) => t.type === 'debit').reduce((s, t) => s + Number(t.amount), 0);
 
@@ -52,7 +87,7 @@ async function computeDashboard(userId: string): Promise<DashboardData | null> {
     .slice(0, 5)
     .map(([category_id, v]) => ({ category_id, category_name: v.name, color: v.color, amount: v.amount, total: v.amount }));
 
-  // 12-month trend by YYYY-MM.
+  // 12-month trend by YYYY-MM from operating transactions.
   const trend: { month: string; income: number; expense: number }[] = [];
   for (let i = 11; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -60,7 +95,7 @@ async function computeDashboard(userId: string): Promise<DashboardData | null> {
     trend.push({ month: key, income: 0, expense: 0 });
   }
   const trendIdx = new Map(trend.map((t, i) => [t.month, i]));
-  for (const t of txRows) {
+  for (const t of operatingTx) {
     const key = typeof t.transaction_date === 'string' ? t.transaction_date.slice(0, 7) : '';
     const i = trendIdx.get(key);
     if (i === undefined) continue;
@@ -69,7 +104,7 @@ async function computeDashboard(userId: string): Promise<DashboardData | null> {
   }
 
   const upcomingSoon = new Date(); upcomingSoon.setDate(upcomingSoon.getDate() + 7);
-  const soonYmd = upcomingSoon.toISOString().slice(0, 10);
+  const soonYmd = localDateYmd(upcomingSoon);
 
   const upcoming_recurring = recurringRows
     .filter((r) => r.status === 'active' && r.next_due_date && r.next_due_date <= soonYmd)
@@ -77,7 +112,7 @@ async function computeDashboard(userId: string): Promise<DashboardData | null> {
     .slice(0, 5);
 
   const upcoming_debts = debts
-    .filter((d) => d.next_payment_date && d.next_payment_date <= soonYmd)
+    .filter((d) => d.status === 'active' && d.next_payment_date && d.next_payment_date <= soonYmd)
     .sort((a, b) => (a.next_payment_date ?? '').localeCompare(b.next_payment_date ?? ''))
     .slice(0, 5);
 
@@ -88,12 +123,7 @@ async function computeDashboard(userId: string): Promise<DashboardData | null> {
       (a) =>
         a.include_in_net_worth === 1 &&
         a.is_active !== 0 &&
-        (a.type === 'bank' ||
-          a.type === 'checking' ||
-          a.type === 'cash' ||
-          a.type === 'savings' ||
-          a.type === 'wallet' ||
-          !a.type)
+        (a.type === 'cash' || a.type === 'bank' || a.type === 'wallet')
     )
     .reduce((sum, a) => sum + Number(a.balance || 0), 0);
 

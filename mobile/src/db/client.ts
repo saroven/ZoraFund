@@ -44,6 +44,7 @@ export function getDb(): ReturnType<typeof drizzle<typeof schema>> {
  */
 export async function wipeDatabase(): Promise<void> {
   const db = getDb();
+  // Keep in sync with entityTables in schema.ts.
   const tables = [
     'outbox_mutations',
     'sync_meta',
@@ -53,6 +54,8 @@ export async function wipeDatabase(): Promise<void> {
     'budgets',
     'goals',
     'debts',
+    'contacts',
+    'lendings',
     'recurring',
     'notifications',
     'insights',

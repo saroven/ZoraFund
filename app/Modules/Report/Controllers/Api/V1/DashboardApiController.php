@@ -55,8 +55,10 @@ class DashboardApiController extends BaseApiController
             'monthly_trend' => $this->transactionService->getMonthlyTrend(6, null, null, $userId)->values()->all(),
             'health_score' => [
                 'score' => $healthScore['composite'] ?? 0,
-                'grade' => $healthScore['grade'] ?? 'N/A',
-                'status' => $healthScore['status'] ?? 'Calculating',
+                'composite' => $healthScore['composite'] ?? 0,
+                'grade' => $healthScore['grade'] ?? 'unrated',
+                'has_data' => $healthScore['has_data'] ?? false,
+                'status' => $healthScore['grade'] ?? 'unrated',
             ],
             'unread_insights_count' => Insight::where('user_id', $userId)->unread()->active()->count(),
             'unread_notifications_count' => $request->user()->unreadNotifications()->count(),

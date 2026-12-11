@@ -31,6 +31,11 @@ class LedgerService
             return;
         }
 
+        $this->lockAccountsInOrder(
+            array_filter([$transaction->account_id, $transaction->to_account_id]),
+            $transaction->user_id
+        );
+
         $account = $this->lockedAccount($transaction->account_id, $transaction->user_id);
 
         if ($account) {
@@ -61,6 +66,11 @@ class LedgerService
             return;
         }
 
+        $this->lockAccountsInOrder(
+            array_filter([$transaction->account_id, $transaction->to_account_id]),
+            $transaction->user_id
+        );
+
         $account = $this->lockedAccount($transaction->account_id, $transaction->user_id);
 
         if ($account) {
@@ -79,6 +89,21 @@ class LedgerService
                 $toAccount->decrement('balance', (float) $transaction->amount);
             }
         }
+    }
+
+    /** Lock accounts in ascending UUID order (deadlock-free). */
+    private function lockAccountsInOrder(array $accountIds, string $userId): void
+    {
+        $sorted = collect($accountIds)->filter()->unique()->sort()->values();
+
+        if ($sorted->isEmpty()) {
+            return;
+        }
+
+        Account::where('user_id', $userId)
+            ->whereIn('id', $sorted->all())
+            ->lockForUpdate()
+            ->get(['id']);
     }
 
     /**
@@ -178,6 +203,31 @@ class LedgerService
             'metadata' => [
                 'goal_id' => $goal->id,
                 'is_allocation' => true,
+            ],
+        ]);
+        $tx->user_id = $goal->user_id;
+        $tx->save();
+
+        return $tx;
+    }
+
+    /** Virtual goal withdrawal; no physical balance change. */
+    public function recordGoalWithdrawal(Account $account, Goal $goal, float $amount): Transaction
+    {
+        $lockedAccount = Account::where('user_id', $goal->user_id)
+            ->lockForUpdate()
+            ->findOrFail($account->id);
+
+        $tx = new Transaction([
+            'account_id' => $lockedAccount->id,
+            'type' => 'credit',
+            'amount' => $amount,
+            'description' => "Goal Withdrawal: {$goal->name}",
+            'transaction_date' => now()->toDateString(),
+            'metadata' => [
+                'goal_id' => $goal->id,
+                'is_allocation' => true,
+                'allocation_action' => 'withdrawal',
             ],
         ]);
         $tx->user_id = $goal->user_id;

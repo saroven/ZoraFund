@@ -43,6 +43,17 @@ class RecurringApiController extends BaseApiController
     {
         Gate::authorize('create', RecurringTransaction::class);
 
+        $user = $request->user();
+        $limit = $user->getEntitlementLimit('max_recurring', 5);
+
+        if ($limit !== -1 && RecurringTransaction::where('user_id', $user->id)->where('status', 'active')->count() >= $limit) {
+            $planName = $user->currentPlan()?->name ?? 'Free';
+
+            return $this->respondForbidden(
+                "Your current plan ({$planName}) is limited to {$limit} active recurring schedules. Please upgrade your subscription for unlimited recurring schedules."
+            );
+        }
+
         $recurring = $this->recurringService->create($request->validated());
 
         return $this->respondCreated(new RecurringResource($recurring), 'Recurring schedule created successfully.');

@@ -32,8 +32,8 @@ class HealthScoreController extends Controller
             abort(403, 'Diagnostics not available on your current plan.');
         }
 
-        $raw = $this->healthScoreService->fetchRawData();
         $user = auth()->user();
+        $raw = $this->healthScoreService->fetchRawData($user?->id);
         $score = $this->healthScoreService->getScore($user);
 
         return response()->json([
@@ -42,7 +42,7 @@ class HealthScoreController extends Controller
             'grade' => $score['grade'] ?? 'unrated',
             'delta' => $score['delta'] ?? ['points' => 0, 'direction' => 'same'],
             'history' => $score['history'] ?? [],
-            'diagnostics' => $this->healthScoreService->getDiagnostics(),
+            'diagnostics' => $this->healthScoreService->getDiagnostics($user?->id),
         ]);
     }
 

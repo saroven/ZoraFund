@@ -6,6 +6,7 @@ use App\Modules\Account\Models\Account;
 use App\Modules\Account\Models\AccountReconciliation;
 use App\Modules\Debt\Models\Debt;
 use App\Modules\Lending\Models\Lending;
+use App\Modules\Recurring\Models\RecurringTransaction;
 use App\Modules\Transaction\Models\Transaction;
 use App\Services\LedgerService;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -86,12 +87,17 @@ class AccountService
         return $account->fresh();
     }
 
-    /**
-     * Delete an account (soft delete).
-     */
+    /** Soft-delete and pause linked active recurring rules. */
     public function delete(Account $account): bool
     {
-        return $account->delete();
+        return DB::transaction(function () use ($account) {
+            RecurringTransaction::where(function ($q) use ($account) {
+                $q->where('account_id', $account->id)
+                    ->orWhere('to_account_id', $account->id);
+            })->where('status', 'active')->update(['status' => 'paused']);
+
+            return (bool) $account->delete();
+        });
     }
 
     /**
@@ -102,12 +108,28 @@ class AccountService
         return (bool) $account->restore();
     }
 
-    /**
-     * Hard purge an account and cascade dependent transactions.
-     */
+    /** Admin-only hard purge: clear references, then force-delete. */
     public function purge(Account $account): bool
     {
-        return (bool) $account->forceDelete();
+        return DB::transaction(function () use ($account) {
+            Transaction::withTrashed()
+                ->where('to_account_id', $account->id)
+                ->update(['to_account_id' => null]);
+
+            // account_id is NOT NULL: force-delete its transactions.
+            Transaction::withTrashed()
+                ->where('account_id', $account->id)
+                ->forceDelete();
+
+            RecurringTransaction::withTrashed()
+                ->where('account_id', $account->id)
+                ->update(['status' => 'paused', 'account_id' => null]);
+            RecurringTransaction::withTrashed()
+                ->where('to_account_id', $account->id)
+                ->update(['status' => 'paused', 'to_account_id' => null]);
+
+            return (bool) $account->forceDelete();
+        });
     }
 
     /**
@@ -123,19 +145,23 @@ class AccountService
     {
         abort_unless($userId, 401);
 
-        $assets = (float) Account::withoutGlobalScopes()
+        // Strip only the 'user' scope; keep SoftDeletingScope.
+        $assets = (float) Account::withoutGlobalScope('user')
             ->where('user_id', $userId)
+            ->whereNull('deleted_at')
             ->active()
             ->includedInNetWorth()
             ->sum('balance');
 
-        $liabilities = (float) Debt::withoutGlobalScopes()
+        $liabilities = (float) Debt::withoutGlobalScope('user')
             ->where('user_id', $userId)
+            ->whereNull('deleted_at')
             ->active()
             ->sum('current_balance');
 
-        $lendingAssets = (float) Lending::withoutGlobalScopes()
+        $lendingAssets = (float) Lending::withoutGlobalScope('user')
             ->where('user_id', $userId)
+            ->whereNull('deleted_at')
             ->active()
             ->where('include_in_net_worth', true)
             ->sum('outstanding_balance');
@@ -146,9 +172,11 @@ class AccountService
     /**
      * Get total balance of liquid accounts (cash, bank, wallet) for emergency fund calculations.
      */
-    public function getLiquidAssets(): float
+    public function getLiquidAssets(?string $userId = null): float
     {
-        return (float) Account::where('user_id', auth()->id())
+        $targetUserId = $userId ?? auth()->id();
+
+        return (float) Account::where('user_id', $targetUserId)
             ->active()
             ->includedInNetWorth()
             ->whereIn('type', ['cash', 'bank', 'wallet'])
@@ -179,9 +207,7 @@ class AccountService
             ->get();
     }
 
-    /**
-     * Recalculate account balance from transactions.
-     */
+    /** Recalculate balance from transactions, excluding virtual allocations. */
     public function recalculateBalance(Account $account): Account
     {
         return DB::transaction(function () use ($account) {
@@ -190,16 +216,22 @@ class AccountService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $credits = $account->transactions()->credits()->sum('amount');
-            $debits = $account->transactions()->debits()->sum('amount');
-            $transferOut = $account->transactions()->ofType('transfer')->sum('amount');
+            $notAllocation = fn ($q) => $q->where(function ($q2) {
+                $q2->whereNull('metadata->is_allocation')
+                    ->orWhere('metadata->is_allocation', false);
+            });
+
+            $credits = $account->transactions()->credits()->tap($notAllocation)->sum('amount');
+            $debits = $account->transactions()->debits()->tap($notAllocation)->sum('amount');
+            $transferOut = $account->transactions()->ofType('transfer')->tap($notAllocation)->sum('amount');
             $transferIn = Transaction::where('user_id', $account->user_id)
                 ->where('to_account_id', $account->getKey())
                 ->where('type', 'transfer')
+                ->tap($notAllocation)
                 ->sum('amount');
 
             $locked->update([
-                'balance' => $locked->initial_balance + $credits + $transferIn - $debits - $transferOut,
+                'balance' => round($locked->initial_balance + $credits + $transferIn - $debits - $transferOut, 2),
             ]);
 
             return $locked->fresh();
@@ -217,15 +249,15 @@ class AccountService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $previousBalance = (float) $locked->balance;
-            $actualBalance = (float) $data['actual_balance'];
+            $previousBalance = round((float) $locked->balance, 2);
+            $actualBalance = round((float) $data['actual_balance'], 2);
             $delta = round($actualBalance - $previousBalance, 2);
             $reason = $data['reason'] ?? null;
             $reconciledAt = $data['reconciliation_date'] ?? now()->toDateString();
             $transactionId = null;
 
             // If delta != 0, create explicit adjustment transaction
-            if (abs($delta) >= 0.01) {
+            if ($delta !== 0.0) {
                 $isCredit = $delta > 0;
                 $adjAmount = abs($delta);
                 $type = $isCredit ? 'credit' : 'debit';

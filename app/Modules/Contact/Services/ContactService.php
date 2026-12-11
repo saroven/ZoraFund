@@ -55,8 +55,9 @@ class ContactService
     {
         $trimmed = trim($name);
 
-        $existing = Contact::withoutGlobalScopes()
+        $existing = Contact::withoutGlobalScope('user')
             ->where('user_id', $userId)
+            ->whereNull('deleted_at')
             ->whereRaw('LOWER(name) = ?', [mb_strtolower($trimmed)])
             ->first();
 

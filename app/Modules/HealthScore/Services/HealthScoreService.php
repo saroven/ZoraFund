@@ -37,13 +37,18 @@ class HealthScoreService
 
     /**
      * Fetch raw financial data once — used by both getScore() and getDiagnostics().
+     * Trailing 30-day window; $userId threaded for queued jobs.
      */
-    public function fetchRawData(): array
+    public function fetchRawData(?string $userId = null): array
     {
-        $monthly = $this->transactionService->getMonthlyTotals();
-        $debtSummary = $this->debtService->getSummary();
-        $goalSummary = $this->goalService->getSummary();
-        $liquidAssets = $this->accountService->getLiquidAssets();
+        $effectiveUserId = $userId ?? auth()->id();
+        $from = now()->subDays(30)->toDateString();
+        $to = now()->toDateString();
+
+        $monthly = $this->transactionService->getMonthlyTotals(null, null, $effectiveUserId, $from, $to);
+        $debtSummary = $this->debtService->getSummary($effectiveUserId);
+        $goalSummary = $this->goalService->getSummary($effectiveUserId);
+        $liquidAssets = $this->accountService->getLiquidAssets($effectiveUserId);
 
         return [
             'monthly' => $monthly,
@@ -68,8 +73,8 @@ class HealthScoreService
 
     public function getScore(?User $user = null): array
     {
-        $raw = $this->fetchRawData();
         $targetUser = $user ?? auth()->user();
+        $raw = $this->fetchRawData($targetUser?->id);
 
         if (! $this->hasFinancialData($raw)) {
             $result = [
@@ -157,7 +162,7 @@ class HealthScoreService
      */
     public function recordSnapshot(User $user, ?Carbon $date = null, string $periodType = 'daily'): HealthScoreSnapshot
     {
-        $raw = $this->fetchRawData();
+        $raw = $this->fetchRawData($user->id);
 
         if (! $this->hasFinancialData($raw)) {
             $composite = 0;
@@ -283,9 +288,9 @@ class HealthScoreService
      * Return detailed diagnostics.
      * Authorization is handled by the controller — this method stays pure.
      */
-    public function getDiagnostics(): array
+    public function getDiagnostics(?string $userId = null): array
     {
-        $raw = $this->fetchRawData();
+        $raw = $this->fetchRawData($userId);
 
         if (! $this->hasFinancialData($raw)) {
             return [

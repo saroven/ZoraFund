@@ -17,7 +17,7 @@ trait ScoreCalculators
             return ['value' => 0, 'score' => 0, 'label' => 'No income recorded'];
         }
 
-        $rate = max(0, (($income - $expense) / $income) * 100);
+        $rate = round(max(0, (($income - $expense) / $income) * 100), 2);
         $score = (int) min(100, round($rate * (100 / 30)));
 
         return [
@@ -30,9 +30,9 @@ trait ScoreCalculators
     protected function computeEmergencyFund(float $liquidAssets, float $monthlyExpense): array
     {
         if ($monthlyExpense <= 0) {
-            $months = $liquidAssets > 0 ? 99 : 0;
+            $months = $liquidAssets > 0 ? 99.0 : 0.0;
         } else {
-            $months = $liquidAssets / $monthlyExpense;
+            $months = round($liquidAssets / $monthlyExpense, 2);
         }
 
         $score = (int) min(100, round($months * (100 / 6)));

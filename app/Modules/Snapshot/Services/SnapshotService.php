@@ -18,28 +18,35 @@ class SnapshotService
     {
         $today = now()->toDateString();
 
-        // Calculate totals
-        $accounts = Account::withoutGlobalScopes()
+        // Keep SoftDeletingScope; strip only 'user'.
+        $accounts = Account::withoutGlobalScope('user')
             ->where('user_id', $userId)
+            ->whereNull('deleted_at')
             ->where('is_active', true)
             ->get();
 
         $netWorth = app(AccountService::class)->getNetWorthFor($userId);
         $totalBalance = $accounts->sum('balance');
 
-        // Monthly income/expense (excluding lending movements)
-        $monthlyIncome = Transaction::withoutGlobalScopes()
+        $notAllocation = fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false);
+
+        // Monthly income/expense (excluding lending movements & virtual allocations)
+        $monthlyIncome = Transaction::withoutGlobalScope('user')
             ->where('user_id', $userId)
+            ->whereNull('deleted_at')
             ->where('type', 'credit')
             ->whereNull('lending_id')
+            ->where($notAllocation)
             ->whereMonth('transaction_date', now()->month)
             ->whereYear('transaction_date', now()->year)
             ->sum('amount');
 
-        $monthlyExpense = Transaction::withoutGlobalScopes()
+        $monthlyExpense = Transaction::withoutGlobalScope('user')
             ->where('user_id', $userId)
+            ->whereNull('deleted_at')
             ->where('type', 'debit')
             ->whereNull('lending_id')
+            ->where($notAllocation)
             ->whereMonth('transaction_date', now()->month)
             ->whereYear('transaction_date', now()->year)
             ->sum('amount');
@@ -53,10 +60,12 @@ class SnapshotService
         ])->toArray();
 
         // Category breakdown
-        $categoryBreakdown = Transaction::withoutGlobalScopes()
+        $categoryBreakdown = Transaction::withoutGlobalScope('user')
             ->where('user_id', $userId)
+            ->whereNull('deleted_at')
             ->where('type', 'debit')
             ->whereNull('lending_id')
+            ->where($notAllocation)
             ->whereMonth('transaction_date', now()->month)
             ->whereYear('transaction_date', now()->year)
             ->selectRaw('category_id, SUM(amount) as total')
@@ -81,8 +90,10 @@ class SnapshotService
                 'total_expense' => $monthlyExpense,
                 'total_balance' => $totalBalance,
                 'total_accounts' => $accounts->count(),
-                'total_transactions' => Transaction::withoutGlobalScopes()
-                    ->where('user_id', $userId)->count(),
+                'total_transactions' => Transaction::withoutGlobalScope('user')
+                    ->where('user_id', $userId)
+                    ->whereNull('deleted_at')
+                    ->count(),
                 'account_breakdown' => $accountBreakdown,
                 'category_breakdown' => $categoryBreakdown,
             ]

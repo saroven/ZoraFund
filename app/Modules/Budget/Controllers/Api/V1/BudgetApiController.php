@@ -36,6 +36,26 @@ class BudgetApiController extends BaseApiController
     {
         Gate::authorize('create', Budget::class);
 
+        $user = $request->user();
+        $limit = $user->getEntitlementLimit('max_budgets', 2);
+
+        if ($limit !== -1) {
+            $month = $request->input('month', now()->format('Y-m'));
+            $existsForCategory = Budget::where('user_id', $user->id)
+                ->where('category_id', $request->input('category_id'))
+                ->where('month', $month)
+                ->exists();
+            $currentCount = Budget::where('user_id', $user->id)->where('month', $month)->count();
+
+            if (! $existsForCategory && $currentCount >= $limit) {
+                $planName = $user->currentPlan()?->name ?? 'Free';
+
+                return $this->respondForbidden(
+                    "Your current plan ({$planName}) is limited to {$limit} budget targets per month. Please upgrade your subscription for unlimited budgets."
+                );
+            }
+        }
+
         $budget = $this->budgetService->setBudget($request->validated());
 
         return $this->respondCreated(new BudgetResource($budget), 'Budget set successfully.');

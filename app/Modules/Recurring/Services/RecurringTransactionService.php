@@ -216,22 +216,37 @@ class RecurringTransactionService
 
     public function delete(RecurringTransaction $recurringTransaction): bool
     {
-        return $recurringTransaction->delete();
+        return DB::transaction(function () use ($recurringTransaction) {
+            $recurringTransaction = RecurringTransaction::whereKey($recurringTransaction->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            Transaction::where('user_id', $recurringTransaction->user_id)
+                ->where('metadata->recurring_transaction_id', $recurringTransaction->id)
+                ->update(['is_recurring' => false]);
+
+            return (bool) $recurringTransaction->delete();
+        });
     }
 
     public function settle(RecurringTransaction $recurringTransaction, array $data = []): RecurringTransaction
     {
-        abort_if($recurringTransaction->status !== 'active', 422, 'Only active recurring schedules can be settled.');
-
         $settleDate = $data['settle_date'] ?? now()->toDateString();
-        $recordTxn = array_key_exists('record_transaction', $data)
-            ? (bool) $data['record_transaction']
-            : (bool) ($data['account_id'] ?? $recurringTransaction->account_id);
 
-        $accountId = $data['account_id'] ?? $recurringTransaction->account_id;
-        $toAccountId = $data['to_account_id'] ?? $recurringTransaction->to_account_id;
+        return DB::transaction(function () use ($recurringTransaction, $data, $settleDate) {
+            // Serialize concurrent settlements.
+            $recurringTransaction = RecurringTransaction::whereKey($recurringTransaction->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        return DB::transaction(function () use ($recurringTransaction, $settleDate, $recordTxn, $accountId, $toAccountId) {
+            abort_if($recurringTransaction->status !== 'active', 422, 'Only active recurring schedules can be settled.');
+
+            $recordTxn = array_key_exists('record_transaction', $data)
+                ? (bool) $data['record_transaction']
+                : (bool) ($data['account_id'] ?? $recurringTransaction->account_id);
+
+            $accountId = $data['account_id'] ?? $recurringTransaction->account_id;
+            $toAccountId = $data['to_account_id'] ?? $recurringTransaction->to_account_id;
             $ownerId = $recurringTransaction->user_id;
 
             if ($recordTxn && $accountId) {
@@ -353,15 +368,21 @@ class RecurringTransactionService
 
     public function toggleStatus(RecurringTransaction $recurringTransaction): RecurringTransaction
     {
-        abort_if(
-            in_array($recurringTransaction->status, ['cancelled', 'completed']),
-            422,
-            'Cancelled or completed recurring schedules cannot be resumed via toggle.'
-        );
+        return DB::transaction(function () use ($recurringTransaction) {
+            $recurringTransaction = RecurringTransaction::whereKey($recurringTransaction->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $newStatus = $recurringTransaction->status === 'active' ? 'paused' : 'active';
-        $recurringTransaction->update(['status' => $newStatus]);
+            abort_if(
+                in_array($recurringTransaction->status, ['cancelled', 'completed']),
+                422,
+                'Cancelled or completed recurring schedules cannot be resumed via toggle.'
+            );
 
-        return $recurringTransaction->fresh(['account', 'toAccount', 'category']);
+            $newStatus = $recurringTransaction->status === 'active' ? 'paused' : 'active';
+            $recurringTransaction->update(['status' => $newStatus]);
+
+            return $recurringTransaction->fresh(['account', 'toAccount', 'category']);
+        });
     }
 }

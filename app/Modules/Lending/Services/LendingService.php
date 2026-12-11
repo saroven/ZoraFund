@@ -125,6 +125,8 @@ class LendingService
 
     public function topUp(Lending $lending, float $amount, ?string $accountId = null, ?string $date = null, ?string $notes = null): Lending
     {
+        abort_if($amount <= 0, 422, 'Top-up amount must be greater than zero.');
+
         return DB::transaction(function () use ($lending, $amount, $accountId, $date, $notes) {
             $lending = Lending::whereKey($lending->getKey())->lockForUpdate()->firstOrFail();
 
@@ -156,14 +158,17 @@ class LendingService
 
     public function recordRepayment(Lending $lending, float $amount, ?string $accountId = null, ?string $date = null): Lending
     {
+        abort_if($amount <= 0, 422, 'Repayment amount must be greater than zero.');
+
         return DB::transaction(function () use ($lending, $amount, $accountId, $date) {
             $lending = Lending::whereKey($lending->getKey())->lockForUpdate()->firstOrFail();
 
             abort_if($lending->status === 'written_off', 422, 'Cannot record payment on a loan marked as lost.');
             abort_if($lending->status === 'settled' || (float) $lending->outstanding_balance <= 0, 422, 'This loan is already fully paid back.');
 
-            $applied = min($amount, max(0, (float) $lending->outstanding_balance));
-            $newBalance = max(0, (float) $lending->outstanding_balance - $amount);
+            $outstanding = round(max(0, (float) $lending->outstanding_balance), 2);
+            $applied = round(min($amount, $outstanding), 2);
+            $newBalance = round(max(0, $outstanding - $applied), 2);
             $status = $newBalance <= 0 ? 'settled' : 'active';
             $repaidDate = $date ?? now()->toDateString();
 

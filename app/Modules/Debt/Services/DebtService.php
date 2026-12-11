@@ -122,13 +122,16 @@ class DebtService
 
     public function recordPayment(Debt $debt, float $paymentAmount, ?string $accountId = null): Debt
     {
+        abort_if($paymentAmount <= 0, 422, 'Payment amount must be greater than zero.');
+
         return DB::transaction(function () use ($debt, $paymentAmount, $accountId) {
             // Lock the ledger row first: concurrent payments must serialize.
             $debt = Debt::whereKey($debt->getKey())->lockForUpdate()->firstOrFail();
 
             // Never deduct more than is owed: clamp first, deduct the applied amount.
-            $appliedAmount = min($paymentAmount, max(0, (float) $debt->current_balance));
-            $newBalance = max(0, (float) $debt->current_balance - $paymentAmount);
+            $currentBalance = round(max(0, (float) $debt->current_balance), 2);
+            $appliedAmount = round(min($paymentAmount, $currentBalance), 2);
+            $newBalance = round(max(0, $currentBalance - $appliedAmount), 2);
             $status = $newBalance <= 0 ? 'paid_off' : ($debt->status === 'paid_off' ? 'active' : $debt->status);
 
             $nextPaymentDate = $debt->next_payment_date
@@ -160,9 +163,10 @@ class DebtService
         });
     }
 
-    public function getSummary(): array
+    public function getSummary(?string $userId = null): array
     {
-        $debts = Debt::where('user_id', auth()->id())->get();
+        $targetUserId = $userId ?? auth()->id();
+        $debts = Debt::where('user_id', $targetUserId)->get();
         $activeDebts = $debts->where('status', 'active');
 
         $totalLiabilities = $activeDebts->sum('current_balance');

@@ -4,6 +4,7 @@ namespace App\Modules\Goal\Services;
 
 use App\Modules\Account\Models\Account;
 use App\Modules\Goal\Models\Goal;
+use App\Modules\Transaction\Models\Transaction;
 use App\Services\LedgerService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -53,11 +54,23 @@ class GoalService
 
     public function delete(Goal $goal): bool
     {
-        return $goal->delete();
+        return DB::transaction(function () use ($goal) {
+            $goal = Goal::whereKey($goal->getKey())->lockForUpdate()->firstOrFail();
+
+            // Remove virtual allocation rows with the goal.
+            Transaction::where('user_id', $goal->user_id)
+                ->where('metadata->goal_id', $goal->id)
+                ->where('metadata->is_allocation', true)
+                ->delete();
+
+            return (bool) $goal->delete();
+        });
     }
 
     public function addDeposit(Goal $goal, float $amount, ?string $accountId = null): Goal
     {
+        abort_if($amount <= 0, 422, 'Deposit amount must be greater than zero.');
+
         // Deposits only land on active goals and never overshoot the target.
         abort_if($goal->status !== 'active', 422, 'Deposits are only allowed on active goals.');
 
@@ -65,9 +78,11 @@ class GoalService
             $goal = Goal::whereKey($goal->getKey())->lockForUpdate()->firstOrFail();
             abort_if($goal->status !== 'active', 422, 'Deposits are only allowed on active goals.');
 
-            $newAmount = min($goal->current_amount + $amount, $goal->target_amount);
-            $applied = $newAmount - $goal->current_amount;
-            $status = $newAmount >= $goal->target_amount ? 'completed' : $goal->status;
+            $current = (float) $goal->current_amount;
+            $target = (float) $goal->target_amount;
+            $newAmount = round(max(0, min($current + $amount, $target)), 2);
+            $applied = round(max(0, $newAmount - $current), 2);
+            $status = $newAmount >= $target ? 'completed' : $goal->status;
 
             if ($applied > 0 && $accountId) {
                 $account = Account::where('user_id', $goal->user_id)->findOrFail($accountId);
@@ -87,12 +102,17 @@ class GoalService
     {
         abort_if($amount <= 0, 422, 'Withdrawal amount must be greater than zero.');
 
-        return DB::transaction(function () use ($goal, $amount) {
+        return DB::transaction(function () use ($goal, $amount, $accountId) {
             $goal = Goal::whereKey($goal->getKey())->lockForUpdate()->firstOrFail();
             abort_if($amount > (float) $goal->current_amount, 422, 'Cannot withdraw more than the currently saved goal balance.');
 
-            $newAmount = round((float) $goal->current_amount - $amount, 2);
+            $newAmount = round(max(0, (float) $goal->current_amount - $amount), 2);
             $status = $newAmount < (float) $goal->target_amount && $goal->status === 'completed' ? 'active' : $goal->status;
+
+            if ($accountId) {
+                $account = Account::where('user_id', $goal->user_id)->findOrFail($accountId);
+                $this->ledgerService->recordGoalWithdrawal($account, $goal, round($amount, 2));
+            }
 
             $goal->update([
                 'current_amount' => $newAmount,
@@ -103,9 +123,10 @@ class GoalService
         });
     }
 
-    public function getSummary(): array
+    public function getSummary(?string $userId = null): array
     {
-        $goals = Goal::where('user_id', auth()->id())->get();
+        $targetUserId = $userId ?? auth()->id();
+        $goals = Goal::where('user_id', $targetUserId)->get();
         $active = $goals->where('status', 'active');
 
         $totalTarget = (float) $active->sum('target_amount');

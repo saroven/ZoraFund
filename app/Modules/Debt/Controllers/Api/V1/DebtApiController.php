@@ -46,6 +46,19 @@ class DebtApiController extends BaseApiController
      */
     public function store(StoreDebtRequest $request): JsonResponse
     {
+        Gate::authorize('create', Debt::class);
+
+        $user = $request->user();
+        $limit = $user->getEntitlementLimit('max_debts', 3);
+
+        if ($limit !== -1 && Debt::where('user_id', $user->id)->active()->count() >= $limit) {
+            $planName = $user->currentPlan()?->name ?? 'Free';
+
+            return $this->respondForbidden(
+                "Your current plan ({$planName}) is limited to {$limit} active debt liabilities. Please upgrade your subscription for unlimited liabilities."
+            );
+        }
+
         $validated = $request->validated();
         $accountId = $request->input('account_id');
 
@@ -71,7 +84,23 @@ class DebtApiController extends BaseApiController
     {
         Gate::authorize('update', $debt);
 
-        $updated = $this->debtService->update($debt, $request->validated());
+        if ($request->has('current_balance')) {
+            return $this->respondError(
+                'Balance is managed via payments. Use "Record Payment" to reduce or settle this liability.',
+                422
+            );
+        }
+
+        $validated = $request->validated();
+
+        if (($validated['status'] ?? null) === 'paid_off' && (float) $debt->current_balance > 0) {
+            return $this->respondError(
+                'A liability with an outstanding balance cannot be manually marked as paid off. Record payments to settle the balance.',
+                422
+            );
+        }
+
+        $updated = $this->debtService->update($debt, $validated);
 
         return $this->respondSuccess(new DebtResource($updated), 'Debt updated successfully.');
     }

@@ -340,16 +340,33 @@ class TransactionService
         // desync debts.current_balance (account refunded, debt not restored).
         abort_if($transaction->debt_id !== null, 422, 'Debt-linked transactions must be managed via Debts.');
         abort_if($transaction->lending_id !== null, 422, 'Loan-linked transactions must be managed via Loans Given.');
-        unset($data['debt_id'], $data['lending_id'], $data['receipt']);
+        abort_if(! empty($transaction->metadata['is_allocation']), 422, 'Goal allocation transactions cannot be edited directly.');
+
+        $hasFeeAmount = array_key_exists('fee_amount', $data);
+        $feeAmount = $hasFeeAmount && $data['fee_amount'] !== null ? (float) $data['fee_amount'] : null;
+        unset($data['debt_id'], $data['lending_id'], $data['receipt'], $data['fee_amount']);
 
         if (array_key_exists('tags', $data)) {
             $data['tags'] = self::normalizeTags($data['tags']);
         }
 
-        return DB::transaction(function () use ($transaction, $data) {
+        return DB::transaction(function () use ($transaction, $data, $hasFeeAmount, $feeAmount) {
             // Lock the row first: two concurrent edits must serialize or the
             // reverse/apply pair double-counts.
             $transaction = Transaction::whereKey($transaction->getKey())->lockForUpdate()->firstOrFail();
+            abort_if(! empty($transaction->metadata['is_allocation']), 422, 'Goal allocation transactions cannot be edited directly.');
+
+            // Companion fee reverses together with the main transaction.
+            $feeTx = Transaction::where('user_id', $transaction->user_id)
+                ->where('metadata->transfer_id', $transaction->id)
+                ->where('metadata->is_fee', true)
+                ->lockForUpdate()
+                ->first();
+
+            if ($feeTx) {
+                $this->ledgerService->reverseTransaction($feeTx);
+            }
+
             // Reverse the old transaction's effect on balance
             $this->ledgerService->reverseTransaction($transaction);
 
@@ -359,6 +376,40 @@ class TransactionService
 
             // Apply the new transaction's effect on balance
             $this->ledgerService->applyTransaction($transaction);
+
+            if ($feeTx) {
+                if ($transaction->type !== 'transfer' || ($hasFeeAmount && ($feeAmount ?? 0.0) <= 0)) {
+                    event(new TransactionDeleted($feeTx));
+                    $feeTx->delete();
+                } else {
+                    $feeTx->update([
+                        'account_id' => $transaction->account_id,
+                        'amount' => ($hasFeeAmount && $feeAmount !== null) ? $feeAmount : $feeTx->amount,
+                        'description' => 'Transfer Fee: '.($transaction->description ?: 'Internal Transfer'),
+                        'transaction_date' => $transaction->transaction_date,
+                    ]);
+                    $feeTx->refresh();
+                    $this->ledgerService->applyTransaction($feeTx);
+                    event(new TransactionUpdated($feeTx));
+                }
+            } elseif ($transaction->type === 'transfer' && ($feeAmount ?? 0.0) > 0) {
+                $newFeeTx = new Transaction([
+                    'account_id' => $transaction->account_id,
+                    'type' => 'debit',
+                    'amount' => $feeAmount,
+                    'description' => 'Transfer Fee: '.($transaction->description ?: 'Internal Transfer'),
+                    'transaction_date' => $transaction->transaction_date,
+                    'metadata' => [
+                        'transfer_id' => $transaction->id,
+                        'is_fee' => true,
+                    ],
+                ]);
+                $newFeeTx->user_id = $transaction->user_id;
+                $newFeeTx->save();
+
+                $this->ledgerService->applyTransaction($newFeeTx);
+                event(new TransactionCreated($newFeeTx));
+            }
 
             // Fire event
             event(new TransactionUpdated($transaction));
@@ -374,9 +425,24 @@ class TransactionService
     {
         abort_if($transaction->debt_id !== null, 422, 'Debt-linked transactions must be managed via Debts.');
         abort_if($transaction->lending_id !== null, 422, 'Loan-linked transactions must be managed via Loans Given.');
+        abort_if(! empty($transaction->metadata['is_allocation']), 422, 'Goal allocation transactions cannot be deleted directly.');
 
         return DB::transaction(function () use ($transaction) {
             $transaction = Transaction::whereKey($transaction->getKey())->lockForUpdate()->firstOrFail();
+            abort_if(! empty($transaction->metadata['is_allocation']), 422, 'Goal allocation transactions cannot be deleted directly.');
+
+            $feeTx = Transaction::where('user_id', $transaction->user_id)
+                ->where('metadata->transfer_id', $transaction->id)
+                ->where('metadata->is_fee', true)
+                ->lockForUpdate()
+                ->first();
+
+            if ($feeTx) {
+                $this->ledgerService->reverseTransaction($feeTx);
+                event(new TransactionDeleted($feeTx));
+                $feeTx->delete();
+            }
+
             // Reverse the balance
             $this->ledgerService->reverseTransaction($transaction);
 
@@ -401,22 +467,29 @@ class TransactionService
     }
 
     /**
-     * Get monthly income and expense totals.
+     * Get income and expense totals for a calendar month or an explicit trailing/custom range.
      */
-    public function getMonthlyTotals(?int $year = null, ?int $month = null, mixed $userId = null): array
+    public function getMonthlyTotals(?int $year = null, ?int $month = null, mixed $userId = null, ?string $from = null, ?string $to = null): array
     {
-        $year = $year ?? now()->year;
-        $month = $month ?? now()->month;
-
-        $totals = Transaction::selectRaw('
+        $query = Transaction::selectRaw('
                 type,
                 SUM(amount) as total
             ')
             ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
-            ->whereYear('transaction_date', $year)
-            ->whereMonth('transaction_date', $month)
             ->whereNull('lending_id')
-            ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
+            ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false));
+
+        if ($from && $to) {
+            $query->where('transaction_date', '>=', Carbon::parse($from)->toDateString())
+                ->where('transaction_date', '<', Carbon::parse($to)->addDay()->toDateString());
+        } else {
+            $year = $year ?? now()->year;
+            $month = $month ?? now()->month;
+            $query->whereYear('transaction_date', $year)
+                ->whereMonth('transaction_date', $month);
+        }
+
+        $totals = $query
             ->groupBy('type')
             ->pluck('total', 'type')
             ->toArray();
@@ -456,6 +529,7 @@ class TransactionService
             ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
             ->where('type', 'debit')
             ->whereNull('lending_id')
+            ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->where('transaction_date', '>=', Carbon::parse($from)->toDateString())
             ->where('transaction_date', '<', Carbon::parse($to)->addDay()->toDateString())
             ->groupBy('category_id')
@@ -522,6 +596,7 @@ class TransactionService
             ")
             ->when($userId !== null, fn ($q) => $q->where('user_id', $userId))
             ->whereNull('lending_id')
+            ->where(fn ($q) => $q->whereNull('metadata->is_allocation')->orWhere('metadata->is_allocation', false))
             ->where('transaction_date', '>=', $startDate)
             ->where('transaction_date', '<=', $endDate)
             ->groupBy('month', 'type')

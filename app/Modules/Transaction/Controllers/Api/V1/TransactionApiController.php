@@ -57,9 +57,13 @@ class TransactionApiController extends BaseApiController
      */
     public function store(StoreTransactionRequest $request): JsonResponse
     {
+        if ($request->hasFile('receipt') && ! $request->user()->canUseFeature('receipt_uploads_enabled')) {
+            return $this->respondForbidden('Receipt and invoice attachment is a Pro tier feature. Please upgrade your subscription.');
+        }
+
         $transaction = $this->transactionService->create($request->validated());
 
-        if ($request->hasFile('receipt') && $request->user()->canUseFeature('receipt_uploads_enabled')) {
+        if ($request->hasFile('receipt')) {
             $transaction = $this->transactionService->attachReceipt(
                 $transaction,
                 $request->file('receipt'),
@@ -92,9 +96,13 @@ class TransactionApiController extends BaseApiController
     {
         Gate::authorize('update', $transaction);
 
+        if ($request->hasFile('receipt') && ! $request->user()->canUseFeature('receipt_uploads_enabled')) {
+            return $this->respondForbidden('Receipt and invoice attachment is a Pro tier feature. Please upgrade your subscription.');
+        }
+
         $updated = $this->transactionService->update($transaction, $request->validated());
 
-        if ($request->hasFile('receipt') && $request->user()->canUseFeature('receipt_uploads_enabled')) {
+        if ($request->hasFile('receipt')) {
             $updated = $this->transactionService->attachReceipt(
                 $updated,
                 $request->file('receipt'),
