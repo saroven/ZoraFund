@@ -41,6 +41,14 @@ vi.mock('../sync/outbox', () => ({
   flushOutbox: vi.fn(async () => {}),
 }));
 
+const bindMocks = vi.hoisted(() => ({
+  bindGuestWorkspace: vi.fn(async () => ({ pushed: 3, failed: 0, parked: 1 })),
+}));
+
+vi.mock('../sync/bind', () => ({
+  bindGuestWorkspace: bindMocks.bindGuestWorkspace,
+}));
+
 vi.mock('./securityStore', () => ({
   useSecurityStore: {
     getState: () => ({
@@ -62,12 +70,18 @@ describe('authStore — lastAccount persistence across logout', () => {
 
   beforeEach(() => {
     secureStorage.clear();
+    bindMocks.bindGuestWorkspace.mockClear();
+    bindMocks.bindGuestWorkspace.mockResolvedValue({ pushed: 3, failed: 0, parked: 1 });
     useAuthStore.setState({
       user: null,
       token: null,
       lastAccount: null,
       isLoading: false,
       isAuthenticated: false,
+      workspaceId: null,
+      isGuest: false,
+      hasOrphanedData: false,
+      hasPendingBind: false,
     });
   });
 
@@ -80,9 +94,12 @@ describe('authStore — lastAccount persistence across logout', () => {
 
     await useAuthStore.getState().logout();
 
-    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    // Logout lands in a fresh offline (guest) workspace, not a dead login wall.
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    expect(useAuthStore.getState().isGuest).toBe(true);
     expect(useAuthStore.getState().token).toBeNull();
-    expect(useAuthStore.getState().user).toBeNull();
+    expect(useAuthStore.getState().user?.is_guest).toBe(true);
+    expect(useAuthStore.getState().user?.id).toBe(useAuthStore.getState().workspaceId);
     expect(useAuthStore.getState().lastAccount?.email).toBe('saroven@example.com');
 
     // Re-initializing auth after app restart still restores lastAccount
@@ -98,5 +115,95 @@ describe('authStore — lastAccount persistence across logout', () => {
 
     expect(useAuthStore.getState().lastAccount).toBeNull();
     expect(secureStorage.has('zorafund_last_account')).toBe(false);
+  });
+});
+
+describe('authStore — offline (guest) workspace', () => {
+  const sampleUser: User = {
+    id: 'user-1',
+    name: 'Saroven',
+    email: 'saroven@example.com',
+    currency: 'BDT',
+  } as User;
+
+  beforeEach(() => {
+    secureStorage.clear();
+    bindMocks.bindGuestWorkspace.mockClear();
+    bindMocks.bindGuestWorkspace.mockResolvedValue({ pushed: 3, failed: 0, parked: 1 });
+    useAuthStore.setState({
+      user: null,
+      token: null,
+      lastAccount: null,
+      isLoading: false,
+      isAuthenticated: false,
+      workspaceId: null,
+      isGuest: false,
+      hasOrphanedData: false,
+      hasPendingBind: false,
+    });
+  });
+
+  it('starts as guest with a stable persisted workspace id when no token exists', async () => {
+    await useAuthStore.getState().initializeAuth();
+    const state = useAuthStore.getState();
+    expect(state.isGuest).toBe(true);
+    expect(state.isAuthenticated).toBe(true);
+    expect(state.token).toBeNull();
+    expect(state.user?.id).toBe(state.workspaceId);
+    expect(secureStorage.get('zorafund_workspace_id')).toBe(state.workspaceId);
+
+    const firstWorkspace = state.workspaceId;
+    await useAuthStore.getState().initializeAuth();
+    expect(useAuthStore.getState().workspaceId).toBe(firstWorkspace);
+  });
+
+  it('preserves the guest workspace id across setSession (bind)', async () => {
+    await useAuthStore.getState().initializeAuth();
+    const guestWorkspace = useAuthStore.getState().workspaceId;
+
+    await useAuthStore.getState().setSession('token-123', sampleUser);
+
+    expect(useAuthStore.getState().workspaceId).toBe(guestWorkspace);
+    expect(useAuthStore.getState().isGuest).toBe(false);
+  });
+
+  it('bindGuestData pushes guest data under the server user id and clears pending state', async () => {
+    await useAuthStore.getState().initializeAuth();
+    await useAuthStore.getState().setSession('token-123', sampleUser);
+    await useAuthStore.getState().markPendingBind();
+    expect(useAuthStore.getState().hasPendingBind).toBe(true);
+
+    const result = await useAuthStore.getState().bindGuestData();
+
+    expect(bindMocks.bindGuestWorkspace).toHaveBeenCalledWith('user-1');
+    expect(result).toEqual({ pushed: 3, failed: 0, parked: 1 });
+    expect(useAuthStore.getState().hasPendingBind).toBe(false);
+    expect(secureStorage.has('zorafund_pending_bind')).toBe(false);
+  });
+
+  it('restores the pending-bind flag when binding fails (e.g. offline)', async () => {
+    bindMocks.bindGuestWorkspace.mockRejectedValueOnce(new Error('network down'));
+    await useAuthStore.getState().initializeAuth();
+    await useAuthStore.getState().setSession('token-123', sampleUser);
+
+    const result = await useAuthStore.getState().bindGuestData();
+
+    expect(result).toBeNull();
+    expect(useAuthStore.getState().hasPendingBind).toBe(true);
+    expect(secureStorage.get('zorafund_pending_bind')).toBe('1');
+  });
+
+  it('enterOfflineMode keeps the same workspace and drops the token without wiping', async () => {
+    await useAuthStore.getState().initializeAuth();
+    const workspaceId = useAuthStore.getState().workspaceId;
+    await useAuthStore.getState().setSession('token-123', sampleUser);
+
+    await useAuthStore.getState().enterOfflineMode();
+
+    const state = useAuthStore.getState();
+    expect(state.isGuest).toBe(true);
+    expect(state.workspaceId).toBe(workspaceId);
+    expect(state.token).toBeNull();
+    expect(secureStorage.has('zorafund_auth_token')).toBe(false);
   });
 });

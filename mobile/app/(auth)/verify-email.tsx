@@ -18,6 +18,7 @@ export default function VerifyEmailScreen() {
   const params = useLocalSearchParams<{ email?: string }>();
   const storeUser = useAuthStore((state) => state.user);
   const refreshProfile = useAuthStore((state) => state.refreshProfile);
+  const enterOfflineMode = useAuthStore((state) => state.enterOfflineMode);
 
   const targetEmail = params.email || storeUser?.email || 'user@example.com';
 
@@ -179,6 +180,19 @@ export default function VerifyEmailScreen() {
       <TouchableOpacity onPress={handleCheckStatus} style={styles.checkStatusButton}>
         <Text style={[styles.checkStatusText, { color: colors.textSecondary }]}>
           Clicked the link in your email? Check status
+        </Text>
+        <ChevronRight size={14} color={colors.textSecondary} />
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        onPress={async () => {
+          await enterOfflineMode();
+          router.replace('/(tabs)');
+        }}
+        style={styles.checkStatusButton}
+      >
+        <Text style={[styles.checkStatusText, { color: colors.textSecondary }]}>
+          Continue offline for now
         </Text>
         <ChevronRight size={14} color={colors.textSecondary} />
       </TouchableOpacity>

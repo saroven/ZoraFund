@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet, TouchableOpacity, AppState, type AppStateStatus } from 'react-native';
 import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -22,7 +22,7 @@ import { restoreQueryCache, setupQueryCachePersister, setQueryCacheOwner } from 
 import { initDrizzle } from '../src/db/client';
 import { bootstrapSync } from '../src/sync/bootstrap';
 import { repairOrphanedUserIds } from '../src/sync/apply';
-import { isBootstrapComplete } from '../src/sync/meta';
+import { getMeta, isBootstrapComplete } from '../src/sync/meta';
 import { startSyncEngine, onSyncComplete, runSync } from '../src/sync/engine';
 import { BootstrapScreen } from '../src/components/common/BootstrapScreen';
 
@@ -59,6 +59,11 @@ function RootNavigation() {
   const isLoading = useAuthStore((state) => state.isLoading);
   const initializeAuth = useAuthStore((state) => state.initializeAuth);
   const user = useAuthStore((state) => state.user);
+  const isGuest = useAuthStore((state) => state.isGuest);
+  const workspaceId = useAuthStore((state) => state.workspaceId);
+  const hasPendingBind = useAuthStore((state) => state.hasPendingBind);
+  const bindGuestData = useAuthStore((state) => state.bindGuestData);
+  const markOrphanedData = useAuthStore((state) => state.markOrphanedData);
   const queryClient = useQueryClient();
   const initializeNetworkListener = useNetworkStore((state) => state.initializeNetworkListener);
   const initializeSecurity = useSecurityStore((state) => state.initializeSecurity);
@@ -146,6 +151,23 @@ function RootNavigation() {
       return;
     }
 
+    if (isGuest) {
+      // Offline workspace: nothing to pull. If the DB meta points at a
+      // different (previous) account, the token was lost — surface sign-in
+      // recovery instead of silently hiding that data under the guest id.
+      let cancelled = false;
+      void (async () => {
+        const metaUserId = await getMeta('user_id').catch(() => null);
+        if (!cancelled && metaUserId && workspaceId && metaUserId !== workspaceId) {
+          markOrphanedData();
+        }
+        if (!cancelled) setBootstrapDone(true);
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }
+
     let cancelled = false;
     (async () => {
       try {
@@ -168,7 +190,21 @@ function RootNavigation() {
     return () => {
       cancelled = true;
     };
-  }, [appReady, isLoading, dbReady, isAuthenticated, userId]);
+  }, [appReady, isLoading, dbReady, isAuthenticated, userId, isGuest, workspaceId, markOrphanedData]);
+
+  // After a guest registers, bind runs automatically once the account is
+  // email-verified (sync routes require verified accounts).
+  const pendingBindAttemptedFor = useRef<string | null>(null);
+  const isVerifiedUser = Boolean(user?.email_verified_at || user?.is_email_verified);
+  useEffect(() => {
+    if (!isAuthenticated || isGuest || !hasPendingBind || !isVerifiedUser) return;
+    const uid = user?.id;
+    if (!uid || pendingBindAttemptedFor.current === uid) return;
+    pendingBindAttemptedFor.current = uid;
+    void bindGuestData().then(() => {
+      void queryClient.invalidateQueries();
+    });
+  }, [isAuthenticated, isGuest, hasPendingBind, isVerifiedUser, user?.id, bindGuestData, queryClient]);
 
   useEffect(() => {
     if (!appReady || isLoading || !dbReady) return;
@@ -176,6 +212,11 @@ function RootNavigation() {
 
     const inAuthGroup = rootSegment === '(auth)';
     const isVerified = Boolean(user?.email_verified_at || user?.is_email_verified);
+
+    if (isGuest) {
+      // Offline mode: no login redirect, no verification gate.
+      return;
+    }
 
     if (!isAuthenticated && !inAuthGroup) {
       router.replace('/(auth)/login');
@@ -189,7 +230,7 @@ function RootNavigation() {
     } else if (isAuthenticated && isVerified && inAuthGroup) {
       router.replace('/(tabs)');
     }
-  }, [isAuthenticated, user?.email_verified_at, user?.is_email_verified, isLoading, appReady, dbReady, bootstrapDone, rootSegment, segKey, router]);
+  }, [isAuthenticated, isGuest, user?.email_verified_at, user?.is_email_verified, isLoading, appReady, dbReady, bootstrapDone, rootSegment, segKey, router]);
 
   const { colors, isDark } = useTheme();
   const showInitOverlay = !appReady || isLoading || !dbReady;

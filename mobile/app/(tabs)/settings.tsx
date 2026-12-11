@@ -26,7 +26,10 @@ import {
   FileText,
   Sparkles,
   Compass,
+  UserPlus,
+  LogIn,
 } from 'lucide-react-native';
+import Constants from 'expo-constants';
 import { useAuthStore } from '../../src/store/authStore';
 import { useSecurityStore } from '../../src/store/securityStore';
 import { useTranslation } from '../../src/store/languageStore';
@@ -67,6 +70,7 @@ export default function SettingsScreen() {
   const { t, language, setLanguage } = useTranslation();
 
   const user = useAuthStore((state) => state.user);
+  const isGuest = useAuthStore((state) => state.isGuest);
   const {
     isBiometricsEnabled,
     isBiometricsSupported,
@@ -88,6 +92,14 @@ export default function SettingsScreen() {
   const [lastSyncTime, setLastSyncTime] = useState<string | null>(null);
 
   const handleSync = async () => {
+    if (isGuest) {
+      useToastStore.getState().showToast({
+        type: 'warning',
+        title: 'Offline only',
+        message: 'Create an account or sign in to back up and sync this data.',
+      });
+      return;
+    }
     if (isSyncing) return;
     setIsSyncing(true);
     try {
@@ -119,7 +131,8 @@ export default function SettingsScreen() {
       onConfirm: () => {
         logoutMutation.mutate(undefined, {
           onSuccess: () => {
-            router.replace('/(auth)/login');
+            // Lands in offline (guest) mode on the home tab.
+            router.replace('/(tabs)');
           },
         });
       },
@@ -170,7 +183,7 @@ export default function SettingsScreen() {
               {user?.name || 'Account Holder'}
             </Text>
             <Text style={[styles.userEmail, { color: colors.textSecondary }]} numberOfLines={1}>
-              {user?.email || ''}
+              {isGuest ? 'Data stays on this device' : user?.email || ''}
             </Text>
             {planName && (
               <View style={[styles.planBadge, { backgroundColor: colors.surfaceElevated, borderColor: colors.borderSubtle }]}>
@@ -479,6 +492,46 @@ export default function SettingsScreen() {
         </Card>
 
         {/* Section: Account Actions */}
+        {isGuest ? (
+          <Card style={[styles.settingsGroup, { marginTop: 8 }]}>
+            <TouchableOpacity
+              style={styles.settingRowWithBorder}
+              onPress={() => router.push('/(auth)/register')}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Create account to back up offline data"
+            >
+              <View style={styles.settingIconWrapper}>
+                <UserPlus size={17} color={colors.primary} />
+              </View>
+              <View style={styles.settingTextCol}>
+                <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>Create free account</Text>
+                <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
+                  Back up this device's data and sync with the web app
+                </Text>
+              </View>
+              <ChevronRight size={16} color={colors.textMuted} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.settingRow}
+              onPress={() => router.push('/(auth)/login')}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Sign in to existing account"
+            >
+              <View style={styles.settingIconWrapper}>
+                <LogIn size={17} color={colors.primary} />
+              </View>
+              <View style={styles.settingTextCol}>
+                <Text style={[styles.settingLabel, { color: colors.textPrimary }]}>Sign in</Text>
+                <Text style={[styles.settingDesc, { color: colors.textMuted }]}>
+                  Merge this device's data into your existing account
+                </Text>
+              </View>
+              <ChevronRight size={16} color={colors.textMuted} />
+            </TouchableOpacity>
+          </Card>
+        ) : (
         <Card style={[styles.settingsGroup, { marginTop: 8 }]}>
           <TouchableOpacity
             style={styles.settingRowWithBorder}
@@ -519,9 +572,10 @@ export default function SettingsScreen() {
             <ChevronRight size={16} color={colors.textMuted} />
           </TouchableOpacity>
         </Card>
+        )}
 
         <Text style={[styles.versionText, { color: colors.textMuted }]}>
-          ZoraFund v1.0.0
+          ZoraFund v{Constants.expoConfig?.version ?? '1.1.1'}
         </Text>
       </ScrollView>
     </View>

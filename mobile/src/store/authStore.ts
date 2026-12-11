@@ -10,6 +10,8 @@ import { clearAllReceipts } from '../services/receiptStore';
 import { runSessionResetters } from './sessionReset';
 import { extractUser } from '../utils/extractUser';
 import { flushOutbox } from '../sync/outbox';
+import { bindGuestWorkspace, type BindResult } from '../sync/bind';
+import { generateUuid } from '../utils/uuid';
 import { useToastStore } from './toastStore';
 
 export type User = components['schemas']['UserResource'] & {
@@ -21,6 +23,7 @@ export type User = components['schemas']['UserResource'] & {
   features?: Record<string, boolean>;
   is_pro?: boolean;
   tier?: string | null;
+  is_guest?: boolean;
   subscription?: {
     plan?: string;
     slug?: string;
@@ -46,18 +49,41 @@ interface AuthState {
   lastAccount: LastAccount | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  /** Device-local workspace identity; local rows are scoped by this, never by the server user id. */
+  workspaceId: string | null;
+  /** True when running offline-only without a server account. */
+  isGuest: boolean;
+  /** Local rows belong to a previous account whose token is gone; sign-in required to recover. */
+  hasOrphanedData: boolean;
+  hasPendingBind: boolean;
   setSession: (token: string, user: User) => Promise<void>;
   updateUser: (user: Partial<User>) => void;
   refreshProfile: () => Promise<void>;
   clearLastAccount: () => Promise<void>;
   logout: () => Promise<void>;
   initializeAuth: () => Promise<void>;
+  enterOfflineMode: () => Promise<void>;
+  markOrphanedData: () => void;
+  markPendingBind: () => Promise<void>;
+  bindGuestData: () => Promise<BindResult | null>;
 }
 
 const TOKEN_KEY = 'zorafund_auth_token';
 const USER_KEY = 'zorafund_auth_user';
 const LAST_ACCOUNT_KEY = 'zorafund_last_account';
 const TOKEN_ISSUED_AT_KEY = 'zorafund_token_issued_at';
+const WORKSPACE_KEY = 'zorafund_workspace_id';
+const PENDING_BIND_KEY = 'zorafund_pending_bind';
+
+function makeGuestUser(workspaceId: string): User {
+  return {
+    id: workspaceId,
+    name: 'Offline profile',
+    email: '',
+    currency: 'BDT',
+    is_guest: true,
+  } as User;
+}
 const TOKEN_REFRESH_THRESHOLD_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 const storage = {
@@ -122,6 +148,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   lastAccount: null,
   isLoading: true,
   isAuthenticated: false,
+  workspaceId: null,
+  isGuest: false,
+  hasOrphanedData: false,
+  hasPendingBind: false,
 
   setSession: async (token: string, user: User) => {
     const lastAccount: LastAccount = {
@@ -130,16 +160,25 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       avatar_url: user.avatar_url ?? null,
     };
 
+    // Workspace id is device-local and survives linking: existing installs
+    // keyed local rows by the server user id, so fall back to that.
+    const workspaceId =
+      get().workspaceId ?? (await storage.getItem(WORKSPACE_KEY)) ?? user.id ?? generateUuid();
+
     // 1. Update in-memory Zustand state immediately to prevent navigation race conditions
     set({
       token,
       user,
+      workspaceId,
+      isGuest: false,
+      hasOrphanedData: false,
       lastAccount: lastAccount.email ? lastAccount : get().lastAccount,
       isAuthenticated: true,
       isLoading: false,
     });
 
     // 2. Persist to storage
+    await storage.setItem(WORKSPACE_KEY, workspaceId);
     await storage.setItem(TOKEN_KEY, token);
     await storage.setItem(USER_KEY, JSON.stringify(user));
     await storage.setItem(TOKEN_ISSUED_AT_KEY, String(Date.now()));
@@ -162,6 +201,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   refreshProfile: async () => {
+    if (get().isGuest) return;
     try {
       const response = await api.getProfile();
       const user = extractUser(response?.data);
@@ -174,6 +214,45 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
+    if (get().isGuest) {
+      // Guest reset: wipe guest rows and mint a fresh workspace. The device
+      // PIN deliberately survives — it guards the device, not the account.
+      try {
+        await wipeDatabase();
+      } catch (e) {
+        console.warn('Failed to wipe local DB on guest reset:', e);
+      }
+      try {
+        await clearAllReceipts();
+      } catch (e) {
+        console.warn('Failed to clear receipts on guest reset:', e);
+      }
+      try {
+        await clearQueryCache();
+      } catch (e) {
+        console.warn('Failed to clear query cache on guest reset:', e);
+      }
+      const freshWorkspaceId = generateUuid();
+      await storage.setItem(WORKSPACE_KEY, freshWorkspaceId);
+      await storage.deleteItem(PENDING_BIND_KEY);
+      set({
+        user: makeGuestUser(freshWorkspaceId),
+        token: null,
+        workspaceId: freshWorkspaceId,
+        isGuest: true,
+        isAuthenticated: true,
+        hasPendingBind: false,
+        hasOrphanedData: false,
+        isLoading: false,
+      });
+      try {
+        await runSessionResetters();
+      } catch (e) {
+        console.warn('Failed to run session resetters on guest reset:', e);
+      }
+      return;
+    }
+
     // Best-effort flush of any pending offline/outbox mutations before wiping local DB.
     if (get().token) {
       try {
@@ -213,19 +292,71 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       console.warn('Failed to reset security state on logout:', e);
     }
 
-    set({
-      user: null,
-      token: null,
-      isAuthenticated: false,
-      isLoading: false,
-    });
-
     // Clear in-memory server state (React Query caches registered via
     // registerSessionResetter in app/_layout.tsx).
     try {
       await runSessionResetters();
     } catch (e) {
       console.warn('Failed to run session resetters on logout:', e);
+    }
+
+    // Land in a fresh offline workspace instead of a dead-end login wall:
+    // the signed-out account's data is wiped above; sign-in is one tap away
+    // in Settings. lastAccount is kept for the login screen welcome-back.
+    const freshWorkspaceId = generateUuid();
+    await storage.setItem(WORKSPACE_KEY, freshWorkspaceId);
+    await storage.deleteItem(PENDING_BIND_KEY);
+    set({
+      user: makeGuestUser(freshWorkspaceId),
+      token: null,
+      workspaceId: freshWorkspaceId,
+      isGuest: true,
+      isAuthenticated: true,
+      hasPendingBind: false,
+      hasOrphanedData: false,
+      isLoading: false,
+    });
+  },
+
+  enterOfflineMode: async () => {
+    const workspaceId =
+      get().workspaceId ?? (await storage.getItem(WORKSPACE_KEY)) ?? generateUuid();
+    await storage.setItem(WORKSPACE_KEY, workspaceId);
+    await storage.deleteItem(TOKEN_KEY);
+    await storage.deleteItem(USER_KEY);
+    await storage.deleteItem(TOKEN_ISSUED_AT_KEY);
+    set({
+      token: null,
+      user: makeGuestUser(workspaceId),
+      workspaceId,
+      isGuest: true,
+      isAuthenticated: true,
+      hasOrphanedData: false,
+      isLoading: false,
+    });
+  },
+
+  markOrphanedData: () => {
+    set({ hasOrphanedData: true, user: null, token: null, isAuthenticated: false, isGuest: false });
+  },
+
+  markPendingBind: async () => {
+    set({ hasPendingBind: true });
+    await storage.setItem(PENDING_BIND_KEY, '1');
+  },
+
+  bindGuestData: async () => {
+    const { token, user, isGuest } = get();
+    if (!token || !user?.id || isGuest) return null;
+    set({ hasPendingBind: false });
+    await storage.deleteItem(PENDING_BIND_KEY);
+    try {
+      return await bindGuestWorkspace(user.id);
+    } catch (e) {
+      console.warn('Guest bind failed, will retry:', e);
+      set({ hasPendingBind: true });
+      await storage.setItem(PENDING_BIND_KEY, '1');
+      return null;
     }
   },
 
@@ -247,9 +378,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const lastAccount: LastAccount | null =
           restoredLastAccount ??
           (user.email ? { email: user.email, name: user.name ?? null, avatar_url: user.avatar_url ?? null } : null);
+        const workspaceId = (await storage.getItem(WORKSPACE_KEY)) ?? user.id ?? generateUuid();
+        await storage.setItem(WORKSPACE_KEY, workspaceId);
+        const pendingBind = (await storage.getItem(PENDING_BIND_KEY)) === '1';
         set({
           token,
           user,
+          workspaceId,
+          isGuest: false,
+          hasPendingBind: pendingBind,
           lastAccount,
           isAuthenticated: true,
           isLoading: false,
@@ -281,11 +418,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       console.warn('Failed to restore auth session:', e);
     }
 
+    // No stored session: start in offline (guest) mode on a stable
+    // device-local workspace id. Previous-account rows, if any survive a
+    // lost token, stay invisible until sign-in (orphan check in _layout).
+    const pendingBind = (await storage.getItem(PENDING_BIND_KEY)) === '1';
+    let workspaceId = await storage.getItem(WORKSPACE_KEY);
+    if (!workspaceId) {
+      workspaceId = generateUuid();
+      await storage.setItem(WORKSPACE_KEY, workspaceId);
+    }
     set({
-      user: null,
+      user: makeGuestUser(workspaceId),
       token: null,
+      workspaceId,
+      isGuest: true,
+      isAuthenticated: true,
+      hasPendingBind: pendingBind,
+      hasOrphanedData: false,
       lastAccount: restoredLastAccount,
-      isAuthenticated: false,
       isLoading: false,
     });
   },

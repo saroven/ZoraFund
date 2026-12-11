@@ -12,7 +12,11 @@ export function useLogin() {
     mutationFn: (payload: Schemas['LoginRequest']) => api.login(payload),
     onSuccess: async (res) => {
       if (res.data?.token && res.data?.user) {
+        const wasGuest = useAuthStore.getState().isGuest;
         await setSession(res.data.token, res.data.user);
+        if (wasGuest) {
+          await useAuthStore.getState().bindGuestData();
+        }
         void queryClient.invalidateQueries({ refetchType: 'active' });
         registerDeviceToken().catch(() => {});
       }
@@ -34,7 +38,11 @@ export function useGoogleLogin() {
     }) => api.googleLogin(payload),
     onSuccess: async (res) => {
       if (res.data?.token && res.data?.user) {
+        const wasGuest = useAuthStore.getState().isGuest;
         await setSession(res.data.token, res.data.user);
+        if (wasGuest) {
+          await useAuthStore.getState().bindGuestData();
+        }
         void queryClient.invalidateQueries({ refetchType: 'active' });
         registerDeviceToken().catch(() => {});
       }
@@ -50,7 +58,13 @@ export function useRegister() {
     mutationFn: (payload: Schemas['RegisterRequest']) => api.register(payload),
     onSuccess: async (res) => {
       if (res.data?.token && res.data?.user) {
+        const wasGuest = useAuthStore.getState().isGuest;
         await setSession(res.data.token, res.data.user);
+        // Sync routes require a verified account: defer the guest-data
+        // bind until verification completes (see _layout pending-bind).
+        if (wasGuest) {
+          await useAuthStore.getState().markPendingBind();
+        }
         void queryClient.invalidateQueries({ refetchType: 'active' });
         registerDeviceToken().catch(() => {});
       }
@@ -107,7 +121,11 @@ export function useResetPassword() {
     mutationFn: (payload: Schemas['ResetPasswordRequest']) => api.resetPassword(payload),
     onSuccess: async (res) => {
       if (res.data?.token && res.data?.user) {
+        const wasGuest = useAuthStore.getState().isGuest;
         await setSession(res.data.token, res.data.user);
+        if (wasGuest) {
+          await useAuthStore.getState().bindGuestData();
+        }
         void queryClient.invalidateQueries({ refetchType: 'active' });
         registerDeviceToken().catch(() => {});
       }

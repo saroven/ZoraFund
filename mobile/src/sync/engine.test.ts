@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   setError: vi.fn(),
   setPhase: vi.fn(),
   isAppLocked: false,
+  isGuest: false,
   unlockListener: null as null | ((state: { isAppLocked: boolean }, prev: { isAppLocked: boolean }) => void),
 }));
 
@@ -37,7 +38,7 @@ vi.mock('../store/syncProgressStore', () => ({
   },
 }));
 vi.mock('../store/authStore', () => ({
-  useAuthStore: { getState: () => ({ user: { id: mocks.userId } }) },
+  useAuthStore: { getState: () => ({ user: { id: mocks.userId }, isGuest: mocks.isGuest }) },
 }));
 vi.mock('../store/securityStore', () => ({
   useSecurityStore: Object.assign(
@@ -69,6 +70,7 @@ describe('runSync orchestration', () => {
     mocks.bootstrapped = true;
     mocks.userId = 'user-1';
     mocks.isAppLocked = false;
+    mocks.isGuest = false;
     mocks.unlockListener = null;
     mocks.setError.mockClear();
     mocks.setPhase.mockClear();
@@ -106,6 +108,12 @@ describe('runSync orchestration', () => {
     await Promise.all([p1, p2]);
 
     expect(mocks.order).toEqual(['flush', 'pull', 'flush', 'pull']);
+  });
+
+  it('never syncs for offline (guest) workspaces', async () => {
+    mocks.isGuest = true;
+    await runSync();
+    expect(mocks.order).toEqual([]);
   });
 
   it('defers sync while the app is locked', async () => {

@@ -66,6 +66,13 @@ async function executeSyncCycle(): Promise<void> {
 export async function runSync(): Promise<void> {
   if (!useNetworkStore.getState().isConnected) return;
 
+  // Offline (guest) workspaces never talk to the server; their outbox
+  // drains on bind instead (see sync/bind.ts).
+  if (useAuthStore.getState().isGuest) {
+    resyncRequested = true;
+    return;
+  }
+
   // While the app lock is up, defer: sync + query invalidation on the JS
   // thread competes with the unlock animation and freezes the reveal.
   // The unlock subscription in startSyncEngine re-runs once unlocked.
