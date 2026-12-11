@@ -82,6 +82,8 @@ class OpenApiSpecBuilder
             $this->getBudgetPaths(),
             $this->getDebtPaths(),
             $this->getGoalPaths(),
+            $this->getLendingPaths(),
+            $this->getContactPaths(),
             $this->getRecurringPaths(),
             $this->getDashboardPaths(),
             $this->getReportPaths(),
@@ -180,6 +182,47 @@ class OpenApiSpecBuilder
                         ],
                         '422' => ['$ref' => '#/components/responses/ValidationError'],
                         '429' => ['$ref' => '#/components/responses/RateLimited'],
+                    ],
+                ],
+            ],
+            '/api/v1/auth/google' => [
+                'post' => [
+                    'tags' => ['Authentication'],
+                    'summary' => 'Sign in with Google',
+                    'description' => 'Verifies a Google ID token, finds or creates the user, and returns a Sanctum bearer token.',
+                    'operationId' => 'authGoogleLogin',
+                    'requestBody' => [
+                        'required' => true,
+                        'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/GoogleAuthRequest']]],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Authentication successful',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/AuthTokenResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '422' => ['$ref' => '#/components/responses/ValidationError'],
+                        '429' => ['$ref' => '#/components/responses/RateLimited'],
+                    ],
+                ],
+            ],
+            '/api/v1/auth/refresh' => [
+                'post' => [
+                    'tags' => ['Authentication'],
+                    'summary' => 'Refresh the current access token (sliding session)',
+                    'description' => 'Issues a fresh Sanctum token and immediately revokes the current one.',
+                    'operationId' => 'authRefreshToken',
+                    'security' => [['bearerAuth' => []]],
+                    'requestBody' => [
+                        'required' => false,
+                        'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RefreshTokenRequest']]],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Token refreshed successfully',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/AuthTokenResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
                     ],
                 ],
             ],
@@ -1271,6 +1314,313 @@ class OpenApiSpecBuilder
                     ],
                 ],
             ],
+            '/api/v1/goals/{goal}/withdraw' => [
+                'post' => [
+                    'tags' => ['Goals'],
+                    'summary' => 'Withdraw saved funds from a goal',
+                    'description' => 'Reduces the goal current amount and writes a virtual allocation release. Supports Idempotency-Key.',
+                    'operationId' => 'goalsWithdraw',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'goal', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                        ['$ref' => '#/components/parameters/IdempotencyKey'],
+                    ],
+                    'requestBody' => [
+                        'required' => true,
+                        'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/GoalWithdrawRequest']]],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Withdrawal recorded',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/GoalSingleResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                        '422' => ['$ref' => '#/components/responses/ValidationError'],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    protected function getLendingPaths(): array
+    {
+        return [
+            '/api/v1/lendings' => [
+                'get' => [
+                    'tags' => ['Lendings'],
+                    'summary' => 'List all loans given',
+                    'description' => 'Returns loans given out with outstanding balances, recovery progress, and summary totals.',
+                    'operationId' => 'lendingsList',
+                    'security' => [['bearerAuth' => []]],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Lendings list',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/LendingListResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                    ],
+                ],
+                'post' => [
+                    'tags' => ['Lendings'],
+                    'summary' => 'Record money lent out',
+                    'description' => 'Records a loan given to a borrower, debiting the linked account by the outstanding amount when one is selected.',
+                    'operationId' => 'lendingsCreate',
+                    'security' => [['bearerAuth' => []]],
+                    'requestBody' => [
+                        'required' => true,
+                        'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/StoreLendingRequest']]],
+                    ],
+                    'responses' => [
+                        '201' => [
+                            'description' => 'Lending created',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/LendingSingleResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '422' => ['$ref' => '#/components/responses/ValidationError'],
+                    ],
+                ],
+            ],
+            '/api/v1/lendings/{lending}' => [
+                'get' => [
+                    'tags' => ['Lendings'],
+                    'summary' => 'Get lending details and transactions',
+                    'description' => 'Returns a single loan given with its disbursement and repayment transactions.',
+                    'operationId' => 'lendingsGet',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'lending', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Lending found',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/LendingSingleResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                    ],
+                ],
+                'put' => [
+                    'tags' => ['Lendings'],
+                    'summary' => 'Update lending details',
+                    'description' => 'Updates borrower details and schedule fields. Balances are ledger-owned and cannot be edited directly.',
+                    'operationId' => 'lendingsUpdate',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'lending', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                    ],
+                    'requestBody' => [
+                        'required' => true,
+                        'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/UpdateLendingRequest']]],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Lending updated',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/LendingSingleResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                        '422' => ['$ref' => '#/components/responses/ValidationError'],
+                    ],
+                ],
+                'delete' => [
+                    'tags' => ['Lendings'],
+                    'summary' => 'Delete lending record',
+                    'description' => 'Deletes a loan given with no repayments, reversing the outstanding amount back to the linked account.',
+                    'operationId' => 'lendingsDelete',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'lending', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Lending deleted',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/BaseApiResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                        '422' => ['$ref' => '#/components/responses/ValidationError'],
+                    ],
+                ],
+            ],
+            '/api/v1/lendings/{lending}/top-up' => [
+                'post' => [
+                    'tags' => ['Lendings'],
+                    'summary' => 'Lend more to the same borrower',
+                    'description' => 'Adds a disbursement to an existing loan, increasing principal and outstanding balance.',
+                    'operationId' => 'lendingsTopUp',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'lending', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                    ],
+                    'requestBody' => [
+                        'required' => true,
+                        'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/TopUpLendingRequest']]],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Additional amount lent',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/LendingSingleResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                        '422' => ['$ref' => '#/components/responses/ValidationError'],
+                    ],
+                ],
+            ],
+            '/api/v1/lendings/{lending}/repayments' => [
+                'post' => [
+                    'tags' => ['Lendings'],
+                    'summary' => 'Record a repayment received',
+                    'description' => 'Credits the repayment to the selected account; overpayments are capped at the outstanding balance.',
+                    'operationId' => 'lendingsRecordRepayment',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'lending', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                        ['$ref' => '#/components/parameters/IdempotencyKey'],
+                    ],
+                    'requestBody' => [
+                        'required' => true,
+                        'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/RecordRepaymentRequest']]],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Repayment recorded',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/LendingRepaymentResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                        '422' => ['$ref' => '#/components/responses/ValidationError'],
+                    ],
+                ],
+            ],
+            '/api/v1/lendings/{lending}/write-off' => [
+                'post' => [
+                    'tags' => ['Lendings'],
+                    'summary' => 'Mark a loan as lost (write-off)',
+                    'description' => 'Clears the outstanding balance without changing any account balance.',
+                    'operationId' => 'lendingsWriteOff',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'lending', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                    ],
+                    'requestBody' => [
+                        'required' => false,
+                        'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/WriteOffLendingRequest']]],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Loan marked as lost',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/LendingSingleResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                        '422' => ['$ref' => '#/components/responses/ValidationError'],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    protected function getContactPaths(): array
+    {
+        return [
+            '/api/v1/contacts' => [
+                'get' => [
+                    'tags' => ['Contacts'],
+                    'summary' => 'List contacts',
+                    'description' => 'Returns the contact book with net lending/debt balances per person and summary totals.',
+                    'operationId' => 'contactsList',
+                    'security' => [['bearerAuth' => []]],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Contacts list',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/ContactListResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                    ],
+                ],
+                'post' => [
+                    'tags' => ['Contacts'],
+                    'summary' => 'Create a contact',
+                    'description' => 'Adds a person to the contact book.',
+                    'operationId' => 'contactsCreate',
+                    'security' => [['bearerAuth' => []]],
+                    'requestBody' => [
+                        'required' => true,
+                        'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/StoreContactRequest']]],
+                    ],
+                    'responses' => [
+                        '201' => [
+                            'description' => 'Contact created',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/ContactSingleResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '422' => ['$ref' => '#/components/responses/ValidationError'],
+                    ],
+                ],
+            ],
+            '/api/v1/contacts/{contact}' => [
+                'get' => [
+                    'tags' => ['Contacts'],
+                    'summary' => 'Get contact details',
+                    'description' => 'Returns a single contact with linked lendings and debts.',
+                    'operationId' => 'contactsGet',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'contact', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Contact found',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/ContactSingleResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                    ],
+                ],
+                'put' => [
+                    'tags' => ['Contacts'],
+                    'summary' => 'Update a contact',
+                    'description' => 'Updates contact details.',
+                    'operationId' => 'contactsUpdate',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'contact', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                    ],
+                    'requestBody' => [
+                        'required' => true,
+                        'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/UpdateContactRequest']]],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Contact updated',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/ContactSingleResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                        '422' => ['$ref' => '#/components/responses/ValidationError'],
+                    ],
+                ],
+                'delete' => [
+                    'tags' => ['Contacts'],
+                    'summary' => 'Delete a contact',
+                    'description' => 'Removes the contact from the contact book; linked loan records are kept.',
+                    'operationId' => 'contactsDelete',
+                    'security' => [['bearerAuth' => []]],
+                    'parameters' => [
+                        ['name' => 'contact', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string', 'format' => 'uuid']],
+                    ],
+                    'responses' => [
+                        '200' => [
+                            'description' => 'Contact deleted',
+                            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/BaseApiResponse']]],
+                        ],
+                        '401' => ['$ref' => '#/components/responses/Unauthorized'],
+                        '404' => ['$ref' => '#/components/responses/NotFound'],
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -2211,6 +2561,7 @@ class OpenApiSpecBuilder
                 'type' => 'object',
                 'properties' => [
                     'id' => ['type' => 'string', 'format' => 'uuid'],
+                    'user_id' => ['type' => 'string', 'format' => 'uuid'],
                     'name' => ['type' => 'string', 'example' => 'Main Checking'],
                     'type' => ['type' => 'string', 'example' => 'bank'],
                     'provider' => ['type' => ['string', 'null']],
@@ -2266,6 +2617,7 @@ class OpenApiSpecBuilder
                 'type' => 'object',
                 'properties' => [
                     'id' => ['type' => 'string', 'format' => 'uuid'],
+                    'user_id' => ['type' => 'string', 'format' => 'uuid'],
                     'name' => ['type' => 'string', 'example' => 'Groceries'],
                     'color' => ['type' => 'string', 'example' => '#10B981'],
                     'type' => ['type' => 'string', 'enum' => ['credit', 'debit', 'income', 'expense', 'transfer']],
@@ -2308,6 +2660,8 @@ class OpenApiSpecBuilder
                 'type' => 'object',
                 'properties' => [
                     'id' => ['type' => 'string', 'format' => 'uuid'],
+                    'user_id' => ['type' => 'string', 'format' => 'uuid'],
+                    'lending_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
                     'account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
                     'to_account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
                     'category_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
@@ -2506,6 +2860,8 @@ class OpenApiSpecBuilder
                 'type' => 'object',
                 'properties' => [
                     'id' => ['type' => 'string', 'format' => 'uuid'],
+                    'user_id' => ['type' => 'string', 'format' => 'uuid'],
+                    'contact_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
                     'linked_account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
                     'name' => ['type' => 'string', 'example' => 'City Bank Credit Card'],
                     'type' => ['type' => 'string', 'nullable' => true, 'example' => 'credit_card'],
@@ -2612,11 +2968,219 @@ class OpenApiSpecBuilder
                 ],
             ],
 
+            // Lending Models
+            'LendingResource' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'format' => 'uuid'],
+                    'user_id' => ['type' => 'string', 'format' => 'uuid'],
+                    'contact_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
+                    'linked_account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
+                    'borrower_name' => ['type' => 'string', 'example' => 'Rahim Uddin'],
+                    'borrower_contact' => ['type' => 'string', 'nullable' => true],
+                    'purpose' => ['type' => 'string', 'nullable' => true, 'example' => 'Emergency'],
+                    'principal_amount' => ['type' => 'number', 'format' => 'double', 'example' => 10000.00],
+                    'outstanding_balance' => ['type' => 'number', 'format' => 'double', 'example' => 4000.00],
+                    'recovered_amount' => ['type' => 'number', 'format' => 'double', 'example' => 6000.00],
+                    'recovery_percentage' => ['type' => 'number', 'format' => 'double', 'example' => 60.0],
+                    'lent_on' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
+                    'due_date' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
+                    'last_repaid_at' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
+                    'last_disbursed_at' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
+                    'is_overdue' => ['type' => 'boolean', 'example' => false],
+                    'days_until_due' => ['type' => 'integer', 'nullable' => true],
+                    'status' => ['type' => 'string', 'enum' => ['active', 'settled', 'written_off']],
+                    'include_in_net_worth' => ['type' => 'boolean', 'example' => false],
+                    'notes' => ['type' => 'string', 'nullable' => true],
+                    'transactions' => ['type' => 'array', 'items' => ['type' => 'object']],
+                    'created_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                    'updated_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                    'deleted_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                ],
+            ],
+            'StoreLendingRequest' => [
+                'type' => 'object',
+                'required' => ['principal_amount'],
+                'properties' => [
+                    'contact_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
+                    'borrower_name' => ['type' => 'string', 'maxLength' => 255, 'nullable' => true, 'example' => 'Rahim Uddin'],
+                    'borrower_contact' => ['type' => 'string', 'maxLength' => 255, 'nullable' => true],
+                    'purpose' => ['type' => 'string', 'maxLength' => 255, 'nullable' => true],
+                    'principal_amount' => ['type' => 'number', 'format' => 'double', 'minimum' => 0.01, 'example' => 10000.00],
+                    'outstanding_balance' => ['type' => 'number', 'format' => 'double', 'minimum' => 0, 'nullable' => true, 'example' => 10000.00],
+                    'lent_on' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
+                    'due_date' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
+                    'include_in_net_worth' => ['type' => 'boolean', 'nullable' => true],
+                    'notes' => ['type' => 'string', 'maxLength' => 1000, 'nullable' => true],
+                    'account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true, 'description' => 'Account to debit the disbursement from'],
+                ],
+            ],
+            'UpdateLendingRequest' => [
+                'type' => 'object',
+                'properties' => [
+                    'contact_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
+                    'borrower_name' => ['type' => 'string', 'maxLength' => 255],
+                    'borrower_contact' => ['type' => 'string', 'maxLength' => 255, 'nullable' => true],
+                    'purpose' => ['type' => 'string', 'maxLength' => 255, 'nullable' => true],
+                    'lent_on' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
+                    'due_date' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
+                    'include_in_net_worth' => ['type' => 'boolean', 'nullable' => true],
+                    'notes' => ['type' => 'string', 'maxLength' => 1000, 'nullable' => true],
+                ],
+            ],
+            'TopUpLendingRequest' => [
+                'type' => 'object',
+                'required' => ['amount'],
+                'properties' => [
+                    'amount' => ['type' => 'number', 'format' => 'double', 'minimum' => 0.01, 'example' => 2000.00],
+                    'account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
+                    'date' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
+                    'notes' => ['type' => 'string', 'maxLength' => 500, 'nullable' => true],
+                ],
+            ],
+            'RecordRepaymentRequest' => [
+                'type' => 'object',
+                'required' => ['amount'],
+                'properties' => [
+                    'amount' => ['type' => 'number', 'format' => 'double', 'minimum' => 0.01, 'example' => 2000.00],
+                    'account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
+                    'date' => ['type' => 'string', 'format' => 'date', 'nullable' => true],
+                ],
+            ],
+            'WriteOffLendingRequest' => [
+                'type' => 'object',
+                'properties' => [
+                    'reason' => ['type' => 'string', 'maxLength' => 500, 'nullable' => true],
+                ],
+            ],
+            'LendingListResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'success' => ['type' => 'boolean', 'example' => true],
+                    'data' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'lendings' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/LendingResource']],
+                            'summary' => ['type' => 'object'],
+                        ],
+                    ],
+                ],
+            ],
+            'LendingSingleResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'success' => ['type' => 'boolean', 'example' => true],
+                    'data' => ['$ref' => '#/components/schemas/LendingResource'],
+                ],
+            ],
+            'LendingRepaymentResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'success' => ['type' => 'boolean', 'example' => true],
+                    'data' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'lending' => ['$ref' => '#/components/schemas/LendingResource'],
+                            'amount_received' => ['type' => 'number', 'format' => 'double', 'example' => 2000.00],
+                        ],
+                    ],
+                ],
+            ],
+
+            // Contact Models
+            'ContactResource' => [
+                'type' => 'object',
+                'properties' => [
+                    'id' => ['type' => 'string', 'format' => 'uuid'],
+                    'user_id' => ['type' => 'string', 'format' => 'uuid'],
+                    'name' => ['type' => 'string', 'example' => 'Rahim Uddin'],
+                    'phone' => ['type' => 'string', 'nullable' => true],
+                    'email' => ['type' => 'string', 'format' => 'email', 'nullable' => true],
+                    'relationship' => ['type' => 'string', 'nullable' => true],
+                    'notes' => ['type' => 'string', 'nullable' => true],
+                    'they_owe_you' => ['type' => 'number', 'format' => 'double', 'example' => 4000.00],
+                    'you_owe_them' => ['type' => 'number', 'format' => 'double', 'example' => 0.00],
+                    'net_balance' => ['type' => 'number', 'format' => 'double', 'example' => 4000.00],
+                    'lendings_count' => ['type' => 'integer'],
+                    'debts_count' => ['type' => 'integer'],
+                    'created_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                    'updated_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                    'deleted_at' => ['type' => 'string', 'format' => 'date-time', 'nullable' => true],
+                ],
+            ],
+            'StoreContactRequest' => [
+                'type' => 'object',
+                'required' => ['name'],
+                'properties' => [
+                    'name' => ['type' => 'string', 'maxLength' => 255, 'example' => 'Rahim Uddin'],
+                    'phone' => ['type' => 'string', 'maxLength' => 100, 'nullable' => true],
+                    'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 255, 'nullable' => true],
+                    'relationship' => ['type' => 'string', 'maxLength' => 100, 'nullable' => true],
+                    'notes' => ['type' => 'string', 'maxLength' => 1000, 'nullable' => true],
+                ],
+            ],
+            'UpdateContactRequest' => [
+                'type' => 'object',
+                'properties' => [
+                    'name' => ['type' => 'string', 'maxLength' => 255],
+                    'phone' => ['type' => 'string', 'maxLength' => 100, 'nullable' => true],
+                    'email' => ['type' => 'string', 'format' => 'email', 'maxLength' => 255, 'nullable' => true],
+                    'relationship' => ['type' => 'string', 'maxLength' => 100, 'nullable' => true],
+                    'notes' => ['type' => 'string', 'maxLength' => 1000, 'nullable' => true],
+                ],
+            ],
+            'ContactListResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'success' => ['type' => 'boolean', 'example' => true],
+                    'data' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'contacts' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/ContactResource']],
+                            'summary' => ['type' => 'object'],
+                        ],
+                    ],
+                ],
+            ],
+            'ContactSingleResponse' => [
+                'type' => 'object',
+                'properties' => [
+                    'success' => ['type' => 'boolean', 'example' => true],
+                    'data' => ['$ref' => '#/components/schemas/ContactResource'],
+                ],
+            ],
+            'GoogleAuthRequest' => [
+                'type' => 'object',
+                'required' => ['id_token'],
+                'properties' => [
+                    'id_token' => ['type' => 'string', 'description' => 'Google ID token from the client'],
+                    'device_name' => ['type' => 'string', 'maxLength' => 100, 'nullable' => true],
+                    'currency' => ['type' => 'string', 'size' => 3, 'nullable' => true, 'example' => 'BDT'],
+                    'timezone' => ['type' => 'string', 'nullable' => true, 'example' => 'Asia/Dhaka'],
+                    'locale' => ['type' => 'string', 'maxLength' => 10, 'nullable' => true],
+                ],
+            ],
+            'RefreshTokenRequest' => [
+                'type' => 'object',
+                'properties' => [
+                    'device_name' => ['type' => 'string', 'maxLength' => 100, 'nullable' => true],
+                ],
+            ],
+            'GoalWithdrawRequest' => [
+                'type' => 'object',
+                'required' => ['amount'],
+                'properties' => [
+                    'amount' => ['type' => 'number', 'format' => 'double', 'minimum' => 0.01, 'example' => 10000.00],
+                    'account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true, 'description' => 'Account the virtual allocation is released to'],
+                ],
+            ],
+
             // Goal Models
             'GoalResource' => [
                 'type' => 'object',
                 'properties' => [
                     'id' => ['type' => 'string', 'format' => 'uuid'],
+                    'user_id' => ['type' => 'string', 'format' => 'uuid'],
                     'name' => ['type' => 'string', 'example' => 'Emergency Fund 6 Months'],
                     'priority' => ['type' => 'string', 'enum' => ['low', 'medium', 'high'], 'example' => 'medium'],
                     'target_amount' => ['type' => 'number', 'format' => 'double', 'example' => 300000.00],
@@ -2681,6 +3245,7 @@ class OpenApiSpecBuilder
                 'type' => 'object',
                 'properties' => [
                     'id' => ['type' => 'string', 'format' => 'uuid'],
+                    'user_id' => ['type' => 'string', 'format' => 'uuid'],
                     'account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
                     'to_account_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],
                     'category_id' => ['type' => 'string', 'format' => 'uuid', 'nullable' => true],

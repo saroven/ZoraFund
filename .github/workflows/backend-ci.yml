@@ -100,9 +100,7 @@ jobs:
           REDIS_HOST: 127.0.0.1
           REDIS_PORT: 6379
         run: |
-          # OpenAPI spec docs are deferred work; those tests still run locally
-          # (no --exclude-group) but do not block CI until the spec is completed.
-          php artisan test --parallel --no-coverage --exclude-group=openapi 2>&1 | tee test-output.txt
+          php artisan test --parallel --no-coverage 2>&1 | tee test-output.txt
           exit ${PIPESTATUS[0]}
 
       - name: Upload test results on failure
