@@ -4,9 +4,11 @@ namespace Tests\Feature\Api;
 
 use App\Services\OpenApi\OpenApiSpecBuilder;
 use Illuminate\Support\Facades\Route;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 
+#[Group('openapi')]
 class OpenApiSpecTest extends TestCase
 {
     public function test_openapi_json_is_accessible_and_valid_3_1_0(): void

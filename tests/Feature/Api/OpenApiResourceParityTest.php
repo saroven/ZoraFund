@@ -19,12 +19,14 @@ use App\Services\OpenApi\OpenApiSpecBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\MissingValue;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
  * Guards against spec drift: every key a resource actually returns
  * must be documented in the OpenAPI components.
  */
+#[Group('openapi')]
 class OpenApiResourceParityTest extends TestCase
 {
     use RefreshDatabase;
