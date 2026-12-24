@@ -36,10 +36,12 @@ class GoalService
 
     public function update(Goal $goal, array $data): Goal
     {
-        // Resolve status against the NEW target and amount together, and
-        // revert completed -> active when the balance drops below target.
+        unset($data['current_amount']);
+
+        // Resolve status against the NEW target and existing ledger balance together,
+        // and revert completed -> active when the balance drops below target.
         $target = $data['target_amount'] ?? $goal->target_amount;
-        $current = $data['current_amount'] ?? $goal->current_amount;
+        $current = $goal->current_amount;
 
         if ($current >= $target) {
             $data['status'] = 'completed';

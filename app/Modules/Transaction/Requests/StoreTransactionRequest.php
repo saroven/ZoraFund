@@ -18,8 +18,8 @@ class StoreTransactionRequest extends FormRequest
         $tz = $this->user()?->timezone ?? config('app.timezone');
 
         return [
-            'account_id' => ['required', 'uuid', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
-            'to_account_id' => ['nullable', 'required_if:type,transfer', 'uuid', Rule::exists('accounts', 'id')->where('user_id', auth()->id()), 'different:account_id'],
+            'account_id' => ['required', 'uuid', Rule::exists('accounts', 'id')->where('user_id', auth()->id())->whereNull('deleted_at')],
+            'to_account_id' => ['nullable', 'required_if:type,transfer', 'uuid', Rule::exists('accounts', 'id')->where('user_id', auth()->id())->whereNull('deleted_at'), 'different:account_id'],
             'category_id' => [
                 'nullable',
                 'uuid',

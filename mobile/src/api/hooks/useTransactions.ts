@@ -14,6 +14,7 @@ import {
 import { listAccounts } from '../../db/repos/accountRepo';
 import { listCategories } from '../../db/repos/categoryRepo';
 import { createCategory as repoCreateCategory } from '../../db/repos/categoryRepo';
+import { enqueueReceiptUpload } from '../../db/repos/base';
 import { stageLocalReceipt } from '../../services/receiptStore';
 import { applyDeletes, applyUpserts } from '../../sync/apply';
 import { runSync } from '../../sync/engine';
@@ -225,14 +226,22 @@ async function normalizeCreateInput(args: CreateTransactionInput): Promise<{
   if (payload instanceof FormData) {
     const fields: Record<string, unknown> = {};
     let receiptUri: string | null = null;
-    // FormData iteration typing across RN vs Node — coerce safely.
-    (payload as unknown as { forEach: (fn: (v: unknown, k: string) => void) => void }).forEach((v, k) => {
+    const fd = payload as unknown as {
+      forEach?: (fn: (v: unknown, k: string) => void) => void;
+      _parts?: Array<[string, unknown]>;
+    };
+    const visit = (v: unknown, k: string) => {
       if (k === 'receipt' && v && typeof v === 'object') {
         receiptUri = (v as { uri?: string }).uri ?? null;
       } else {
-        fields[k] = typeof v === 'string' ? v : v;
+        fields[k] = v;
       }
-    });
+    };
+    if (typeof fd.forEach === 'function') {
+      fd.forEach(visit);
+    } else if (Array.isArray(fd._parts)) {
+      for (const [k, v] of fd._parts) visit(v, k);
+    }
     return { fields, receiptUri };
   }
 
@@ -253,7 +262,13 @@ export function useCreateTransaction() {
       const isWrapped =
         typeof args === 'object' && args !== null && !(args instanceof FormData) && 'payload' in args;
       const rawPayload = isWrapped ? args.payload : args;
-      const idempotencyKey = isWrapped ? args.idempotencyKey : undefined;
+      const fallbackKey =
+        isWrapped && args.idempotencyKey ? args.idempotencyKey : generateUuid();
+      const fallbackEntityId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        fallbackKey
+      )
+        ? fallbackKey
+        : generateUuid();
 
       // Online-first: persist directly to the remote API so the web & other
       // devices see the transaction immediately and server validation errors
@@ -272,7 +287,7 @@ export function useCreateTransaction() {
             apiPayload = clean as Schemas['StoreTransactionRequest'];
           }
 
-          const res = await api.createTransaction(apiPayload, idempotencyKey);
+          const res = await api.createTransaction(apiPayload, fallbackKey);
           const serverTx = (res as { data?: Record<string, unknown> })?.data;
           if (serverTx?.id) {
             await applyUpserts('transaction', [serverTx], userId);
@@ -297,10 +312,11 @@ export function useCreateTransaction() {
 
       const { fields, receiptUri } = await normalizeCreateInput(args);
       const staged = receiptUri
-        ? await stageLocalReceipt(receiptUri, generateUuid())
+        ? await stageLocalReceipt(receiptUri, fallbackEntityId)
         : null;
 
       const id = await repoCreate({
+        id: fallbackEntityId,
         user_id: userId,
         account_id: String(fields.account_id ?? ''),
         to_account_id: (fields.to_account_id as string) ?? null,
@@ -534,6 +550,7 @@ export function useUploadReceipt() {
     }) => {
       const staged = await stageLocalReceipt(fileUri, transactionId);
       await repoUpdate(transactionId, { receipt_local_uri: staged });
+      await enqueueReceiptUpload(transactionId, staged);
       void runSync();
       // Preserve return shape for callers.
       return { data: { receipt_url: staged, filename, mimeType } };
@@ -551,10 +568,28 @@ export function useDeleteReceipt() {
 
   return useMutation({
     mutationFn: async (transactionId: string) => {
-      // Optimistic clear locally; server round-trip happens once online via
-      // a receipt-clear flag on the transaction update.
+      if (isOnline()) {
+        try {
+          await api.deleteReceipt(transactionId);
+        } catch (err) {
+          if (!shouldFallbackToOutbox(err)) {
+            throw err;
+          }
+        }
+      }
+      const existing = await repoGet(transactionId);
+      let existingMeta: Record<string, unknown> = {};
+      if (existing?.metadata) {
+        try {
+          const parsed = JSON.parse(existing.metadata);
+          if (parsed && typeof parsed === 'object') existingMeta = parsed as Record<string, unknown>;
+        } catch {
+          // ignore malformed metadata
+        }
+      }
       await repoUpdate(transactionId, {
-        metadata: { receipt_cleared: true } as Record<string, unknown>,
+        receipt_local_uri: null,
+        metadata: { ...existingMeta, receipt_cleared: true },
       });
       void runSync();
       return { success: true };

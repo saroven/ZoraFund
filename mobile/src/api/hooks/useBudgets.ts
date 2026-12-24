@@ -92,16 +92,57 @@ export function useBudgetDetail(idOrCategoryId?: string, month?: string) {
         (t) => t.category_id === budget.category_id && typeof t.transaction_date === 'string' && t.transaction_date.startsWith(monthPrefix)
       );
       const spent = relevant.filter((t) => t.type === 'debit').reduce((s, t) => s + Number(t.amount), 0);
+      const budgetAmount = Number(budget.amount);
+      const remaining = Math.max(0, budgetAmount - spent);
+      const percentage = budgetAmount > 0 ? Math.round((spent / budgetAmount) * 100) : 0;
+      const status: BudgetDetailData['status'] =
+        budgetAmount <= 0 ? 'unbudgeted' : spent > budgetAmount ? 'exceeded' : percentage >= 80 ? 'warning' : 'good';
+
+      const [yr, mo] = budget.month.split('-').map(Number);
+      const now = new Date();
+      const targetYear = yr || now.getFullYear();
+      const targetMonth = mo || now.getMonth() + 1;
+      const totalDaysInMonth = new Date(targetYear, targetMonth, 0).getDate();
+      const currentDay =
+        targetYear === now.getFullYear() && targetMonth === now.getMonth() + 1
+          ? now.getDate()
+          : totalDaysInMonth;
+      const daysRemaining = Math.max(0, totalDaysInMonth - currentDay);
+      const monthLabel = new Date(targetYear, targetMonth - 1, 1).toLocaleDateString('en-US', {
+        month: 'long',
+        year: 'numeric',
+      });
+
       return {
         id: budget.id,
-        category_id: budget.category_id,
-        category: cat ? { id: cat.id, name: cat.name, color: cat.color } : null,
+        category_id: budget.category_id ?? '',
+        category: {
+          id: cat?.id ?? budget.category_id ?? '',
+          name: cat?.name ?? 'Category',
+          color: cat?.color ?? null,
+          type: cat?.type ?? 'expense',
+        },
         month: budget.month,
-        amount: Number(budget.amount),
-        spent,
-        remaining: Number(budget.amount) - spent,
-        transactions: relevant,
-      } as unknown as BudgetDetailData;
+        month_label: monthLabel,
+        budget_amount: budgetAmount,
+        spent_amount: spent,
+        remaining,
+        percentage,
+        status,
+        notes: budget.notes ?? null,
+        pacing: {
+          days_in_month: totalDaysInMonth,
+          current_day: currentDay,
+          days_remaining: daysRemaining,
+          safe_daily_spend: daysRemaining > 0 ? remaining / daysRemaining : 0,
+          current_daily_spend: currentDay > 0 ? spent / currentDay : 0,
+          projected_spend: currentDay > 0 ? (spent / currentDay) * totalDaysInMonth : spent,
+          is_over_budget: budgetAmount > 0 && spent > budgetAmount,
+          over_amount: budgetAmount > 0 ? Math.max(0, spent - budgetAmount) : 0,
+        },
+        history: [],
+        recent_transactions: relevant as unknown as BudgetDetailData['recent_transactions'],
+      };
     },
     enabled: isAuthenticated && Boolean(idOrCategoryId),
   });
@@ -113,10 +154,22 @@ export function useSetBudget() {
 
   return useMutation({
     mutationFn: async (payload: SetBudgetPayload) => {
-      const month = String((payload as unknown as { month?: string }).month ?? '');
-      const category_id = String((payload as unknown as { category_id?: string }).category_id ?? '');
-      const amount = Number((payload as unknown as { amount?: number }).amount ?? 0);
-      const notes = (payload as unknown as { notes?: string }).notes ?? null;
+      const raw = payload as unknown as {
+        month?: string | number;
+        year?: number;
+        category_id?: string;
+        amount?: number;
+        notes?: string;
+      };
+      let month = '';
+      if (typeof raw.month === 'number' && typeof raw.year === 'number') {
+        month = `${raw.year}-${String(raw.month).padStart(2, '0')}`;
+      } else {
+        month = String(raw.month ?? '');
+      }
+      const category_id = String(raw.category_id ?? '');
+      const amount = Number(raw.amount ?? 0);
+      const notes = raw.notes ?? null;
       const id = await upsertBudget({ user_id: userId, category_id, amount, month, notes });
       void runSync();
       return { id };

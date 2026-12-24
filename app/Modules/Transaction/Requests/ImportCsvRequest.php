@@ -16,7 +16,7 @@ class ImportCsvRequest extends FormRequest
     {
         return [
             'csv_file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
-            'account_id' => ['required', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
+            'account_id' => ['required', Rule::exists('accounts', 'id')->where('user_id', auth()->id())->whereNull('deleted_at')],
         ];
     }
 }

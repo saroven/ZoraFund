@@ -32,13 +32,41 @@ class EnsureIdempotency
             return $next($request);
         }
 
+        if (strlen($idempotencyKey) > 128) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Idempotency-Key exceeds maximum length of 128 characters.',
+                'data' => null,
+                'meta' => [
+                    'timestamp' => now()->toIso8601String(),
+                    'version' => 'v1',
+                ],
+                'errors' => null,
+            ], 422);
+        }
+
         $userId = $request->user()?->id ?? 'guest';
-        $cacheKey = "idempotency:{$userId}:{$idempotencyKey}";
+        $cacheKey = 'idempotency:'.hash('sha256', "{$userId}|{$request->method()}|{$request->path()}|{$idempotencyKey}");
+        $payloadHash = hash('sha256', (string) $request->getContent());
 
-        $cached = Cache::get($cacheKey);
+        // Atomically acquire the processing lock so concurrent requests cannot race
+        if (! Cache::add($cacheKey, ['state' => 'processing', 'payload_hash' => $payloadHash], 60)) {
+            $cached = Cache::get($cacheKey);
 
-        if ($cached) {
-            if ($cached === 'processing') {
+            if (is_array($cached) && ($cached['payload_hash'] ?? null) !== $payloadHash) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Idempotency-Key cannot be reused with a different request payload.',
+                    'data' => null,
+                    'meta' => [
+                        'timestamp' => now()->toIso8601String(),
+                        'version' => 'v1',
+                    ],
+                    'errors' => null,
+                ], 422);
+            }
+
+            if (! is_array($cached) || ($cached['state'] ?? null) === 'processing') {
                 return response()->json([
                     'success' => false,
                     'message' => 'A request with this Idempotency-Key is currently being processed. Please wait.',
@@ -59,9 +87,6 @@ class EnsureIdempotency
             );
         }
 
-        // Mark as processing (short 60-second lock)
-        Cache::put($cacheKey, 'processing', 60);
-
         try {
             /** @var Response $response */
             $response = $next($request);
@@ -69,6 +94,8 @@ class EnsureIdempotency
             // Only cache successful or client-error responses, avoid caching server 5xx errors
             if ($response instanceof JsonResponse && $response->getStatusCode() < 500) {
                 Cache::put($cacheKey, [
+                    'state' => 'completed',
+                    'payload_hash' => $payloadHash,
                     'status' => $response->getStatusCode(),
                     'headers' => [
                         'Content-Type' => 'application/json',

@@ -66,7 +66,7 @@ class ReportExportController extends Controller
             fputcsv($file, ['ID', 'Date', 'Type', 'Account', 'Category', 'Description', 'Amount (BDT)', 'Payee', 'Reference']);
 
             foreach ($transactionQuery()->cursor() as $tx) {
-                fputcsv($file, [
+                fputcsv($file, escape_csv_row([
                     $tx->id,
                     $tx->transaction_date ? $tx->transaction_date->format('Y-m-d') : '',
                     strtoupper($tx->type),
@@ -76,7 +76,7 @@ class ReportExportController extends Controller
                     $tx->amount,
                     $tx->payee,
                     $tx->reference,
-                ]);
+                ]));
             }
 
             fclose($file);
@@ -114,7 +114,7 @@ class ReportExportController extends Controller
             fputcsv($file, ['ID', 'Name', 'Type', 'Lender', 'Original Principal (BDT)', 'Current Balance (BDT)', 'Paid Amount (BDT)', 'APR %', 'Minimum Payment', 'Status']);
 
             foreach ($debts as $debt) {
-                fputcsv($file, [
+                fputcsv($file, escape_csv_row([
                     $debt->id,
                     $debt->name,
                     strtoupper($debt->type),
@@ -125,7 +125,7 @@ class ReportExportController extends Controller
                     $debt->interest_rate ?? 0,
                     $debt->minimum_payment ?? 0,
                     strtoupper($debt->status),
-                ]);
+                ]));
             }
 
             fclose($file);
@@ -160,7 +160,7 @@ class ReportExportController extends Controller
                 $file = fopen('php://output', 'w');
 
                 fputcsv($file, ['STATEMENT OF FINANCIAL POSITION']);
-                fputcsv($file, ['Account Holder', $user?->name ?? 'User']);
+                fputcsv($file, escape_csv_row(['Account Holder', $user?->name ?? 'User']));
                 fputcsv($file, ['Statement Date', now()->format('F d, Y')]);
                 fputcsv($file, ['Net Worth (BDT)', $netWorth]);
                 fputcsv($file, []);
@@ -168,14 +168,14 @@ class ReportExportController extends Controller
                 fputcsv($file, ['LIQUID ACCOUNTS']);
                 fputcsv($file, ['Account Name', 'Type', 'Balance (BDT)']);
                 foreach ($accounts as $acc) {
-                    fputcsv($file, [$acc->name, strtoupper($acc->type), $acc->balance]);
+                    fputcsv($file, escape_csv_row([$acc->name, strtoupper($acc->type), $acc->balance]));
                 }
                 fputcsv($file, []);
 
                 fputcsv($file, ['OUTSTANDING LIABILITIES']);
                 fputcsv($file, ['Liability Name', 'Lender', 'APR %', 'Balance Owed (BDT)']);
                 foreach ($recentDebts as $debt) {
-                    fputcsv($file, [$debt->name, $debt->lender_name, $debt->interest_rate ?? 0, $debt->current_balance]);
+                    fputcsv($file, escape_csv_row([$debt->name, $debt->lender_name, $debt->interest_rate ?? 0, $debt->current_balance]));
                 }
 
                 fclose($file);
@@ -252,7 +252,7 @@ class ReportExportController extends Controller
                 $file = fopen('php://output', 'w');
 
                 fputcsv($file, ['INCOME TAX & NET WEALTH CERTIFICATE']);
-                fputcsv($file, ['Taxpayer Name', $user?->name ?? 'User']);
+                fputcsv($file, escape_csv_row(['Taxpayer Name', $user?->name ?? 'User']));
                 fputcsv($file, ['Tax Assessment Year', $taxYear]);
                 fputcsv($file, ['Issued Date', now()->format('F d, Y')]);
                 fputcsv($file, []);
@@ -314,7 +314,7 @@ class ReportExportController extends Controller
             $file = fopen('php://output', 'w');
 
             fputcsv($file, ['BUDGET PERFORMANCE & VARIANCE ANALYSIS']);
-            fputcsv($file, ['Account Holder', $user?->name ?? 'User']);
+            fputcsv($file, escape_csv_row(['Account Holder', $user?->name ?? 'User']));
             fputcsv($file, ['Target Period', $budgetOverview['month_label']]);
             fputcsv($file, ['Total Budgeted (BDT)', $budgetOverview['total_budgeted']]);
             fputcsv($file, ['Total Actual Spent (BDT)', $budgetOverview['total_spent']]);
@@ -324,14 +324,14 @@ class ReportExportController extends Controller
 
             fputcsv($file, ['Category Name', 'Allocated Budget (BDT)', 'Actual Spent (BDT)', 'Variance / Remaining (BDT)', '% Used', 'Status']);
             foreach ($budgetOverview['categories'] as $cat) {
-                fputcsv($file, [
+                fputcsv($file, escape_csv_row([
                     $cat['category_name'],
                     $cat['budget_amount'],
                     $cat['spent_amount'],
                     $cat['status'] === 'exceeded' ? '-'.($cat['spent_amount'] - $cat['budget_amount']) : $cat['remaining'],
                     $cat['budget_amount'] > 0 ? $cat['percentage'].'%' : 'N/A',
                     strtoupper($cat['status']),
-                ]);
+                ]));
             }
 
             fclose($file);
@@ -371,7 +371,7 @@ class ReportExportController extends Controller
             $file = fopen('php://output', 'w');
 
             fputcsv($file, ['FINANCIAL SAVINGS & WEALTH GOALS PROGRESS']);
-            fputcsv($file, ['Account Holder', $user?->name ?? 'User']);
+            fputcsv($file, escape_csv_row(['Account Holder', $user?->name ?? 'User']));
             fputcsv($file, ['Export Date', now()->format('F d, Y')]);
             fputcsv($file, ['Active Goals Count', $summary['active'] ?? 0]);
             fputcsv($file, ['Total Target Savings (BDT)', $summary['total_target'] ?? 0]);
@@ -381,7 +381,7 @@ class ReportExportController extends Controller
 
             fputcsv($file, ['Goal Name', 'Priority', 'Target Date', 'Target Amount (BDT)', 'Current Saved (BDT)', 'Remaining (BDT)', '% Progress', 'Status']);
             foreach ($goals as $goal) {
-                fputcsv($file, [
+                fputcsv($file, escape_csv_row([
                     $goal->name,
                     strtoupper($goal->priority),
                     $goal->target_date ? $goal->target_date->format('Y-m-d') : 'N/A',
@@ -390,7 +390,7 @@ class ReportExportController extends Controller
                     $goal->remaining_amount,
                     $goal->progress_percentage.'%',
                     strtoupper($goal->status === 'completed' ? 'completed' : ($goal->is_overdue ? 'overdue' : ($goal->is_on_track ? 'on track' : 'lagging'))),
-                ]);
+                ]));
             }
 
             fclose($file);

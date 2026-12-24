@@ -9,6 +9,7 @@ type TxRow = typeof transactions.$inferSelect;
 type TxInsert = typeof transactions.$inferInsert;
 
 export interface CreateTransactionInput {
+  id?: string;
   user_id: string;
   account_id: string;
   to_account_id?: string | null;
@@ -40,7 +41,7 @@ export async function getTransaction(id: string): Promise<TxRow | undefined> {
 }
 
 export async function createTransaction(input: CreateTransactionInput): Promise<string> {
-  const id = generateUuid();
+  const id = input.id ?? generateUuid();
   const receiptUri = input.receipt_local_uri ?? null;
 
   const row: TxInsert = {

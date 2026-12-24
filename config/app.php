@@ -142,4 +142,7 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'android_package_name' => env('ANDROID_PACKAGE_NAME', 'com.zorafund.app'),
+    'android_sha256_cert' => env('ANDROID_SHA256_CERT'),
+
 ];

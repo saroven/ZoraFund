@@ -97,6 +97,7 @@ services:
     volumes:
       - .:/var/www/html
     environment:
+      - RUN_MIGRATIONS=false
       - DB_CONNECTION=pgsql
       - DB_HOST=postgres
       - DB_PORT=5432
@@ -105,11 +106,16 @@ services:
       - DB_PASSWORD=${DB_PASSWORD:-secret}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - CACHE_STORE=redis
+      - SESSION_DRIVER=redis
       - QUEUE_CONNECTION=redis
     depends_on:
-      - app
-      - redis
-      - postgres
+      app:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
     networks:
       - zorafund_network
 
@@ -126,6 +132,7 @@ services:
     volumes:
       - .:/var/www/html
     environment:
+      - RUN_MIGRATIONS=false
       - DB_CONNECTION=pgsql
       - DB_HOST=postgres
       - DB_PORT=5432
@@ -134,11 +141,16 @@ services:
       - DB_PASSWORD=${DB_PASSWORD:-secret}
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - CACHE_STORE=redis
+      - SESSION_DRIVER=redis
       - QUEUE_CONNECTION=redis
     depends_on:
-      - app
-      - redis
-      - postgres
+      app:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
     networks:
       - zorafund_network
 

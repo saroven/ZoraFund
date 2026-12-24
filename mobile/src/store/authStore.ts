@@ -9,7 +9,7 @@ import { wipeDatabase } from '../db/client';
 import { clearAllReceipts } from '../services/receiptStore';
 import { runSessionResetters } from './sessionReset';
 import { extractUser } from '../utils/extractUser';
-import { flushOutbox } from '../sync/outbox';
+import { countPendingOutbox, flushOutbox } from '../sync/outbox';
 import { useToastStore } from './toastStore';
 
 export type User = components['schemas']['UserResource'] & {
@@ -175,6 +175,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   logout: async () => {
     // Best-effort flush of any pending offline/outbox mutations before wiping local DB.
+    let hasUnsyncedMutations = false;
     if (get().token) {
       try {
         await flushOutbox();
@@ -182,12 +183,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         console.warn('Pre-logout outbox flush skipped:', e);
       }
     }
-    // Order matters: stop queued work first, then wipe persisted + in-memory
-    // user state so a subsequent login can never observe it.
     try {
-      await wipeDatabase();
-    } catch (e) {
-      console.warn('Failed to wipe local DB on logout:', e);
+      hasUnsyncedMutations = (await countPendingOutbox()) > 0;
+    } catch {
+      hasUnsyncedMutations = false;
+    }
+    // Only wipe local DB when no unsynced outbox mutations remain so offline/401
+    // sessions do not permanently destroy unpushed user edits.
+    if (!hasUnsyncedMutations) {
+      try {
+        await wipeDatabase();
+      } catch (e) {
+        console.warn('Failed to wipe local DB on logout:', e);
+      }
+    } else {
+      console.warn('Preserving local database on logout because unsynced outbox mutations remain.');
     }
     try {
       await clearAllReceipts();

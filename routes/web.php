@@ -34,15 +34,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 Route::get('/.well-known/assetlinks.json', function () {
+    $cert = config('app.android_sha256_cert');
+
     return response()->json([
         [
             'relation' => ['delegate_permission/common.handle_all_urls'],
             'target' => [
                 'namespace' => 'android_app',
                 'package_name' => config('app.android_package_name', 'com.zorafund.app'),
-                'sha256_cert_fingerprints' => [
-                    config('app.android_sha256_cert', 'FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C'),
-                ],
+                'sha256_cert_fingerprints' => $cert ? array_values(array_filter(array_map('trim', explode(',', (string) $cert)))) : [],
             ],
         ],
     ]);

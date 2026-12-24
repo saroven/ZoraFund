@@ -156,7 +156,7 @@ class FinancialReportService
             fputcsv($file, ['ID', 'Date', 'Type', 'Account', 'Category', 'Description', 'Amount (BDT)', 'Payee', 'Reference']);
 
             foreach ($transactionQuery()->cursor() as $tx) {
-                fputcsv($file, [
+                fputcsv($file, escape_csv_row([
                     $tx->id,
                     $tx->transaction_date ? $tx->transaction_date->format('Y-m-d') : '',
                     strtoupper($tx->type),
@@ -166,7 +166,7 @@ class FinancialReportService
                     $tx->amount,
                     $tx->payee,
                     $tx->reference,
-                ]);
+                ]));
             }
 
             fclose($file);

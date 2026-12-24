@@ -64,6 +64,10 @@ export async function uploadReceipt(transactionId: string, localUri: string): Pr
     (response.data as { metadata?: { receipt_url?: string } } | undefined)?.metadata?.receipt_url ??
     null;
 
+  if (!remoteUrl) {
+    throw new Error('Receipt upload succeeded without returning a receipt URL');
+  }
+
   await getDb()
     .update(transactions)
     .set({

@@ -7,9 +7,18 @@ export function todayYMD(): string {
   return `${y}-${m}-${day}`;
 }
 
+function parseDateInput(dateString: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString.trim());
+  if (m) {
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+  return new Date(dateString);
+}
+
 export function formatDate(dateString: string): string {
+  if (!dateString) return '—';
   try {
-    const date = new Date(dateString);
+    const date = parseDateInput(dateString);
     if (isNaN(date.getTime())) {
       return dateString;
     }
@@ -24,9 +33,9 @@ export function formatDate(dateString: string): string {
 }
 
 export function formatDateTime(dateString?: string | null): string {
-  if (!dateString) return new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  if (!dateString) return '—';
   try {
-    const date = new Date(dateString);
+    const date = parseDateInput(dateString);
     if (isNaN(date.getTime())) {
       return dateString;
     }
@@ -44,8 +53,9 @@ export function formatDateTime(dateString?: string | null): string {
 }
 
 export function formatRelativeTime(dateString: string): string {
+  if (!dateString) return '—';
   try {
-    const date = new Date(dateString);
+    const date = parseDateInput(dateString);
     if (isNaN(date.getTime())) return dateString;
     const now = new Date();
     const diffSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);

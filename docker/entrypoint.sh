@@ -22,24 +22,33 @@ try {
 done
 echo "  Database ready."
 
-# Run migrations (safe to run multiple times)
-echo "Running migrations..."
-php artisan migrate --force --no-interaction
-echo "  Migrations done."
+# Only run migrations, seeders, and route/config caching on the primary app container
+# (or when RUN_MIGRATIONS=true) so queue/scheduler containers do not race on startup.
+if [ "${RUN_MIGRATIONS:-true}" = "true" ] && { [ "$#" -eq 0 ] || [ "$1" = "php-fpm" ]; }; then
+    # Run migrations (safe to run multiple times)
+    echo "Running migrations..."
+    php artisan migrate --force --no-interaction
+    echo "  Migrations done."
 
-# Run essential seeders (all use updateOrCreate — safe to repeat)
-echo "Running seeders..."
-php artisan db:seed --class=AdminRolesAndPermissionsSeeder --force --no-interaction
-php artisan db:seed --class=SystemSettingSeeder --force --no-interaction
-php artisan db:seed --class=SubscriptionPlanSeeder --force --no-interaction
-echo "  Seeders done."
+    # Run essential seeders (all use updateOrCreate — safe to repeat)
+    echo "Running seeders..."
+    php artisan db:seed --class=AdminRolesAndPermissionsSeeder --force --no-interaction
+    php artisan db:seed --class=SystemSettingSeeder --force --no-interaction
+    php artisan db:seed --class=SubscriptionPlanSeeder --force --no-interaction
+    echo "  Seeders done."
 
-# Cache config and routes for production performance
-echo "Optimizing..."
-php artisan config:cache
-php artisan route:cache
-php artisan view:cache
-echo "  Optimization done."
+    # Cache config and routes for production performance
+    echo "Optimizing..."
+    php artisan config:cache
+    php artisan route:cache
+    php artisan view:cache
+    echo "  Optimization done."
+fi
 
-echo "=== Startup complete, launching php-fpm ==="
-exec php-fpm
+if [ "$#" -gt 0 ]; then
+    echo "=== Startup complete, launching: $* ==="
+    exec "$@"
+else
+    echo "=== Startup complete, launching php-fpm ==="
+    exec php-fpm
+fi

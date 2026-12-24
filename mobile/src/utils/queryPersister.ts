@@ -82,7 +82,10 @@ async function removeLegacyCache(): Promise<void> {
   }
 }
 
+let isRestoringCache = false;
+
 export async function restoreQueryCache(queryClient: QueryClient): Promise<void> {
+  isRestoringCache = true;
   try {
     await removeLegacyCache();
     const allKeys = await AsyncStorage.getAllKeys();
@@ -111,7 +114,8 @@ export async function restoreQueryCache(queryClient: QueryClient): Promise<void>
         typeof entry.encryptedData !== 'string' ||
         typeof entry.timestamp !== 'number' ||
         now - entry.timestamp > ttlFor(entry.queryKey) ||
-        (cacheOwner !== null && entry.owner !== cacheOwner)
+        !cacheOwner ||
+        entry.owner !== cacheOwner
       ) {
         expired.push(storageKey);
         continue;
@@ -143,6 +147,8 @@ export async function restoreQueryCache(queryClient: QueryClient): Promise<void>
     await evictOverflow();
   } catch (error) {
     console.warn('[OfflinePersistence] Failed to restore cached query data:', error);
+  } finally {
+    isRestoringCache = false;
   }
 }
 
@@ -192,7 +198,10 @@ export function setupQueryCachePersister(queryClient: QueryClient): () => void {
   };
 
   const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
+    if (isRestoringCache) return;
     if (event?.type !== 'updated' || event?.action?.type !== 'success') return;
+    const ownerAtEnqueue = cacheOwner;
+    if (!ownerAtEnqueue) return;
     const query = event.query;
     const queryKey = [...query.queryKey];
     if (!isWhitelisted(queryKey)) return;
@@ -208,13 +217,13 @@ export function setupQueryCachePersister(queryClient: QueryClient): () => void {
     const storageKey = entryKey(queryKey);
     void (async () => {
       const encryptedData = await encryptForStorage(dataJson);
-      if (encryptedData === null) return;
+      if (encryptedData === null || cacheOwner !== ownerAtEnqueue) return;
       const entry: PersistedCacheEntry = {
         version: CACHE_VERSION,
         queryKey,
         encryptedData,
         timestamp: Date.now(),
-        owner: cacheOwner,
+        owner: ownerAtEnqueue,
       };
       let raw: string;
       try {

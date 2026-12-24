@@ -4,10 +4,12 @@ namespace App\Modules\User\Services;
 
 use App\Models\User;
 use App\Modules\User\Models\UserDevice;
+use App\Notifications\PasswordResetOtpNotification;
 use App\Notifications\VerifyEmailNotification;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -260,14 +262,13 @@ class AuthService
     /**
      * Generate and dispatch a 6-digit password reset OTP for mobile clients.
      */
-    public function sendPasswordResetOtp(string $email): string
+    public function sendPasswordResetOtp(string $email): ?string
     {
         $user = User::where('email', $email)->first();
 
         if (! $user) {
-            throw ValidationException::withMessages([
-                'email' => ['We could not find an account associated with this email address.'],
-            ]);
+            // Return silently to prevent email enumeration.
+            return null;
         }
 
         $code = (string) random_int(100000, 999999);
@@ -280,6 +281,9 @@ class AuthService
             ]
         );
 
+        Cache::forget('pw_reset_attempts:'.strtolower($email));
+        $user->notify(new PasswordResetOtpNotification($code));
+
         return $code;
     }
 
@@ -288,6 +292,14 @@ class AuthService
      */
     public function resetPasswordWithOtp(string $email, string $code, string $newPassword, ?string $deviceName = 'Android Device'): array
     {
+        $attemptKey = 'pw_reset_attempts:'.strtolower($email);
+        $attempts = (int) Cache::get($attemptKey, 0);
+        if ($attempts >= 5) {
+            throw ValidationException::withMessages([
+                'code' => ['Too many invalid attempts. Please request a new password reset code.'],
+            ]);
+        }
+
         $record = DB::table('password_reset_tokens')->where('email', $email)->first();
 
         if (! $record) {
@@ -299,12 +311,18 @@ class AuthService
         // 60-minute expiry
         if (Carbon::parse($record->created_at)->addMinutes(60)->isPast()) {
             DB::table('password_reset_tokens')->where('email', $email)->delete();
+            Cache::forget($attemptKey);
             throw ValidationException::withMessages([
                 'code' => ['The password reset code has expired. Please request a new one.'],
             ]);
         }
 
         if (! Hash::check($code, $record->token)) {
+            $newAttempts = $attempts + 1;
+            Cache::put($attemptKey, $newAttempts, now()->addMinutes(60));
+            if ($newAttempts >= 5) {
+                DB::table('password_reset_tokens')->where('email', $email)->delete();
+            }
             throw ValidationException::withMessages([
                 'code' => ['The password reset code provided is invalid.'],
             ]);
@@ -315,8 +333,9 @@ class AuthService
             'password' => Hash::make($newPassword),
         ]);
 
-        // Clear used code
+        // Clear used code and attempt counter
         DB::table('password_reset_tokens')->where('email', $email)->delete();
+        Cache::forget($attemptKey);
 
         // Revoke all existing sessions/tokens across all devices for security
         $user->tokens()->delete();

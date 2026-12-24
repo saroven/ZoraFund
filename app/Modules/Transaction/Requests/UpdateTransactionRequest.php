@@ -2,9 +2,11 @@
 
 namespace App\Modules\Transaction\Requests;
 
+use App\Modules\Transaction\Models\Transaction;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateTransactionRequest extends FormRequest
 {
@@ -18,8 +20,8 @@ class UpdateTransactionRequest extends FormRequest
         $tz = $this->user()?->timezone ?? config('app.timezone');
 
         return [
-            'account_id' => ['sometimes', 'required', 'uuid', Rule::exists('accounts', 'id')->where('user_id', auth()->id())],
-            'to_account_id' => ['nullable', 'required_if:type,transfer', 'uuid', Rule::exists('accounts', 'id')->where('user_id', auth()->id()), 'different:account_id'],
+            'account_id' => ['sometimes', 'required', 'uuid', Rule::exists('accounts', 'id')->where('user_id', auth()->id())->whereNull('deleted_at')],
+            'to_account_id' => ['nullable', 'required_if:type,transfer', 'uuid', Rule::exists('accounts', 'id')->where('user_id', auth()->id())->whereNull('deleted_at'), 'different:account_id'],
             'category_id' => [
                 'nullable',
                 'uuid',
@@ -44,5 +46,29 @@ class UpdateTransactionRequest extends FormRequest
             'tags.*' => ['string', 'max:50', 'regex:/^[\pL\pM\pN _-]+$/u'],
             'receipt' => ['nullable', 'file', 'mimes:jpeg,jpg,png,webp,pdf', 'max:10240'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $v) {
+            $tx = $this->route('transaction');
+            if (! $tx instanceof Transaction) {
+                return;
+            }
+
+            $resultingType = $this->input('type', $tx->type);
+            $resultingAccountId = $this->input('account_id', $tx->account_id);
+            $resultingToAccountId = $this->exists('to_account_id')
+                ? $this->input('to_account_id')
+                : $tx->to_account_id;
+
+            if ($resultingType === 'transfer') {
+                if (empty($resultingToAccountId)) {
+                    $v->errors()->add('to_account_id', 'Destination account is required for transfers.');
+                } elseif ($resultingToAccountId === $resultingAccountId) {
+                    $v->errors()->add('to_account_id', 'Destination account must be different from source account.');
+                }
+            }
+        });
     }
 }

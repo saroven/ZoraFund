@@ -222,7 +222,7 @@ class TransactionController extends Controller
                     ? Carbon::parse($tx->transaction_date)->toDateString()
                     : '';
 
-                fputcsv($file, [
+                fputcsv($file, escape_csv_row([
                     $tx->id,
                     $formattedDate,
                     $tx->type,
@@ -234,7 +234,7 @@ class TransactionController extends Controller
                     $tx->amount,
                     $tx->reference ?? '',
                     implode(',', (array) ($tx->tags ?? [])),
-                ]);
+                ]));
                 $exported++;
             }
 

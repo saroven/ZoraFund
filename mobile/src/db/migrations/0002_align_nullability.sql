@@ -58,7 +58,7 @@ CREATE TABLE `transactions_new` (
 	`pending_op` text
 );
 --> statement-breakpoint
-INSERT INTO `transactions_new` (`id`, `user_id`, `account_id`, `to_account_id`, `category_id`, `debt_id`, `lending_id`, `type`, `amount`, `transaction_date`, `description`, `notes`, `payee`, `reference`, `is_recurring`, `tags`, `metadata`, `receipt_local_uri`, `receipt_remote_url`, `receipt_status`, `server_updated_at`, `client_updated_at`, `deleted_at`, `dirty`, `pending_op`) SELECT `id`, `user_id`, `account_id`, `to_account_id`, `category_id`, `debt_id`, `lending_id`, `type`, `amount`, `transaction_date`, `description`, `notes`, `payee`, `reference`, `is_recurring`, `tags`, `metadata`, `receipt_local_uri`, `receipt_remote_url`, `receipt_status`, `server_updated_at`, `client_updated_at`, `deleted_at`, `dirty`, `pending_op` FROM `transactions`;
+INSERT INTO `transactions_new` (`id`, `user_id`, `account_id`, `to_account_id`, `category_id`, `debt_id`, `lending_id`, `type`, `amount`, `transaction_date`, `description`, `notes`, `payee`, `reference`, `is_recurring`, `tags`, `metadata`, `receipt_local_uri`, `receipt_remote_url`, `receipt_status`, `server_updated_at`, `client_updated_at`, `deleted_at`, `dirty`, `pending_op`) SELECT `id`, `user_id`, COALESCE(`account_id`, ''), `to_account_id`, `category_id`, `debt_id`, `lending_id`, `type`, `amount`, `transaction_date`, `description`, `notes`, `payee`, `reference`, `is_recurring`, `tags`, `metadata`, `receipt_local_uri`, `receipt_remote_url`, `receipt_status`, `server_updated_at`, `client_updated_at`, `deleted_at`, `dirty`, `pending_op` FROM `transactions`;
 --> statement-breakpoint
 DROP TABLE `transactions`;
 --> statement-breakpoint
@@ -103,7 +103,7 @@ CREATE TABLE `recurring_new` (
 	`pending_op` text
 );
 --> statement-breakpoint
-INSERT INTO `recurring_new` (`id`, `user_id`, `account_id`, `to_account_id`, `category_id`, `name`, `description`, `type`, `amount`, `frequency`, `billing_day`, `next_due_date`, `last_paid_date`, `end_date`, `total_cycles`, `cycles_completed`, `status`, `auto_record`, `reminder_days`, `channels`, `metadata`, `server_updated_at`, `client_updated_at`, `deleted_at`, `dirty`, `pending_op`) SELECT `id`, `user_id`, `account_id`, `to_account_id`, `category_id`, `name`, `description`, `type`, `amount`, `frequency`, `billing_day`, `next_due_date`, `last_paid_date`, `end_date`, `total_cycles`, `cycles_completed`, `status`, `auto_record`, `reminder_days`, `channels`, `metadata`, `server_updated_at`, `client_updated_at`, `deleted_at`, `dirty`, `pending_op` FROM `recurring`;
+INSERT INTO `recurring_new` (`id`, `user_id`, `account_id`, `to_account_id`, `category_id`, `name`, `description`, `type`, `amount`, `frequency`, `billing_day`, `next_due_date`, `last_paid_date`, `end_date`, `total_cycles`, `cycles_completed`, `status`, `auto_record`, `reminder_days`, `channels`, `metadata`, `server_updated_at`, `client_updated_at`, `deleted_at`, `dirty`, `pending_op`) SELECT `id`, `user_id`, `account_id`, `to_account_id`, `category_id`, `name`, `description`, `type`, `amount`, `frequency`, `billing_day`, COALESCE(`next_due_date`, ''), `last_paid_date`, `end_date`, `total_cycles`, `cycles_completed`, `status`, `auto_record`, `reminder_days`, `channels`, `metadata`, `server_updated_at`, `client_updated_at`, `deleted_at`, `dirty`, `pending_op` FROM `recurring`;
 --> statement-breakpoint
 DROP TABLE `recurring`;
 --> statement-breakpoint
@@ -132,7 +132,7 @@ CREATE TABLE `insights_new` (
 	`pending_op` text
 );
 --> statement-breakpoint
-INSERT INTO `insights_new` (`id`, `user_id`, `type`, `title`, `description`, `severity`, `data`, `is_read`, `is_actionable`, `action_url`, `expires_at`, `server_updated_at`, `client_updated_at`, `deleted_at`, `dirty`, `pending_op`) SELECT `id`, `user_id`, `type`, `title`, `description`, `severity`, `data`, `is_read`, `is_actionable`, `action_url`, `expires_at`, `server_updated_at`, `client_updated_at`, `deleted_at`, `dirty`, `pending_op` FROM `insights`;
+INSERT INTO `insights_new` (`id`, `user_id`, `type`, `title`, `description`, `severity`, `data`, `is_read`, `is_actionable`, `action_url`, `expires_at`, `server_updated_at`, `client_updated_at`, `deleted_at`, `dirty`, `pending_op`) SELECT `id`, `user_id`, COALESCE(`type`, 'general'), COALESCE(`title`, ''), COALESCE(`description`, ''), COALESCE(`severity`, 'info'), `data`, `is_read`, `is_actionable`, `action_url`, `expires_at`, `server_updated_at`, `client_updated_at`, `deleted_at`, `dirty`, `pending_op` FROM `insights`;
 --> statement-breakpoint
 DROP TABLE `insights`;
 --> statement-breakpoint

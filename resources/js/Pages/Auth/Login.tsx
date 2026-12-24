@@ -60,7 +60,7 @@ export default function Login({
             </div>
 
             {/* Quick Demo Login Credentials Card (Dev Only) */}
-            {(import.meta.env.DEV || (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname.endsWith('.test')))) && (
+            {import.meta.env.DEV && (
                 <div className="p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-xs space-y-2 mb-5">
                     <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block">
                         Demo Access Credentials

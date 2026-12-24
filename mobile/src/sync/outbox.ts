@@ -29,6 +29,11 @@ function backoffMs(attempts: number): number {
   return capped + Math.floor(Math.random() * 30 * 1000);
 }
 
+export async function countPendingOutbox(): Promise<number> {
+  const rows = await getDb().select({ id: outboxMutations.id }).from(outboxMutations).all();
+  return rows.length;
+}
+
 /**
  * Push queued mutations to the server. Handles success/stale/not_found and
  * validation/network errors with exponential backoff. Receipt uploads use
@@ -146,7 +151,10 @@ async function pushBatch(rows: OutboxRow[]): Promise<{ pushed: number; failed: n
         await tx.delete(outboxMutations).where(eq(outboxMutations.id, row.id)).run();
         pushed++;
       } else if (res.status === 'stale' || res.status === 'not_found') {
-        // Local resolution is delegated to the next delta pull.
+        if (res.status === 'stale' && res.entity_snapshot) {
+          deferredSnapshots.push({ entity: row.entity, row: res.entity_snapshot as Record<string, unknown> });
+        }
+        console.warn(`[outbox] Mutation ${row.entity}:${row.entity_id} resolved as ${res.status}`);
         await tx.delete(outboxMutations).where(eq(outboxMutations.id, row.id)).run();
         pushed++;
       } else {

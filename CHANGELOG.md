@@ -4,6 +4,19 @@ User-visible behavior changes. Newest first.
 
 ## Unreleased
 
+## 1.1.2 - 2026-12-24
+
+### Security
+- Mobile: removed Expo Web biometric App Lock bypass so PIN verification is enforced.
+- Backend: enforced atomic `Idempotency-Key` locking with payload-hash verification, prevented email enumeration and added attempt limits on password reset OTPs, and escaped spreadsheet formula prefixes (`=`, `+`, `-`, `@`, tab, CR) across all CSV exports.
+- Web & Release: gated demo login credentials strictly to `import.meta.env.DEV`, removed the public Android debug keystore fallback from `/.well-known/assetlinks.json`, and hardened `release.yml` against script/output injection while bumping `android.versionCode`.
+
+### Fixed
+- Docker: fixed `docker/entrypoint.sh` and `docker-compose.yml` so `queue` and `scheduler` containers execute `queue:work` and `schedule:run` without racing on migrations/seeders.
+- Sync & Offline: added `notification` entity support in `SyncApiController`/`SyncService`, preserved sequential same-batch offline edits from false `stale` rejection, validated `transaction` sync updates before ledger reversal, and preserved unsynced outbox mutations on 401/offline logout.
+- Backend: dispatched `PasswordResetOtpNotification` on password reset requests, validated merged transfer state on partial transaction updates, and prevented forging goal `current_amount` on update.
+- Mobile: aligned `useBudgetDetail` and `useSetBudget` payload shapes, added `COALESCE` defaults to SQLite migration `0002`, fixed receipt upload/delete hooks and local receipt deletion guard, fixed `dates.ts` local `YYYY-MM-DD` parsing, and fixed `queryPersister` TTL/owner race and account-switch bootstrap gating.
+
 ## 1.1.1 - 2026-12-12
 
 ### Fixed

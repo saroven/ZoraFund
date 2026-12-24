@@ -142,7 +142,7 @@ function RootNavigation() {
   useEffect(() => {
     if (!appReady || isLoading || !dbReady) return;
     if (!isAuthenticated || !userId) {
-      setBootstrapDone(true);
+      setBootstrapDone(false);
       return;
     }
 

@@ -184,7 +184,7 @@ async function clearPinThrottle(): Promise<void> {
 }
 
 async function checkBiometricAvailability(): Promise<boolean> {
-  if (Platform.OS === 'web') return true;
+  if (Platform.OS === 'web') return false;
   let hasHardware = false;
   let isEnrolled = false;
   let enrolledLevel = 0;
@@ -356,9 +356,7 @@ export const useSecurityStore = create<SecurityState>((set, get) => ({
 
     try {
       if (Platform.OS === 'web') {
-        // Web fallback simulation for local testing
-        set({ isAppLocked: false });
-        return true;
+        return false;
       }
 
       // Re-check hardware/enrollment right before prompting: right after

@@ -182,9 +182,10 @@ class SyncService
     public function batchApplyMutations(User $user, array $mutations): array
     {
         $results = [];
+        $batchClientTimestamps = [];
 
         foreach ($mutations as $mutation) {
-            $results[] = $this->applyMutation($user, $mutation);
+            $results[] = $this->applyMutation($user, $mutation, $batchClientTimestamps);
         }
 
         $user->increment('user_change_sequence');
@@ -196,7 +197,7 @@ class SyncService
         ];
     }
 
-    private function applyMutation(User $user, array $mutation): array
+    private function applyMutation(User $user, array $mutation, array &$batchClientTimestamps = []): array
     {
         $clientId = $mutation['client_id'] ?? null;
         $entity = $mutation['entity'] ?? null;
@@ -208,7 +209,7 @@ class SyncService
         $payload = $mutation['payload'] ?? [];
 
         try {
-            return DB::transaction(function () use ($user, $clientId, $entity, $action, $entityId, $clientUpdatedAt, $payload) {
+            return DB::transaction(function () use ($user, $clientId, $entity, $action, $entityId, $clientUpdatedAt, $payload, &$batchClientTimestamps) {
                 $modelClass = $this->modelFor($entity);
                 if ($modelClass === null) {
                     return $this->result($clientId, 'validation_error', ['error' => "Unknown entity: {$entity}"]);
@@ -217,25 +218,61 @@ class SyncService
                 $payload = $this->sanitizePayload($payload);
 
                 if ($action === 'create') {
-                    return $this->applyCreate($user, $modelClass, $entity, $clientId, $entityId, $payload);
+                    if ($entity === 'notification') {
+                        return $this->result($clientId, 'validation_error', ['error' => 'Notifications cannot be created by clients.']);
+                    }
+
+                    $res = $this->applyCreate($user, $modelClass, $entity, $clientId, $entityId, $payload);
+                    if (($res['status'] ?? null) === 'success' && $entityId !== null) {
+                        $batchClientTimestamps["{$entity}:{$entityId}"] = $clientUpdatedAt;
+                    }
+
+                    return $res;
                 }
 
-                $record = $this->newQueryFor($modelClass)
-                    ->where('user_id', $user->id)
-                    ->lockForUpdate()
-                    ->find($entityId);
+                if ($entity === 'notification') {
+                    $record = DatabaseNotification::query()
+                        ->where('notifiable_type', User::class)
+                        ->where('notifiable_id', $user->id)
+                        ->lockForUpdate()
+                        ->find($entityId);
+                } else {
+                    $record = $this->newQueryFor($modelClass)
+                        ->where('user_id', $user->id)
+                        ->lockForUpdate()
+                        ->find($entityId);
+                }
 
                 if ($record === null) {
                     return $this->result($clientId, 'not_found', ['entity_id' => $entityId]);
                 }
 
-                if ($record->updated_at && $record->updated_at->gt($clientUpdatedAt)) {
+                $batchKey = "{$entity}:{$entityId}";
+                $priorBatchTs = $batchClientTimestamps[$batchKey] ?? null;
+                $isSequentialSameBatch = $priorBatchTs !== null && $clientUpdatedAt->gte($priorBatchTs);
+
+                if (! $isSequentialSameBatch && $record->updated_at && $record->updated_at->gt($clientUpdatedAt)) {
                     return $this->result($clientId, 'stale', [
                         'entity_snapshot' => $this->snapshot($entity, $record),
                     ]);
                 }
 
                 if ($action === 'update') {
+                    if ($entity === 'notification') {
+                        $updateData = [];
+                        if (array_key_exists('read_at', $payload)) {
+                            $updateData['read_at'] = $payload['read_at'] ? Carbon::parse($payload['read_at']) : null;
+                        }
+                        if ($updateData !== []) {
+                            $record->forceFill($updateData)->save();
+                        }
+                        $batchClientTimestamps[$batchKey] = $clientUpdatedAt;
+
+                        return $this->result($clientId, 'success', [
+                            'entity_snapshot' => $this->snapshot($entity, $record->fresh()),
+                        ]);
+                    }
+
                     if ($entity === 'transaction') {
                         // Already-deleted transactions are immutable.
                         if ($record->deleted_at !== null) {
@@ -251,15 +288,58 @@ class SyncService
                         }
 
                         unset($payload['debt_id'], $payload['lending_id']);
-                        if (isset($payload['metadata']['is_allocation'])) {
-                            unset($payload['metadata']['is_allocation']);
+                        if (isset($payload['metadata']) && is_array($payload['metadata'])) {
+                            $existingMeta = is_array($record->metadata) ? $record->metadata : [];
+                            $incomingMeta = $payload['metadata'];
+                            unset(
+                                $incomingMeta['is_allocation'],
+                                $incomingMeta['is_fee'],
+                                $incomingMeta['transfer_id'],
+                                $incomingMeta['goal_id'],
+                                $incomingMeta['receipt_path'],
+                            );
+                            $payload['metadata'] = array_merge($existingMeta, $incomingMeta);
                         }
+
+                        $hadAccountId = array_key_exists('account_id', $payload) && $payload['account_id'] !== null;
+                        $hadToAccountId = array_key_exists('to_account_id', $payload) && $payload['to_account_id'] !== null;
                         $payload = $this->scopeForeignKeys($user, $entity, $payload);
+
+                        if ($hadAccountId && $payload['account_id'] === null) {
+                            return $this->result($clientId, 'validation_error', ['error' => 'Invalid account_id.']);
+                        }
+                        if ($hadToAccountId && $payload['to_account_id'] === null) {
+                            return $this->result($clientId, 'validation_error', ['error' => 'Invalid to_account_id.']);
+                        }
+
+                        if ($error = $this->validateSyncUpdate($user, $entity, $payload)) {
+                            return $this->result($clientId, 'validation_error', ['error' => $error]);
+                        }
+
+                        $resultingType = $payload['type'] ?? $record->type;
+                        $resultingAccountId = $payload['account_id'] ?? $record->account_id;
+                        $resultingToAccountId = array_key_exists('to_account_id', $payload)
+                            ? $payload['to_account_id']
+                            : $record->to_account_id;
+
+                        if ($resultingType === 'transfer') {
+                            if (empty($resultingToAccountId)) {
+                                return $this->result($clientId, 'validation_error', [
+                                    'error' => 'Transfer transactions require a destination account.',
+                                ]);
+                            }
+                            if ($resultingToAccountId === $resultingAccountId) {
+                                return $this->result($clientId, 'validation_error', [
+                                    'error' => 'Source and destination accounts must be different.',
+                                ]);
+                            }
+                        }
 
                         // Keep ledger in sync: reverse old effect, apply new.
                         $this->ledgerService->reverseTransaction($record);
                         $record->fill($payload)->save();
                         $this->ledgerService->applyTransaction($record->fresh());
+                        $batchClientTimestamps[$batchKey] = $clientUpdatedAt;
 
                         return $this->result($clientId, 'success', [
                             'entity_snapshot' => $this->snapshot($entity, $record->fresh()),
@@ -297,6 +377,7 @@ class SyncService
                         unset($payload['payment_amount'], $payload['payment_account_id'], $payload['current_balance'], $payload['status']);
                         $record->fill($payload)->save();
                         app(DebtService::class)->recordPayment($record->fresh(), $paymentAmount, $paymentAccountId);
+                        $batchClientTimestamps[$batchKey] = $clientUpdatedAt;
 
                         return $this->result($clientId, 'success', [
                             'entity_snapshot' => $this->snapshot($entity, $record->fresh()),
@@ -362,6 +443,7 @@ class SyncService
                         if ($hasWithdraw) {
                             app(GoalService::class)->withdraw($record->fresh(), $withdrawAmount, $withdrawAccountId);
                         }
+                        $batchClientTimestamps[$batchKey] = $clientUpdatedAt;
 
                         return $this->result($clientId, 'success', [
                             'entity_snapshot' => $this->snapshot($entity, $record->fresh()),
@@ -369,6 +451,7 @@ class SyncService
                     }
 
                     $record->fill($payload)->save();
+                    $batchClientTimestamps[$batchKey] = $clientUpdatedAt;
 
                     return $this->result($clientId, 'success', [
                         'entity_snapshot' => $this->snapshot($entity, $record->fresh()),
@@ -866,6 +949,7 @@ class SyncService
             'lending' => Lending::class,
             'recurring' => RecurringTransaction::class,
             'insight' => Insight::class,
+            'notification' => DatabaseNotification::class,
             default => null,
         };
     }
@@ -883,6 +967,17 @@ class SyncService
             'lending' => (new LendingResource($record))->toArray(request()),
             'recurring' => (new RecurringResource($record->load(['account', 'toAccount', 'category'])))->toArray(request()),
             'insight' => (new InsightResource($record))->toArray(request()),
+            'notification' => [
+                'id' => $record->id,
+                'type' => $record->type,
+                'notifiable_type' => $record->notifiable_type,
+                'notifiable_id' => $record->notifiable_id,
+                'data' => $record->data,
+                'read_at' => $record->read_at?->toIso8601String(),
+                'created_at' => $record->created_at?->toIso8601String(),
+                'updated_at' => $record->updated_at?->toIso8601String(),
+                'deleted_at' => null,
+            ],
             default => [],
         };
     }
